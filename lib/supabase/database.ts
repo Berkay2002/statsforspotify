@@ -29,6 +29,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           artist_id: string
           artist_name: string
@@ -37,7 +38,7 @@ export type Database = {
           id?: string
           last_tracked_at?: string | null
           total_duration_ms?: number | null
-          total_hours_listened?: number | null
+          total_hours_listened?: never
           total_play_count?: number | null
           unique_tracks_count?: number | null
           updated_at?: string | null
@@ -51,7 +52,7 @@ export type Database = {
           id?: string
           last_tracked_at?: string | null
           total_duration_ms?: number | null
-          total_hours_listened?: number | null
+          total_hours_listened?: never
           total_play_count?: number | null
           unique_tracks_count?: number | null
           updated_at?: string | null
@@ -68,6 +69,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           friend_id: string
@@ -93,6 +95,7 @@ export type Database = {
           time_range: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -119,6 +122,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           connected_at?: string
           created_at?: string
@@ -156,6 +160,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -201,6 +206,39 @@ export type Database = {
           track_count: number | null
           user_id: string | null
         }
+        ComputedFields: never
+        Insert: {
+          album_id?: string | null
+          album_image_url?: string | null
+          album_name?: string | null
+          artist_id?: string | null
+          artist_name?: string | null
+          created_at?: string | null
+          id?: string | null
+          previous_rank?: number | null
+          rank?: number | null
+          release_date?: string | null
+          snapshot_id?: string | null
+          total_tracks?: number | null
+          track_count?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          album_id?: string | null
+          album_image_url?: string | null
+          album_name?: string | null
+          artist_id?: string | null
+          artist_name?: string | null
+          created_at?: string | null
+          id?: string | null
+          previous_rank?: number | null
+          rank?: number | null
+          release_date?: string | null
+          snapshot_id?: string | null
+          total_tracks?: number | null
+          track_count?: number | null
+          user_id?: string | null
+        }
         Relationships: []
       }
       artist_rankings: {
@@ -217,6 +255,33 @@ export type Database = {
           snapshot_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
+        Insert: {
+          artist_id?: string | null
+          artist_image_url?: string | null
+          artist_name?: string | null
+          created_at?: string | null
+          genres?: string[] | null
+          id?: string | null
+          popularity?: number | null
+          previous_rank?: number | null
+          rank?: number | null
+          snapshot_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          artist_id?: string | null
+          artist_image_url?: string | null
+          artist_name?: string | null
+          created_at?: string | null
+          genres?: string[] | null
+          id?: string | null
+          popularity?: number | null
+          previous_rank?: number | null
+          rank?: number | null
+          snapshot_id?: string | null
+          user_id?: string | null
+        }
         Relationships: []
       }
       profiles_needing_real_user_id: {
@@ -231,6 +296,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           discriminator?: string | null
@@ -273,6 +339,41 @@ export type Database = {
           track_name: string | null
           user_id: string | null
         }
+        ComputedFields: never
+        Insert: {
+          album_id?: string | null
+          album_name?: string | null
+          artist_id?: string | null
+          artist_name?: string | null
+          created_at?: string | null
+          duration_ms?: number | null
+          id?: string | null
+          popularity?: number | null
+          previous_rank?: number | null
+          rank?: number | null
+          snapshot_id?: string | null
+          track_id?: string | null
+          track_image_url?: string | null
+          track_name?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          album_id?: string | null
+          album_name?: string | null
+          artist_id?: string | null
+          artist_name?: string | null
+          created_at?: string | null
+          duration_ms?: number | null
+          id?: string | null
+          popularity?: number | null
+          previous_rank?: number | null
+          rank?: number | null
+          snapshot_id?: string | null
+          track_id?: string | null
+          track_image_url?: string | null
+          track_name?: string | null
+          user_id?: string | null
+        }
         Relationships: []
       }
     }
@@ -296,7 +397,7 @@ export type Database = {
       delete_user_data: { Args: { target_user_id: string }; Returns: undefined }
       export_user_data: { Args: { target_user_id: string }; Returns: Json }
       generate_discriminator:
-        | { Args: never; Returns: string }
+        | { Args: Record<PropertyKey, never>; Returns: string }
         | { Args: { p_display_name: string }; Returns: string }
       get_album_takeover_recap: {
         Args: { p_days?: number; p_target_user_id: string }
@@ -382,7 +483,10 @@ export type Database = {
         Returns: Json
       }
       is_valid_spotify_user_id: { Args: { user_id: string }; Returns: boolean }
-      update_artist_listening_stats: { Args: never; Returns: undefined }
+      update_artist_listening_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
