@@ -15,7 +15,7 @@ export function TopTen({ dates, items, main, histories, credit }: { dates: BandD
     <>
       <div className="since">{credit}<BandPicture eager dates={dates} items={items} followed={followed} onFollow={more ? setFollowed : undefined} /></div>
       {more && one?.href && (
-        <section className="page-part" aria-labelledby="follow-title">
+        <section className="follow-part" aria-labelledby="follow-title">
           <h2 id="follow-title" className="page-subtitle" dir="auto"><Link href={one.href} className="title-link">{one.name}</Link></h2>
           {points.length > 1 && <RankHistory key={one.id} name={one.name} points={points} />}
         </section>

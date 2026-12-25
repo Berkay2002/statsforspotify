@@ -1,4 +1,3 @@
-import { NeedsJavaScript } from "@/components/ui/empty-bands";
 import "./detail.css";
 
 /** Stands where the name, the picture and the band will come. */
@@ -14,7 +13,7 @@ export function DetailLoading() {
         </div>
         <div className="detail-band"><span /></div>
       </div>
-      <NeedsJavaScript />
+      <noscript><p className="page-note">This page needs JavaScript. <a href="/dashboard" className="text-link">Your overview</a> opens without it.</p></noscript>
     </div>
   );
 }
