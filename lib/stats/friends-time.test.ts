@@ -98,6 +98,7 @@ test("both bands run through the same months, and what was there on the first da
   assert.equal(theirs.at(-1)!.at, yours.at(-1)!.at);
   assert.equal(yours.at(-1)!.rank, 4);
   assert.equal(new Set(theirs.map(({ at }) => at)).size, theirs.length);
+  assert.deepEqual(sameMonths(daily("2026-01-01", "3333333333"), daily("2026-01-01", "44"))[1].at(-1), { at: "2026-01-10T00:00:00.000Z", rank: null, unknown: true }); // a list from long ago says nothing about today
 });
 
 test("a number one is new for seven days after it took over from another", () => {

@@ -54,6 +54,13 @@ test("the history ends with the list on the page, also while today's is being sa
   assert.deepEqual(withToday(saved, 2, "2026-01-12T00:10:00.000Z").map(({ rank }) => rank), [4, 6, 2]);
 });
 
+test("after somebody's last list nobody knows, and the drawing does not say that it was off", () => {
+  const points = stays([100, 3]), last = (more: object) => draw([...points, { at: "2026-12-25T00:00:00.000Z", rank: null, ...more }]);
+  assert.ok(last({}).offAt);
+  const { off, offAt, guessed } = last({ unknown: true });
+  assert.deepEqual([off.length, offAt, guessed.length], [0, undefined, 1]);
+});
+
 test("a band that comes and goes for a few days at a time is one band, and every figure is a rank it really had", () => {
   const points = daily(Array.from({ length: 400 }, (_, i) => (i % 60 < 2 ? null : 1 + (i % 23)))), picture = draw(points);
   assert.equal(picture.band.length, 1);

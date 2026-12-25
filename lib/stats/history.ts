@@ -1,7 +1,7 @@
 import { day } from "./bands";
 
 /** One saved list: the rank on it, or null when the artist, song or album was not on it. */
-export interface Point { at: string; rank: number | null }
+export interface Point { at: string; rank: number | null; /** There is no list from this date: nobody knows. */ unknown?: boolean }
 
 /** The saved lists and then today's, which is on Spotify before we have saved it. A list saved today gives way: it may be half saved, or older than the one on the page. */
 export function withToday(saved: Point[], rank: number | null, now = new Date().toISOString()): Point[] {
@@ -322,7 +322,7 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
     if (own.length) told.add(own.reduce((a, b) => (Math.abs(at[b] - middle) < Math.abs(at[a] - middle) ? b : a)));
   }
   picture.kept = seen.length ? [...told].sort((a, b) => a - b).map((i) => points[i]) : [];
-  if (before && points[last].rank === null) bare(picture.off, before.x, 1000, before.y, [], 1000);
+  if (before && points[last].rank === null) bare(points[last].unknown ? picture.guessed : picture.off, before.x, 1000, before.y, [], 1000);
 
   return picture;
 }
