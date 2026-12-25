@@ -148,7 +148,7 @@ export function calm(items: Placed[], depth: number, followed?: string) {
 /** Roughly how many letters wide a name is in the condensed face, so that CSS can fit it on its band without measuring. */
 export function widthOf(name: string): number {
   let width = 0;
-  for (const letter of name) width += /[\u1100-\u11ff\u2e80-\uffef]/.test(letter) ? 2.6 : /[MWmw@—]/.test(letter) ? 1.5 : /[iljtfrI.,'’!: ]/.test(letter) ? 0.62 : /[\u0590-\u08ff]/.test(letter) ? 1.1 : 1.02;
+  for (const letter of name) width += /[\u1100-\u11ff\u2e80-\uffef]/.test(letter) ? 2.6 : /[MWmw@&—]/.test(letter) ? 1.5 : /[iljtfrI.,'’!: ]/.test(letter) ? 0.62 : /[\u0590-\u08ff]/.test(letter) ? 1.1 : 1.02;
   return Math.max(4, Math.round(width * 10) / 10);
 }
 
@@ -157,6 +157,9 @@ export function halfOf(name: string): number {
   const words = name.split(/\s+/);
   return Math.min(widthOf(name), ...words.slice(1).map((_, i) => Math.max(widthOf(words.slice(0, i + 1).join(" ")), widthOf(words.slice(i + 1).join(" ")))));
 }
+
+/** The width of its longest word: a name never gets less room than that. */
+export const wordOf = (name: string): number => Math.max(...name.split(/\s+/).map(widthOf));
 
 export const day = (iso: string | Date, month: "long" | "short" = "long") => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
 
