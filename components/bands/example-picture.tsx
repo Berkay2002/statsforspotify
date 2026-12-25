@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BandPicture } from "./band-picture";
+import { WholePicture } from "./band-picture";
 import { exampleTimeline } from "@/lib/example";
 import { day, lifeOf } from "@/lib/stats/bands";
 
@@ -17,7 +17,7 @@ export function ExamplePicture() {
   const { name, ranks } = items.find(({ id }) => id === followed)!;
   return (
     <>
-      <BandPicture eager dates={ends} items={bands} history={history} followed={followed} onFollow={setFollowed} />
+      <WholePicture eager widths={[7.8, 15.5, 24]} dates={ends} items={bands} history={history} followed={followed} onFollow={setFollowed} />
       <p className="sr-only" role="status">{lifeOf(name, dates.map((at, i) => ({ at, rank: ranks[i] })))}</p>
     </>
   );

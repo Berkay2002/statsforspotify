@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { BandShapes, inkOf, lanesOf, type BandDate, type BandItem } from "./band-picture";
 import { Cover } from "./cover";
-import { bandPath, halfOf, widthOf, type Placed } from "@/lib/stats/bands";
+import { chooseInks, halfOf, widthOf, type Placed } from "@/lib/stats/bands";
 
 /**
  * The top of the list with time running down the page: one column for each rank, number 1 at the left, and every date a stop with its date beside it.
@@ -9,11 +9,11 @@ import { bandPath, halfOf, widthOf, type Placed } from "@/lib/stats/bands";
  * Whoever is followed is broad, on top, and named also where the columns are too narrow for the other names. A lower `depth` makes them broader on a phone.
  */
 export function BandsDown({ dates, items, followed, depth = 10, history, eager }: { dates: BandDate[]; items: BandItem[]; followed?: string; depth?: number; history?: Placed[]; eager?: boolean }) {
-  const inks = inkOf(items, followed, history), last = dates.length - 1, rows = lanesOf(items, inks, dates.length, depth);
+  const inks = inkOf(items, chooseInks(history ?? items, followed), followed), last = dates.length - 1, rows = lanesOf(items, inks, dates.length, depth);
   return (
     <div className="bands bands-down" style={{ "--n": dates.length } as CSSProperties}>
       <div className="pan-down">
-        <BandShapes down inks={inks} dates={dates.length} shape={(item) => bandPath(rows.laneOf(item))} />
+        <BandShapes down inks={inks} dates={dates.length} laneOf={rows.laneOf} widths={[22, 12, 5.5]} lane={rows.lane} />
         {dates.map((date, i) => (
           <div className="stop" key={date.key} style={{ "--i": i } as CSSProperties} data-first={i === 0 || undefined}>
             <p className="stop-date">{date.label}</p>
