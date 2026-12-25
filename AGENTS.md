@@ -1,4 +1,4 @@
-# Stats for Spotify
+# Upstage
 
 Saves a person's Spotify top lists every day and shows who climbed, who fell and who came back. Next.js (App Router), React, Tailwind, Supabase (Postgres with row level security), bun. An independent project, not affiliated with Spotify.
 
