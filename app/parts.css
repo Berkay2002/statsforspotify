@@ -71,8 +71,8 @@
 .title-link:has([data-waiting]) { text-decoration: underline 0.16em var(--accent); } /* answers at once, as the links in the bars do */
 .page-note { padding: 0.75rem var(--gutter) 0; max-width: 44rem; line-height: 1.4; }
 .tabs { display: flex; gap: min(1rem, 2.6vw); }
-.tab { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-width: 44px; min-height: 2.75rem; font: 400 min(1.375rem, 7vw)/1 var(--font-poster); white-space: nowrap; color: var(--muted-foreground); user-select: none; -webkit-user-select: none; }
-.tab::after { content: ""; position: absolute; inset: auto 0 0.25rem; height: 0.25rem; background: currentColor; opacity: 0; }
+.tab { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-width: 44px; min-height: 2.75rem; font: 400 min(1.375rem, 8vw)/1 var(--font-poster); white-space: nowrap; color: var(--muted-foreground); user-select: none; -webkit-user-select: none; }
+.tab::after { content: ""; position: absolute; inset: calc(50% + 0.55em) 0 auto; height: 0.25rem; background: currentColor; opacity: 0; }
 .tab[aria-current] { color: var(--foreground); }
 /* The line answers at once, while the next list is on its way */
 .tab:is([aria-current], :has([data-pending]))::after { opacity: 1; }
@@ -80,7 +80,7 @@
 .tab-label { transition: opacity 160ms ease; }
 .tab-label[data-pending] { opacity: 0.5; }
 .text-link { text-decoration: underline; text-underline-offset: 0.2em; }
-@media (max-width: 359px) { .tab { font-size: min(1.0625rem, 7vw); } }
+@media (max-width: 359px) { .tab { font-size: min(1.0625rem, 8vw); } }
 
 /* Buttons ---------------------------------------------------------------------------------------------------------- */
 /* Whatever can be pressed or filled in stands on a thick line, the edge of a band, and is never a filled box. Only the one main action is printed. */
