@@ -127,12 +127,12 @@ export async function fetchNumberOnes(supabase: SupabaseClient<Database>, userId
   return (data as unknown as FirstPlace[]).toReversed();
 }
 
-/** The names of these on the saved lists, newest first, whatever the rank. */
-export async function fetchSavedNames(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, timeRange: TimeRange, ids: string[]): Promise<{ id: string; name: string }[]> {
-  if (!ids.length) return [];
-  // shortcut: one answer holds 1000 rows, so whoever left the lists long before the others keeps the name from the top; ask for each one alone if that is ever seen
-  const { data, error } = await supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, snapshots!inner(time_range)` as "*")
-    .eq("user_id", userId).in(`${type}_id` as "artist_id", ids).eq("snapshots.time_range" as "id", timeRange).order("created_at", { ascending: false }).limit(1000);
-  if (error) console.error("[lists] Could not get the newest names:", error);
-  return (data ?? []) as unknown as { id: string; name: string }[];
+/** The name each of these has on the newest saved list they are on, whatever the rank or the period: whoever left "4 weeks" can still be on "Year". */
+export async function fetchSavedNames(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, ids: string[]): Promise<{ id: string; name: string }[]> {
+  const newest = await Promise.all(ids.map((id) => supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name` as "*")
+    .eq("user_id", userId).eq(`${type}_id` as "artist_id", id).order("created_at", { ascending: false }).limit(1)));
+  return newest.flatMap(({ data, error }) => {
+    if (error) console.error("[lists] Could not get the newest name:", error);
+    return (data ?? []) as unknown as { id: string; name: string }[];
+  });
 }

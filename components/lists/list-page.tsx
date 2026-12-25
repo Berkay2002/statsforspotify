@@ -53,7 +53,7 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   const last = "problem" in live ? await fetchLastSaved(supabase, user.id, kind, range) : null;
   // Whoever is on the list has its name there, and only the others are looked up
   const known = "answer" in live ? live.answer[0].items : last?.items ?? [], listed = new Set(known.map(({ id }) => id));
-  const names = strip ? [...known, ...await fetchSavedNames(supabase, user.id, kind, range, [...new Set(parts.map(({ id }) => id))].filter((id) => !listed.has(id)))] : [];
+  const names = strip ? [...known, ...await fetchSavedNames(supabase, user.id, kind, [...new Set(parts.map(({ id }) => id))].filter((id) => !listed.has(id)))] : [];
   const top = (
     <>
       <ListHeading title={`Your ${WORDS[kind]}`}><PeriodTabs path={path} range={range} />{!strip && <SpotifyCredit />}</ListHeading>

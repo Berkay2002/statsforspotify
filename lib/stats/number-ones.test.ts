@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayWithYear, inkReigns, labelsOf, monthsText, reignsOf, showsAYear, stripOf, withNewestNames } from "./number-ones";
+import { dayWithYear, fetchSavedNames, inkReigns, labelsOf, monthsText, reignsOf, showsAYear, stripOf, withNewestNames } from "./number-ones";
 
 const now = new Date("2026-12-25T10:00:00Z");
 const lists = (...all: [string, string][]) => all.map(([name, date]) => ({ id: name, name, at: `${date}T06:00:00Z` }));
@@ -21,6 +21,24 @@ test("whoever was number one earlier has the name of today's list, or else of th
   const saved = [{ id: "Old Gone", name: "Gone" }, { id: "Old Sixfold", name: "Older Sixfold" }, { id: "Old Gone", name: "Older Gone" }]; // off today's list, renamed at a lower rank
   assert.deepEqual(withNewestNames(reigns, [...today, ...saved]).map(({ name }) => name), ["Sixfold", "Gone", "Same"]);
   assert.deepEqual(withNewestNames(reigns, []).map(({ name }) => name), ["Old Sixfold", "Old Gone", "Same"]);
+});
+
+test("whoever left this period before the new name came has it from another period, and never from someone else's lists", async () => {
+  const row = (user_id: string, artist_id: string, artist_name: string, created_at: string, time_range: string) => ({ user_id, artist_id, artist_name, created_at, "snapshots.time_range": time_range });
+  const saved = [
+    row("me", "six", "Old Sixfold", "2026-10-01", "short_term"), row("me", "six", "Old Sixfold", "2026-10-01", "long_term"), row("me", "six", "Sixfold", "2026-12-24", "long_term"),
+    row("me", "gone", "Gone", "2026-08-01", "short_term"), row("me", "other", "Other", "2026-12-24", "short_term"), row("you", "six", "Not mine", "2026-12-25", "short_term"),
+  ];
+  // As much of Supabase as the question needs: it filters, sorts and cuts the rows above
+  const ask = (rows: typeof saved) => ({
+    select: () => ask(rows), eq: (column: keyof (typeof saved)[0], value: string) => ask(rows.filter((r) => r[column] === value)),
+    order: () => ask(rows.toSorted((a, b) => b.created_at.localeCompare(a.created_at))),
+    limit: async (count: number) => ({ data: rows.slice(0, count).map((r) => ({ id: r.artist_id, name: r.artist_name })), error: null }),
+  });
+  const names = await fetchSavedNames({ from: () => ask(saved) } as never, "me", "artist", ["six", "gone", "never"]);
+  assert.deepEqual(names, [{ id: "six", name: "Sixfold" }, { id: "gone", name: "Gone" }]);
+  const reigns = reignsOf([{ id: "six", name: "Old Sixfold", at: "2026-10-01T06:00:00Z" }, { id: "gone", name: "Gone", at: "2026-10-02T06:00:00Z" }], now);
+  assert.deepEqual(withNewestNames(reigns, names).map(({ name }) => name), ["Sixfold", "Gone"]);
 });
 
 test("no strip when nothing is left of the year but the last days", () => {
