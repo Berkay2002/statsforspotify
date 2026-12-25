@@ -188,6 +188,7 @@ const flows = {
     await expect(player).toHaveCount(0); // silence shows no bar
     const fill = () => start.evaluate((button) => getComputedStyle(button).backgroundColor), filled = await fill();
     await start.hover();
+    await page.waitForTimeout(300); // the colour has changed by then
     assert.equal(await fill(), filled, "the main button loses its colour under the mouse");
     await start.click();
     await expect(player).toContainText(name);
