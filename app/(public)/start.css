@@ -53,7 +53,7 @@
 }
 @media (min-width: 768px) and (max-height: 559px) { .hero-button { min-height: 3rem; margin: 1rem 0 0.75rem; font-size: 1.4375rem; } }
 /* With text twice as large on a phone no lane has room for its picture */
-@container (max-width: 15rem) { .first-screen .lane-broad { --full: 0rem; --small: 0rem; --side: 0rem; --least: min(1.4375rem, calc(var(--beside-small) / var(--half) / 0.4)); } .first-screen .lane-broad .cover { display: none; } .first-screen .lane-broad .lane-text { padding-right: 0; } }
+@container (max-width: 15rem) { .first-screen .lane-broad { --full: 0rem; --small: 0rem; --side: 0rem; --most: 1.4375rem; --two: calc(var(--lane) * 0.4); --least: min(1.4375rem, calc(var(--one) * 0.58), calc(var(--beside-small) / var(--half) / 0.4)); } .first-screen .lane-broad .cover { display: none; } .first-screen .lane-broad .lane-text { padding-right: 0; } }
 @container (width >= 37.5rem) {
   .first-screen .lane { --figure: 3.25rem; }
   .first-screen .lane-broad { --most: calc(var(--lane) * 0.48); --good: calc(var(--least) * 1.75); --gap: 1rem; }
