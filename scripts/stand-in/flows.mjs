@@ -432,9 +432,28 @@ const flows = {
     await expect(page.getByRole("link", { name: "Elif Demir" })).toBeFocused(); // the keyboard goes on from the new friend
     await expect(said).toHaveText("You are friends now");
     assert.equal(between("elif", "maja"), "accepted");
-    await page.getByRole("searchbox").fill("majken #22");
+    // Five friends with open lists: everybody has a column, and the title counts them all
+    await page.goto(`${base}/dashboard/friends/together`);
+    await expect(page.getByRole("heading", { name: /of your six top/ })).toBeVisible();
+    assert.deepEqual(await page.locator(".all-heads > *").evaluateAll((all) => all.map((one) => one.firstChild.textContent)), ["You", "Elif", "Iris", "Long", "Noah", "Wolfeschlegelsteinhausenbergerdorff-Montgomery"]);
+    await page.goto(`${base}/dashboard/friends`);
+    // The field keeps the focus, and the answer comes in a region that was there before
+    const field = page.getByRole("searchbox"), told = page.locator("#friend-said + [role=status]");
+    await told.evaluate((element) => { element.before = true; });
+    await field.fill("majken #22");
     await page.keyboard.press("Enter");
-    await expect(page.getByText("1 found")).toBeVisible();
+    await expect(told).toHaveText("1 found: majken #22");
+    await expect(field).toBeFocused();
+    assert(await told.evaluate((element) => element.before));
+    await field.fill("nobody at all");
+    await page.keyboard.press("Enter");
+    await expect(told).toHaveText("Nobody goes by that: nobody at all");
+    await page.getByRole("link", { name: "All friends" }).click();
+    await expect(field).toHaveValue("");
+    await page.goBack();
+    await expect(field).toHaveValue("nobody at all");
+    await field.fill("majken #22");
+    await page.keyboard.press("Enter");
     await button("Ask to be friends: Majken Strand").press("Enter");
     await expect(button("Take back: Majken Strand")).toBeFocused();
     await expect(said).toHaveText("Asked");
@@ -499,6 +518,15 @@ const flows = {
     await expect.poll(day).toBe(null);
     await slider.press("ArrowLeft");
     await expect.poll(day).not.toBe(null);
+    // Another list, period or person keeps the day
+    const kept = day();
+    await page.locator("#main").getByRole("link", { name: "Songs", exact: true }).click();
+    await expect(page).toHaveURL(/type=track/);
+    assert.equal(day(), kept);
+    await page.getByRole("button", { name: /Choose another list/ }).click();
+    await page.getByRole("menuitem", { name: "Noah Berg" }).click();
+    await expect(page).toHaveURL(/with=/);
+    assert.equal(day(), kept);
     await page.goto(`${iris}?day=nonsense&item=nonsense&with=nonsense`);
     await expect.poll(list).toEqual(today);
     // Who had it first, reached from a row, and the way back
@@ -506,7 +534,44 @@ const flows = {
     await expect(page.getByRole("heading", { name: /^You had Ferro Norte 3.months before Iris$/ })).toBeVisible();
     await page.getByRole("link", { name: "Iris’s list" }).click();
     await expect(page.getByRole("heading", { name: "Iris Okafor" })).toBeVisible();
+    // When a pause in your lists hides the day it came, nothing is said: the song has a page of its own
+    const song = `${iris}?type=track&time_range=short_term&item=TRK057StandIn000000000`;
+    await page.goto(song);
+    await expect(page.getByRole("heading", { name: /^You had Desk Lamp Romance .*before Iris$/ })).toBeVisible();
+    const came = (key) => sql(`select min(created_at)::date from snapshots where id in (select snapshot_id from track_rankings where track_id='TRK057StandIn000000000' and user_id='${idOf(key)}') and time_range='short_term'`);
+    sql(`delete from snapshots where user_id='${idOf("maja")}' and time_range='short_term' and created_at between date '${came("maja")}' - 20 and date '${came("iris")}' + 20`);
+    await page.goto(song);
+    await page.waitForURL(/\/dashboard\/tracks\/TRK057/);
+    await expect(page.getByRole("heading", { name: /Desk Lamp Romance/ }).first()).toBeVisible();
     assert.deepEqual(page.faults, []);
+  },
+  async "friends: without JavaScript, and a broken address"() {
+    const page = await signIn("maja", { width: 390, height: 844 });
+    await page.waitForLoadState();
+    const plain = await (await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false, storageState: await page.context().storageState() })).newPage();
+    await plain.goto(`${base}/dashboard/friends/Iris%20Okafor/7702`);
+    const lanes = async () => (await plain.getByRole("list", { name: "Iris’s list" }).locator(".two-name").allInnerTexts()).join(), full = /^([^,]+,){9}[^,]+$/;
+    await expect.poll(lanes).toMatch(full);
+    const today = await lanes();
+    const links = plain.locator(".day-jumps a");
+    assert((await links.count()) > 5, "the closest day and the months");
+    await links.filter({ hasText: /^Closest: / }).click();
+    const another = async () => { const now = await lanes(); return full.test(now) && now !== today; };
+    await expect.poll(another).toBe(true);
+    await links.filter({ hasText: /^(Today|Latest)$/ }).click();
+    await expect.poll(lanes).toBe(today);
+    await links.nth(2).click();
+    await expect.poll(another).toBe(true);
+    await expect(plain.locator("[aria-busy], .needs-script").filter({ visible: true })).toHaveCount(0);
+    await plain.goto(`${base}/dashboard/friends/Iris%20Okafor/7702?time_range=medium_term&item=ART007StandIn000000000`);
+    await expect(plain.locator(".first .history-shape:first-child path:visible")).not.toHaveCount(0);
+    assert.equal(await plain.locator(".first template").count(), 0, "both bands are whole");
+    await plain.context().close();
+    for (const broken of ["%E0%A4%A/1", "%/1930"]) {
+      const answer = await page.goto(`${base}/dashboard/friends/${broken}`);
+      assert.equal(answer.status(), 404, broken);
+      await expect(page.getByRole("link").first()).toBeVisible(); // our own page, with a way on
+    }
   },
   async "friends: a link to your page"() {
     const page = await visitor(), noah = "/dashboard/friends/Noah%20Berg/1930";
@@ -516,7 +581,9 @@ const flows = {
     await page.click('[data-account="stranger"]');
     await page.waitForURL(`${base}${noah}`, { waitUntil: "commit" });
     await expect(page.getByRole("heading", { name: "Noah Berg" })).toBeVisible();
-    await page.goto(`${base}/auth/callback?action=login`); // only that once
+    // Only that once, and nothing but a friend's page
+    await page.context().addCookies([{ name: "after-sign-in", value: "/profile", domain: "localhost", path: "/auth/callback" }]);
+    await page.goto(`${base}/auth/callback?action=login`);
     await page.click('[data-account="stranger"]');
     await page.waitForURL(`${base}/dashboard`, { waitUntil: "commit" });
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

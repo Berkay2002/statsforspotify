@@ -238,6 +238,10 @@ function DayControl({ days, now, index, closest, here, onDay }: { days: Days["da
         {closest && link(closest.index, `Closest: ${says(closest.index)}, ${closest.count} in common`)}
         {index < today && link(today, says(today))}
       </div>
+      <noscript><div className="day-jumps day-plain">{fields.map(({ end, text }) => {
+        const day = places.findLastIndex((place) => place <= end);
+        return <a key={end} href={`${here}&day=${days[day].day}`} className="friend-word">{text}</a>;
+      })}</div></noscript>
     </>
   );
 }

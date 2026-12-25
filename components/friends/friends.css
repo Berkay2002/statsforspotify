@@ -103,6 +103,7 @@
 .fresh .button { padding: 0; background: none !important; color: var(--foreground); } /* three of them are not the one main action */
 .first-head .friend-play { margin-top: 0.5rem; }
 .first { container-type: inline-size; padding: 0.5rem 0 1.5rem; }
+.first-head + .first { padding-top: 1.75rem; }
 .first .history { padding-top: 0; }
 .first .history-band { cursor: auto; user-select: auto; -webkit-user-select: auto; }
 /* The months stand once, under both */
@@ -316,4 +317,15 @@
 }
 @container further (min-width: 62.5rem) {
   .two-rows { columns: 2; column-gap: 5rem; }
+}
+
+/* Without JavaScript the page still comes, but React leaves it hidden after the frame, where it waits to be put in its place. There it is
+   shown as it is, with plain links to the days, and without what only a script can do. The layer is what wins over Tailwind's [hidden]. */
+@media (scripting: none) {
+  @layer theme { body > [id^="S:"]:has(.friend-foot) { display: block !important; } }
+  body > [id^="S:"]:has(.friend-foot) { padding: 0 var(--gutter) 7rem; }
+  body:has(> [id^="S:"] .friend-foot) { & > div:has(> #main) { height: auto; } & #main { flex: none; } & #main :is(.needs-script, [aria-busy]) { display: none; } }
+  .day, .friend-foot button, :is(.friend-answer, .friend-asks, .friend-one, .friend-play, .fresh, .friend-me) button, .friend-opens, .two-choice svg { display: none; }
+  .day-plain { justify-content: flex-start; }
+  .two-further:has(template) { display: none; } /* a long list comes in pieces that only a script can put together */
 }

@@ -108,7 +108,8 @@ export function whoFirst(theirs: Point[], yours: Point[]): First | null {
   if (a.came === start && b.came === start) return { first: "before", day: start };
   const [first, second, name] = a.came <= b.came ? [a, b, "theirs" as const] : [b, a, "yours" as const], days = daysBetween(first.came!, second.came!);
   if (second.earlier) return null;
-  const sure = first.gap <= WEEK && second.gap <= WEEK && first.knows(start, first.came!) && second.knows(start, second.came!);
+  const close = Math.min(PAUSE, Math.max(WEEK, days / 4)); // so far off the time between them may be
+  const sure = first.gap <= close && second.gap <= close && first.knows(start, first.came!) && second.knows(start, second.came!);
   // Somebody who had it on the first day may have had it long before that
   if (days < WEEK && first.came !== start && !first.earlier && sure) return { first: "together" };
   return second.knows(start, first.came!) && second.hadNot(first.came!) ? { first: name, days: sure ? days : 0 } : null;

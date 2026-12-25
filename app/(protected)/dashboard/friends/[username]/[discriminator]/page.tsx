@@ -19,18 +19,12 @@ import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string; day?: string; item?: string; with?: string }> };
 
-/** The name in the address, or null when somebody has broken the address. */
-function nameIn(part: string): string | null {
-  try { return decodeURIComponent(part); } catch { return null; }
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: nameIn((await params).username) ?? "Friends" };
+  return { title: decodeURIComponent((await params).username) };
 }
 
 export default async function FriendPage({ params, searchParams }: Props) {
-  const { username, discriminator } = await params, search = await searchParams, wanted = nameIn(username);
-  if (wanted === null) notFound();
+  const { username, discriminator } = await params, search = await searchParams, wanted = decodeURIComponent(username); // proxy.ts has turned away what can't be decoded
   const kind: Kind = search.type === "track" ? "track" : "artist", range = parseTimeRange(search.time_range, "short_term");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

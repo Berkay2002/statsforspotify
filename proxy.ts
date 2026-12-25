@@ -14,6 +14,8 @@ export async function proxy(request: NextRequest) {
       } },
     );
   }
+  // Next.js answers an address like /%E0%A4%A with a bare error page. It is an address that doesn't exist, like any other.
+  try { decodeURIComponent(request.nextUrl.pathname); } catch { return NextResponse.rewrite(new URL("/not-found", request.url)); }
   const { user, supabaseResponse } = await updateSession(request);
 
   if (request.nextUrl.pathname === "/api/snapshot") {

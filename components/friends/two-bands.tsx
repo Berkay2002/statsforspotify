@@ -1,3 +1,5 @@
+"use client"; // so that its drawing comes in one piece, also without JavaScript
+
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
 import { HistoryShapes, shapesOf } from "@/components/bands/history-shapes";
