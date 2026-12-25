@@ -173,7 +173,7 @@ const flows = {
     const { [call]: before = 0 } = (await behave("maja")).calls;
     await behave("maja", { api: { path: "/tracks", status: 429, reason: "QUOTA_EXCEEDED", retryAfter: 1 } });
     await page.goto(`${base}${track(4)}`);
-    await expect(page.getByText(SPOTIFY_MESSAGES.quota)).toBeVisible();
+    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.quota)).toBeVisible();
     assert.equal((await behave("maja")).calls[call], before + 1, "no second try once the quota is used up");
     await behave("maja", { api: { path: "/tracks", status: 429, retryAfter: 1, times: 1 } }); // a short pause is waited out
     await page.goto(`${base}${track(5)}`);
@@ -595,7 +595,7 @@ const flows = {
     assert.deepEqual((await behave("worst")).follows, []);
     await behave("worst", { api: { path: "/me/library", status: 403 } });
     await button("Follow").click();
-    await expect(page.getByText(SPOTIFY_MESSAGES.not_allowed)).toBeVisible();
+    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.not_allowed)).toBeVisible();
     await expect(button("Follow")).toBeVisible();
     await shot(page, "not-allowed");
     await behave("worst", { api: null });
@@ -624,16 +624,16 @@ const flows = {
     await page.goto(`${base}/dashboard/genres`); // Spotify sends none, and what old lists still hold is not shown either
     await expect(page.getByText("Spotify does not send genres to this app.")).toBeVisible();
     await expect(page.locator(".genre")).toHaveCount(0);
-    const none = await signIn("first");
+    const none = await signIn("noah");
     await none.goto(`${base}/dashboard/genres`);
     await expect(none.getByText("Spotify does not send genres to this app.")).toBeVisible();
     await shot(none, "genres-personal");
-    await behave("first", { business: true });
-    const again = await signIn("first"); // a new key, so that no answer comes from the page's cache of one minute
+    await behave("noah", { business: true });
+    const again = await signIn("noah"); // a new key, so that no answer comes from the page's cache of one minute
     await again.goto(`${base}/dashboard/genres`);
     await expect(again.locator(".genre").first()).toBeVisible();
     await shot(again, "genres-business");
-    await behave("first", { business: false });
+    await behave("noah", { business: false });
     assert.deepEqual([...empty.faults, ...page.faults, ...none.faults, ...again.faults], []);
   },
   async "export, privacy and delete data"() {

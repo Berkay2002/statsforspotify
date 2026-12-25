@@ -94,7 +94,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   const itself = found.then((item) => (item instanceof SpotifyAPIError ? { id } : knownOf(item)));
   const known = async (range: TimeRange): Promise<Known> => {
     const one = await itself;
-    if (type === "artist" || !own || one.on) return one;
+    if (type === "artist" || !own || one.on || await found instanceof SpotifyAPIError) return one; // a Spotify that has just failed is not asked again
     // On none of our lists yet. It is what we know under another id, unless Spotify has that one on today's list as well
     const today = await (type === "track" ? getTopTracks(range) : getTopAlbums(range)).catch(() => []);
     return today.some((other) => isRelease(one, other)) ? { id } : one;
