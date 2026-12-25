@@ -77,7 +77,8 @@ const close = (a: number, b: number) => Math.abs(a - b) <= (Math.min(a, b) > 10 
 /**
  * One band through all saved lists, oldest first: time runs evenly from left to right, and the height at a date is the rank held around then.
  * Each stay is drawn as the levels that lie nearest its ranks, at most about `levels` in the whole picture, each at the median of its own dates. A peak or a dip too brief for a level and both its bends is not drawn, and a stay without room for bends is level.
- * A figure is only printed where the list under it says so. Today's always is: in the band when its last level is there, else beside its end.
+ * Where today's list holds it the band ends at today's rank, with one more bend when that is another than it held before: the only level that may be wider than its own dates.
+ * Every other figure is only printed where the list under it says so. Today's stands beside the band only where its last piece is too short for it.
  * An absence is a cut. Where a torn band has no room for its pieces and cuts, the shortest absences between pieces of about the same rank close up.
  * `broad` is how far the band reaches along the picture where it stands on end, which depends on the shape of the screen.
  */
@@ -170,10 +171,12 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
     for (const i of of) counts[Math.max(0, Math.min(cells - 1, Math.floor((at[i] - from) / size))) + 1][seen.indexOf(rankAt(i)) + 1]++;
     for (const one of counts) for (let n = 1; n < one.length; n++) one[n] += one[n - 1];
     for (let c = 1; c <= cells; c++) for (let n = 0; n <= seen.length; n++) counts[c][n] += counts[c - 1][n];
+    // And how high those stood together
+    const sums = counts.map((one) => { let sum = 0; return Float64Array.from(one, (_, n) => (n ? (sum += (one[n] - one[n - 1]) * heights[n - 1]) : 0)); });
     const each = (to - from) / of.length, first = heights.map((y) => heights.findIndex((one) => one >= y - NEAR)), after = heights.map((y) => heights.findLastIndex((one) => one <= y + NEAR) + 1);
     interface Part extends Stand { cost: number; step: number; room: number; before?: Part }
     const ends: Part[][] = Array.from({ length: cells + 1 }, () => []), better = new Uint32Array(seen.length + 1); // of a level's own dates, those with a rank better than each
-    for (let end = 1; end <= cells; end++) for (let start = 0; start < end; start++) {
+    for (let end = 1; end <= cells; ends[end++].sort((a, b) => a.cost - b.cost)) for (let start = 0; start < end; start++) {
       const room = (end - start) * size, upTo = counts[end], less = counts[start], all = upTo[seen.length] - less[seen.length];
       if (!all || (start && !ends[start].length) || (room < wide * 0.4 && (start || end < cells))) continue;
       for (let m = 0; m <= seen.length; m++) better[m] = upTo[m] - less[m];
@@ -183,20 +186,25 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
       let near = nearTo(n);
       // Between two groups of ranks the median may lie near neither: then it goes to the larger one, if that is most of them
       if (near < all * 0.75) for (let m = 0; m < seen.length; m++) { const other = nearTo(m); if (other > near && other >= all * 0.75 && better[m + 1] > better[m]) { n = m; near = other; } }
-      // The last one ends at today's rank when that is about the same
-      const now = end === cells && today && same(seen[n], today) ? seen.indexOf(today) : n;
-      if (nearTo(now) >= Math.min(near, all * 0.75)) { n = now; near = nearTo(now); }
+      // The last one is today's rank. Where its dates say something else it is a landing: just the room for a bend and the figure
+      const ending = end === cells && today, landing = ending && !same(seen[n], today);
+      if (ending) { n = seen.indexOf(today); near = nearTo(n); }
       const y = heights[n];
-      let own = BAD * Math.max(0, all * 0.75 - near);
-      for (let m = 0; m < seen.length; m++) own += (better[m + 1] - better[m]) * Math.abs(heights[m] - y);
-      own *= each;
-      let found: Part | undefined, cost = start ? Infinity : own;
-      for (const one of ends[start]) if (one.cost + own + WORTH * wide < cost && !same(one.rank, seen[n]) && one.room >= need(-one.step, y - one.y)) { found = one; cost = one.cost + own + WORTH * wide; }
+      let own = landing ? 0 : BAD * Math.max(0, all * 0.75 - near);
+      // The distance of its dates from it: those above it, and those below
+      const above = sums[end][n] - sums[start][n], every = sums[end][seen.length] - sums[start][seen.length];
+      own = (own + y * (2 * better[n] - all) - 2 * above + every) * each;
+      const fits = (step: number) => !ending ? end < cells || room >= need(-step, 0) : room >= reachOf(step) + figureOf(today) + 2 * air && (!landing || room - size < reachOf(step) + figureOf(today) + 2 * air);
+      // They stand with the cheapest first
+      const found = ends[start].find((one) => fits(y - one.y) && !same(one.rank, seen[n]) && one.room >= need(-one.step, y - one.y) + (landing && one.step * (one.y - y) > 0 ? wide * 0.6 : 0));
+      // A landing over a whole stay only where there is no room for anything else
+      const cost = found ? found.cost + own + WORTH * wide : landing ? 1e12 : own;
+      if (start && !found) continue;
       const step = found ? y - found.y : 0;
-      if (cost < Infinity && (end < cells || !start || room >= need(-step, 0))) ends[end].push({ from: found?.to ?? from, to: from + end * size, rank: seen[n], y, cost, step, room, before: found });
+      ends[end].push({ from: found?.to ?? from, to: from + end * size, rank: seen[n], y, cost, step, room, before: found });
     }
     const stands: Stand[] = [];
-    for (let part: Part | undefined = ends[cells].reduce((a, b) => (b.cost < a.cost ? b : a)); part; part = part.before) stands.unshift({ from: part.from, to: part.to, rank: part.rank, y: part.y });
+    for (let part: Part | undefined = ends[cells][0]; part; part = part.before) stands.unshift({ from: part.from, to: part.to, rank: part.rank, y: part.y });
     return stands;
   };
 
@@ -237,10 +245,10 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
     picture.band.push(outline(run.from, run.to, y, low, above, below));
     printed.push((x) => x < run.from || x > run.to ? [] : [heightAt(above, x, y), heightAt(below, x, y + THICK)]);
     stands.forEach(({ from, to, rank, y: high }, n) => {
-      const half = figureOf(rank) / 2, today = end === last && n === stands.length - 1 && rank === rankAt(last), middle = today ? to : (from + to) / 2;
-      let place: number | undefined;
+      const half = figureOf(rank) / 2, today = end === last && n === stands.length - 1, middle = (from + to) / 2;
       const first = from + half + air, room = to - half - air - first, steps = Math.ceil(room / (wide / 16)) || 1;
-      for (let i = 0; room >= 0 && i <= steps; i++) {
+      let place = today && room >= 0 ? to - half - air : undefined;
+      if (!today) for (let i = 0; room >= 0 && i <= steps; i++) {
         const x = first + (room * i) / steps;
         if (place !== undefined && Math.abs(x - middle) >= Math.abs(place - middle)) continue;
         // Wholly in the band, and over lists that say the same
