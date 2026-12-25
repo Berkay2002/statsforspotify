@@ -17,10 +17,10 @@ function measure() {
   const seen = (el) => el.getClientRects().length > 0, box = (el) => el.getBoundingClientRect();
   const cols = [...document.querySelectorAll(".col")].filter(seen), say = [];
   const textOf = (el, from = 0, to) => { const node = [...el.childNodes].find(({ nodeType }) => nodeType === 3), range = document.createRange(); range.setStart(node, from); range.setEnd(node, to ?? node.length); return range; };
-  // Which ink is printed at a point: the topmost path there
-  const paths = [...document.querySelectorAll(".pan-bands path")].filter(seen).reverse(), toPaths = paths[0].getScreenCTM().inverse();
-  const inkAt = (x, y) => { const point = new DOMPoint(x, y).matrixTransform(toPaths); return paths.find((path) => path.isPointInFill(point))?.getAttribute("class"); };
   for (const col of cols) {
+  // Which ink is printed at a point: the topmost path there
+  const paths = [...col.closest(".pan").querySelectorAll(".pan-bands path")].filter(seen).reverse(), toPaths = paths[0].getScreenCTM().inverse();
+  const inkAt = (x, y) => { const point = new DOMPoint(x, y).matrixTransform(toPaths); return paths.find((path) => path.isPointInFill(point))?.getAttribute("class"); };
   const old = !col.matches("[data-last]"), all = [...col.querySelectorAll(".lane")].map((lane) => ({ lane, main: lane.matches(".lane-broad"), name: lane.querySelector(".lane-name"), rank: lane.querySelector(".lane-rank"), slot: lane.querySelector(".lane-picture"), picture: [...lane.querySelectorAll(".lane-picture :is(.cover, .spotify-icon)")].find(seen) ?? lane.querySelector(".lane-picture") }));
   // The letters themselves: a line's box is higher than they are
   const ink = (el, rect) => { const middle = (rect.top + rect.bottom) / 2, half = parseFloat(getComputedStyle(el).fontSize) * 0.37; return { top: middle - half, bottom: middle + half }; };
@@ -33,8 +33,8 @@ function measure() {
     const shown = getComputedStyle(name.parentElement).clipPath === "none"; // otherwise only for those who listen
     const own = [...lane.classList].find((one) => /^ink-|^unprinted/.test(one)), spots = [["figure", number], ...(shown ? lines.filter(({ top }) => top < inside.bottom).map((line) => ["name", { ...line, right: Math.min(line.right, inside.right) }]) : [])];
     for (const [what, { left = figure.left, right = figure.right, top, bottom }] of spots) {
-      const under = [left + 1, right - 1].map((x) => inkAt(x, (top + bottom) / 2)).find((one) => one !== own);
-      if (under !== undefined || inkAt((left + right) / 2, (top + bottom) / 2) !== own) say.push(`${who}: its ${what} lies on ${under ?? "nothing"} and not on its own band`);
+      const wrong = [left + 1, (left + right) / 2, right - 1].map((x) => inkAt(x, (top + bottom) / 2) ?? "nothing").find((one) => one !== own);
+      if (wrong) say.push(`${who}: its ${what} lies on ${wrong} and not on its own band`);
     }
     const over = 0.1 - parseFloat(getComputedStyle(name).marginTop); // the box is a little higher than its lines, for the tail of a y
     if (shown && (inside.top < box(lane).top - over || inside.bottom > box(lane).bottom + over)) say.push(`${who}: the name sticks out of its band`);
