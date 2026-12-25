@@ -159,9 +159,9 @@
 .rank-row:not([class*="ink-"]) .rank-row-move { color: var(--muted-foreground); }
 .rank-row-by { grid-column: 2 / -1; grid-row: 2; display: flex; align-items: baseline; gap: 0.35em; font-size: 0.9375rem; line-height: 1.25; }
 .rank-row-by > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.more-rows summary { display: flex; align-items: center; gap: 0.625rem; min-height: 4.5rem; padding-left: 3.875rem; font: 400 1.75rem/1 var(--font-poster); list-style: none; cursor: pointer; }
+.more-rows summary { display: flex; align-items: center; gap: 0.625rem; min-height: 4.5rem; padding-left: min(3.875rem, 19vw); font: 400 1.75rem/1 var(--font-poster); list-style: none; cursor: pointer; }
 .more-rows summary::-webkit-details-marker { display: none; }
-.more-rows summary svg { flex: none; width: 2.75rem; height: 2.25rem; padding-left: 0.75rem; fill: none; stroke: currentColor; stroke-width: 3; }
+.more-rows summary svg { flex: none; width: min(2.75rem, 14vw); height: 2.25rem; padding-left: min(0.75rem, 4vw); fill: none; stroke: currentColor; stroke-width: 3; }
 .more-rows[open] summary { display: none; }
 .more-rows .rank-rows { padding-top: 0; }
 @media (hover: hover) and (pointer: fine) { .rank-row-text:hover .rank-row-name, .more-rows summary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; } }
