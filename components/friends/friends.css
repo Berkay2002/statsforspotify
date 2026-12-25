@@ -12,17 +12,24 @@
 /* Two people's lists as the two edges of one picture ---------------------------------------------------------------- */
 /* The bend is 22.5 % of the drawing (throughPath in lib/stats/friends.ts). A computer cuts the drawing at both sides, so that it is 34 % there. */
 /* Ten lanes fill the picture; fewer are taller, with larger names. */
-.two { --h: min(38rem, var(--depth) * 6rem); --flat: 38.75cqw; --edge: 0.625rem; container-type: inline-size; overflow: clip; }
+.two { --h: min(38rem, var(--depth) * 6rem); --lane: calc(var(--h) / var(--depth)); --flat: 38.75cqw; --bend: 5cqw; --edge: 0.625rem; container-type: inline-size; overflow: clip; }
 .two-heads { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.25rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.2 var(--font-poster); white-space: nowrap; }
-.two-heads > p:first-child { overflow: hidden; text-overflow: ellipsis; }
-.two-lanes { position: relative; height: var(--h); }
+.two-heads p { display: flex; min-width: 0; }
+.two-heads p > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.two-heads p > :last-child { flex: none; }
+.two-lanes { position: relative; height: var(--h); overflow: clip; }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .two-lanes g { isolation: isolate; }
-.two-lanes > svg path { fill: var(--ink); }
-.two-lanes g:first-child path { stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.two-lanes g:last-child path { mix-blend-mode: var(--overprint); }
-.two-lane { --lane: calc(var(--share) * var(--h)); --figure: min(var(--lane) * 0.43, 2rem); --most: calc(var(--lane) * 0.36); --two: calc(var(--lane) * 0.3); position: absolute; left: 0; top: calc(var(--top) * 100%); width: var(--flat); height: calc(var(--share) * 100% - 0.4%); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
+.two-lanes g:first-child path { fill: var(--surface); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.two-lanes g:last-child path { fill: var(--ink); mix-blend-mode: var(--overprint); }
+.two-lane { --figure: min(var(--lane) * 0.43, 2rem); --most: calc(var(--lane) * 0.36); --two: calc(var(--lane) * 0.3); position: absolute; left: 0; top: 0; width: var(--flat); height: calc(var(--lane) - var(--h) * 0.004); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
+/* The flat part of the band, so that a name on its way covers those it passes. It ends before the bend begins. */
+.two-lane::before { content: ""; position: absolute; z-index: -1; inset: 1.5px var(--bend) 1.5px 0; background: var(--ink); }
+.two-lane { isolation: isolate; }
+.two-lane:not(.unprinted) { z-index: 1; }
+.two-lane:not(.unprinted)::before { inset-block: 0; }
 .two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--edge) 0 0; text-align: right; }
+.two-yours .two-lane::before { right: 0; left: var(--bend); }
 .two-rank { flex: none; align-self: center; width: var(--figure); font: 400 var(--most)/1 var(--font-poster); font-variant-numeric: lining-nums; }
 .two-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .two-name {
@@ -36,8 +43,32 @@
 .two-text:focus-visible { outline-offset: -3px; }
 
 /* Nobody to compare with: their bands take the whole width */
-.two-alone > .two-lanes > svg { display: none; }
-.two-alone .two-lane { --flat: 100cqw; background: var(--surface); }
+.two-alone > .two-lanes > svg, .two-alone .two-yours { display: none; }
+.two-alone .two-lane { --flat: 100cqw; --bend: 0px; }
+
+/* The day: a broad track of months with a grip, which stays above the bottom bar while the picture is on the screen */
+.day { --grip: 3.5rem; --tall: 3.25rem; position: sticky; z-index: 2; bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); padding-bottom: 0.375rem; background: var(--background); }
+.day-date { overflow: hidden; padding: 0.5rem var(--gutter) 0.375rem; font: 400 2rem/1.15 var(--font-poster); white-space: nowrap; }
+.day-date > span { position: relative; left: calc(var(--x) * 100%); display: inline-block; transform: translateX(calc(var(--x) * -100%)); }
+.day-track { position: relative; height: var(--tall); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.day[data-held] .day-track { cursor: grabbing; }
+.day-field, .day-mark, .day-grip { position: absolute; top: 0; bottom: 0; --at: var(--from); left: calc(var(--grip) / 2 + var(--at) * (100% - var(--grip))); pointer-events: none; }
+.day-field { --wide: calc((var(--to) - var(--from)) * (100% - var(--grip))); display: flex; align-items: center; justify-content: center; width: calc(var(--wide) - 3px); background: var(--surface); font: 400 1.25rem/1 var(--font-poster); overflow: clip; }
+.day-field[data-first] { left: 0; width: calc(var(--wide) + var(--grip) / 2 - 3px); }
+.day-field[data-last] { width: calc(var(--wide) + var(--grip) / 2); }
+.day-field[data-first][data-last] { width: 100%; }
+.day-mark { top: auto; width: 0.5rem; height: 0.75rem; margin-left: -0.25rem; background: var(--foreground); }
+.day-grip { --at: var(--x); inset-block: -0.375rem; width: var(--grip); margin-left: calc(var(--grip) / -2); background: linear-gradient(var(--background) 0 0) calc(50% - 0.375rem) 50% / 3px 45% no-repeat, linear-gradient(var(--background) 0 0) calc(50% + 0.375rem) 50% / 3px 45% no-repeat, var(--foreground); outline: 3px solid var(--background); transition: left 260ms var(--ease-out); }
+.day-date > span { transition: left 260ms var(--ease-out), transform 260ms var(--ease-out); }
+.day[data-held] :is(.day-grip, .day-date > span) { transition: none; }
+.day-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.day-track:has(input:focus-visible) { outline: 3px solid var(--foreground); outline-offset: 0.5rem; }
+.day-jumps { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5rem; padding: 0.375rem var(--gutter) 0; }
+.day-jumps [aria-current] { text-decoration-color: transparent; }
+/* A month under the grip says nothing: the date stands above it */
+@media (max-width: 767.9px) { .day-field:is([data-narrow][data-odd], [data-near]) { font-size: 0; } }
+@media (min-width: 768px) { .day-field[data-under] { font-size: 0; } }
+@media (prefers-reduced-motion: reduce) { .day-grip, .day-date > span { transition: none; } }
 
 /* Their list goes on: picture, figure and name, and your own place in the same large type */
 .two-further { container: further / inline-size; padding-top: 1.5rem; }
@@ -122,12 +153,16 @@
   .friend-tabs { padding: 1rem var(--gutter); }
   .friend-answer { padding-block: 0.5rem 1.5rem; }
 
-  .two { --h: min(42rem, var(--depth) * 8.5rem); --flat: 33cqw; --edge: 0.75rem; }
+  .two { --h: min(42rem, var(--depth) * 8.5rem); --flat: 33cqw; --bend: 7cqw; --edge: 0.75rem; }
   .two-lane { --figure: min(var(--lane) * 0.6, 3.25rem); --most: calc(var(--lane) * 0.5); --two: calc(var(--lane) * 0.36); }
   .two-lanes > svg { left: -25%; width: 150%; }
   .two-heads { min-height: 4.5rem; font-size: 2.75rem; }
   .two-by { font-size: 1rem; }
   .two-lane:has(.two-by) .two-name { --most: calc(var(--lane) * 0.44); --two: calc(var(--lane) * 0.3); }
+  .day { --grip: 5.5rem; --tall: 4.25rem; bottom: 1.5rem; padding-bottom: 0.5rem; }
+  .day-date { padding-block: 1.25rem 0.625rem; font-size: 3.25rem; line-height: 1; }
+  .day-field { font-size: 1.75rem; }
+  .day-jumps { padding-top: 0.75rem; }
   .two-further { padding-top: 2.5rem; }
   .two-waiting { padding-top: 27.5rem; }
   .two-waiting span { height: 3.95rem; }

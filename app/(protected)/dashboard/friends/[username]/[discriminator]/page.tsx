@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { AnyDay } from "@/components/friends/any-day";
 import { FriendAction, Unfriend } from "@/components/friends/friend-action";
-import { FriendHead, FurtherDown, Still, TwoLists } from "@/components/friends/two-lists";
+import { FriendHead, FurtherDown, Still } from "@/components/friends/two-lists";
 import { TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { parseTimeRange } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { latestLists, maySee, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
+import { dayIndex, fetchDays } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string }> };
+type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string; day?: string }> };
 const PERIODS: { value: TimeRange; short: string; long: string }[] = [
   { value: "short_term", short: "4 weeks", long: "About 4 weeks" },
   { value: "medium_term", short: "6 months", long: "About 6 months" },
@@ -66,7 +68,8 @@ export default async function FriendPage({ params, searchParams }: Props) {
   if (!maySee(person.stats_visibility, relation)) return page(<Still action={!quiet && answer}>{{ none: "Only friends see the lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]}</Still>);
 
   // Everything below comes from saved lists, so nobody waits for Spotify.
-  const saved = await latestLists(supabase, [user.id, friendId], kind, range), theirs = saved.get(friendId) ?? [], yours = saved.get(user.id) ?? [];
+  const [saved, days] = await Promise.all([latestLists(supabase, [user.id, friendId], kind, range), fetchDays(supabase, friendId, user.id, kind, range)]);
+  const theirs = saved.get(friendId) ?? [], yours = saved.get(user.id) ?? [];
   const url = (next: { type?: Kind; time_range?: TimeRange }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next })}`;
   const tabs = (
     <>
@@ -81,7 +84,9 @@ export default async function FriendPage({ params, searchParams }: Props) {
   return page((
     <>
       {!friends && !quiet && <div className="friend-answer">{answer}</div>}
-      <TwoLists name={name} theirs={theirs} yours={yours} theirHref={theirHref} yourHref={(id) => statsDetailHref(kind, id, range)} />
+      <AnyDay
+        key={`${kind}${range}`} data={days} start={dayIndex(days.days, search.day)} kind={kind} range={range} name={name} other={null} leftId={friends ? friendId : undefined} here={url({})}
+      />
       <FurtherDown kind={kind} name={name} theirs={theirs} yours={yours} theirHref={theirHref} />
     </>
   ), tabs, true, theirs[0].id === yours[0]?.id ? theirs[0] : undefined);
