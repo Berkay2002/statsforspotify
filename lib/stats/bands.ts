@@ -120,3 +120,9 @@ export function headlineOf({ items, comparedWith }: Pick<ChangedList, "items" | 
   if (returned) return { text: `${shortName(returned.name)} is back`, id: returned.id };
   return { text: `${shortName(first.name)} is still your number\u00a01`, id: first.id };
 }
+
+/** Whether two bands change places on the way to date `i`. Null is below the picture, undefined is no band at all. */
+export function crosses(a: Place[], b: Place[], i: number): boolean {
+  if (!i || [a[i], a[i - 1], b[i], b[i - 1]].includes(undefined)) return false;
+  return ((a[i - 1] ?? 99) - (b[i - 1] ?? 99)) * ((a[i] ?? 99) - (b[i] ?? 99)) < 0;
+}

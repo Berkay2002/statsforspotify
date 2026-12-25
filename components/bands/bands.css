@@ -127,13 +127,15 @@
 .history-band .history-guessed { fill: var(--surface); }
 .history-rank { position: absolute; left: calc(var(--x) * 0.1%); top: calc(var(--y) * var(--tall) / 1000); transform: translate(-50%, -50%); font: 400 min(3rem, 11cqw)/1 var(--font-poster); }
 .history-month { position: absolute; left: calc(var(--x) * 0.1%); bottom: 0; transform: translateX(-50%); font-size: min(0.9375rem, 3.8cqw); font-weight: 500; white-space: nowrap; color: var(--foreground); }
+.history-month[data-edge="start"] { left: var(--gutter); transform: none; }
+.history-month[data-edge="end"] { left: auto; right: var(--gutter); transform: none; }
 .history-line { position: absolute; left: calc(var(--x) * 0.1%); top: -0.5rem; height: calc(var(--tall) + 1rem); width: 2px; margin-left: -1px; background: var(--foreground); outline: 1px solid var(--background); }
 .history-band input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .history-band:has(input:focus-visible) { outline: 3px solid var(--foreground); outline-offset: -3px; }
 /* The date and rank at the line, in the room above the band */
 .history-point { position: absolute; z-index: 1; left: calc(var(--x) * 0.1%); top: -2.5rem; transform: translateX(calc(var(--x) * -0.1%)); padding: 0 var(--gutter); font: 400 1.375rem/2.25rem var(--font-poster); white-space: nowrap; }
 .history-wide { display: none; }
-@container (min-width: 900px) { .history-narrow { display: none; } .history-wide { display: block; } .history-rank { font-size: 4rem; } .history-month { font-size: 1.0625rem; } }
+@container (min-width: 900px) { .history-narrow { display: none; } .history-wide { display: block; } .history-rank { font-size: min(4rem, 5.6cqw); } .history-month { font-size: 1.0625rem; } }
 
 
 /* Ranked rows ------------------------------------------------------------------------------------------------------- */

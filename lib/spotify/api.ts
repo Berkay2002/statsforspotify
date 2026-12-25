@@ -190,19 +190,3 @@ function artistUri(artistId: string): string {
   if (!isSpotifyId(artistId)) throw new SpotifyAPIError("other", 404);
   return encodeURIComponent(`spotify:artist:${artistId}`);
 }
-
-// Get user's top tracks from a specific artist
-export const getArtistTopTracks = cache(async (
-  artistId: string,
-  timeRange: TimeRange = "medium_term",
-  limit: number = 10
-): Promise<RankedTrack[]> => {
-  // Get all user's top tracks
-  const allTopTracks = await getTopTracks(timeRange, 50);
-  
-  // Filter tracks by the specific artist
-  const artistTracks = allTopTracks.filter(track => track.artistId === artistId);
-  
-  // Return limited number
-  return artistTracks.slice(0, limit);
-});

@@ -58,3 +58,20 @@ test("one saved list is one whole band", () => {
   assert.ok(picture.band.startsWith("M0 ") && picture.band.includes("H1000"));
   assert.deepEqual(picture.ranks.map(({ text }) => text), ["7"]);
 });
+
+test("no piece is a thin stripe, also when it was on and off the list all the time", () => {
+  const widths = (path: string) => path.split("M").slice(1).map((piece) => { const xs = [...piece.matchAll(/(?:^|H)(\d+)/g)].map(([, x]) => Number(x)); return Math.max(...xs) - Math.min(...xs); });
+  const flicker = daily(Array.from({ length: 1100 }, (_, i) => ((i * 7919) % 97 < 9 || i === 1099 ? 45 + (i % 5) : null)));
+  for (const points of [flicker, daily([...Array(200).fill(null), 48, ...Array(200).fill(null)]), daily([...Array(200).fill(null), 48]), daily([48, ...Array(200).fill(null)])]) {
+    const picture = draw(points);
+    assert.ok(picture.ranks.length > 0);
+    for (const width of widths(picture.band)) assert.ok(width >= 85, String(width));
+  }
+});
+
+test("a rank that lasts until today is written once, today", () => {
+  const points = Array.from({ length: 60 }, (_, i) => ({ at: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(), rank: i < 20 ? 30 : 12 }));
+  const { ranks } = drawHistory(points, 7);
+  assert.deepEqual(ranks.map(({ text }) => text), ["30", "12"]);
+  assert.ok(ranks[1].x > 850);
+});

@@ -136,7 +136,7 @@ app/
 components/
   bands/        The drawings of ranks through time
   ui/           Buttons, fields, menus, dialogs, states
-  charts/       Sparklines and ranking charts
+  charts/       Sparklines
 lib/
   spotify/      Spotify API layer and types
   stats/        Geometry of the bands, history, comparisons

@@ -110,7 +110,7 @@ const flows = {
     await page.context().clearCookies({ name: "spotify-key" }); // the first hour is over
     await behave("iris", { expire: true, token: { status: 429, retryAfter: 30, message: "slow" } });
     await page.goto(base + track(20)); // lists come from the page's cache of one minute, a new song does not
-    await expect(page.getByText(SPOTIFY_MESSAGES.slow_down)).toBeVisible();
+    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.slow_down)).toBeVisible();
     assert.match(connection("iris"), /^connected /, "a busy Spotify is no reason to end the connection");
     await shot(page, "slow-down");
 
@@ -146,8 +146,10 @@ const flows = {
     await shot(page, "spotify-down");
     await page.goto(`${base}/dashboard/artists`);
     await alertSays(page, SPOTIFY_MESSAGES.down);
-    await page.goto(`${base}${track(3)}`);
-    await expect(page.getByText(SPOTIFY_MESSAGES.down)).toBeVisible();
+    await page.goto(`${base}${track(3)}`); // on its own lists, which answer without Spotify
+    await expect(page.getByRole("button", { name: /^Play / }).first()).toBeVisible();
+    await page.goto(`${base}${track(170)}`); // never on them
+    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.down)).toBeVisible();
     await page.goto(`${base}/profile`);
     await expect(page.getByText("Spotify is not answering").first()).toBeVisible();
   },
@@ -156,7 +158,7 @@ const flows = {
     const { [call]: before = 0 } = (await behave("maja")).calls;
     await behave("maja", { api: { path: "/tracks", status: 429, reason: "QUOTA_EXCEEDED", retryAfter: 1 } });
     await page.goto(`${base}${track(4)}`);
-    await expect(page.getByText(SPOTIFY_MESSAGES.quota)).toBeVisible();
+    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.quota)).toBeVisible();
     assert.equal((await behave("maja")).calls[call], before + 1, "no second try once the quota is used up");
     await behave("maja", { api: { path: "/tracks", status: 429, retryAfter: 1, times: 1 } }); // a short pause is waited out
     await page.goto(`${base}${track(5)}`);

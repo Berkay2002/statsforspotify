@@ -106,26 +106,6 @@ export interface RankedAlbum {
   trackCount: number; // How many tracks from this album appear in top tracks
 }
 
-export interface RankingHistory {
-  date: string;
-  rank: number;
-  isNewEntry?: boolean;
-  isReentry?: boolean;
-}
-
-export interface RankingHistoryMetadata {
-  peakRank: number;
-  peakDate: string;
-  totalSnapshots: number;
-  firstSeen: string;
-  lastSeen: string;
-  currentRank: number | null;
-}
-
-export interface RankingHistoryResponse {
-  history: RankingHistory[];
-  metadata: RankingHistoryMetadata;
-}
 
 export interface SparklineData {
   date: string;
@@ -134,16 +114,4 @@ export interface SparklineData {
 
 export interface SparklineResponse {
   sparklines: Record<string, SparklineData[]>;
-}
-
-export interface ArtistWithHistory extends RankedArtist {
-  history: RankingHistory[];
-}
-
-export interface TrackWithHistory extends RankedTrack {
-  history: RankingHistory[];
-}
-
-export interface AlbumWithHistory extends RankedAlbum {
-  history: RankingHistory[];
 }
