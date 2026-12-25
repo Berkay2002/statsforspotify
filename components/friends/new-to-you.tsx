@@ -1,0 +1,29 @@
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { Cover } from "@/components/bands/cover";
+import { PlayButton } from "@/components/play-button";
+import { halfOf, widthOf } from "@/lib/stats/bands";
+import type { Kind, SavedItem } from "@/lib/stats/friends";
+import "./friends.css";
+
+/** What stands high on theirs and never stood on any list of yours: large covers from edge to edge. */
+export function NewToYou({ kind, items, theirHref }: { kind: Kind; items: SavedItem[]; theirHref: (id: string) => string }) {
+  if (!items.length) return null;
+  return (
+    <section aria-labelledby="new-to-you" className="fresh">
+      <h2 id="new-to-you" className="friend-title">New to you</h2>
+      <ul data-n={items.length}>
+        {items.map(({ id, name, by, imageUrl }) => (
+          <li key={id}>
+            <Cover src={imageUrl} sizes={items.length > 2 ? "34vw" : "(min-width: 768px) 34vw, 50vw"} />
+            <div>
+              <Link href={theirHref(id)} prefetch={false} className="fresh-name" style={{ "--len": widthOf(name), "--half": halfOf(name) } as CSSProperties}><span dir="auto" translate="no">{name}</span></Link>
+              {by && <p className="two-by" dir="auto">{by}</p>}
+              <p className="friend-play"><PlayButton what={`spotify:${kind}:${id}`} name={name} url={`https://open.spotify.com/${kind}/${id}`} /></p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

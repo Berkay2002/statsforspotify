@@ -9,14 +9,16 @@ export function when(iso: string, now = new Date()): string {
   return year === now.getUTCFullYear() ? day(iso) : `${day(iso)} ${year}`;
 }
 
+/** Whether a list still says how things are: it is from today or yesterday, since a new one is saved every morning. */
+export const isNow = (iso: string, now = new Date()) => Date.parse(iso) >= Date.parse(now.toISOString().slice(0, 10)) - DAY;
+
 /**
  * Where it stands on the latest list: a number, with the day unless that is now, or since when it is off. Null when it was never there.
- * "Now" is a list from today or yesterday, since a new one is saved every morning.
  */
 export function placeOf(points: Point[], now = new Date()): { rank: number; on: string | null } | { left: string } | null {
   const last = points.findLastIndex(({ rank }) => rank !== null);
   if (last < 0) return null;
   if (last < points.length - 1) return { left: points[last + 1].at };
   const { at, rank } = points[last];
-  return { rank: rank!, on: Date.parse(at) >= Date.parse(now.toISOString().slice(0, 10)) - DAY ? null : at };
+  return { rank: rank!, on: isNow(at, now) ? null : at };
 }

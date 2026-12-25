@@ -24,7 +24,10 @@ export async function proxy(request: NextRequest) {
     if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = "/";
-      return NextResponse.redirect(url);
+      const start = NextResponse.redirect(url);
+      // Somebody with the link to a friend's page comes back to it after signing in (app/(public)/auth/callback)
+      if (/^\/dashboard\/friends\/[^/]+\/\d+$/.test(request.nextUrl.pathname)) start.cookies.set("after-sign-in", request.nextUrl.pathname, { httpOnly: true, sameSite: "lax", secure: url.protocol === "https:", path: "/auth/callback", maxAge: 1800 });
+      return start;
     }
   }
 

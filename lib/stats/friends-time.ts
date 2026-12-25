@@ -10,7 +10,7 @@ type Client = SupabaseClient<Database>;
 /** One saved list: when, and who stands on its first places, best first. */
 export interface SavedTen { id: string; at: string; ids: string[] }
 /** Two people's top tens on many days, small enough to send whole: every name once, and per day two rows of numbers into `names`, best first. */
-export interface Days { names: { id: string; name: string; by: string | null }[]; days: DayLists[] }
+export interface Days { names: { id: string; name: string; by: string | null }[]; days: DayLists[]; /** When the newest list of each was saved. */ newest: [string | null, string | null] }
 export interface DayLists { day: string; left: number[]; right: number[] }
 
 const TEN = 10, WEEK = 7;
@@ -44,7 +44,7 @@ async function namesOf(supabase: Client, kind: Kind, lists: SavedTen[], ids: str
   return ids.map((id) => ({ id, name: named.get(id)?.name ?? "", by: named.get(id)?.by ?? null }));
 }
 
-/** The days on which both have a saved list, oldest first, and last the newest list of each, which is today. With only one person's lists it is that person's days. */
+/** The days on which both have a saved list, oldest first, and last the newest list of each. With only one person's lists it is that person's days. */
 export function sharedDays(left: SavedTen[], right: SavedTen[]): { day: string; left: string[]; right: string[] }[] {
   if (!left.length || !right.length) return [...left.map(({ at, ids }) => ({ day: dayOf(at), left: ids, right: [] })), ...right.map(({ at, ids }) => ({ day: dayOf(at), left: [], right: ids }))];
   const other = new Map(right.map(({ at, ids }) => [dayOf(at), ids]));
@@ -57,7 +57,7 @@ export async function fetchDays(supabase: Client, leftId: string, rightId: strin
   const [left, right] = await Promise.all([topTens(supabase, leftId, kind, range), rightId ? topTens(supabase, rightId, kind, range) : []]);
   const days = sharedDays(left, right), ids = [...new Set(days.flatMap((one) => [...one.left, ...one.right]))], at = new Map(ids.map((id, i) => [id, i]));
   const names = await namesOf(supabase, kind, [...left, ...right], ids);
-  return { names, days: days.map((one) => ({ day: one.day, left: one.left.map((id) => at.get(id)!), right: one.right.map((id) => at.get(id)!) })) };
+  return { names, newest: [left.at(-1)?.at ?? null, right.at(-1)?.at ?? null], days: days.map((one) => ({ day: one.day, left: one.left.map((id) => at.get(id)!), right: one.right.map((id) => at.get(id)!) })) };
 }
 
 export const inCommon = ({ left, right }: DayLists) => left.filter((name) => right.includes(name)).length;
@@ -131,7 +131,8 @@ export function sameMonths(theirs: Point[], yours: Point[]): [Point[], Point[]] 
   const cut = (points: Point[]) => {
     const before = points.findLast(({ at }) => at <= start || dayOf(at) === dayOf(start))!, inside = points.filter(({ at }) => at > before.at && at > start);
     const whole = [{ at: start, rank: before.rank }, ...inside];
-    return whole.at(-1)!.at < end ? [...whole, { at: end, rank: whole.at(-1)!.rank }] : whole;
+    const last = whole.at(-1)!; // a list from the day before still counts today, but nobody knows what came after an old one
+    return last.at < end ? [...whole, { at: end, rank: daysBetween(last.at, end) <= 2 ? last.rank : null }] : whole;
   };
   return [cut(theirs), cut(yours)];
 }

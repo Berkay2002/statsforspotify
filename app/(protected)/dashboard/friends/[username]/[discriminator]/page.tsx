@@ -2,22 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { FriendAction, Unfriend } from "@/components/friends/friend-action";
-import { FriendHead, FurtherDown, Still, TwoLists } from "@/components/friends/two-lists";
+import { AnyDay } from "@/components/friends/any-day";
+import { FriendAction, OpensLists, Said, Unfriend } from "@/components/friends/friend-action";
+import { NewToYou } from "@/components/friends/new-to-you";
+import { TwoBands } from "@/components/friends/two-bands";
+import { FriendHead, FurtherDown, Still } from "@/components/friends/two-lists";
 import { TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
-import { parseTimeRange } from "@/lib/spotify/time-range";
+import { isSpotifyId } from "@/lib/spotify/ids";
+import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
+import { fetchSavedItem } from "@/lib/stats/detail";
 import { latestLists, maySee, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
+import { dayIndex, fetchDays, fetchPlaces, firstText, newToYou, sameMonths, whoFirst } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string }> };
-const PERIODS: { value: TimeRange; short: string; long: string }[] = [
-  { value: "short_term", short: "4 weeks", long: "About 4 weeks" },
-  { value: "medium_term", short: "6 months", long: "About 6 months" },
-  { value: "long_term", short: "Year", long: "About a year" },
-];
+type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string; day?: string; item?: string; with?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: decodeURIComponent((await params).username) };
@@ -34,29 +35,29 @@ export default async function FriendPage({ params, searchParams }: Props) {
   const { data: namesakes, error } = await profiles.limit(1000);
   if (error) throw error;
   const person = namesakes.find(({ display_name }) => display_name === decodeURIComponent(username));
-  if (!person) {
-    // An old address of somebody who has changed their name since, if the number can only be theirs
-    if (namesakes.length === 1) redirect(`/dashboard/friends/${encodeURIComponent(namesakes[0].display_name)}/${discriminator}`);
-    notFound();
-  }
+  if (!person) notFound(); // also when the number is somebody's: a guess must not give away the name
   const friendId = person.user_id;
-  if (friendId === user.id) redirect("/dashboard");
 
-  const { data: friendships, error: friendshipError } = await supabase.from("friendships").select("user_id, friend_id, status")
-    .or(`and(user_id.eq.${user.id},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${user.id})`);
+  const { data: friendships, error: friendshipError } = await supabase.from("friendships").select("user_id, friend_id, status").or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
   if (friendshipError) throw friendshipError;
-  const relation = relationOf(user.id, friendships, friendId), friends = relation === "friends", closed = person.stats_visibility === "private";
+  // Your own page is what a friend sees of you
+  const own = friendId === user.id, relation = own ? "friends" : relationOf(user.id, friendships, friendId), friends = relation === "friends", closed = person.stats_visibility === "private";
   const full = person.display_name, name = full.split(" ")[0];
-  const answer = <Answer relation={relation} main={!closed} userId={friendId} name={full} />, quiet = closed || relation === "asked";
+  const { data: me } = relation === "asks" ? await supabase.from("user_profiles").select("stats_visibility").eq("user_id", user.id).maybeSingle() : { data: null };
+  const answer = <Answer relation={relation} main={!closed} userId={friendId} name={full} opens={me?.stats_visibility !== "private"} />, quiet = closed || relation === "asked";
+  const sees = own && <p className="friend-sees">{{ public: "Everyone who is signed in sees this", followers: "Only friends see this" }[person.stats_visibility] ?? "Only you see your lists"} <Link href="/profile" className="friend-word">Change</Link></p>;
+  let both = "for you both";
   const page = (children: ReactNode, tabs?: ReactNode, credit?: boolean, same?: SavedItem) => (
     <div className="bleed">
-      <FriendHead name={full} kind={kind} same={same} tabs={tabs} />
+      <FriendHead name={full} both={both} kind={kind} same={same} tabs={tabs} />
+      <Said />
+      {sees}
       {children}
       <div className="friend-foot">
         <nav className="friend-end" aria-label={full}>
           <Link href="/dashboard/friends" className="friend-word">All friends</Link>
           {quiet && answer}
-          {friends && <Unfriend userId={friendId} name={name} />}
+          {friends && !own && <Unfriend userId={friendId} name={name} />}
         </nav>
         {credit && <SpotifyCredit />}
       </div>
@@ -66,30 +67,68 @@ export default async function FriendPage({ params, searchParams }: Props) {
   if (!maySee(person.stats_visibility, relation)) return page(<Still action={!quiet && answer}>{{ none: "Only friends see the lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]}</Still>);
 
   // Everything below comes from saved lists, so nobody waits for Spotify.
-  const saved = await latestLists(supabase, [user.id, friendId], kind, range), theirs = saved.get(friendId) ?? [], yours = saved.get(user.id) ?? [];
-  const url = (next: { type?: Kind; time_range?: TimeRange }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next })}`;
+  // Beside them stands the viewer, or another friend of the viewer's whose lists the viewer may see
+  const { data: others, error: othersError } = own ? { data: [], error: null } : await supabase.from("user_profiles").select("user_id, display_name, stats_visibility")
+    .in("user_id", friendships.map((row) => (row.user_id === user.id ? row.friend_id : row.user_id)).filter((id) => id !== friendId && relationOf(user.id, friendships, id) === "friends")).order("display_name");
+  if (othersError) throw othersError;
+  const open = others.filter((one) => maySee(one.stats_visibility, "friends")), beside = open.find((one) => one.user_id === search.with);
+  const rightId = beside?.user_id ?? user.id, other = beside ? beside.display_name.split(" ")[0] : null;
+  if (other) both = `for ${name} and ${other}`;
+  const url = ({ whose = beside?.user_id, ...next }: { type?: Kind; time_range?: TimeRange; item?: string; whose?: string | null }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next, ...(whose && { with: whose }) })}`;
+  const periods = (item?: string) => <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value, ...(item && { item }) }), title: period.short, spoken: period.long, current: period.value === range }))} />;
+  // The pages of artists and songs show another person's history to friends only (authorizeStatsOwner).
+  const theirHref = (id: string) => statsDetailHref(kind, id, range, friends && !own ? friendId : undefined);
+
+  if (typeof search.item === "string" && isSpotifyId(search.item)) {
+    const id = search.item;
+    const [item, theirs, yours] = await Promise.all([fetchSavedItem(supabase, kind, id, [friendId, rightId]), fetchPlaces(supabase, friendId, kind, id, range), own ? [] : fetchPlaces(supabase, rightId, kind, id, range)]);
+    const first = item && whoFirst(theirs, yours);
+    if (item) {
+      const [a, b] = theirs.length && yours.length ? sameMonths(theirs, yours) : [theirs, yours];
+      return (
+        <article className="bleed">
+          {first
+            ? <TwoBands kind={kind} item={item} headline={firstText(first, item.name, name, other)} tabs={periods(id)} names={[name, other ?? "You"]} theirs={a} yours={b} />
+            : <TwoBands kind={kind} item={item} headline={`${item.name} is on neither list`} tabs={periods(id)} names={[name, other ?? "You"]} theirs={[]} yours={[]} />}
+          <div className="friend-foot">
+            <nav className="friend-end" aria-label="More">
+              <Link href={url({})} className="friend-word">{name}’s list</Link>
+              <Link href={theirHref(id)} className="friend-word" prefetch={false}><span dir="auto" translate="no">{item.name}</span></Link>
+            </nav>
+            <SpotifyCredit />
+          </div>
+        </article>
+      );
+    }
+  }
+
+  const [saved, days] = await Promise.all([latestLists(supabase, [rightId, friendId], kind, range), fetchDays(supabase, friendId, own ? null : rightId, kind, range)]);
+  const theirs = saved.get(friendId), yours = own ? [] : saved.get(rightId)?.items ?? [];
   const tabs = (
     <>
       <TabLinks label="List" tabs={(["artist", "track"] as const).map((type) => ({ href: url({ type }), title: type === "artist" ? "Artists" : "Songs", current: type === kind }))} />
-      <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
+      {periods()}
     </>
   );
-  if (!theirs.length) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
+  if (!theirs) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
 
-  // The pages of artists and songs show another person's history to friends only (authorizeStatsOwner).
-  const theirHref = (id: string) => statsDetailHref(kind, id, range, friends ? friendId : undefined);
+  const unknown = yours.length && !beside ? await newToYou(supabase, user.id, kind, theirs.items) : [];
   return page((
     <>
       {!friends && !quiet && <div className="friend-answer">{answer}</div>}
-      <TwoLists name={name} theirs={theirs} yours={yours} theirHref={theirHref} yourHref={(id) => statsDetailHref(kind, id, range)} />
-      <FurtherDown kind={kind} name={name} theirs={theirs} yours={yours} theirHref={theirHref} />
+      <AnyDay
+        key={`${kind}${range}${rightId}`} data={days} start={dayIndex(days.days, search.day)} kind={kind} range={range} name={name} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})}
+        choice={open.length > 0 && [{ name: "You", href: url({ whose: null }) }, ...open.map((one) => ({ name: one.display_name, href: url({ whose: one.user_id }) }))]}
+      />
+      <NewToYou kind={kind} items={unknown} theirHref={theirHref} />
+      <FurtherDown kind={kind} name={name} at={theirs.at} theirs={theirs.items} yours={yours} other={other} theirHref={theirHref} itemHref={(id) => url({ item: id })} />
     </>
-  ), tabs, true, theirs[0].id === yours[0]?.id ? theirs[0] : undefined);
+  ), tabs, true, theirs.items[0].id === yours[0]?.id ? theirs.items[0] : undefined);
 }
 
-function Answer({ relation, main, ...person }: { relation: Relation; main: boolean; userId: string; name: string }) {
+function Answer({ relation, main, opens, ...person }: { relation: Relation; main: boolean; opens: boolean; userId: string; name: string }) {
   if (relation === "none") return <FriendAction to="follow" main={main} {...person}>Ask to be friends</FriendAction>;
   if (relation === "asked") return <FriendAction to="unfollow" {...person}>Take back your request</FriendAction>;
-  if (relation === "asks") return <><FriendAction to="accept" main={main} {...person}>Accept as friend</FriendAction><FriendAction to="reject" {...person}>Decline</FriendAction></>;
+  if (relation === "asks") return <><FriendAction to="accept" main={main} {...person}>Accept as friend</FriendAction><FriendAction to="reject" {...person}>Decline</FriendAction>{opens && <OpensLists />}</>;
   return null;
 }

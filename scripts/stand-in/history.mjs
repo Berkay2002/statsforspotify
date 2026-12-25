@@ -7,7 +7,7 @@ export const RANGES = { short_term: 28, medium_term: 182, long_term: 365 };
 export const accounts = [
   { key: "maja", name: "Maja Lindqvist", id: "11111111-1111-4111-8111-111111111111", tag: "0417", visibility: "followers", seed: 11, days: 430, every: 3, lastSeen: 5, note: "14 months of history, last visit five days ago" },
   { key: "noah", name: "Noah Berg", id: "22222222-2222-4222-8222-222222222222", tag: "1930", visibility: "followers", seed: 23, days: 300, every: 4, lastSeen: 1, alsoOn: "maja", avatar: "a11", note: "friend of Maja, friends only" },
-  { key: "iris", name: "Iris Okafor", id: "33333333-3333-4333-8333-333333333333", tag: "7702", visibility: "public", seed: 37, days: 200, every: 5, lastSeen: 2, alsoOn: "maja", late: { 7: 105 }, avatar: "a3", note: "friend of Maja, public" },
+  { key: "iris", name: "Iris Okafor", id: "33333333-3333-4333-8333-333333333333", tag: "7702", visibility: "public", seed: 37, days: 200, every: 5, lastSeen: 1, alsoOn: "maja", late: { 7: 105 }, avatar: "a3", note: "friend of Maja, public" },
   { key: "tomas", name: "Tomas Vidal", id: "44444444-4444-4444-8444-444444444444", tag: "0058", visibility: "private", seed: 41, days: 90, every: 6, lastSeen: 9, note: "friend of Maja, private" },
   { key: "elif", name: "Elif Demir", id: "55555555-5555-4555-8555-555555555555", tag: "4410", visibility: "public", seed: 53, days: 60, every: 5, lastSeen: 3, avatar: "a20", note: "has asked Maja to be friends" },
   { key: "stranger", name: "Majken Strand", id: "66666666-6666-4666-8666-666666666666", tag: "2201", visibility: "public", seed: 61, days: 40, every: 7, lastSeen: 3, note: "public, not a friend" },

@@ -46,14 +46,17 @@ export function monthsOf(points: Point[], gap: number): { x: number; text: strin
  * It stands level about `levels` times, each on a rank it really had then, so thousands of points are no more to draw than ten.
  * An absence is always a cut, and the band never lies over a date when it was off the list. Each stay begins and ends at the rank it came in and left at.
  * The first, the best and the latest rank get their figures before the others. A stay too short for a figure has none.
+ * Another band `beside` it in the same picture shares its scale, and `place` may move a level out of its way.
+ * With `apart`, from 0 to 1, the edges of a steep part bend apart, so that it stays broad.
  */
-export function drawHistory(points: Point[], levels: number): HistoryPicture {
+export function drawHistory(points: Point[], levels: number, { thick = THICK, beside = [], apart = 0, place = (y) => y }: { thick?: number; beside?: Point[]; apart?: number; place?: (y: number, from: number, to: number) => number } = {}): HistoryPicture {
   const time = points.map(({ at }) => Date.parse(at)), length = Math.max(1, time.at(-1)! - time[0]);
   const at = time.map((t) => (1000 * (t - time[0])) / length), wide = 1000 / levels, last = points.length - 1;
   const seen = points.flatMap(({ rank }) => (rank === null ? [] : [rank]));
   // The top of the list gets the most height, because a step there means more
-  const best = Math.min(...seen), scale = (rank: number) => Math.log(rank + 3), reach = scale(Math.max(...seen, best + 6)) - scale(best);
-  const top = (rank: number) => round(((scale(rank) - scale(best)) / reach) * (1000 - THICK)), peak = points.findIndex(({ rank }) => rank === best);
+  const both = [...seen, ...beside.flatMap(({ rank }) => (rank === null ? [] : [rank]))], highest = Math.min(...both);
+  const best = Math.min(...seen), scale = (rank: number) => Math.log(rank + 3), reach = scale(Math.max(...both, highest + 6)) - scale(highest);
+  const top = (rank: number) => round(((scale(rank) - scale(highest)) / reach) * (1000 - thick)), peak = points.findIndex(({ rank }) => rank === best);
 
   const gaps = time.slice(1).map((t, i) => t - time[i]).sort((a, b) => a - b), long = Math.max(21 * DAY, 3 * (gaps[gaps.length >> 1] ?? 0));
   // One run for each stay, and one more after a long time without saved lists, where the band is only guessed
@@ -117,7 +120,7 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
       const rank = part.show !== undefined ? points[part.show].rank! : ranks.includes(best) ? best : ranks.toSorted((a, b) => a - b)[ranks.length >> 1];
       const point = part.of.filter((i) => points[i].rank === rank).reduce((a, b) => (Math.abs(b - middle) < Math.abs(a - middle) ? b : a));
       const weight = part.show === last ? 5 : part.show === peak ? 4 : part.show === 0 ? 3 : part.show === end ? 2 : part.show === start ? 1 : 0;
-      return { ...part, rank, y: top(rank), point, weight };
+      return { ...part, rank, y: round(place(top(rank), part.from, part.to)), point, weight };
     });
     // A rank that lasts says its figure once: where it starts, or today when it lasts until then
     const said = levelled.map((part, n) => (end === last && levelled.slice(n).every(({ rank }) => rank === part.rank) ? n === levelled.length - 1 : part.rank !== levelled[n - 1]?.rank));
@@ -131,16 +134,17 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
     for (let n = levelled.length - 1; n > 0; n--) levelled[n].from = levelled[n - 1].to = Math.min(levelled[n].from, levelled[n].to - need[n]);
 
     const y = levelled[0].y;
-    if (run.guessed && before) picture.guessed += `M${fine(before.x)} ${before.y}${curve(before.x, run.from, before.y, y)}V${y + THICK}${curve(run.from, before.x, y + THICK, before.y + THICK)}Z`;
+    if (run.guessed && before) picture.guessed += `M${fine(before.x)} ${before.y}${curve(before.x, run.from, before.y, y)}V${y + thick}${curve(run.from, before.x, y + thick, before.y + thick)}Z`;
     // How far a bend reaches into a level: not under its figure, and nearly all the way where it has none and only this bend
     const bend = (n: number) => { const { from, to } = levelled[n], ends = n && n < levelled.length - 1 ? 2 : 1; return figure(n) ? Math.max(wide * 0.18, (to - from - wide * (ends === 2 ? 0.5 : 0.58)) / ends) : ((to - from) * 0.9) / ends; };
     let upper = `M${fine(run.from)} ${y}`, lower = "";
     levelled.forEach((part, n) => {
-      const next = levelled[n + 1], bottom = part.y + THICK;
+      const next = levelled[n + 1], bottom = part.y + thick;
       if (!next) { picture.band += `${upper}H${fine(part.to)}V${bottom}${lower}H${fine(run.from)}Z`; before = { x: run.to, y: part.y }; return; }
-      const half = Math.min(wide * 0.42, bend(n), bend(n + 1)), x0 = part.to - half, x1 = part.to + half;
-      upper += `H${fine(x0)}${curve(x0, x1, part.y, next.y)}`;
-      lower = `H${fine(x1)}${curve(x1, x0, next.y + THICK, bottom)}${lower}`;
+      const half = Math.min(wide * 0.42, bend(n) / (1 + apart), bend(n + 1) / (1 + apart)), x0 = part.to - half, x1 = part.to + half;
+      const off = Math.max(-1, Math.min(1, (next.y - part.y) / 350)) * half * apart;
+      upper += `H${fine(x0 + off)}${curve(x0 + off, x1 + off, part.y, next.y)}`;
+      lower = `H${fine(x1 - off)}${curve(x1 - off, x0 - off, next.y + thick, bottom)}${lower}`;
     });
 
     levelled.forEach((part, n) => {
@@ -149,7 +153,7 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
       // The figure keeps away from the steeper of its bends, but not towards the edge of the screen
       const left = levelled[n - 1], right = levelled[n + 1], steeper = (left ? Math.abs(part.y - left.y) : 0) - (right ? Math.abs(part.y - right.y) : 0);
       const most = left && right ? 0.16 : part.from > 0 && part.to < 1000 ? 0.05 : 0;
-      picture.ranks.push({ x: (part.from + part.to) / 2 + (wide * most * steeper) / (1000 - THICK), y: part.y + THICK / 2, text: String(part.rank) });
+      picture.ranks.push({ x: (part.from + part.to) / 2 + (wide * most * steeper) / (1000 - thick), y: part.y + thick / 2, text: String(part.rank) });
     });
     if (end !== last && points[end + 1].rank === null) picture.kept.push(points[end + 1]);
   }

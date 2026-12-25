@@ -1,6 +1,7 @@
 /* A friend's page: the name, with the picture of a shared number one at the edge ------------------------------------ */
 /* The room is as high without the picture, so that nothing below moves from one period to the next. */
 .friend-who { --side: min(8rem, 33vw); --least: 2rem; --room: calc(100vw - 2 * var(--gutter)); --most: 6.5rem; --two: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 10.75rem; padding-left: var(--gutter); }
+.friend-who:not(.friend-same) { padding-right: var(--gutter); }
 .friend-same { --room: calc(100vw - var(--gutter) - var(--side) - 1rem); --most: 3.25rem; --two: 3rem; }
 .friend-who h1 { min-width: 0; font: 400 max(var(--least), min(var(--most), calc(var(--room) / var(--len) / 0.47)), min(var(--two), calc(var(--room) / var(--half) / 0.47)))/0.96 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .friend-same h1 { margin-bottom: 2rem; } /* level with the picture, not with the words under it */
@@ -12,18 +13,26 @@
 /* Two people's lists as the two edges of one picture ---------------------------------------------------------------- */
 /* The bend is 22.5 % of the drawing (throughPath in lib/stats/friends.ts). A computer cuts the drawing at both sides, so that it is 34 % there. */
 /* Ten lanes fill the picture; fewer are taller, with larger names. */
-.two { --h: min(38rem, var(--depth) * 6rem); --flat: 38.75cqw; --edge: 0.625rem; container-type: inline-size; overflow: clip; }
+.two { --h: min(38rem, 6rem + var(--depth) * 5rem); --lane: calc(var(--h) / var(--depth)); --flat: 38.75cqw; --bend: 5cqw; --edge: min(0.625rem, 3cqw); container-type: inline-size; overflow: clip; }
 .two-heads { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.25rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.2 var(--font-poster); white-space: nowrap; }
-.two-heads > p:first-child { overflow: hidden; text-overflow: ellipsis; }
-.two-lanes { position: relative; height: var(--h); }
+.two-heads p { display: flex; min-width: 0; }
+.two-heads p > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.two-heads p > :last-child:not(:first-child) { flex: none; }
+.two-heads > :last-child:not(:first-child) { flex: none; max-width: 50%; } /* a long name to the left gives way */
+.two-choice { display: flex; align-items: center; min-width: 0; min-height: 3rem; cursor: pointer; }
+.two-choice > span:first-child { overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.two-choice svg { flex: none; width: 0.8em; height: 0.8em; margin-left: 0.2em; }
+.two-lanes { position: relative; height: var(--h); overflow: clip; }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.two-lanes g { isolation: isolate; }
-.two-lanes > svg path { fill: var(--ink); }
-.two-lanes g:first-child path { stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.two-lanes g:last-child path { mix-blend-mode: var(--overprint); }
-.two-lane { --lane: calc(var(--share) * var(--h)); --figure: min(var(--lane) * 0.43, 2rem); --most: calc(var(--lane) * 0.36); --two: calc(var(--lane) * 0.3); position: absolute; left: 0; top: calc(var(--top) * 100%); width: var(--flat); height: calc(var(--share) * 100% - 0.4%); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
+.two-lanes path { fill: var(--ink); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.two-lane { --figure: min(var(--lane) * 0.43, 2rem, 9cqw); --most: calc(var(--lane) * 0.36); --two: calc(var(--lane) * 0.3); position: absolute; left: 0; top: 0; width: var(--flat); height: calc(var(--lane) - var(--h) * 0.004); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
+/* The flat part of the band, so that a name on its way covers those it passes. It ends before the bend begins. */
+.two-lane::before { content: ""; position: absolute; z-index: -1; inset: 1.5px var(--bend) 1.5px 0; background: var(--ink); }
+.two-lane { isolation: isolate; }
+.two-lane:not(.unprinted) { z-index: 1; }
 .two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--edge) 0 0; text-align: right; }
-.two-rank { flex: none; align-self: center; width: var(--figure); font: 400 var(--most)/1 var(--font-poster); font-variant-numeric: lining-nums; }
+.two-yours .two-lane::before { right: 0; left: var(--bend); }
+.two-rank { flex: none; align-self: center; width: var(--figure); font: 400 min(var(--most), 8.5cqw)/1 var(--font-poster); font-variant-numeric: lining-nums; }
 .two-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .two-name {
   --room: calc(var(--flat) - var(--edge) - var(--figure) - 0.25rem);
@@ -36,11 +45,37 @@
 .two-text:focus-visible { outline-offset: -3px; }
 
 /* Nobody to compare with: their bands take the whole width */
-.two-alone > .two-lanes > svg { display: none; }
-.two-alone .two-lane { --flat: 100cqw; background: var(--surface); }
+.two-alone > .two-lanes > svg, .two-alone .two-yours { display: none; }
+.two-alone .two-lane { --flat: 100cqw; --bend: 0px; }
+
+/* The day: a broad track of months with a grip, which stays above the bottom bar while the picture is on the screen. Its ground goes on to the edge of the screen, behind the bar, and there under what follows. */
+.day { --grip: 3.5rem; --tall: 3.25rem; --under: calc(5.5rem + env(safe-area-inset-bottom, 0px)); position: sticky; z-index: 2; bottom: 0; margin-bottom: calc(0.375rem - var(--under)); padding-bottom: var(--under); background: var(--background); }
+.day ~ *, .two-time ~ * { position: relative; z-index: 3; }
+.day-date { overflow: hidden; padding: 0.5rem var(--gutter) 0.375rem; font: 400 2rem/1.15 var(--font-poster); white-space: nowrap; }
+.day-date > span { position: relative; left: calc(var(--x) * 100%); display: inline-block; transform: translateX(calc(var(--x) * -100%)); }
+.day-track { position: relative; height: var(--tall); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.day[data-held] .day-track { cursor: grabbing; }
+.day-field, .day-mark, .day-grip { position: absolute; top: 0; bottom: 0; --at: var(--from); left: calc(var(--grip) / 2 + var(--at) * (100% - var(--grip))); pointer-events: none; }
+.day-field { --wide: calc((var(--to) - var(--from)) * (100% - var(--grip))); display: flex; align-items: center; justify-content: center; width: calc(var(--wide) - 3px); background: var(--surface); font: 400 1.25rem/1 var(--font-poster); }
+.day-field[data-first] { left: 0; width: calc(var(--wide) + var(--grip) / 2 - 3px); }
+.day-field[data-last] { width: calc(var(--wide) + var(--grip) / 2); }
+.day-field[data-first][data-last] { width: 100%; }
+.day-mark { top: auto; width: 0.5rem; height: 0.75rem; margin-left: -0.25rem; background: var(--foreground); }
+.day-grip { --at: var(--x); inset-block: -0.375rem; width: var(--grip); margin-left: calc(var(--grip) / -2); background: linear-gradient(var(--background) 0 0) calc(50% - 0.375rem) 50% / 3px 45% no-repeat, linear-gradient(var(--background) 0 0) calc(50% + 0.375rem) 50% / 3px 45% no-repeat, var(--foreground); outline: 3px solid var(--background); transition: left 260ms var(--ease-out); }
+.day-date > span { transition: left 260ms var(--ease-out), transform 260ms var(--ease-out); }
+.day[data-held] :is(.day-grip, .day-date > span) { transition: none; }
+.day-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.day-track:has(input:focus-visible) { outline: 3px solid var(--foreground); outline-offset: 0.5rem; }
+.day-jumps { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.375rem var(--gutter) 0; }
+.day-jumps [aria-current] { text-decoration-color: transparent; }
+/* A month under the grip says nothing: the date stands above it */
+@media (max-width: 767.9px) { .day-field:is([data-narrow][data-odd], [data-near]) { font-size: 0; } }
+@media (min-width: 768px) { .day-field[data-under] { font-size: 0; } }
+@media (prefers-reduced-motion: reduce) { .day-grip, .day-date > span { transition: none; } }
 
 /* Their list goes on: picture, figure and name, and your own place in the same large type */
-.two-further { container: further / inline-size; padding-top: 1.5rem; }
+.two-further { container: further / inline-size; padding-top: 2.5rem; }
+.friend-title { padding: 0 var(--gutter) 0.75rem; font: 400 2rem/1.1 var(--font-poster); }
 .two-rows { padding: 0 var(--gutter); }
 .two-rows li { --side: min(4rem, 17cqw); display: flex; align-items: center; gap: min(0.75rem, 3cqw); min-height: 5rem; break-inside: avoid; }
 .two-rows b { flex: none; min-width: 1.1em; text-align: right; }
@@ -51,7 +86,72 @@
 .two-rows li > a:last-of-type { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; }
 .two-row-name { max-width: 100%; font: 400 min(1.5rem, 6.4cqw)/1.05 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .two-rows .two-by { max-width: 100%; font-size: 1rem; }
-.two-further summary { margin: 0.75rem var(--gutter) 0; }
+.two-further summary { margin: 0.75rem var(--gutter) 0; padding: 0; }
+
+/* Who had it first: two bands through the same months, theirs on top, with the names where they start */
+.first-head { --side: 34vw; display: flex; flex-wrap: wrap; align-items: center; padding-right: var(--gutter); }
+.first-head > div:last-child { flex: 1 1 9rem; min-width: 0; padding-left: 1rem; } /* with very large text it stands under the picture */
+.first-head .cover { align-self: flex-start; border-radius: 0 8px 8px 0; }
+.first-head h1 { --room: calc(100vw - var(--side) - var(--gutter) - 1rem); font: 400 clamp(1.5rem, calc(var(--room) / var(--half) / 0.47), 2.75rem)/1.02 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.friend-play .button { width: auto; min-width: 0; height: auto; min-height: 2.75rem; padding: 0 1rem; gap: 0.5rem; font: 400 1.5rem/1 var(--font-poster); }
+.friend-play .button::after { position: static; height: auto; background: none; transform: none !important; }
+.friend-play .button:is([aria-label^="Play"], [aria-label^="Starting"])::after { content: "Play" / ""; }
+.friend-play .button[aria-label^="Pause"]::after { content: "Pause" / ""; }
+.friend-play .button svg { width: 1.375rem; height: 1.375rem; }
+.fresh .button { padding: 0; background: none !important; color: var(--foreground); } /* three of them are not the one main action */
+.first-head .friend-play { margin-top: 0.5rem; }
+.first { --tall: 24rem; container-type: inline-size; padding: 0.5rem 0 1.5rem; }
+.first > div { position: relative; padding-top: 4rem; }
+.first > div > div { position: relative; height: var(--tall); }
+.first svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.first path { fill: var(--ink); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.first-month { position: absolute; top: 0; left: calc(var(--x) * 0.1%); transform: translateX(-50%); font: 400 1.25rem/1.5 var(--font-poster); white-space: nowrap; }
+.first-month[data-edge="start"] { left: var(--gutter); transform: none; }
+.first-month[data-edge="end"] { left: auto; right: var(--gutter); transform: none; }
+.first-figure, .first-name { position: absolute; left: calc(var(--x) * 0.1%); top: calc(var(--y) * 0.1%); font: 400 min(2rem, 10cqw)/1 var(--font-poster); }
+.first-figure { transform: translate(-50%, -50%); color: var(--on-ink); }
+.first-name { max-width: 60%; padding-left: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.5rem; line-height: 1.15; color: var(--ink); }
+.first-wide { display: none; }
+
+/* All of you: a column for each, lanes from edge to edge, and bands from one to the next. The bends lie where no name stands (acrossPath in lib/stats/together.ts). */
+.all-title { padding: 1.25rem var(--gutter) 0.75rem; font: 400 clamp(2.25rem, calc((100vw - 2 * var(--gutter)) / var(--half) / 0.47), 3.5rem)/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.all-scroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+.all-scroll:focus-visible { outline-offset: -3px; }
+/* A phone shows three, and the beginning of the fourth */
+.all { --lane: 4.5rem; --head: 3.5rem; --wide: max(100vw / 3.2, 6rem); position: relative; display: grid; grid-template-columns: repeat(var(--n), var(--wide)); width: max-content; }
+.all:not(:has(> :nth-child(5))) { --wide: max(100vw / var(--n), 6rem); }
+.all section { min-width: 0; scroll-snap-align: start; }
+.all h2 { height: var(--head); font: 400 min(1.5rem, 6.4vw)/1.1 var(--font-poster); }
+.all h2 > * { display: block; height: 100%; padding: 0.25rem 0 0 calc(0.1 * var(--wide)); overflow: hidden; }
+.all h2 span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.3; }
+.all h2 a span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
+.all h2 small { display: block; font-size: 1rem; white-space: nowrap; }
+.all-lanes { position: absolute; inset: var(--head) 0 auto; height: calc(var(--depth) * var(--lane)); background: repeating-linear-gradient(transparent 0 calc(var(--lane) - 3px), var(--background) 0 var(--lane)), repeating-linear-gradient(90deg, var(--surface) 0 calc(var(--wide) - 3px), var(--background) 0 var(--wide)); }
+.all-lanes svg { display: block; width: 100%; height: 100%; }
+.all-lanes path { fill: var(--ink); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.all li { position: relative; height: var(--lane); color: var(--on-ink); }
+.all li b { position: absolute; left: calc(0.1 * var(--wide)); top: 0.5rem; font: 400 1rem/1 var(--font-poster); }
+.all li a { --room: calc(0.56 * var(--wide)); position: absolute; inset: 0 0 3px; display: flex; padding: 1.5rem 0 0 calc(0.1 * var(--wide)); font: 400 clamp(0.75rem, calc(var(--room) / var(--half) / 0.47), 1.125rem)/1.05 var(--font-poster); }
+.all li a > span:first-child { width: var(--room); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; align-self: flex-start; }
+.all li a:focus-visible { outline-color: var(--on-ink); outline-offset: -5px; }
+.all-waiting { display: grid; gap: 3px; padding-top: 15rem; }
+.all-waiting span { height: calc(4.5rem - 3px); background: var(--surface); }
+
+/* New to you: covers that share the width of the screen */
+.fresh { padding-top: 2.5rem; }
+.fresh ul { --n: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+.fresh ul[data-n="2"] { --n: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fresh ul[data-n="1"] { --n: 2; display: block; }
+.fresh .cover { --side: 100%; height: auto; }
+.fresh li > div { padding: 0.5rem 0.5rem 0 0.75rem; }
+.fresh li:first-child > div { padding-left: var(--gutter); }
+.fresh-name { --room: calc(100vw / var(--n) - 1.75rem); display: flex; align-items: center; min-height: 3rem; font: 400 clamp(1.125rem, max(calc(var(--room) / var(--len) / 0.47), min(1.5rem, calc(var(--room) / var(--half) / 0.47))), 1.5rem)/1.05 var(--font-poster); overflow-wrap: anywhere; }
+
+/* One alone has its name beside it, and so have two on a computer */
+.fresh [data-n="1"] li { display: flex; align-items: center; }
+.fresh [data-n="1"] .cover { --side: 50%; }
+.fresh [data-n="1"] li > div { flex: 1; min-width: 0; padding-left: 1rem; }
+.fresh [data-n="1"] .fresh-name { font-size: min(2.5rem, calc(var(--room) / var(--half) / 0.47)); }
 
 /* Waiting: unprinted, where the lists will stand */
 .two-waiting { display: grid; gap: 0.25rem; padding-top: 17rem; }
@@ -67,9 +167,13 @@
 /* What can be done besides the main thing is a word, not a box */
 .friend-word { display: inline-flex; align-items: center; min-height: 3rem; font: 400 1.5rem/1 var(--font-poster); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .friend-word:active { opacity: 0.7; }
-.friend-word:disabled { opacity: 0.5; cursor: default; }
+.friend-word[aria-disabled], .button[aria-disabled] { opacity: 0.5; cursor: default; }
+.friend-search input { transition: opacity 160ms ease; }
+.friend-search:has([data-waiting]) input { opacity: 0.5; }
+.friend-opens { width: 0; min-width: 100%; line-height: 1.4; }
+.friend-sees { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; font: 400 1.5rem/1.2 var(--font-poster); }
 .friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; padding: 0 var(--gutter) 0.75rem; }
-:is(.friend-answer, .friend-asks) .button-main { min-width: 8.5rem; font: 400 1.5rem/1 var(--font-poster); }
+:is(.friend-answer, .friend-asks) .button-main { min-width: min(8.5rem, 100%); font: 400 1.5rem/1 var(--font-poster); }
 .friend-end { display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 2.5rem var(--gutter) 0; }
 .friend-foot > .friend-end { padding: 0; }
 .friend-nobody h1 { width: 78%; padding-block: 1.5rem; font-size: min(4rem, 17vw); line-height: 1; }
@@ -110,10 +214,13 @@
 .friend-one > a > span { min-width: 0; }
 .friend-one > a span span { display: inline-block; } /* the artist stays in one piece when the line breaks */
 .friend-go { display: none; }
+.friend-all { min-height: 6rem; padding-right: var(--gutter); }
+.friend-all .friend-go { display: block; flex: none; width: 3rem; height: 3rem; stroke-width: 1.25; }
 .friend-none { min-height: 7rem; font-size: min(2.75rem, 11.2vw); }
 .friend-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding: 2.5rem var(--gutter) 0; }
-.friend-foot > p:has(b) { font: 400 1.5rem/1.15 var(--font-poster); overflow-wrap: anywhere; }
-.friend-foot b { display: block; font-weight: 400; font-size: 2.25rem; }
+.friend-me { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 2.5rem; }
+.friend-me p { font: 400 1.5rem/1.15 var(--font-poster); overflow-wrap: anywhere; }
+.friend-me b { display: block; font-weight: 400; font-size: 2.25rem; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; }
 
 @media (min-width: 768px) {
   .friend-who { --side: min(15rem, 32vw); --least: 3.25rem; --most: 10rem; --two: 6rem; min-height: 17.75rem; gap: 2rem; }
@@ -122,16 +229,48 @@
   .friend-tabs { padding: 1rem var(--gutter); }
   .friend-answer { padding-block: 0.5rem 1.5rem; }
 
-  .two { --h: min(42rem, var(--depth) * 8.5rem); --flat: 33cqw; --edge: 0.75rem; }
+  .two { --h: min(42rem, 12rem + var(--depth) * 6rem); --flat: 33cqw; --bend: 7cqw; --edge: 0.75rem; }
   .two-lane { --figure: min(var(--lane) * 0.6, 3.25rem); --most: calc(var(--lane) * 0.5); --two: calc(var(--lane) * 0.36); }
   .two-lanes > svg { left: -25%; width: 150%; }
   .two-heads { min-height: 4.5rem; font-size: 2.75rem; }
   .two-by { font-size: 1rem; }
   .two-lane:has(.two-by) .two-name { --most: calc(var(--lane) * 0.44); --two: calc(var(--lane) * 0.3); }
-  .two-further { padding-top: 2.5rem; }
+  .day { --grip: 5.5rem; --tall: 4.25rem; --under: 1.75rem; }
+  .day-date { padding-block: 1.25rem 0.625rem; font-size: 3.25rem; line-height: 1; }
+  .day-field { font-size: 1.75rem; }
+  .day-jumps { padding-top: 0.75rem; }
+  .first-head { --side: min(18.75rem, 30vw); }
+  .first-head > div:last-child { padding-left: 2.5rem; }
+  .first-head h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(2.5rem, calc(var(--room) / var(--half) / 0.47), 6.5rem); line-height: 0.98; }
+  .friend-play .button { font-size: 2rem; }
+  .friend-play .button svg { width: 1.875rem; height: 1.875rem; }
+  .fresh { padding-top: 4rem; }
+  .fresh li > div { padding: 1rem 1.5rem 0; }
+  .fresh ul[data-n="1"] { --n: 1.5; }
+  .fresh ul[data-n="2"] { --n: 4; }
+  .fresh [data-n="1"] .cover { --side: 33.3%; }
+  .fresh [data-n="1"] li > div { padding-left: 2.5rem; }
+  .fresh [data-n="2"] li { display: flex; align-items: center; }
+  .fresh [data-n="2"] li > * { flex: 1; min-width: 0; }
+  .fresh [data-n="1"] .fresh-name { font-size: clamp(2.5rem, calc(var(--room) / var(--half) / 0.47), 6.5rem); }
+  .fresh-name { --room: calc(100vw / var(--n) - 4rem); font-size: clamp(1.75rem, max(calc(var(--room) / var(--len) / 0.47), min(2.5rem, calc(var(--room) / var(--half) / 0.47))), 3.5rem); }
+  .two-further { padding-top: 4rem; }
+  .friend-title { padding-bottom: 1.5rem; font-size: 3.25rem; }
   .two-waiting { padding-top: 27.5rem; }
   .two-waiting span { height: 3.95rem; }
   .two-waiting i { width: 33%; }
+
+  .all-title { padding: 1.75rem var(--gutter) 1rem; font-size: clamp(3rem, calc((100vw - 2 * var(--gutter)) / var(--half) / 0.94), 7rem); line-height: 0.98; }
+  .all, .all:not(:has(> :nth-child(5))) { --lane: 4.25rem; --head: 4.5rem; --wide: max(100cqw / var(--n), 12.5rem); }
+  .all-scroll { container-type: inline-size; }
+  .all h2 { font-size: 2.25rem; }
+  .all h2 > * { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.75rem 0.5rem 0 calc(0.06 * var(--wide)); }
+  .all h2 small { flex: none; font-size: 1.25rem; }
+  .all li b { left: calc(0.06 * var(--wide)); top: calc(50% - 1.5px); transform: translateY(-50%); font-size: 1.875rem; }
+  .all li a { --room: calc(0.58 * var(--wide) - 2.5rem); align-items: center; padding: 0 0 0 calc(0.06 * var(--wide) + 2.5rem); font-size: clamp(1.0625rem, max(calc(var(--room) / var(--len) / 0.47), min(1.5rem, calc(var(--room) / var(--half) / 0.47))), 2rem); }
+  .all li a > span:first-child { align-self: center; -webkit-line-clamp: 2; }
+  .all-waiting { padding-top: 19rem; }
+  .all-waiting span { height: calc(4.25rem - 3px); }
 
   .friend-still > p, .friend-none { min-height: max(14rem, 38vh); font-size: min(7rem, 8vw); }
   .friend-still .button-main { min-width: 48%; min-height: 8rem; font-size: 3rem; }
@@ -158,9 +297,17 @@
   .friend-name { --least: 2.5rem; --most: var(--name); --two: 3rem; --room: calc(100vw - 9rem - 2 * var(--gutter)); }
   .friend-pictured .friend-name { --room: calc(100vw - 9rem - 2 * var(--gutter) - var(--side)); }
   .friend-one { font-size: calc(1rem + var(--name) * 0.17); }
-  .friend-go { display: block; flex: none; width: 5.5rem; height: 5.5rem; stroke-width: 1; }
-  .friend-foot > p:has(b) { font-size: 1.75rem; }
-  .friend-foot b { font-size: 3rem; }
+  .friend-go, .friend-all .friend-go { display: block; flex: none; width: 5.5rem; height: 5.5rem; stroke-width: 1; }
+  .friend-me p { font-size: 1.75rem; }
+  .friend-me b { font-size: 3rem; }
+  .friend-sees { font-size: 2rem; }
+}
+@container (min-width: 900px) {
+  .first-narrow { display: none; }
+  .first-wide { --tall: 36rem; display: block; }
+  .first-figure { font-size: 3.25rem; }
+  .first-name { font-size: 2.5rem; }
+  .first-month { font-size: 1.75rem; }
 }
 @container further (min-width: 43.75rem) {
   .two-rows li { --side: 5rem; gap: 1.25rem; min-height: 5.5rem; }

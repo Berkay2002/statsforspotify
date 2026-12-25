@@ -3,7 +3,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
 import { SpotifyIcon } from "@/components/spotify-logo";
 import { halfOf, widthOf } from "@/lib/stats/bands";
-import { shareInks, sharedOf, throughPath, type Kind, type SavedItem } from "@/lib/stats/friends";
+import { isNow, when } from "@/lib/stats/facts";
+import type { Kind, SavedItem } from "@/lib/stats/friends";
 import "./friends.css";
 
 const DEPTH = 10;
@@ -12,12 +13,12 @@ const open = (kind: Kind, id: string) => `https://open.spotify.com/${kind}/${id}
 const lengthOf = (name: string) => ({ "--len": widthOf(name), "--half": halfOf(name) }) as CSSProperties;
 
 /** Whose page it is. When you two have the same number one, its picture stands beside the name, with its own name under it. */
-export function FriendHead({ name, kind, same, tabs }: { name: string; kind: Kind; same?: SavedItem; tabs?: ReactNode }) {
+export function FriendHead({ name, both, kind, same, tabs }: { name: string; both: string; kind: Kind; same?: SavedItem; tabs?: ReactNode }) {
   return (
     <header className="friend-head">
       <div className={same ? "friend-who friend-same" : "friend-who"}>
         <h1 style={lengthOf(name)} dir="auto" translate="no">{name}</h1>
-        {same && <a href={open(kind, same.id)} target="_blank" rel="noreferrer"><Cover src={same.imageUrl} eager sizes="256px" /><span><SpotifyIcon /><span dir="auto" translate="no">{same.name}</span><span className="sr-only">, number one for you both. Open Spotify</span></span></a>}
+        {same && <a href={open(kind, same.id)} target="_blank" rel="noreferrer"><Cover src={same.imageUrl} eager sizes="256px" /><span><SpotifyIcon /><span dir="auto" translate="no">{same.name}</span><span className="sr-only">, number one {both}. Open Spotify</span></span></a>}
       </div>
       {tabs && <div className="friend-tabs">{tabs}</div>}
     </header>
@@ -29,58 +30,8 @@ export function Still({ children, action }: { children: ReactNode; action?: Reac
   return <div className="friend-still"><p>{children}</p>{action && <div>{action}</div>}</div>;
 }
 
-interface Lists { kind: Kind; name: string; theirs: SavedItem[]; yours: SavedItem[]; theirHref: (id: string) => string; yourHref: (id: string) => string }
-
-/**
- * Their top ten down the left edge and yours down the right. What you share runs through as one band, in ink; the rest stops
- * on its own side, or runs on to the edge when you have no list.
- */
-export function TwoLists({ name, theirs, yours, theirHref, yourHref }: Omit<Lists, "kind">) {
-  const left = theirs.slice(0, DEPTH), right = yours.slice(0, DEPTH);
-  const shared = sharedOf(left, right), inks = shareInks(shared);
-  const depth = Math.max(left.length, right.length), lanes = Array.from({ length: depth }, (_, i) => ({ top: i / depth, height: 1 / depth }));
-  const through = new Map(shared.map(({ id, places }) => [id, places]));
-  const ink = (id: string) => (inks.has(id) ? `ink-${inks.get(id)}` : "unprinted");
-  const path = (id: string, places: [number?, number?]) => <path key={id} className={ink(id)} d={throughPath(places, lanes)} />;
-  const side = (items: SavedItem[], theirSide: boolean) => (
-    <ol className={theirSide ? "two-side" : "two-side two-yours"} aria-label={theirSide ? `${name}’s list` : "Your list"}>
-      {items.map((item) => {
-        const { top, height } = lanes[item.rank - 1], places = through.get(item.id);
-        const style = { "--top": top, "--share": height, ...lengthOf(item.name) } as CSSProperties;
-        return (
-          <li key={item.id} value={item.rank} className={`two-lane ${ink(item.id)}`} style={style}>
-            <span className="two-rank" aria-hidden>{item.rank}</span>
-            <Link className="two-text" href={(theirSide ? theirHref : yourHref)(item.id)}>
-              <span className="two-name" dir="auto" translate="no">{item.name}</span>
-              {item.by && <span className="two-by" dir="auto">{item.by}</span>}
-              {places && <span className="sr-only">, {theirSide ? `number ${places[1]} on yours` : `number ${places[0]} on theirs`}</span>}
-            </Link>
-          </li>
-        );
-      })}
-    </ol>
-  );
-  return (
-    <div className={right.length ? "two" : "two two-alone"} style={{ "--depth": depth } as CSSProperties}>
-      <div className="two-heads"><p>{name}’s list</p>{right.length > 0 && <p>Yours</p>}</div>
-      <div className="two-lanes">
-        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden>
-          <g>
-            {left.filter(({ id }) => !through.has(id)).map(({ id, rank }) => path(id, [rank, undefined]))}
-            {right.filter(({ id }) => !through.has(id)).map(({ id, rank }) => path(id, [undefined, rank]))}
-            {shared.filter(({ id }) => !inks.has(id)).map(({ id, places }) => path(id, places))}
-          </g>
-          <g>{shared.filter(({ id }) => inks.has(id)).map(({ id, places }) => path(id, places))}</g>
-        </svg>
-        {side(left, true)}
-        {side(right, false)}
-      </div>
-    </div>
-  );
-}
-
-/** Their list below the top ten, with your own place at the end when you have it too. */
-export function FurtherDown({ kind, name: owner, theirs, yours, theirHref }: Omit<Lists, "yourHref">) {
+/** Their list below the top ten, with your own place at the end when you have it too. Then the name leads to who had it first. */
+export function FurtherDown({ kind, name: owner, at, theirs, yours, other, theirHref, itemHref }: { kind: Kind; name: string; at: string; theirs: SavedItem[]; yours: SavedItem[]; other: string | null; theirHref: (id: string) => string; itemHref: (id: string) => string }) {
   const items = theirs.slice(DEPTH), mine = new Map(yours.map(({ id, rank }) => [id, rank]));
   const rows = (some: SavedItem[]) => (
     <ol className="two-rows" start={some[0].rank}>
@@ -90,12 +41,12 @@ export function FurtherDown({ kind, name: owner, theirs, yours, theirHref }: Omi
           <li key={id} value={rank}>
             <a href={open(kind, id)} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${name}`}><Cover src={imageUrl} sizes="80px" /><SpotifyIcon /></a>
             <b aria-hidden>{rank}</b>
-            <Link href={theirHref(id)}>
+            <Link prefetch={false} href={own ? itemHref(id) : theirHref(id)}>
               <span className="two-row-name" dir="auto" translate="no">{name}</span>
               {by && <span className="two-by" dir="auto">{by}</span>}
-              {own && <span className="sr-only">, number {own} on yours</span>}
+              {own && <span className="sr-only">, number {own} on {other ? `${other}’s` : "yours"}. Who had it first</span>}
             </Link>
-            {own && <span aria-hidden className="two-own">Yours {own}</span>}
+            {own && <span aria-hidden className="two-own">{other ?? "Yours"} {own}</span>}
           </li>
         );
       })}
@@ -103,7 +54,8 @@ export function FurtherDown({ kind, name: owner, theirs, yours, theirHref }: Omi
   );
   if (!items.length) return null;
   return (
-    <section className="two-further" aria-label={`${owner}, number 11 and on`}>
+    <section className="two-further" aria-labelledby="further">
+      <h2 id="further" className="friend-title">{items[0].rank}{items.length > 1 && ` to ${items.at(-1)!.rank}`}{isNow(at) ? " today" : `, ${when(at)}`}<span className="sr-only">, {owner}’s list</span></h2>
       {rows(items.slice(0, 10))}
       {items.length > 10 && <details className="more-rows"><summary className="friend-word">Show 21 to {items.at(-1)!.rank}</summary>{rows(items.slice(10))}</details>}
     </section>
