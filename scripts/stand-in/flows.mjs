@@ -293,34 +293,68 @@ const flows = {
     assert.equal((await state()).is_playing, true, "leaving the page may not stop anybody's music");
     assert.deepEqual(page.faults, [], "errors in the page");
   },
-  async "player on small screens"() {
+  async "player and notices at every size"() {
     await behave("empty", { open: ["kitchen"], plays: 7 });
-    const page = await signIn("empty"), player = barOf(page), button = (name) => player.getByRole("button", { name, exact: true });
-    const boxes = () => page.evaluate(() => {
-      const box = (selector) => { const { top, right, bottom, left } = document.querySelector(selector).getBoundingClientRect(); return { top, right, bottom, left }; };
-      return { player: box(".player"), mark: box(".player-link .spotify-icon"), less: box(".player-less"), close: box(".player-close"), cover: box(".player-link .cover"), top: box(".top-bar"), height: innerHeight };
-    });
+    const page = await signIn("empty"), player = barOf(page), button = (name) => player.getByRole("button", { name, exact: true }), faults = [];
+    sql(`update spotify_connections set connected_at = now() - interval '5 months 10 days' where user_id='${idOf("empty")}'`); // so that one notice waits
     await page.goto(`${base}/dashboard/tracks`);
     await expect(player).toBeVisible();
-    for (const [width, height, zoom, fits] of [[390, 844, 100, true], [320, 700, 100, true], [740, 360, 100, true], [667, 375, 100, true], [360, 225, 100, false], [390, 844, 200, false], [844, 390, 200, false], [768, 1024, 200, true], [1440, 900, 100, true]]) {
-      const at = `at ${width}x${height} with ${zoom} % text`;
-      await page.setViewportSize({ width, height });
-      await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, zoom);
-      await button("Show more").press("Enter");
-      await expect(button("Show less")).toBeFocused();
-      const now = await boxes();
-      assert(now.less.top >= Math.max(0, now.player.top) - 1 && now.less.bottom <= Math.min(now.height, now.player.bottom) + 1, `Show less has the keyboard outside the screen ${at}: ${JSON.stringify(now)}`);
-      assert(now.player.top >= 0 && now.player.bottom <= now.height + 1, `the opened player goes outside the screen ${at}: ${JSON.stringify(now)}`);
-      if (fits) {
-        assert(await player.evaluate((element) => element.scrollHeight <= element.clientHeight + 1), `a part of the opened player is cut off ${at}`);
-        assert(now.player.top >= now.top.bottom - 1, `the opened player covers the top bar ${at}`);
-        const free = Math.min(now.player.bottom - now.mark.bottom, now.mark.top - now.player.top, now.cover.left - now.mark.right);
-        assert(free >= 10, `Spotify's mark has ${free} px of free room ${at}`);
+    const notices = page.locator(".dock > .toast");
+    await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => {} }))); // and this is the other
+    await expect(notices).toHaveCount(2, { timeout: 10_000 });
+    /** What is wrong with everything that floats, as a person sees it. `isLow`: there is no room for all of the opened player, so it scrolls inside itself. */
+    const wrong = (isLow) => page.evaluate((isLow) => {
+      const found = [], all = (selector) => [...document.querySelectorAll(selector)].filter((element) => element.checkVisibility() && element.getBoundingClientRect().width);
+      const box = (element) => element.getBoundingClientRect(), nameOf = (element) => element.ariaLabel || element.textContent.trim() || element.className;
+      const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+      const screen = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, player = document.querySelector(".player"), isWhole = player.scrollHeight <= player.clientHeight + 1;
+      const parts = all(".top-bar, .dock > .toast, .player, .floating-bar"), says = (a, b) => `${a.className} lies over ${b.className}`;
+      for (const [n, a] of parts.entries()) {
+        if (!inside(box(a), screen)) found.push(`${a.className} goes outside the screen`);
+        for (const b of parts.slice(n + 1)) { const x = box(a), y = box(b); if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) found.push(says(b, a)); }
       }
-      await shot(page, `opened-${width}x${height}-${zoom}`);
-      await button("Show less").press("Enter");
-      await expect(button("Show more")).toBeFocused();
+      const bar = all(".floating-bar")[0];
+      if (bar && Math.abs(box(bar).width - box(player).width) > 1) found.push(`the player is ${Math.round(box(player).width)} px wide and the bar ${Math.round(box(bar).width)}`);
+      if (!isWhole && !isLow) found.push("a part of the player is cut off");
+      for (const text of all(".player-band > .player-names > p")) if (text.scrollWidth > text.clientWidth + 1 || text.scrollHeight > text.clientHeight + 4) found.push(`"${text.textContent}" is cut`);
+      const inFocus = document.activeElement, isSeen = (element) => { // its middle and its corners, and nothing on them
+        const { left, right, top, bottom } = box(element), x = (left + right) / 2, y = (top + bottom) / 2;
+        return [[x, y], [left + 3, y], [right - 3, y], [x, top + 3], [x, bottom - 3]].every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
+      };
+      for (const key of all(".dock :is(button, a), .user-button")) if ((isWhole || key === inFocus || !player.contains(key)) && !isSeen(key)) found.push(`"${nameOf(key)}" is cut or covered`);
+      if (!player.contains(inFocus)) found.push(`the keyboard is at ${nameOf(inFocus).slice(0, 40)}`);
+      if (inFocus.matches(".player-expand")) { // its ring is 6 px broad and may touch neither the names nor Pause
+        const letters = document.createRange(); letters.selectNodeContents(document.querySelector(".player-band > .player-names"));
+        const ring = box(inFocus).left + parseFloat(getComputedStyle(inFocus, "::after").left), icon = box(document.querySelector("button.player-play svg"));
+        if (!(ring + 6 <= letters.getBoundingClientRect().left && ring >= icon.right)) found.push("the ring of the keyboard lies over the names or Pause");
+      }
+      if (isWhole) {
+        const mark = box(document.querySelector(".player-link .spotify-icon")), free = Math.min(box(player).bottom - mark.bottom, mark.top - box(player).top, box(document.querySelector(".player-link .cover")).left - mark.right);
+        if (free < 10) found.push(`Spotify's mark has ${free} px of free room`);
+      }
+      return found;
+    }, isLow);
+    const LOW = ["360x225 100", "844x390 200", "390x844 200"]; // where the opened player may scroll inside itself
+    for (const waiting of [2, 1, 0]) {
+      for (const [width, height, zoom = 100] of [[320, 700], [360, 225], [390, 844], [390, 844, 200], [600, 900], [667, 375], [726, 900], [740, 360], [744, 1133], [768, 1024], [768, 1024, 200], [844, 390], [844, 390, 200], [1440, 900]]) {
+        const size = `${width}x${height} ${zoom}`;
+        await page.setViewportSize({ width, height });
+        await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, zoom);
+        for (const [press, state] of [["Show more", "opened"], ["Show less", "closed"]]) {
+          await button(press).press("Enter");
+          await page.waitForTimeout(350); // the labels of the bar are back after a scroll
+          for (const fault of await wrong(LOW.includes(size))) faults.push(`${size} %, ${state}, ${waiting} waiting: ${fault}`);
+          await shot(page, `${state}-${width}x${height}-${zoom}-${waiting}`);
+        }
+      }
+      if (!waiting) break;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+      await notices.first().getByRole("button", { name: "Close" }).click();
+      await expect(notices).toHaveCount(waiting - 1);
     }
+    for (const fault of faults) console.log(`  ${fault}`);
+    assert.equal(faults.length, 0, "faults in what floats, listed above");
   },
   async "closing the notices"() {
     const page = await signIn("empty", { width: 390, height: 844 });
