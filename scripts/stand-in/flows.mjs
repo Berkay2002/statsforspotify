@@ -1054,7 +1054,7 @@ const flows = {
         const opened = async (on) => {
           await on.waitForURL(`${base}/dashboard/friends/${encodeURIComponent(odd)}/7702`, { waitUntil: "commit" });
           await expect(on.getByRole("heading", { level: 1 })).toHaveText(odd);
-          await expect(on).toHaveTitle(new RegExp(`^${odd.replace(/[?%]/g, "\\$&")}( |$)`));
+          await expect(on).toHaveTitle(new RegExp(`^${odd.replace(/[?%]/g, "\\$&")}(,|$)`));
         };
         await page.goto(`${base}/dashboard/friends`);
         await page.locator('#main a[href$="/7702"]').first().click();
