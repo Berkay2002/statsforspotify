@@ -160,7 +160,7 @@ const flows = {
     await page.goto(`${base}/dashboard/artists`);
     await alertSays(page, SPOTIFY_MESSAGES.down);
     await page.goto(`${base}${track(3)}`); // on its own lists, which answer without Spotify
-    await expect(page.getByRole("button", { name: /^Play / }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Play .* on Spotify$/ }).first()).toBeVisible();
     await page.goto(`${base}${track(170)}`); // never on them
     await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.down)).toBeVisible();
     await page.goto(`${base}/profile`);
@@ -336,15 +336,16 @@ const flows = {
     assert.deepEqual(await Promise.all(["/me/following?type=artist&ids=x", "/me/following/contains?ids=x"].map(async (path) => (await fetch(`${standIn}/v1${path}`, { method: path.includes("contains") ? "GET" : "PUT", headers: { Authorization: "Bearer stand-in-worst~999999" } })).status)), [404, 404]);
   },
   async friends() {
-    const [from, to] = await Promise.all([signIn("stranger"), signIn("noah")]);
+    // Not "stranger": this page stays open and asks what plays, and the player's flow counts those questions
+    const [from, to] = await Promise.all([signIn("empty"), signIn("noah")]);
     const send = (page, address, friendUserId) => page.evaluate(([a, b]) => fetch(`/api/friends/${a}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.status), [address, { friendUserId }]);
-    const state = () => sql(`select status from friendships where user_id='${idOf("stranger")}' and friend_id='${idOf("noah")}'`);
+    const state = () => sql(`select status from friendships where user_id='${idOf("empty")}' and friend_id='${idOf("noah")}'`);
     assert.equal(await send(from, "follow", idOf("noah")), 200);
     assert.equal(state(), "pending");
     assert.equal(await send(from, "follow", "not-an-id"), 400);
     await send(from, "accept", idOf("noah")); // nobody accepts their own request
     assert.equal(state(), "pending");
-    assert.equal(await send(to, "accept", idOf("stranger")), 200);
+    assert.equal(await send(to, "accept", idOf("empty")), 200);
     assert.equal(state(), "accepted");
   },
   async "who sees whose lists"() {
