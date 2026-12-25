@@ -8,8 +8,8 @@
 .hero-button { justify-content: center; width: min(77.5vw, 24rem); min-height: 3.5rem; margin: 1.75rem 0 1.25rem; padding: 0.5rem; font: 400 min(1.4375rem, max(6vw, 1.125rem))/1.1 var(--font-sans); }
 
 /* --h is what is left of the screen. The first date takes --from of the width, and the crossing the --cross part of a --pitch. */
-.first-screen .bands { --from: min(calc(var(--gutter) + 1.75rem), 11.4cqw); --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); flex: 1 0 19rem; container-type: size; }
-.first-screen .pan { --pitch: calc(100cqw - var(--from)); margin-left: calc(var(--from) - var(--pitch)); }
+.first-screen .bands { --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); flex: 1 0 19rem; container-type: size; }
+.first-screen .pan { --from: min(calc(var(--gutter) + 1.75rem), 11.4cqw); --pitch: calc(100cqw - var(--from)); margin-left: calc(var(--from) - var(--pitch)); }
 .first-screen .pan .col[data-first] :is(.lane, .col-date) { left: calc(var(--pitch) - var(--from) + var(--gutter)); }
 .first-screen .col[data-last] { right: calc(var(--from) + var(--pitch) - 100cqw); width: auto; }
 .first-screen .col[data-last] .lane { left: calc(var(--cross) * var(--pitch)); }
@@ -41,15 +41,15 @@
   .first-screen .bands { --date-row: 2.5rem; }
 }
 @media (min-width: 768px) and (max-height: 559px) { .hero-button { min-height: 3rem; margin: 1rem 0 0.75rem; font-size: 1.4375rem; } }
-@media (min-width: 1000px) {
-  .first-screen .bands { --from: 27.8cqw; }
-  .first-screen .pan { --pitch: 86.7cqw; --flat: 41cqw; }
+@container (width >= 62.5rem) {
+  .first-screen .pan { --from: 27.8cqw; --pitch: 86.7cqw; --flat: 41cqw; }
   .first-screen .lane { --figure: 4.25rem; padding-left: 3.125rem; }
   .first-screen .col[data-first] .lane { --figure: 3.75rem; }
   .first-screen .lane-rank { font-size: min(1.875rem, calc(var(--lane) * 0.62)); }
   .first-screen .lane-name { --most: min(1.75rem, calc(var(--lane) * 0.6)); }
   .first-screen .col[data-first] .lane-name { --room: calc(27.8cqw - 7.5rem); }
-  .first-screen .lane-broad .lane-rank { font-size: calc(var(--lane) * 0.72); }
+  .first-screen .lane-broad .lane-rank { font-size: min(calc(var(--lane) * 0.72), 6.25rem); }
+  .first-screen .lane-broad.lane-tens .lane-rank { font-size: min(calc(var(--lane) * 0.72), 3.75rem); }
   .first-screen .lane-broad .lane-name { --most: calc(var(--lane) * 0.48); }
 }
 
