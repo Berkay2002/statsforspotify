@@ -9,7 +9,8 @@
 .brand { display: inline-flex; align-items: center; gap: min(0.625rem, 2.6vw); min-height: 3rem; font-size: min(1.5rem, 6.2vw); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
 .brand svg { flex: none; max-width: 8vw; }
 .nav-link { position: relative; display: inline-flex; align-items: center; min-height: 3rem; padding: 0 0.625rem; font-weight: 500; }
-.top-bar .nav-link:last-child { margin-right: -0.625rem; }
+.theme-switch { display: grid; place-items: center; width: 2.75rem; min-height: 2.75rem; margin-right: -0.625rem; cursor: pointer; }
+.theme-switch svg { width: 1.5rem; height: 1.5rem; }
 /* Where you are: the end of a band hangs in from the edge */
 .nav-link::before { content: ""; position: absolute; inset: 0 0.625rem auto; height: 0.375rem; background: var(--accent); transform: translateY(-101%); opacity: 0; transition: transform 200ms var(--ease-out), opacity 200ms ease; }
 .nav-link[aria-current]::before { transform: none; opacity: 1; }
