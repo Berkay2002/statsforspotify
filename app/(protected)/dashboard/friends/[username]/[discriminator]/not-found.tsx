@@ -6,7 +6,7 @@ export default function NobodyHere() {
   return (
     <div className="bleed">
       <div className="lost friend-nobody">
-        <h1>Nobody goes by that</h1>
+        <h1>Nobody goes by that name</h1>
       </div>
       <Link href="/dashboard/friends" className="band-button band-button-start">Find someone else</Link>
     </div>

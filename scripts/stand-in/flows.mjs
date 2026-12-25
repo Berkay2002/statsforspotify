@@ -933,7 +933,7 @@ const flows = {
     assert(await told.evaluate((element) => element.before));
     await field.fill("nobody at all");
     await page.keyboard.press("Enter");
-    await expect(told).toHaveText("Nobody goes by that: nobody at all");
+    await expect(told).toHaveText("Nobody goes by that name: nobody at all");
     await page.getByRole("link", { name: "All friends" }).click();
     await expect(field).toHaveValue("");
     await page.goBack();
@@ -1008,12 +1008,15 @@ const flows = {
     const said = await page.getByRole("link", { name: /^Most in common: / }).innerText(), most = await slider.getAttribute("aria-valuetext");
     assert.equal(most.replace(/, \d+ in common$/, ""), said.replace("Most in common: ", ""));
     await expect(page.locator(".two-shared")).toHaveText(most.split(", ")[1]);
-    // Taking the grip at its end and letting go again changes nothing: it does not jump to the finger
-    const grip = await page.locator(".day-grip").boundingBox(), was = day();
-    await page.mouse.move(grip.x + 6, grip.y + 20);
-    await page.mouse.down(); await page.mouse.up();
-    await page.waitForTimeout(400);
-    assert.equal(day(), was);
+    // Taking the grip by its date and letting go again changes nothing. An arrow on it, 44 px broad, goes to the saved day before or after
+    const gripped = async (at) => { const { x, y, width, height } = await page.locator(".day-grip").boundingBox(); await page.mouse.click(x + (at < 0 ? width + at : at), y + height / 2); await page.waitForTimeout(400); return Number(await slider.inputValue()); };
+    const was = Number(await slider.inputValue()), { width: broad } = await page.locator(".day-grip").boundingBox();
+    assert.equal(await gripped(broad / 2), was);
+    assert.deepEqual([await gripped(5), await gripped(42), await gripped(-5), await gripped(-42), await gripped(-5)], [was - 1, was - 2, was - 1, was, was + 1], "the arrows");
+    // Dragged by an arrow, it follows the finger as anywhere else
+    const { x, y } = await page.locator(".day-grip").boundingBox();
+    await page.mouse.move(x + 10, y + 20); await page.mouse.down(); await page.mouse.move(x - 90, y + 20, { steps: 4 }); await page.mouse.up();
+    assert(Number(await slider.inputValue()) < was - 1, "dragged by an arrow");
     await slider.press("End");
     await expect.poll(day).toBe(null);
     await slider.press("ArrowLeft");
@@ -1044,6 +1047,48 @@ const flows = {
     await page.waitForURL(/\/dashboard\/tracks\/TRK057/);
     await expect(page.getByRole("heading", { name: /Desk Lamp Romance/ }).first()).toBeVisible();
     assert.deepEqual(page.faults, []);
+  },
+  async "friends: every frame between two days is whole"() {
+    const page = await signIn("noah");
+    /** Looks at every frame: each band one shape, each name in its own place or on its band, and none half under another. */
+    const film = () => page.evaluate(() => {
+      const seen = window.seen = { frames: 0, moving: 0, wrong: new Set() };
+      const look = () => {
+        if (window.seen !== seen) return;
+        seen.frames++;
+        for (const path of document.querySelectorAll(".two-lanes path")) if (!/^M[^MZ]+Z$/.test(path.getAttribute("d"))) seen.wrong.add(`a band in pieces: ${path.getAttribute("d")}`);
+        const depth = Number(document.querySelector(".two-time").style.getPropertyValue("--depth"));
+        for (const side of document.querySelectorAll(".two-side")) {
+          const lanes = [...side.children].map((lane) => ({ name: lane.innerText, value: lane.value - 1, still: lane.matches(".unprinted"), at: Number(lane.style.transform.match(/calc\(([\d.]+)/)[1]) * depth, seen: getComputedStyle(lane.lastElementChild).opacity === "1" }));
+          if (lanes.some(({ at }) => Math.abs(at - Math.round(at)) > 0.02)) seen.moving++;
+          for (const lane of lanes) if (lane.still && !lanes.some((other) => !other.still && Math.abs(other.at - other.value) > 0.02) && Math.abs(lane.at - lane.value) > 0.02) seen.wrong.add(`${lane.name} is not at its place`);
+          lanes.filter(({ seen }) => seen).forEach((one, i, all) => { for (const other of all.slice(i + 1)) if (Math.abs(one.at - other.at) < 0.95) seen.wrong.add(`${one.name} half under ${other.name}`); });
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    for (const reducedMotion of ["no-preference", "reduce"]) for (const [width, height] of [[1440, 900], [390, 844]]) {
+      const at = `${width}, ${reducedMotion}`;
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width, height });
+      await page.goto(`${base}/dashboard/friends/Maja%20Lindqvist/0417`);
+      await page.locator(".two-lane").first().waitFor();
+      const box = await page.locator(".day-track").boundingBox(), y = box.y + 20, slider = page.getByRole("slider", { name: "Day" }), last = await slider.inputValue();
+      await film();
+      for (let i = 0; i < 8; i++) { await slider.press("ArrowLeft"); await page.waitForTimeout(i % 2 ? 40 : 300); } // some while the last is still on its way
+      await page.mouse.click(box.x + box.width * 0.3, y); // far
+      await page.waitForTimeout(300);
+      await page.mouse.move(box.x + box.width * 0.3, y); await page.mouse.down();
+      for (let i = 1; i <= 50; i++) { await page.mouse.move(box.x + box.width * (0.3 + 0.004 * i), y); await page.waitForTimeout(16); } // slowly
+      for (let i = 1; i <= 30; i++) { await page.mouse.move(box.x + box.width * (0.5 + 0.03 * Math.sin(i)), y); await page.waitForTimeout(16); } // back and forth
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      const { frames, moving, wrong } = await page.evaluate(() => ({ ...seen, wrong: [...seen.wrong].slice(0, 5) }));
+      assert(frames > 50 && (await slider.inputValue()) !== last, `${frames} frames at ${at}`);
+      assert.deepEqual(wrong, [], at);
+      assert(reducedMotion === "reduce" ? moving === 0 : moving > 10, `${moving} frames move at ${at}`);
+    }
   },
   async "friends: names with signs in them"() {
     const name = (now) => sql(`update user_profiles set display_name='${now}' where user_id='${idOf("iris")}'`);
@@ -1090,7 +1135,11 @@ const flows = {
         if (printed.length && word.left < printed.at(-1).right + 3) bad.push(`${printed.at(-1).text} and ${el.textContent}`);
         if (word.left < box.left || word.right > box.right) bad.push(`${el.textContent} is cut`);
         if (word.right > grip.left && word.left < grip.right) bad.push(`${el.textContent} under the grip`);
-        printed.push({ right: word.right, text: el.textContent });
+        printed.push({ left: word.left, right: word.right, text: el.textContent });
+      }
+      for (const edge of document.querySelectorAll(".day-edge")) {
+        const { left, width } = edge.getBoundingClientRect(), under = width && printed.find((word) => word.left < left + width && word.right > left);
+        if (under) bad.push(`${under.text} runs into the next field`);
       }
       return { bad, printed: printed.length };
     });
@@ -1191,6 +1240,14 @@ const flows = {
               await scrollBy(page, -9999);
               await page.waitForTimeout(350);
               const { clear, cut } = await look(page);
+              // Nothing that isn't there takes room: all ten and the days stand right on the bar
+              if (state === "absent" && person.startsWith("Noah") && width === 390) {
+                const [room, gap, rows] = await page.evaluate(() => {
+                  const strip = document.querySelector(".day-track").getBoundingClientRect();
+                  return [document.documentElement.style.getPropertyValue("--player"), document.getElementById("bottom-nav").getBoundingClientRect().top - strip.bottom, [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane")].filter((lane) => lane.getBoundingClientRect().bottom <= strip.top + 4).length];
+                });
+                assert(room === "0px" && gap >= 0 && gap < 24 && rows === 10, `${room} for the player, ${gap} px under the days, ${rows} rows`);
+              }
               if (height > 640) assert(clear, `the days are covered: ${at}`); // on the lowest phone they come after the lists instead
               assert.equal(cut, 0, `a lane is cut: ${at}`);
               // On the way down, while the bar hides its words, and after it
@@ -1251,7 +1308,7 @@ const flows = {
     await expect(plain.locator(".first .history-shape:first-child path:visible")).not.toHaveCount(0);
     assert.equal(await plain.locator(".first template").count(), 0, "both bands are whole");
     // Searching, with and without an answer
-    for (const [word, answer] of [["majken", "Majken Strand"], ["zzzz", "Nobody goes by that"]]) {
+    for (const [word, answer] of [["majken", "Majken Strand"], ["zzzz", "Nobody goes by that name"]]) {
       await plain.goto(`${base}/dashboard/friends`);
       await plain.getByRole("searchbox").fill(word);
       await plain.getByRole("searchbox").press("Enter");

@@ -11,7 +11,7 @@ type Client = SupabaseClient<Database>;
 /** One saved list: when, and who stands on its first places, best first. */
 export interface SavedTen { id: string; at: string; ids: string[] }
 /** Two people's top tens on many days, small enough to send whole: every name once, and per day two rows of numbers into `names`, best first. */
-export interface Days { names: { id: string; name: string; by: string | null; artistId?: string | null }[]; days: DayLists[]; /** When the newest list of each was saved. */ newest: [string | null, string | null] }
+export interface Days { names: { id: string; name: string; by: string | null; artistId?: string | null; /** Only where one person's lists stand alone. */ imageUrl?: string | null }[]; days: DayLists[]; /** When the newest list of each was saved. */ newest: [string | null, string | null] }
 export interface DayLists { day: string; left: number[]; right: number[] }
 
 const TEN = 10, WEEK = 7, PAUSE = 21; // days; after a pause a band is drawn as a guess (drawHistory)
@@ -30,16 +30,16 @@ async function topTens(supabase: Client, userId: string, kind: Kind, range: Time
 }
 
 /** What the names are called: each is read once, from the newest list it stands on. */
-async function namesOf(supabase: Client, kind: Kind, lists: SavedTen[], ids: string[]): Promise<Days["names"]> {
+async function namesOf(supabase: Client, kind: Kind, lists: SavedTen[], ids: string[], pictures: boolean): Promise<Days["names"]> {
   const on = new Map(lists.flatMap((list) => list.ids.map((id) => [id, list.id] as const))), from = [...new Set(ids.map((id) => on.get(id)!))];
   const parts = await Promise.all(Array.from({ length: Math.ceil(from.length / 50) }, async (_, i) => { // fifty tens stay under the 1000 rows of one answer
     const { data, error } = await supabase.from(`${kind}_rankings` as "artist_rankings")
-      .select(`id:${kind}_id, name:${kind}_name${kind === "track" ? ", by:artist_name, artistId:artist_id" : ""}` as "*").in("snapshot_id", from.slice(i * 50, i * 50 + 50)).lte("rank", TEN);
+      .select(`id:${kind}_id, name:${kind}_name${kind === "track" ? ", by:artist_name, artistId:artist_id" : ""}${pictures ? `, imageUrl:${kind}_image_url` : ""}` as "*").in("snapshot_id", from.slice(i * 50, i * 50 + 50)).lte("rank", TEN);
     if (error) throw error;
-    return data as unknown as { id: string; name: string; by?: string; artistId?: string }[];
+    return data as unknown as { id: string; name: string; by?: string; artistId?: string; imageUrl?: string | null }[];
   }));
   const named = new Map(parts.flat().map((row) => [row.id, row]));
-  return ids.map((id) => ({ id, name: named.get(id)?.name ?? "", by: named.get(id)?.by ?? null, ...(kind === "track" && { artistId: named.get(id)?.artistId }) }));
+  return ids.map((id) => ({ id, name: named.get(id)?.name ?? "", by: named.get(id)?.by ?? null, ...(kind === "track" && { artistId: named.get(id)?.artistId }), ...(pictures && { imageUrl: named.get(id)?.imageUrl }) }));
 }
 
 /** The days on which both have a saved list, oldest first, and last the newest list of each. With only one person's lists it is that person's days. */
@@ -53,7 +53,7 @@ export function sharedDays(left: SavedTen[], right: SavedTen[]): { day: string; 
 
 export async function fetchDays(supabase: Client, leftId: string, rightId: string | null, kind: Kind, range: TimeRange): Promise<Days> {
   const [left, right] = await Promise.all([topTens(supabase, leftId, kind, range), rightId ? topTens(supabase, rightId, kind, range) : []]);
-  const ids = [...new Set(sharedDays(left, right).flatMap((one) => [...one.left, ...one.right]))], at = new Map(ids.map((id, i) => [id, i])), names = await namesOf(supabase, kind, [...left, ...right], ids);
+  const ids = [...new Set(sharedDays(left, right).flatMap((one) => [...one.left, ...one.right]))], at = new Map(ids.map((id, i) => [id, i])), names = await namesOf(supabase, kind, [...left, ...right], ids, !right.length);
   const more = kind === "track" ? names.filter((one) => names.some((other) => isRelease(one, other))) : [];
   const days = more.length ? sharedDays(...oneIdEach(more, left, right, await belowTen(supabase, [leftId, rightId ?? leftId], range, more))) : sharedDays(left, right);
   return { names, newest: [left.at(-1)?.at ?? null, right.at(-1)?.at ?? null], days: days.map((one) => ({ day: one.day, left: one.left.map((id) => at.get(id)!), right: one.right.map((id) => at.get(id)!) })) };

@@ -12,32 +12,27 @@
 /* The bend is 22.5 % of the drawing (throughPath in lib/stats/friends.ts). A computer cuts the drawing at both sides, so that it is 34 % there. */
 /* The lanes are as high as lets all of them stand on the first screen, over the strip of days (--strip) and the floating bar (--base), but never thin. --play is what stands on that bar or, on a computer, at the foot of the screen. --above is where the lanes begin: any-day.tsx measures it, and --head is about what it will be. */
 .two-time {
-  --least: 2.875rem; --most: min(38rem, 6rem + var(--depth) * 5rem); --head: 11rem; --tall: 3.25rem; --strip: calc(var(--tall) + 0.375rem);
+  --lanes: var(--depth); --least: 2.875rem; --most: min(38rem, 6rem + var(--depth) * 5rem); --head: 11rem; --tall: 3.25rem; --strip: calc(var(--tall) + 0.375rem);
   --base: calc(5.625rem + env(safe-area-inset-bottom, 0px)); --play: var(--player, 0px);
   --seen: calc(100svh - var(--bar-height, var(--bar)) - var(--base) - var(--strip));
-  --h: clamp(var(--depth) * var(--least), var(--seen) - var(--above, var(--head)), var(--most)); --lane: calc(var(--h) / var(--depth));
+  --h: clamp(var(--lanes) * var(--least), var(--seen) - var(--above, var(--head)), var(--most)); --lane: calc(var(--h) / var(--lanes));
 }
-.two { --flat: 38.75cqw; --bend: 5cqw; --edge: min(0.625rem, 3cqw); container-type: inline-size; overflow: clip; }
-.two-heads { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; height: 3.5rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.1 var(--font-poster); white-space: nowrap; }
+.two { --flat: 38.75cqw; --edge: min(0.625rem, 3cqw); container-type: inline-size; overflow: clip; }
+.two-heads { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.25rem var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.1 var(--font-poster); white-space: nowrap; }
 .two-whose { display: flex; flex-direction: column; min-width: 0; } /* an old list's date stands under the name */
 .two-whose > :first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .two-date { font-size: min(1.0625rem, 4.8cqw); line-height: 1; }
 .two-choice { display: flex; align-items: center; min-width: 0; min-height: 3rem; cursor: pointer; }
-.two-choice .two-whose > :first-child { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .two-choice .two-whose { align-items: flex-end; }
 .two-heads > :last-child:not(:first-child) { flex: none; max-width: 45%; } /* a long name to the left gives way */
 .two-heads > .two-shared { flex: none; font-size: min(1.25rem, 5.2cqw); }
 .two-choice svg { flex: none; width: 0.8em; height: 0.8em; margin-left: 0.2em; }
 .two-lanes { position: relative; height: var(--h); overflow: clip; }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.two-lanes path { fill: var(--ink); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.two-lane { --figure: min(var(--lane) * 0.43, 2rem, 9cqw); --most: min(var(--lane) * 0.42, 1.5rem); --two: calc(var(--lane) * 0.31); position: absolute; left: 0; top: 0; width: var(--flat); height: calc(var(--lane) - var(--h) * 0.004); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
-/* The flat part of the band, so that a name on its way covers those it passes. It ends before the bend begins. */
-.two-lane::before { content: ""; position: absolute; z-index: -1; inset: 1.5px var(--bend) 1.5px 0; background: var(--ink); }
-.two-lane { isolation: isolate; }
-.two-lane:not(.unprinted) { z-index: 1; }
+.two-lanes path { fill: var(--ink); stroke: var(--background); stroke-width: 5px; /* the space between two lanes, and between two bands that cross */ vector-effect: non-scaling-stroke; }
+.two-lane { --figure: min(var(--lane) * 0.43, 2rem, 9cqw); --most: min(var(--lane) * 0.42, 1.5rem); --two: calc(var(--lane) * 0.31); position: absolute; left: 0; top: 0; width: var(--flat); height: var(--lane); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
+.two-lane[data-under] > * { opacity: 0; } /* a band on its way lies over it: any-day.tsx */
 .two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--edge) 0 0; text-align: right; }
-.two-yours .two-lane::before { right: 0; left: var(--bend); }
 .two-rank { flex: none; align-self: center; width: var(--figure); font: 400 min(var(--most), 8.5cqw)/1 var(--font-poster); font-variant-numeric: lining-nums; }
 .two-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .two-name {
@@ -50,9 +45,14 @@
 .two-lane:has(.two-by) .two-name { --two: calc(var(--lane) * 0.28); }
 .two-text:focus-visible { outline-offset: -3px; }
 
-/* Nobody to compare with: their bands take the whole width */
-.two-alone > .two-lanes > svg, .two-alone .two-yours { display: none; }
-.two-alone .two-lane { --flat: 100cqw; --bend: 0px; }
+/* Nobody to compare with: large lanes from edge to edge, each with its cover. A computer has two columns of them, read downwards. */
+.two-time:has(.two-alone) { --least: 4rem; }
+.one-side { --cols: 1; display: grid; grid-template-rows: repeat(var(--lanes), var(--lane)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 5px; }
+.one-lane { --side: calc(var(--lane) - 5px); --flat: calc(100cqw / var(--cols) - var(--side)); --edge: min(0.75rem, 3cqw); --figure: calc(var(--lane) * 0.5); --most: calc(var(--lane) * 0.42); --two: calc(var(--lane) * 0.31); display: flex; align-items: stretch; height: var(--side); margin-block: 2.5px; background: var(--surface); }
+.one-lane .cover { flex: none; width: var(--side); height: var(--side); margin-right: var(--edge); }
+.one-lane .two-rank { font-size: calc(var(--lane) * 0.5); }
+.one-lane:focus-visible { outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) { .one-lane:hover .two-name { text-decoration: underline 0.09em; text-underline-offset: 0.12em; } }
 
 /* The day: one solid strip of months with a broad grip that has the date on it. While the lists are on the screen it stays above the player and the
    floating bar, or at the foot of a computer's screen, and the lists go under it. On the first screen it covers whole lanes only: --out is how much
@@ -65,27 +65,27 @@
 .day ~ *, .two-time ~ * { position: relative; z-index: 3; }
 /* What the keyboard reaches above the day never lies under it: this is what it is higher than the room app/parts.css keeps for the floating bar */
 @media (min-height: 480.02px) { :is(.friend-head, .two) :is(a, button) { scroll-margin-bottom: calc(7rem + var(--over-dock)); } }
-.day-track { position: relative; height: var(--tall); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.day-track { position: relative; background: var(--surface); height: var(--tall); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .day[data-held] .day-track { cursor: grabbing; }
-.day-field, .day-name, .day-mark, .day-grip { position: absolute; top: 0; bottom: 0; --at: calc(var(--grip) / 2 + var(--from) * (100% - var(--grip))); left: var(--at); pointer-events: none; }
-.day-field { --wide: calc((var(--to) - var(--from)) * (100% - var(--grip))); width: calc(var(--wide) - 3px); background: var(--surface); }
-.day-field[data-first] { left: 0; width: calc(var(--wide) + var(--grip) / 2 - 3px); }
-.day-field[data-last] { width: calc(var(--wide) + var(--grip) / 2); }
-.day-field[data-first][data-last] { width: 100%; }
-/* A month's name begins where the month does. Every name is there when they all fit, otherwise every second, fourth or eighth (--every). What the grip would cut is gone meanwhile: --far is how far its middle is away. */
-.day-name, .day-mark { --off: calc(var(--middle) - var(--grip) / 2 - var(--x) * (100% - var(--grip))); --far: max(var(--off), -1 * (var(--off))); overflow: hidden; font: 400 1.1875rem/1 var(--font-poster); white-space: nowrap; }
-.day-name { --start: calc(var(--at) + 0.3em); --middle: calc(var(--start) + 0.9em); left: var(--start); width: max(0px, 2.6em - 9999 * max(0px, var(--grip) / 2 + 1em - var(--far)) - 9999 * max(0px, 1.85em - var(--every) * (100% - var(--grip)) / var(--n))); display: flex; align-items: center; padding-bottom: 0.375rem; }
+.day-edge, .day-name, .day-grip { position: absolute; top: 0; bottom: 0; --at: calc(var(--grip) / 2 + var(--from) * (100% - var(--grip))); left: var(--at); pointer-events: none; }
+/* A month's name begins where the month does, and both are there when all the names fit, otherwise for every second, fourth or eighth (--every): --room is below zero where they don't. What the grip would cut is gone meanwhile: --far is how far its middle is away. */
+.day-edge, .day-name { --room: calc(var(--every) * (100% - var(--grip)) / var(--n) - 2.3em); font: 400 1.1875rem/1 var(--font-poster); }
+.day-edge { width: clamp(0px, 9999 * var(--room), 3px); background: var(--background); }
+.day-name {
+  --start: calc(var(--at) + 3px + 0.3em); --middle: calc(var(--start) + 0.9em); --off: calc(var(--middle) - var(--grip) / 2 - var(--x) * (100% - var(--grip))); --far: max(var(--off), -1 * (var(--off)));
+  left: var(--start); width: clamp(0px, min(9999 * var(--room), 9999 * (var(--far) - var(--grip) / 2 - 1em)), 2.6em); display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+}
 .day-name[data-first] { --at: 0px; }
-/* The day with the most names in common, said where it is */
-.day-mark { --middle: calc(var(--at) + 3.2em); top: auto; height: 1.125rem; margin-left: -0.25rem; width: max(0px, 8em - 9999 * max(0px, var(--grip) / 2 + 3.5em - var(--far))); display: flex; gap: 0.35em; font-size: 0.9375rem; line-height: 1.125rem; }
-.day-mark::before { content: ""; flex: none; width: 0.5rem; background: var(--foreground); }
-.day-mark[data-late] { --middle: calc(var(--at) - 3.2em); left: auto; right: calc(100% - var(--at)); margin: 0 -0.25rem 0 0; flex-direction: row-reverse; }
 /* The grip is a printed band with an arrow to every side that has more days */
 .day-grip { left: calc(var(--x) * (100% - var(--grip))); width: var(--grip); display: flex; align-items: center; justify-content: space-between; background: var(--foreground); color: var(--background); outline: 3px solid var(--background); font: 400 1.5rem/1 var(--font-poster); white-space: nowrap; transition: left 260ms var(--ease-out); }
-.day-grip > span { flex: 1; text-align: center; }
+.day-grip > span:not(.day-step) { flex: 1; text-align: center; }
 .day-grip small { display: block; font-size: 1rem; line-height: 1; }
-.day-grip svg { flex: none; width: 1.375rem; height: 1.75rem; stroke-width: 3.5; stroke-linecap: butt; stroke-linejoin: miter; }
-.day-grip svg[data-off] { opacity: 0; }
+.day-grip svg { width: 1.375rem; height: 1.75rem; stroke-width: 3.5; stroke-linecap: butt; stroke-linejoin: miter; }
+/* As broad as a finger, also over the edge of the date */
+.day-step { position: absolute; inset: 0 auto 0 0; width: max(2.75rem, 44px); display: flex; align-items: center; pointer-events: auto; cursor: pointer; }
+.day-step[data-step="1"] { left: auto; right: 0; justify-content: flex-end; }
+.day[data-held] .day-step { cursor: grabbing; }
+@media (hover: hover) and (pointer: fine) { .day-step:hover svg { stroke-width: 5; } }
 .day[data-held] .day-grip { transition: none; }
 .day-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .day-track:has(input:focus-visible) .day-grip { box-shadow: inset 0 0 0 3px var(--foreground), inset 0 0 0 6px var(--background); }
@@ -94,8 +94,9 @@
 @media (prefers-reduced-motion: reduce) { .day-grip { transition: none; } }
 /* Where the person's own colours stand in for ours, the grip is what is chosen, and the months have an edge */
 @media (forced-colors: active) {
-  .day-grip, .day-mark::before { forced-color-adjust: none; background: linear-gradient(Highlight 0 0) Canvas; color: HighlightText; outline-color: Canvas; }
-  .day-field { border: 1px solid; }
+  .day-grip { forced-color-adjust: none; background: linear-gradient(Highlight 0 0) Canvas; color: HighlightText; outline-color: Canvas; }
+  .day-track { border: 1px solid; }
+  .day-edge { forced-color-adjust: none; background: CanvasText; }
   .two-lanes, .all ol { forced-color-adjust: none; } /* the ink says what is shared, and its names are made to be read on it */
   .day-track:has(input:focus-visible) .day-grip { outline: 3px solid CanvasText; outline-offset: -6px; }
 }
@@ -185,7 +186,7 @@
 :is(.friend-answer, .friend-asks) .button-main { min-width: min(8.5rem, 100%); font: 400 1.5rem/1 var(--font-poster); }
 .friend-end { display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 2.5rem var(--gutter) 0; }
 .friend-foot > .friend-end { padding: 0; }
-.friend-nobody h1 { width: 78%; padding-block: 1.5rem; font-size: min(4rem, 17vw); line-height: 1; }
+.friend-nobody h1 { width: 78%; text-wrap: balance; padding-block: 1.5rem; font-size: min(4rem, 17vw); line-height: 1; }
 
 /* Friends ----------------------------------------------------------------------------------------------------------- */
 .friend-search { display: flex; align-items: center; min-height: 3.5rem; margin: 0 var(--gutter); border-bottom: 3px solid var(--foreground); }
@@ -240,20 +241,22 @@
   .friend-same { --side: 6.5rem; }
   .friend-head:has(.friend-same) .page-heading { --beside: 0rem; padding-right: calc(6.5rem + 1.5rem); & h1 { padding: 0; } }
   .friend-same > span { position: static; clip-path: none; display: block; width: auto; height: 1.75rem; overflow: hidden; padding-top: 0.25rem; font: 400 1.125rem/1.3 var(--font-poster); white-space: nowrap; text-overflow: ellipsis; }
-  .friend-answer { padding-block: 0.5rem 1.5rem; }
+  .friend-answer { padding-block: 0.5rem 0.75rem; }
 
-  .two-time { --least: 3rem; --most: min(42rem, 12rem + var(--depth) * 6rem); --head: 13.4rem; --tall: 4.25rem; --base: 0.75rem; }
-  .two { --flat: 33cqw; --bend: 7cqw; --edge: 0.75rem; }
+  .two-time { --least: 2.5625rem; --most: min(42rem, 12rem + var(--depth) * 6rem); --head: 13.4rem; --tall: 4.25rem; --base: 0.75rem; }
+  .two { --flat: 33cqw; --edge: 0.75rem; }
   .two-lane { --figure: min(var(--lane) * 0.6, 3.25rem); --most: calc(var(--lane) * 0.5); --two: calc(var(--lane) * 0.36); }
   .two-lanes > svg { left: -25%; width: 150%; }
-  .two-heads { height: 4rem; font-size: min(2.5rem, 5.7cqw); }
+  .two-time:has(.two-alone) { --lanes: round(up, var(--depth) / 2, 1); --least: 5.25rem; --most: calc(var(--lanes) * 7.5rem); }
+  .one-side { --cols: 2; }
+  .one-lane { --edge: 1.25rem; }
+  .two-heads { min-height: 4rem; padding-bottom: 0.5rem; font-size: min(2.5rem, 5.7cqw); }
   .two-heads > .two-shared { font-size: min(2rem, 4.6cqw); }
   .two-date { font-size: min(1.375rem, 3.4cqw); }
   .two-by { font-size: 1rem; }
   .two-lane:has(.two-by) .two-name { --most: calc(var(--lane) * 0.44); --two: calc(var(--lane) * 0.3); }
   .day { --grip: 11rem; }
-  .day-name { font-size: 1.625rem; }
-  .day-mark { height: 1.375rem; font-size: 1.1875rem; line-height: 1.375rem; }
+  .day-edge, .day-name { font-size: 1.625rem; }
   .day-grip { font-size: 2.25rem; }
   .day-grip svg { width: 2.25rem; height: 2.75rem; }
   .day-jumps { padding-top: 0.75rem; }
@@ -330,7 +333,8 @@
 /* A low screen: a phone on its side. The name and what to choose share a line, and the day scrolls with the lists instead of covering them */
 @media (max-height: 480px) {
   .two-time { --h: min(29rem, 6rem + var(--depth) * 5rem); --tall: 3.5rem; }
-  .two-heads { height: 3rem; font-size: min(1.75rem, 5.7cqw); }
+  .two-time:has(.two-alone) { --h: calc(var(--lanes) * 4rem); }
+  .two-heads { min-height: 3rem; font-size: min(1.75rem, 5.7cqw); }
   .friend-head .page-heading { flex-flow: row wrap; align-items: flex-end; gap: 0 2rem; padding-block: 0.25rem; & .heading-tabs { flex: 1 0 auto; max-width: 100%; } }
   .day { --under: 0rem; position: relative; margin-bottom: 0; }
 }

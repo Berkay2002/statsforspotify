@@ -70,33 +70,18 @@ export function shareInks(shared: Shared[], before: ReadonlyMap<string, number> 
   return inks;
 }
 
-/** Where a band is right now: how many lanes from the top on each side, also between two of them, and from 0 to 1 how far its two halves have met in the middle. */
-export interface Drawn { left: number | null; right: number | null; joined: number }
-
-type Dot = [number, number];
-/** The first part of a curve, up to `t`, without its first point. */
-function partOf([a, b, c, d]: Dot[], t: number): string {
-  const mix = ([x0, y0]: Dot, [x1, y1]: Dot): Dot => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
-  const ab = mix(a, b), bc = mix(b, c), abc = mix(ab, bc);
-  return [ab, abc, mix(abc, mix(bc, mix(c, d)))].map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`).join(" ");
-}
-
 /**
  * A band from their place at the left to yours at the right, in a picture 1000 by 1000 whose bend is in the middle. On one side only it stops there.
+ * Places are lanes from the top, also between two of them. It is always one shape, and lanes lie edge to edge: the space between them is their stroke.
  * The two edges of a steep band bend a little apart, so that it stays broad on its way up or down.
  */
-export function throughPath({ left, right, joined }: Drawn, depth: number, bend = 225): string {
-  const edges = (lane: number): Dot => [(1000 * lane) / depth, (1000 * (lane + 1)) / depth - 4], round = Math.round;
-  const met = left === null || right === null ? 0 : joined, open = 12 * (1 - met), from = 500 - bend / 2 + open, to = 500 + bend / 2 - open;
-  const [a, b] = edges(left ?? right!), [c, d] = edges(right ?? left!), apart = Math.max(-1, Math.min(1, (c - a) / 350)) * bend * 0.2 * met;
-  const curve = (y0: number, y1: number, x: number): Dot[] => [[from + x, y0], [500 + x, y0], [500 + x, y1], [to + x, y1]];
-  const upper = curve(a, c, apart), lower = curve(b, d, -apart), [upperBack, lowerBack] = [upper.toReversed(), lower.toReversed()];
-  if (met >= 1) return `M-5 ${round(a)}H${round(upper[0][0])}C${partOf(upper, 1)}H1005V${round(d)}H${round(lowerBack[0][0])}C${partOf(lowerBack, 1)}H-5Z`;
-  const half = (edge: number, [above, below]: [Dot[], Dot[]]) => {
-    if (!met) return `M${edge} ${round(above[0][1])}H${round(above[0][0])}V${round(below[0][1])}H${edge}Z`;
-    // Out along the upper edge as far as the halves have come, down, and back along the lower one
-    const back = partOf(below, met / 2).split(" "), points = [2, 1, 0].map((n) => back.slice(n * 2, n * 2 + 2).join(" "));
-    return `M${edge} ${round(above[0][1])}H${round(above[0][0])}C${partOf(above, met / 2)}L${points[0]}C${points[1]} ${points[2]} ${round(below[0][0])} ${round(below[0][1])}H${edge}Z`;
-  };
-  return (left === null ? "" : half(-5, [upper, lower])) + (right === null ? "" : half(1005, [upperBack, lowerBack]));
+export function throughPath(left: number | null, right: number | null, depth: number, bend = 225): string {
+  const round = (x: number) => Math.round(x * 10) / 10, at = (lane: number) => round((1000 * lane) / depth), from = 500 - bend / 2, to = 500 + bend / 2;
+  if (left === null || right === null) {
+    const lane = (left ?? right)!, [edge, end] = left === null ? [1010, to - 12] : [-10, from + 12];
+    return `M${edge} ${at(lane)}H${end}V${at(lane + 1)}H${edge}Z`;
+  }
+  const apart = Math.max(-1, Math.min(1, (1000 * (right - left)) / depth / 350)) * bend * 0.2, [a, b, c, d] = [left, left + 1, right, right + 1].map(at);
+  const x = (place: number, off: number) => round(place + off);
+  return `M-10 ${a}H${x(from, apart)}C${x(500, apart)} ${a} ${x(500, apart)} ${c} ${x(to, apart)} ${c}H1010V${d}H${x(to, -apart)}C${x(500, -apart)} ${d} ${x(500, -apart)} ${b} ${x(from, -apart)} ${b}H-10Z`;
 }

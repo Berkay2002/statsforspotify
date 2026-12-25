@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Cover } from "@/components/bands/cover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TabLinks, type TabLink } from "@/components/page-heading";
 import type { TimeRange } from "@/lib/spotify/types";
@@ -13,9 +15,10 @@ import { shareInks, sharedOf, throughPath, type Kind } from "@/lib/stats/friends
 import { closestDay, inCommon, type Days } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 
-/** The two sides of a band and how far they have met, each on its way from where it is to where it belongs. */
-interface Moving { now: [number, number, number]; speed: [number, number, number]; goal: [number, number, number]; on: [boolean, boolean] }
-const HURRY = 15; // how fast a band finds its place: about a third of a second
+/** The two ends of a band on their way from where they are to where they belong. */
+interface Moving { now: [number, number]; speed: [number, number]; goal: [number, number] }
+const HURRY = 24; // how fast a band finds its place: about a fifth of a second
+const NEAR = 2; // lanes. Further than that nobody follows it, and it would run over all the names on its way
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 interface Props {
@@ -34,7 +37,8 @@ interface Props {
 
 /**
  * Their top ten down the left edge and yours down the right, on any day on which both have a saved list. What you share runs through as one
- * band, in ink; the rest stops on its own side. The bands glide to their places on the day under the finger, from wherever they are.
+ * band, in ink; the rest stops on its own side. From day to day the shared bands glide to their places, whole and on top; everything else, and a
+ * day on which one of them is far away, is there at once.
  */
 export function AnyDay({ data: { names, days, newest }, start, kind, range, name, other, leftId, rightId, here, proven, choice }: Props) {
   const depth = useMemo(() => Math.max(...days.map(({ left, right }) => Math.max(left.length, right.length))), [days]);
@@ -44,28 +48,24 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
     return { index, inks: shareInks(shared, inksBefore), on: [...new Set([...left, ...right])] };
   };
   const [{ index, inks, on }, setLook] = useState(() => look(start));
-  const [others, setOthers] = useState<number[]>([]); // on their way out
   const [moved, setMoved] = useState(false);
   const root = useRef<HTMLDivElement>(null), bands = useRef(new Map<number, Moving>()), frame = useRef(0), latest = useRef(index);
   const today = days.length - 1, { left, right } = days[index], alone = days.every((one) => !one.right.length);
 
   const placeOf = (lane: number) => `translateY(calc(${(lane / depth).toFixed(4)} * var(--h)))`;
-  /** Where a name belongs on a day: beneath the picture when it isn't there. */
-  const goalOf = (item: number, day: number): Pick<Moving, "goal" | "on"> => {
-    const [a, b] = [days[day].left.indexOf(item), days[day].right.indexOf(item)];
-    return { goal: [a < 0 ? depth : a, b < 0 ? depth : b, a < 0 || b < 0 ? 0 : 1], on: [a >= 0, b >= 0] };
-  };
+  const lanesOf = (item: number, day: number): [number, number] => [days[day].left.indexOf(item), days[day].right.indexOf(item)];
+  const path = (item: number, [a, b] = lanesOf(item, index)) => throughPath(a < 0 ? null : a, b < 0 ? null : b, depth);
   const paint = () => {
+    const names: { lane: HTMLLIElement; side: number; order: number; at: number }[] = [];
     for (const element of root.current?.querySelectorAll<SVGPathElement | HTMLLIElement>("[data-name]") ?? []) {
-      const band = bands.current.get(Number(element.dataset.name)), side = element.dataset.side;
-      if (!band) continue;
-      const [a, b, joined] = band.now, here = (n: 0 | 1) => band.on[n] || band.now[n] < depth - 0.01;
-      if (side === undefined) element.setAttribute("d", here(0) || here(1) ? throughPath({ left: here(0) ? a : null, right: here(1) ? b : null, joined }, depth) : "");
-      else {
-        element.style.transform = placeOf(band.now[Number(side) as 0 | 1]);
-        element.style.visibility = here(Number(side) as 0 | 1) ? "" : "hidden";
-      }
+      const item = Number(element.dataset.name), places = bands.current.get(item)?.now ?? lanesOf(item, latest.current);
+      if (element instanceof SVGPathElement) { element.setAttribute("d", path(item, places)); continue; }
+      const side = Number(element.dataset.side);
+      element.style.transform = placeOf(places[side]);
+      names.push({ lane: element, side, order: Number(element.dataset.order), at: places[side] });
     }
+    // A name is there whole or not at all: not while a band on its way lies over its lane
+    for (const { lane, side, order, at } of names) lane.toggleAttribute("data-under", names.some((other) => other.side === side && other.order < order && Math.abs(other.at - at) < 0.98));
   };
   const run = () => {
     let last = performance.now();
@@ -73,38 +73,34 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
     const step = (time: number) => {
       const seconds = Math.min(0.05, Math.max(0, time - last) / 1000), left = Math.exp(-HURRY * seconds);
       last = time;
-      let busy = false;
-      for (const band of bands.current.values()) for (const n of [0, 1, 2] as const) {
-        // A spring without a bounce, solved exactly, so that a slow frame can't throw it off
-        const away = band.now[n] - band.goal[n], pull = band.speed[n] + HURRY * away;
-        band.now[n] = band.goal[n] + (away + pull * seconds) * left;
-        band.speed[n] = (band.speed[n] - HURRY * pull * seconds) * left;
-        if (Math.abs(band.now[n] - band.goal[n]) < 0.002 && Math.abs(band.speed[n]) < 0.02) [band.now[n], band.speed[n]] = [band.goal[n], 0]; else busy = true;
+      for (const [item, band] of bands.current) {
+        for (const n of [0, 1] as const) {
+          // A spring without a bounce, solved exactly, so that a slow frame can't throw it off
+          const away = band.now[n] - band.goal[n], pull = band.speed[n] + HURRY * away;
+          band.now[n] = band.goal[n] + (away + pull * seconds) * left;
+          band.speed[n] = (band.speed[n] - HURRY * pull * seconds) * left;
+        }
+        if ([0, 1].every((n) => Math.abs(band.now[n] - band.goal[n]) < 0.01 && Math.abs(band.speed[n]) < 0.1)) bands.current.delete(item);
       }
       paint();
-      if (busy) frame.current = requestAnimationFrame(step);
-      else {
-        for (const [item, { on }] of bands.current) if (!on[0] && !on[1]) bands.current.delete(item);
-        setOthers([]);
-      }
+      if (bands.current.size) frame.current = requestAnimationFrame(step);
     };
     frame.current = requestAnimationFrame(step);
   };
 
   const go = (day: number) => {
     if (day === latest.current) return;
-    if (!bands.current.size) for (const item of on) { const { goal, on } = goalOf(item, index); bands.current.set(item, { goal, on, now: [...goal], speed: [0, 0, 0] }); }
+    const both = (at: number) => days[at].left.filter((item) => days[at].right.includes(item)), before = both(latest.current);
+    const some = both(day).filter((item) => before.includes(item)).map((item): [number, Moving] => {
+      const { now, speed } = bands.current.get(item) ?? { now: lanesOf(item, latest.current), speed: [0, 0] };
+      return [item, { now, speed, goal: lanesOf(item, day) }];
+    });
+    const far = ({ now, goal }: Moving) => Math.max(...now.map((at, n) => Math.abs(at - goal[n])));
+    const glide = !matchMedia("(prefers-reduced-motion: reduce)").matches && some.every(([, band]) => far(band) <= NEAR);
+    bands.current = new Map(glide ? some.filter(([, band]) => far(band) > 0) : []);
     latest.current = day;
-    const next = look(day, inks), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    for (const item of next.on) if (!bands.current.has(item)) bands.current.set(item, { ...goalOf(item, day), now: [depth, depth, 0], speed: [0, 0, 0] });
-    for (const [item, band] of bands.current) {
-      Object.assign(band, goalOf(item, day));
-      if (still) [band.now, band.speed] = [[...band.goal], [0, 0, 0]];
-    }
-    setMoved(true);
-    setLook(next);
-    setOthers(still ? [] : [...bands.current.keys()].filter((item) => !next.on.includes(item)));
-    if (!still) run();
+    flushSync(() => { setMoved(true); setLook(look(day, inks)); }); // before the next frame, so that every name comes with its own place
+    run();
   };
   useBeforePaint(() => { if (moved) paint(); }); // what React has just drawn stands where it belongs; put it back where it is
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -117,28 +113,37 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
     return () => clearTimeout(timer);
   }, [moved, index, today, here, days]);
 
+  /** What lies on what: the first ink on top, then what is shared without one, and under all of it what stops on its own side. */
+  const orderOf = (item: number) => inks.get(String(item)) ?? (left.includes(item) && right.includes(item) ? 10 + item : 1e6);
   const ink = (item: number) => (inks.has(String(item)) ? `ink-${inks.get(String(item))}` : "unprinted");
-  const all = [...on, ...others.filter((item) => !on.includes(item))];
-  const path = (item: number) => { const { goal: [a, b, joined], on } = goalOf(item, index); return throughPath({ left: on[0] || !on[1] ? a : null, right: on[1] ? b : null, joined }, depth); };
+  const words = (item: number) => <><span className="two-name" dir="auto" translate="no">{names[item].name}</span>{names[item].by && <span className="two-by" dir="auto">{names[item].by}</span>}</>;
+  const lengths = (item: number) => ({ "--len": widthOf(names[item].name), "--half": halfOf(names[item].name) });
   const side = (ids: number[], n: 0 | 1) => (
     <ol className={n ? "two-side two-yours" : "two-side"} aria-label={n ? (other ? `${other}’s list` : "Your list") : `${name}’s list`}>
-      {[...ids, ...(moved ? all.filter((item) => !ids.includes(item)) : [])].map((item) => {
-        const { id, name: title, by } = names[item], lane = ids.indexOf(item), there = lane >= 0, shared = left.includes(item) && right.includes(item);
-        const back = shared ? (n ? left : right).indexOf(item) + 1 : 0, first = shared && proven.includes(id);
+      {ids.map((item, lane) => {
+        const { id } = names[item], back = (n ? left : right).indexOf(item) + 1, first = back > 0 && proven.includes(id);
         return (
-          <li
-            key={item} data-name={item} data-side={n} value={there ? lane + 1 : undefined} inert={!there} aria-hidden={!there || undefined}
-            className={`two-lane ${ink(item)}`} style={{ transform: placeOf(there ? lane : depth), "--len": widthOf(title), "--half": halfOf(title) } as CSSProperties}
-          >
-            <span className="two-rank" aria-hidden>{there && lane + 1}</span>
+          <li key={item} data-name={item} data-side={n} data-order={orderOf(item)} value={lane + 1} className={`two-lane ${ink(item)}`} style={{ transform: placeOf(lane), ...lengths(item) } as CSSProperties}>
+            <span className="two-rank" aria-hidden>{lane + 1}</span>
             <Link className="two-text" prefetch={false} href={first ? `${here}&item=${id}` : statsDetailHref(kind, id, range, n ? rightId : leftId)}>
-              <span className="two-name" dir="auto" translate="no">{title}</span>
-              {by && <span className="two-by" dir="auto">{by}</span>}
+              {words(item)}
               {back > 0 && <span className="sr-only">, {n ? `number ${back} on ${other ? `${name}’s` : "theirs"}` : `number ${back} on ${other ? `${other}’s` : "yours"}`}{first && ". Who had it first"}</span>}
             </Link>
           </li>
         );
       })}
+    </ol>
+  );
+  /** Nobody to compare with: larger, and with the covers. */
+  const one = () => (
+    <ol className="one-side" aria-label={`${name}’s list`}>
+      {left.map((item, lane) => (
+        <li key={item} value={lane + 1} style={lengths(item) as CSSProperties}>
+          <Link className="one-lane" prefetch={false} href={statsDetailHref(kind, names[item].id, range, leftId)}>
+            <Cover src={names[item].imageUrl ?? null} eager sizes="128px" /><span className="two-rank" aria-hidden>{lane + 1}</span><span className="two-text">{words(item)}</span>
+          </Link>
+        </li>
+      ))}
     </ol>
   );
   // How far below the top of the page's content the lanes begin, for the strip that covers whole lanes only
@@ -156,15 +161,19 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
       <div ref={root} className={alone ? "two two-alone" : "two"}>
         <div className="two-heads">{head(`${name}’s list`, newest[0])}{!alone && <p className="two-shared">{shared || "None"} in common</p>}{choice ? <Beside choice={choice} whose={alone ? "Compare" : other ? `${other}’s` : "Yours"}>{!alone && date(newest[1])}</Beside> : !alone && head("Yours", newest[1])}</div>
         <div className="two-lanes">
-          {/* Unprinted first, then ink, the first ink on top. Always solid: a band may move, but never fade or show another through */}
-          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden>
-            {all.toSorted((a, b) => (inks.get(String(b)) ?? 9) - (inks.get(String(a)) ?? 9)).map((item) => <path key={item} data-name={item} className={ink(item)} d={path(item)} />)}
-          </svg>
-          {side(left, 0)}
-          {side(right, 1)}
+          {alone ? one() : (
+            <>
+              {/* Always solid: a band may move, but never fade or show another through */}
+              <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden>
+                {on.toSorted((a, b) => orderOf(b) - orderOf(a)).map((item) => <path key={item} data-name={item} className={ink(item)} d={path(item)} />)}
+              </svg>
+              {side(left, 0)}
+              {side(right, 1)}
+            </>
+          )}
         </div>
       </div>
-      {today > 0 && <DayControl days={days} now={newest.every((at) => !at || isNow(at))} index={index} closest={closest} here={here} onDay={go} />}
+      {today > 0 && <DayControl days={days} alone={alone} now={newest.every((at) => !at || isNow(at))} index={index} closest={closest} here={here} onDay={go} />}
     </div>
   );
 }
@@ -207,10 +216,14 @@ function fieldsOf(from: number, to: number): { x: number; end: number; text: str
   });
 }
 
-/** Takes the picture to any day: drag the grip, press the track, use the arrow keys, or follow the links. */
-function DayControl({ days, now, index, closest, here, onDay }: { days: Days["days"]; now: boolean; index: number; closest: ReturnType<typeof closestDay>; here: string; onDay: (day: number) => void }) {
+/** Which of the months have a name when only every second, fourth or eighth has room. */
+const everyOf = (i: number) => [8, 1, 2, 1, 4, 1, 2, 1][i % 8];
+
+/** Takes the picture to any day: drag the grip, press the track or an arrow, use the arrow keys, or follow the links. */
+function DayControl({ days, alone, now, index, closest, here, onDay }: { days: Days["days"]; alone: boolean; now: boolean; index: number; closest: ReturnType<typeof closestDay>; here: string; onDay: (day: number) => void }) {
   const [held, setHeld] = useState<number | null>(null); // where the finger holds the grip
   const from = useRef(0); // how far from the middle of the grip the finger took it
+  const press = useRef({ x: 0, step: 0 }); // on an arrow, until the finger moves
   const track = useRef<HTMLDivElement>(null), today = days.length - 1;
   const { places, fields } = useMemo(() => {
     const times = days.map(({ day }) => Date.parse(day)), length = times[times.length - 1] - times[0];
@@ -238,15 +251,28 @@ function DayControl({ days, now, index, closest, here, onDay }: { days: Days["da
       <div className="day" style={{ "--x": at } as CSSProperties} data-held={held !== null || undefined}>
         <div
           ref={track} className="day-track" style={{ "--n": fields.length } as CSSProperties}
-          onPointerDown={(event) => { if (event.button) return; event.currentTarget.setPointerCapture(event.pointerId); take(event); follow(event); }}
-          onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) follow(event); }}
-          onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}
+          onPointerDown={(event) => {
+            if (event.button) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            take(event);
+            press.current = { x: event.clientX, step: Number((event.target as Element).closest<HTMLElement>("[data-step]")?.dataset.step ?? 0) };
+            if (!press.current.step) follow(event);
+          }}
+          onPointerMove={(event) => {
+            if (!event.currentTarget.hasPointerCapture(event.pointerId) || (press.current.step && Math.abs(event.clientX - press.current.x) < 6)) return;
+            press.current.step = 0;
+            follow(event);
+          }}
+          onPointerUp={() => { if (press.current.step) onDay(index + press.current.step); letGo(); }} onPointerCancel={letGo} onLostPointerCapture={letGo}
         >
-          {fields.map(({ x, end }, i) => <span key={x} className="day-field" data-first={!i || undefined} data-last={i === fields.length - 1 || undefined} style={{ "--from": x, "--to": end } as CSSProperties} />)}
-          {fields.map(({ x, text }, i) => <span key={x} className="day-name" data-first={!i || undefined} style={{ "--from": x, "--every": [8, 1, 2, 1, 4, 1, 2, 1][i % 8] } as CSSProperties}>{text}</span>)}
-          {closest && <span className="day-mark" aria-hidden data-late={places[closest.index] > 0.5 || undefined} style={{ "--from": places[closest.index] } as CSSProperties}>Most in common</span>}
-          <span className="day-grip" aria-hidden><ChevronLeft viewBox="6 4 12 16" data-off={!index || undefined} /><span>{on}{year && <small>{year}</small>}</span><ChevronRight viewBox="6 4 12 16" data-off={index === today || undefined} /></span>
-          <input type="range" min={0} max={today} value={index} onChange={(event) => onDay(Number(event.target.value))} aria-label="Day" aria-valuetext={`${says(index)}, ${inCommon(days[index])} in common`} />
+          {fields.slice(1).map(({ x }, i) => <span key={x} className="day-edge" style={{ "--from": x, "--every": everyOf(i + 1) } as CSSProperties} />)}
+          {fields.map(({ x, text }, i) => <span key={x} className="day-name" data-first={!i || undefined} style={{ "--from": x, "--every": everyOf(i) } as CSSProperties}>{text}</span>)}
+          <span className="day-grip" aria-hidden>
+            {index > 0 && <span className="day-step" data-step={-1}><ChevronLeft viewBox="6 4 12 16" /></span>}
+            <span>{on}{year && <small>{year}</small>}</span>
+            {index < today && <span className="day-step" data-step={1}><ChevronRight viewBox="6 4 12 16" /></span>}
+          </span>
+          <input type="range" min={0} max={today} value={index} onChange={(event) => onDay(Number(event.target.value))} aria-label="Day" aria-valuetext={`${says(index)}${alone ? "" : `, ${inCommon(days[index])} in common`}`} />
         </div>
       </div>
       <div className="day-jumps">

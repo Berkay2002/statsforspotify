@@ -7,7 +7,7 @@ function takeRoom(dock: HTMLElement | null) {
   if (!dock) return;
   const page = document.documentElement;
   const measure = () => {
-    const parts = ([...dock.children] as HTMLElement[]).filter((part) => part.offsetHeight), bar = parts.find((part) => part.id === "bottom-nav"), player = parts.find((part) => part.matches(".player-place"));
+    const parts = ([...dock.children] as HTMLElement[]).filter((part) => part.offsetHeight), bar = parts.find((part) => part.querySelector("#bottom-nav")), player = parts.find((part) => part.matches(".player-place"));
     // Beside the bar, the player takes no room of its own. A computer's notices hang above the dock, so theirs is a negative place
     const above = (bar ? bar.offsetTop : dock.offsetHeight) - Math.min(...parts.map((part) => part.offsetTop));
     page.style.setProperty("--player", `${parts.length ? Math.max(0, Math.round(above)) : 0}px`);

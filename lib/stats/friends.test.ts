@@ -56,18 +56,15 @@ test("a band keeps its ink from one day to the next while no other needs it", ()
 });
 
 test("a steep band stays broad halfway, and what is not shared stops on its own side", () => {
-  const numbers = (path: string) => path.match(/-?[\d.]+/g)!.map(Number), at = (left: number | null, right: number | null, joined = 1) => throughPath({ left, right, joined }, 10);
+  const numbers = (path: string) => path.match(/-?[\d.]+/g)!.map(Number), at = (left: number | null, right: number | null) => throughPath(left, right, 10);
   const whole = numbers(at(9, 0)), upper = whole[3], lower = whole.at(-7)!;
   assert.ok(lower - upper > 80);
-  assert.ok(numbers(at(2, null)).filter((_, i) => i === 2)[0] < 500);
-  assert.match(at(null, 2), /^M1005 200H/);
-  assert.equal(at(2, null).match(/M/g)!.length, 1);
+  assert.ok(numbers(at(2, null))[2] < 500);
+  assert.match(at(null, 2), /^M1010 200H/);
 });
 
-test("two halves that have not met are two pieces with a gap that closes", () => {
-  const path = (joined: number) => throughPath({ left: 1, right: 4.5, joined }, 10), pieces = (joined: number) => path(joined).match(/M/g)!.length;
-  assert.deepEqual([0, 0.5, 1].map(pieces), [2, 2, 1]);
-  const reach = (joined: number) => Math.max(...path(joined).split("Z")[0].match(/L(\d+)/g)!.map((x) => Number(x.slice(1))));
-  assert.ok(reach(0.2) < reach(0.6) && reach(0.6) < reach(0.95) && reach(0.95) <= 500);
-  assert.ok(!/NaN|undefined/.test(path(0) + path(0.3) + path(1)));
+test("a band is one shape wherever it is, and lies edge to edge with the next", () => {
+  for (const [left, right] of [[0, 9], [2.37, 2.4], [null, 3], [3.5, null]]) assert.match(throughPath(left, right, 7), /^M[^MNZ]+Z$/);
+  const [upper, lower] = [throughPath(3, 3, 7), throughPath(4, 4, 7)];
+  assert.equal(upper.match(/V([\d.]+)/)![1], lower.match(/^M-10 ([\d.]+)/)![1]);
 });

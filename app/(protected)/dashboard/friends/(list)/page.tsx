@@ -61,7 +61,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
     const found = await find(supabase, user.id, search);
     return (
       <div className="bleed">
-        {top(<>{!found ? "The search didn’t work" : found.length ? `${found.length} found` : "Nobody goes by that"}<span className="sr-only">: {search}</span></>, !found?.length)}
+        {top(<>{!found ? "The search didn’t work" : found.length ? `${found.length} found` : "Nobody goes by that name"}<span className="sr-only">: {search}</span></>, !found?.length)}
         {!!found?.length && (
           <ul className="friend-rows">
             {found.map((person) => {
