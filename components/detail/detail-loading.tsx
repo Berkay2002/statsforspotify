@@ -6,10 +6,10 @@ export function DetailLoading() {
     <div className="bleed detail detail-loading">
       <div role="status" aria-label="Loading" aria-busy="true">
         <div className="detail-head">
-          <div className="detail-tabs" />
           <div className="detail-name"><span /></div>
           <div className="detail-picture"><span /></div>
           <div className="detail-actions" />
+          <div className="detail-tabs" />
         </div>
         <div className="detail-band"><span /></div>
       </div>

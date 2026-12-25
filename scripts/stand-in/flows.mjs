@@ -145,7 +145,9 @@ const flows = {
     await shot(page, "spotify-down");
     await page.goto(`${base}/dashboard/artists`);
     await alertSays(page, SPOTIFY_MESSAGES.down);
-    await page.goto(`${base}${track(3)}`);
+    await page.goto(`${base}${track(3)}`); // on its own lists, which answer without Spotify
+    await expect(page.getByRole("button", { name: /^Play / }).first()).toBeVisible();
+    await page.goto(`${base}${track(170)}`); // never on them
     await expect(page.getByText(SPOTIFY_MESSAGES.down)).toBeVisible();
     await page.goto(`${base}/profile`);
     await expect(page.getByText("Spotify is not answering").first()).toBeVisible();

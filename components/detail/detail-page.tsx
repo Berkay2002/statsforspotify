@@ -21,7 +21,6 @@ import { authorizeStatsOwner, StatsAccessError } from "@/lib/stats/access";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { fetchFriendsWithIt, fetchHistory, fetchSavedItem, fetchSongs, type DetailItem } from "@/lib/stats/detail";
 import { placeOf, when } from "@/lib/stats/facts";
-import { inkMoves } from "@/lib/stats/moves";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { createStatsAccessStore } from "@/lib/stats/server";
 import { createClient } from "@/lib/supabase/server";
@@ -94,7 +93,6 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   const item = answer, { points, latest, move, elsewhere, ever } = history;
   const songs = latest ? await fetchSongs(supabase, ownerId, range, latest.id, type === "artist" ? { artist: id } : { album: type === "album" ? id : item.album?.id ?? "" }) : [];
   const more = type === "track" ? songs.filter((song) => song.id !== id) : songs;
-  const inks = inkMoves(more, new Map([[id, 1]])); // the band above has the first ink
   const whose = own ? "your" : `${friend.displayName}’s`, spotifyUrl = `https://open.spotify.com/${type}/${id}`;
   const place = placeOf(points), rank = place && "rank" in place ? place.rank : null, best = Math.min(...points.map((point) => point.rank ?? Infinity));
   const moved = points.some((point) => point.rank !== points[0].rank);
@@ -113,8 +111,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   return (
     <article className="bleed detail">
       <header className="detail-head">
-        <div className="page-tabs detail-tabs">{tabs}</div>
-        <div className="detail-name" style={{ "--len": widthOf(item.name), "--half": halfOf(item.name) } as CSSProperties}>
+        <div className="detail-name" data-long={halfOf(item.name) > 10.5 || undefined} style={{ "--len": widthOf(item.name), "--half": halfOf(item.name) } as CSSProperties}>
           <h1 dir="auto" translate="no">{item.name}</h1>
           {item.artist && <Link href={href("artist", item.artist.id)} className="detail-artist" dir="auto" translate="no">{item.artist.name}</Link>}
         </div>
@@ -133,8 +130,9 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
         <div className="detail-actions">
           <PlayButton what={type === "artist" ? (songs.length ? songs.slice(0, 5).map((song) => `spotify:track:${song.id}`) : `spotify:artist:${id}`) : `spotify:${type}:${id}`} name={type === "artist" ? `the top songs of ${item.name}` : item.name} url={spotifyUrl} />
           {type === "artist" && <FollowArtist id={id} />}
-          <a href={spotifyUrl} target="_blank" rel="noreferrer" className="detail-spotify" aria-label={`Open Spotify: ${item.name}`}><SpotifyLogo aria-hidden /></a>
+          <a href={spotifyUrl} target="_blank" rel="noreferrer" className="detail-spotify" aria-label={`${item.name} on Spotify`}><SpotifyLogo aria-hidden /></a>
         </div>
+        <div className="page-tabs detail-tabs">{tabs}</div>
       </header>
 
       {place && <section aria-label="Every saved list" className="detail-band"><RankHistory key={`${ownerId}${range}`} name={item.name} points={points.slice(points.findIndex((point) => point.rank !== null))} rest="" /></section>}
@@ -144,7 +142,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
           <h2 id="songs-title" className="page-subtitle">
             {item.album ? <Link href={href("album", item.album.id)} className="text-link" dir="auto" translate="no">{item.album.name}</Link> : `${more.length} ${more.length === 1 ? "song" : "songs"} in ${whose} top 50`}
           </h2>
-          <ol className="rank-rows">{more.map((song) => <RankRow key={song.id} item={song} href={href("track", song.id)} ink={inks.get(song.id)} />)}</ol>
+          <ol className="rank-rows">{more.map((song) => <RankRow key={song.id} item={song} href={href("track", song.id)} />)}</ol>
         </section>
       )}
 
