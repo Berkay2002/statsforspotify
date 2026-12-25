@@ -25,6 +25,8 @@ import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { createStatsAccessStore } from "@/lib/stats/server";
 import { createClient } from "@/lib/supabase/server";
 
+/** A date that never breaks between the day and the month. */
+const whole = (iso: string) => when(iso).replaceAll(" ", "\u00a0");
 const ROW_PICTURE = "(min-width: 960px) 30vw, 80px";
 
 export interface DetailProps { params: Promise<{ id: string }>; searchParams: Promise<{ time_range?: string; user_id?: string; view?: string }> }
@@ -115,8 +117,8 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
         </div>
         <p className={`detail-rank ${moved && rank ? "ink-1" : "detail-still"}`}>
           {rank && place && "rank" in place
-            ? <>Number <b>{rank}</b> {place.on ? `on ${when(place.on)}` : own ? "now" : `for ${friend.displayName}`}</>
-            : place && "left" in place ? `Off ${whose} list since ${when(place.left)}` : ever ? "Not on this list" : points.length ? `Never on ${whose} lists` : "No list saved yet"}
+            ? <>Number <b>{rank}</b> {place.on ? `on ${whole(place.on)}` : own ? "now" : `for ${friend.displayName}`}</>
+            : place && "left" in place ? `Off ${whose} list since ${whole(place.left)}` : ever ? "Not on this list" : points.length ? `Never on ${whose} lists` : "No list saved yet"}
         </p>
         <div className="detail-picture">
           <Cover src={item.imageUrl} eager sizes="(min-width: 768px) 640px, 52vw" />
@@ -133,7 +135,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
         <div className="page-tabs detail-tabs">{tabs}</div>
       </header>
 
-      {place && <section aria-label="Every saved list" className="detail-band"><RankHistory key={`${ownerId}${range}`} name={item.name} points={points.slice(points.findIndex((point) => point.rank !== null))} rest="" /></section>}
+      {place && <section aria-label="Every saved list" className="detail-band"><RankHistory key={`${ownerId}${range}`} name={item.name} points={points.slice(points.findIndex((point) => point.rank !== null))} /></section>}
 
       <div className={`detail-groups ${moved ? "ink-1" : "detail-still"}`} data-beside={beside || undefined}>
         {more.length > 0 && (

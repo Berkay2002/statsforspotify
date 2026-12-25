@@ -69,11 +69,13 @@ export async function fetchHistory(supabase: Client, userId: string, type: Stats
     everyPage((from, to) => supabase.from(table(type)).select("snapshot_id, rank").eq("user_id", userId).eq(idOf(type), id).order("created_at").order("id").range(from, to)),
   ]);
   const rankOn = new Map(places.map((row) => [row.snapshot_id, row.rank]));
-  // A list is saved just before its places are. In between nothing on it is missing, it is not there yet
+  // A list is saved just before its places are, and both are read at once here. So the newest list is asked again: it is on it after all, it is not, or nothing is there yet
   const newest = lists.at(-1);
   if (newest && !rankOn.has(newest.id)) {
-    const { data, error } = await supabase.from(table(type)).select("id").eq("snapshot_id", newest.id).limit(1);
+    const { data, error } = await supabase.from(table(type)).select(`rank, id:${idOf(type)}` as "rank, id").eq("snapshot_id", newest.id);
     if (error) throw error;
+    const place = data.find((row) => row.id === id);
+    if (place) { rankOn.set(newest.id, place.rank); places.push({ snapshot_id: newest.id, rank: place.rank }); }
     if (!data.length) lists.pop();
   }
   const points = lists.map((list) => ({ at: list.created_at, rank: rankOn.get(list.id) ?? null }));

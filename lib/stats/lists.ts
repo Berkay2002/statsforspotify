@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/server";
 import { getTopArtists, getTopTracks, getTopAlbums } from "@/lib/spotify/api";
 import { fetchComparisonSnapshots } from "@/lib/spotify/helpers";
@@ -71,4 +73,17 @@ export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange
     left: before.filter((row) => !present.has(row.id)).map((row) => ({ id: row.id, name: row.name, imageUrl: row.image, previousRank: row.rank, spotifyUrl: link(type, row.id) })),
     comparedWith: before.length ? compared!.created_at : null,
   };
+}
+
+/** The last list we saved, for when Spotify does not answer. null when there is none, or when that fails too. */
+export async function fetchLastSaved(supabase: SupabaseClient<Database>, userId: string, type: "artist" | "track", timeRange: TimeRange): Promise<(ChangedList & { at: string }) | null> {
+  const { data: snapshots, error } = await supabase.from("snapshots").select("id, created_at").eq("user_id", userId).eq("time_range", timeRange).order("created_at", { ascending: false }).limit(2);
+  if (error) console.error("[lists] Could not look up the last saved list:", error);
+  for (const { id, created_at } of snapshots ?? []) { // the newest may still be without its ranks
+    const { data } = await supabase.from(`${type}_rankings` as "artist_rankings")
+      .select(`id:${type}_id, name:${type}_name, image:${type}_image_url, rank${type === "track" ? ", by:artist_name" : ""}` as "*").eq("snapshot_id", id).order("rank");
+    const rows = (data ?? []) as unknown as { id: string; name: string; image: string | null; rank: number; by?: string }[];
+    if (rows.length) return { at: created_at, comparedWith: null, left: [], items: rows.map((row) => ({ id: row.id, name: row.name, by: row.by ?? null, imageUrl: row.image, spotifyUrl: link(type, row.id), explicit: false, rank: row.rank, previousRank: null, movement: null })) };
+  }
+  return null;
 }

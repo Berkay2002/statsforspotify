@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Footer } from "@/components/footer";
 import { Mark } from "@/components/mark";
-import { PublicMenu } from "@/components/public-menu";
 import { APP_NAME } from "@/lib/constants";
 
 interface PublicLayoutProps {
@@ -19,12 +18,10 @@ export function PublicLayout({ children, showBackButton = false, backHref = "/" 
       <a href="#main" className="cut skip">Skip to the content</a>
       <header className="top-bar sticky top-0 z-40">
         <Link href="/" className="brand"><Mark /><span>{APP_NAME}</span></Link>
-        {showBackButton ? (
+        {showBackButton && (
           <Link href={backHref} className="nav-link gap-2">
             <ArrowLeft className="size-5" aria-hidden /> Start
           </Link>
-        ) : (
-          <PublicMenu connect={CONNECT} />
         )}
       </header>
       <main id="main" className="flex-1">{children}</main>
