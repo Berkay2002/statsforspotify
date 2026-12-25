@@ -1241,6 +1241,12 @@ const flows = {
     await links.nth(2).click();
     await expect.poll(another).toBe(true);
     await expect(plain.locator("[aria-busy], .needs-script").filter({ visible: true })).toHaveCount(0);
+    for (const [path, part] of [["/dashboard", ".lane"], ["/dashboard/artists", ".rank-row"], [`/dashboard/artists/${ARTIST}`, "h1"]]) {
+      await plain.goto(base + path);
+      await expect(plain.locator(part).filter({ visible: true }).first(), `${path} without JavaScript`).toBeVisible();
+      await expect(plain.locator("[aria-busy], .needs-script").filter({ visible: true })).toHaveCount(0);
+      await expect(plain.locator("h1").filter({ visible: true }), path).toHaveCount(1);
+    }
     await plain.goto(`${base}/dashboard/friends/Iris%20Okafor/7702?time_range=medium_term&item=ART007StandIn000000000`);
     await expect(plain.locator(".first .history-shape:first-child path:visible")).not.toHaveCount(0);
     assert.equal(await plain.locator(".first template").count(), 0, "both bands are whole");

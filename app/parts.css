@@ -48,7 +48,7 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
 .nav-link:has([data-waiting])::before { transform: none; opacity: 1; }
 @media (scripting: none) { .theme-switch { display: none; } }
 /* What the keyboard reaches never lies under a bar. Not scroll-padding on the page: that moves it for every button in the bars themselves */
-.frame > #main :is(a, button, input, summary, [tabindex]) { scroll-margin-block: calc(var(--under-bar) + 1rem) var(--over-dock); }
+:is(.frame > #main, body > [id^="S:"]) :is(a, button, input, summary, [tabindex]) { scroll-margin-block: calc(var(--under-bar) + 1rem) var(--over-dock); }
 
 /* Headings --------------------------------------------------------------------------------------------------------- */
 /* The name of a page: --most is its size everywhere, and only a name that has no room for it is smaller */
@@ -192,7 +192,7 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
   /* The tabs stand at the right of the name, or on a line of their own where it leaves them no room */
   .page-heading { --most: min(7rem, 11vw); flex-flow: row wrap; align-items: flex-end; gap: 0.5rem 2.5rem; padding-block: 0.5rem 2.25rem; }
   .page-heading h1 { flex: 9999 1 auto; min-width: 0; line-height: 0.95; }
-  .heading-tabs { flex: 1 0 auto; justify-content: space-between; gap: 0 min(3rem, 6vw); margin-bottom: 0.375rem; }
+  .heading-tabs { flex: 1 0 auto; max-width: 100%; justify-content: space-between; gap: 0 min(3rem, 6vw); margin-bottom: 0.375rem; }
   .heading-tabs .tabs { flex: none; }
   .page-heading + .page-line { max-width: 56rem; margin-top: -1rem; padding-bottom: 1.5rem; }
   .news-heading { padding-bottom: 1.25rem; }
