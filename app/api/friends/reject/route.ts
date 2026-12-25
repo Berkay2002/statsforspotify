@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authenticateUser, badRequestResponse, serverErrorResponse, unauthorizedResponse } from "@/lib/api/utils";
+import { isUuid } from "@/lib/stats/access";
 
 /**
  * POST /api/friends/reject - Reject (delete) a pending friend request
@@ -12,26 +13,15 @@ export async function POST(request: Request) {
     }
     
     const { user, supabase } = authResult;
-    const { friendshipId, friendUserId } = await request.json();
+    const { friendUserId } = await request.json();
+    if (!isUuid(friendUserId)) return badRequestResponse("friendUserId must be a user id");
     
-    // Reject by friendship ID or friend user ID
-    if (!friendshipId && !friendUserId) {
-      return badRequestResponse("friendshipId or friendUserId is required");
-    }
-    
-    let query = supabase
+    const { error: deleteError } = await supabase
       .from("friendships")
       .delete()
       .eq("friend_id", user.id) // Only the recipient can reject incoming requests
-      .eq("status", "pending");
-    
-    if (friendshipId) {
-      query = query.eq("id", friendshipId);
-    } else {
-      query = query.eq("user_id", friendUserId);
-    }
-    
-    const { error: deleteError } = await query;
+      .eq("status", "pending")
+      .eq("user_id", friendUserId);
     
     if (deleteError) {
       console.error("[reject] Error rejecting friend request:", deleteError);

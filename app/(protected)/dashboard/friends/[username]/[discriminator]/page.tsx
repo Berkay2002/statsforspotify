@@ -1,309 +1,93 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import { FriendAction, Unfriend } from "@/components/friends/friend-action";
+import { FriendHead, FurtherDown, Still, TwoLists } from "@/components/friends/two-lists";
+import { TabLinks } from "@/components/page-heading";
+import { SpotifyCredit } from "@/components/spotify-logo";
+import { parseTimeRange } from "@/lib/spotify/time-range";
+import type { TimeRange } from "@/lib/spotify/types";
+import { latestLists, maySee, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
+import { statsDetailHref } from "@/lib/stats/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { redirect, notFound } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Lock } from "lucide-react";
-import { FriendFollowButton } from "@/components/friend-follow-button";
-import { FriendDashboard } from "@/components/friends/friend-dashboard";
-import type { ArtistRanking, TrackRanking, AlbumRanking } from "@/lib/supabase/types";
 
-interface Props {
-  params: Promise<{ username: string; discriminator: string }>;
+type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string }> };
+const PERIODS: { value: TimeRange; short: string; long: string }[] = [
+  { value: "short_term", short: "4 weeks", long: "About 4 weeks" },
+  { value: "medium_term", short: "6 months", long: "About 6 months" },
+  { value: "long_term", short: "Year", long: "About a year" },
+];
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: decodeURIComponent((await params).username) };
 }
 
-export default async function FriendProfilePage({ params }: Props) {
-  const { username, discriminator } = await params;
-  
+export default async function FriendPage({ params, searchParams }: Props) {
+  const { username, discriminator } = await params, search = await searchParams;
+  const kind: Kind = search.type === "track" ? "track" : "artist", range = parseTimeRange(search.time_range, "short_term");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  
-  if (!user) {
-    redirect("/");
-  }
-  
-  // Find friend profile
-  const { data: friendProfile, error } = await supabase
-    .from("user_profiles")
-    .select("*")
-    .eq("display_name", decodeURIComponent(username))
-    .eq("discriminator", discriminator)
-    .single();
-  
-  // Fallback: Try to find by old username via discriminator lookup
-  if (error || !friendProfile) {
-    const { data: profiles } = await supabase
-      .from("user_profiles")
-      .select("*")
-      .eq("discriminator", discriminator)
-      .limit(10);
-    
-    if (profiles && profiles.length === 1) {
-      const newUsername = profiles[0].display_name;
-      redirect(`/dashboard/friends/${encodeURIComponent(newUsername)}/${discriminator}`);
-    }
-    
+  if (!user) redirect("/");
+
+  const profiles = supabase.from("user_profiles").select("user_id, display_name, discriminator, stats_visibility").eq("discriminator", discriminator);
+  const { data: namesakes, error } = await profiles.limit(1000);
+  if (error) throw error;
+  const person = namesakes.find(({ display_name }) => display_name === decodeURIComponent(username));
+  if (!person) {
+    // An old address of somebody who has changed their name since, if the number can only be theirs
+    if (namesakes.length === 1) redirect(`/dashboard/friends/${encodeURIComponent(namesakes[0].display_name)}/${discriminator}`);
     notFound();
   }
-  
-  // Check friendship status using our internal friendships table
-  const friendshipStatus = await checkFriendshipStatus(supabase, user.id, friendProfile.user_id);
-  
-  const canView = friendProfile.stats_visibility === "public" ||
-    (friendProfile.stats_visibility === "followers" && friendshipStatus.isFriend);
-  
-  if (!canView) {
-    return (
-      <div className="container mx-auto max-w-4xl py-12">
-        <Card>
-          <CardHeader className="text-center">
-            <Avatar className="mx-auto h-24 w-24 mb-4">
-              <AvatarImage src={friendProfile.avatar_url || undefined} />
-              <AvatarFallback className="text-2xl">
-                {friendProfile.display_name.charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <CardTitle>{friendProfile.display_name}#{friendProfile.discriminator}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Alert>
-              <Lock className="h-4 w-4" />
-              <AlertDescription>
-                {friendshipStatus.status === "none" && (
-                  "This user's stats are private. Send them a friend request to view their stats."
-                )}
-                {friendshipStatus.status === "pending" && friendshipStatus.isIncoming && (
-                  "This user has sent you a friend request. Accept it to view their stats."
-                )}
-                {friendshipStatus.status === "pending" && !friendshipStatus.isIncoming && (
-                  "Friend request pending. They need to accept your request to view their stats."
-                )}
-              </AlertDescription>
-            </Alert>
-            <div className="flex justify-center">
-              <FriendFollowButton
-                friendUserId={friendProfile.user_id}
-                initialStatus={friendshipStatus}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-  
-  // Get the most recent snapshot for this user
-  const { data: latestSnapshot } = await supabase
-    .from("snapshots")
-    .select("id, created_at, time_range")
-    .eq("user_id", friendProfile.user_id)
-    .order("created_at", { ascending: false })
-    .limit(3);
-  
-  if (!latestSnapshot || latestSnapshot.length === 0) {
-    return (
-      <div className="container mx-auto max-w-4xl py-12">
-        <Card>
-          <CardHeader className="text-center">
-            <Avatar className="mx-auto h-24 w-24 mb-4">
-              <AvatarImage src={friendProfile.avatar_url || undefined} />
-              <AvatarFallback className="text-2xl">
-                {friendProfile.display_name.charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <CardTitle>{friendProfile.display_name}#{friendProfile.discriminator}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-center text-muted-foreground">
-              This user hasn&apos;t collected any snapshots yet.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-  
-  // Get snapshot IDs by time range
-  const snapshotsByTimeRange = latestSnapshot.reduce((acc, snap) => {
-    if (!acc[snap.time_range as keyof typeof acc]) {
-      acc[snap.time_range as keyof typeof acc] = snap.id;
-    }
-    return acc;
-  }, {} as { short_term?: string; medium_term?: string; long_term?: string });
-  
-  // Fetch rankings for each time range
-  const [artistsShort, artistsMedium, artistsLong] = await Promise.all([
-    snapshotsByTimeRange.short_term
-      ? supabase
-          .from("artist_rankings")
-          .select("*")
-          .eq("snapshot_id", snapshotsByTimeRange.short_term)
-          .order("rank", { ascending: true })
-          .limit(50)
-      : { data: [] },
-    snapshotsByTimeRange.medium_term
-      ? supabase
-          .from("artist_rankings")
-          .select("*")
-          .eq("snapshot_id", snapshotsByTimeRange.medium_term)
-          .order("rank", { ascending: true })
-          .limit(50)
-      : { data: [] },
-    snapshotsByTimeRange.long_term
-      ? supabase
-          .from("artist_rankings")
-          .select("*")
-          .eq("snapshot_id", snapshotsByTimeRange.long_term)
-          .order("rank", { ascending: true })
-          .limit(50)
-      : { data: [] },
-  ]);
-  
-  const [tracksShort, tracksMedium, tracksLong] = await Promise.all([
-    snapshotsByTimeRange.short_term
-      ? supabase
-          .from("track_rankings")
-          .select("*")
-          .eq("snapshot_id", snapshotsByTimeRange.short_term)
-          .order("rank", { ascending: true })
-          .limit(50)
-      : { data: [] },
-    snapshotsByTimeRange.medium_term
-      ? supabase
-          .from("track_rankings")
-          .select("*")
-          .eq("snapshot_id", snapshotsByTimeRange.medium_term)
-          .order("rank", { ascending: true })
-          .limit(50)
-      : { data: [] },
-    snapshotsByTimeRange.long_term
-      ? supabase
-          .from("track_rankings")
-          .select("*")
-          .eq("snapshot_id", snapshotsByTimeRange.long_term)
-          .order("rank", { ascending: true })
-          .limit(50)
-      : { data: [] },
-  ]);
-  
-  const [albumsShort, albumsMedium, albumsLong] = await Promise.all([
-    snapshotsByTimeRange.short_term
-      ? supabase
-          .from("album_rankings")
-          .select("*")
-          .eq("snapshot_id", snapshotsByTimeRange.short_term)
-          .order("rank", { ascending: true })
-          .limit(50)
-      : { data: [] },
-    snapshotsByTimeRange.medium_term
-      ? supabase
-          .from("album_rankings")
-          .select("*")
-          .eq("snapshot_id", snapshotsByTimeRange.medium_term)
-          .order("rank", { ascending: true })
-          .limit(50)
-      : { data: [] },
-    snapshotsByTimeRange.long_term
-      ? supabase
-          .from("album_rankings")
-          .select("*")
-          .eq("snapshot_id", snapshotsByTimeRange.long_term)
-          .order("rank", { ascending: true })
-          .limit(50)
-      : { data: [] },
-  ]);
-  
-  // Transform database records to match component props
-  const transformArtists = (data: ArtistRanking[] | null) =>
-    (data || []).map((artistRanking) => ({
-      id: artistRanking.artist_id,
-      name: artistRanking.artist_name,
-      rank: artistRanking.rank,
-      imageUrl: artistRanking.artist_image_url,
-      genres: artistRanking.genres || [],
-    }));
-  
-  const transformTracks = (data: TrackRanking[] | null) =>
-    (data || []).map((trackRanking) => ({
-      id: trackRanking.track_id,
-      name: trackRanking.track_name,
-      rank: trackRanking.rank,
-      imageUrl: trackRanking.track_image_url,
-      artistId: trackRanking.artist_id,
-      artistName: trackRanking.artist_name,
-      albumId: trackRanking.album_id,
-      albumName: trackRanking.album_name,
-      durationMs: trackRanking.duration_ms || 0,
-    }));
-  
-  const transformAlbums = (data: AlbumRanking[] | null) =>
-    (data || []).map((albumRanking) => ({
-      id: albumRanking.album_id,
-      name: albumRanking.album_name,
-      rank: albumRanking.rank,
-      imageUrl: albumRanking.album_image_url,
-      artistId: albumRanking.artist_id,
-      artistName: albumRanking.artist_name,
-      releaseDate: albumRanking.release_date || "",
-      totalTracks: albumRanking.total_tracks || 0,
-      trackCount: albumRanking.track_count || 1,
-    }));
-  
-  return (
-    <FriendDashboard
-      profile={{
-        userId: friendProfile.user_id,
-        displayName: friendProfile.display_name,
-        discriminator: friendProfile.discriminator,
-        avatarUrl: friendProfile.avatar_url,
-        spotifyUserId: friendProfile.spotify_user_id,
-      }}
-      friendshipStatus={friendshipStatus}
-      artists={{
-        short_term: transformArtists(artistsShort.data),
-        medium_term: transformArtists(artistsMedium.data),
-        long_term: transformArtists(artistsLong.data),
-      }}
-      tracks={{
-        short_term: transformTracks(tracksShort.data),
-        medium_term: transformTracks(tracksMedium.data),
-        long_term: transformTracks(tracksLong.data),
-      }}
-      albums={{
-        short_term: transformAlbums(albumsShort.data),
-        medium_term: transformAlbums(albumsMedium.data),
-        long_term: transformAlbums(albumsLong.data),
-      }}
-    />
+  const friendId = person.user_id;
+  if (friendId === user.id) redirect("/dashboard");
+
+  const { data: friendships, error: friendshipError } = await supabase.from("friendships").select("user_id, friend_id, status")
+    .or(`and(user_id.eq.${user.id},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${user.id})`);
+  if (friendshipError) throw friendshipError;
+  const relation = relationOf(user.id, friendships, friendId), friends = relation === "friends", closed = person.stats_visibility === "private";
+  const full = person.display_name, name = full.split(" ")[0];
+  const answer = <Answer relation={relation} main={!closed} userId={friendId} name={full} />, quiet = closed || relation === "asked";
+  const page = (children: ReactNode, tabs?: ReactNode, same?: SavedItem) => (
+    <div className="bleed">
+      <FriendHead name={full} kind={kind} same={same} tabs={tabs} />
+      {children}
+      <nav className="friend-end" aria-label={full}>
+        <Link href="/dashboard/friends" className="friend-word">All friends</Link>
+        {quiet && answer}
+        {friends && <Unfriend userId={friendId} name={name} />}
+      </nav>
+    </div>
   );
+  if (closed) return page(<Still>Keeps the lists private</Still>);
+  if (!maySee(person.stats_visibility, relation)) return page(<Still action={!quiet && answer}>{{ none: "Only friends see the lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]}</Still>);
+
+  // Everything below comes from saved lists, so nobody waits for Spotify.
+  const saved = await latestLists(supabase, [user.id, friendId], kind, range), theirs = saved.get(friendId) ?? [], yours = saved.get(user.id) ?? [];
+  const url = (next: { type?: Kind; time_range?: TimeRange }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next })}`;
+  const tabs = (
+    <>
+      <TabLinks label="List" tabs={(["artist", "track"] as const).map((type) => ({ href: url({ type }), title: type === "artist" ? "Artists" : "Songs", current: type === kind }))} />
+      <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
+    </>
+  );
+  if (!theirs.length) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
+
+  // The pages of artists and songs show another person's history to friends only (authorizeStatsOwner).
+  const theirHref = (id: string) => statsDetailHref(kind, id, range, friends ? friendId : undefined);
+  return page((
+    <>
+      {!friends && !quiet && <div className="friend-answer">{answer}</div>}
+      <TwoLists name={name} theirs={theirs} yours={yours} theirHref={theirHref} yourHref={(id) => statsDetailHref(kind, id, range)} />
+      <FurtherDown kind={kind} name={name} theirs={theirs} yours={yours} theirHref={theirHref} />
+      <SpotifyCredit />
+    </>
+  ), tabs, theirs[0].id === yours[0]?.id ? theirs[0] : undefined);
 }
 
-async function checkFriendshipStatus(
-  supabase: ReturnType<typeof createClient> extends Promise<infer T> ? T : never,
-  currentUserId: string,
-  friendUserId: string
-): Promise<{ status: "none" | "pending" | "accepted" | "blocked"; isFriend: boolean; isPending: boolean; isIncoming: boolean }> {
-  try {
-    const { data: friendship, error } = await supabase
-      .from("friendships")
-      .select("id, status, user_id, friend_id")
-      .or(`and(user_id.eq.${currentUserId},friend_id.eq.${friendUserId}),and(user_id.eq.${friendUserId},friend_id.eq.${currentUserId})`)
-      .single();
-    
-    if (error || !friendship) {
-      return { status: "none", isFriend: false, isPending: false, isIncoming: false };
-    }
-    
-    const isIncoming = friendship.friend_id === currentUserId && friendship.status === "pending";
-    
-    return {
-      status: friendship.status as "none" | "pending" | "accepted" | "blocked",
-      isFriend: friendship.status === "accepted",
-      isPending: friendship.status === "pending",
-      isIncoming,
-    };
-  } catch (error) {
-    console.error("Error checking friendship status:", error);
-    return { status: "none", isFriend: false, isPending: false, isIncoming: false };
-  }
+function Answer({ relation, main, ...person }: { relation: Relation; main: boolean; userId: string; name: string }) {
+  if (relation === "none") return <FriendAction to="follow" main={main} {...person}>Ask to be friends</FriendAction>;
+  if (relation === "asked") return <FriendAction to="unfollow" {...person}>Take back your request</FriendAction>;
+  if (relation === "asks") return <><FriendAction to="accept" main={main} {...person}>Accept as friend</FriendAction><FriendAction to="reject" {...person}>Decline</FriendAction></>;
+  return null;
 }

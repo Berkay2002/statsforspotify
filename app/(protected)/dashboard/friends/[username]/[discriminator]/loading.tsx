@@ -1,1 +1,5 @@
-export { FriendDashboardLoading as default } from "@/components/friends/friend-dashboard-loading";
+import "@/components/friends/friends.css";
+
+export default function Loading() {
+  return <div className="bleed two-waiting" role="status" aria-label="Loading" aria-busy="true">{Array.from({ length: 10 }, (_, i) => <span key={i}><i /><i /></span>)}</div>;
+}
