@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authenticateUser, serverErrorResponse, unauthorizedResponse } from "@/lib/api/utils";
 import type { Database, ArtistRanking, TrackRanking, AlbumRanking } from "@/lib/supabase/types";
+import { APP_NAME } from "@/lib/constants";
 
 type Snapshot = Database['public']['Tables']['snapshots']['Row'];
 
@@ -74,7 +75,7 @@ function convertToCSV(data: ExportData): string {
   const lines: string[] = [];
 
   // Add header info
-  lines.push("# Stats for Spotify");
+  lines.push(`# ${APP_NAME}`);
   lines.push(`# Exported at: ${data.exported_at}`);
   lines.push(`# User ID: ${data.user_id}`);
   lines.push("");
