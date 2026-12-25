@@ -12,7 +12,7 @@ import { day } from "@/lib/stats/bands";
 import { fetchChangedList, fetchLastSaved, type ListItem } from "@/lib/stats/lists";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { beforeToday } from "@/lib/stats/history";
-import { dayWithYear, fetchNumberOnes, reignsOf } from "@/lib/stats/number-ones";
+import { dayWithYear, fetchNumberOnes, reignsOf, showsAYear, stripOf } from "@/lib/stats/number-ones";
 import { createClient } from "@/lib/supabase/server";
 import { ListHeading, PeriodTabs } from "./list-heading";
 import { NumberOne } from "./number-one";
@@ -49,11 +49,11 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   const today = "answer" in live ? live.answer[0].items[0] : undefined;
   const firsts = today ? [...beforeToday(saved, now.toISOString()), { id: today.id, name: today.name, at: now.toISOString() }] : saved;
   // The strip needs two dates to have a length. Where it stands, the logo stands on its line.
-  const strip = firsts.length > 1;
+  const reigns = reignsOf(firsts, now), strip = firsts.length > 1 && showsAYear(stripOf(reigns, now));
   const top = (
     <>
       <ListHeading title={`Your ${WORDS[kind]}`}><PeriodTabs path={path} range={range} />{!strip && <SpotifyCredit />}</ListHeading>
-      {strip && <NumberOnes kind={kind} reigns={reignsOf(firsts, now)} range={range} now={now} />}
+      {strip && <NumberOnes kind={kind} reigns={reigns} range={range} now={now} />}
     </>
   );
 

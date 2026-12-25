@@ -12,18 +12,18 @@ export interface Reign { id: string; name: string; from: string; to: string; unt
 
 const DAY = 86_400_000;
 
-/** Lists in a row with the same one on top, oldest first. After a long time without a list a new reign starts, because nobody knows what was in between. Only a list of today says who is number one today. */
+/** Lists in a row with the same one on top, oldest first, each under the name of the newest list, because Spotify can rename them. After a long time without a list a new reign starts, because nobody knows what was in between. Only a list of today says who is number one today. */
 export function reignsOf(oldestFirst: FirstPlace[], now: Date): Reign[] {
   const time = oldestFirst.map(({ at }) => Date.parse(at));
   // The usual time between two lists. With few lists the shorter one counts, or the pause itself would look usual.
   const gaps = time.slice(1).map((t, i) => t - time[i]).sort((a, b) => a - b), usual = gaps.length > 1 ? gaps[(gaps.length - 1) >> 1] : 0, long = Math.max(21 * DAY, 3 * usual);
-  const reigns: Reign[] = [];
-  oldestFirst.forEach(({ id, name, at }, i) => {
+  const reigns: Reign[] = [], names = new Map(oldestFirst.map(({ id, name }) => [id, name]));
+  oldestFirst.forEach(({ id, at }, i) => {
     const last = reigns.at(-1);
     const missing = i > 0 && time[i] - time[i - 1] > long;
     if (last?.id === id && !missing) { last.to = at; return; }
     if (last) last.until = missing ? last.to : at;
-    reigns.push({ id, name, from: at, to: at, until: null });
+    reigns.push({ id, name: names.get(id)!, from: at, to: at, until: null });
   });
   const last = reigns.at(-1);
   if (last && last.to.slice(0, 10) < now.toISOString().slice(0, 10)) last.until = last.to;
@@ -48,6 +48,9 @@ export function stripOf(reigns: Reign[], now: Date): Part[] {
     return { ...reign, start: begins, end: at };
   });
 }
+
+/** Whether the strip shows a year: not when nothing on it is older than the last few weeks, after a pause of more than a year. */
+export const showsAYear = (parts: Part[]) => parts.length > 0 && parts[0].start < 90;
 
 /** Teal and purple by day are the same colour to many who can't tell red from green. */
 const alike = (a: number, b: number) => a !== b && a + b === 7;
