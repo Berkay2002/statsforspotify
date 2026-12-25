@@ -8,7 +8,7 @@ import { PageHeading, TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { EmptyBands } from "@/components/ui/empty-bands";
 import { Notice } from "@/components/ui/notice";
-import { SpotifyAPIError } from "@/lib/spotify/errors";
+import { SPOTIFY_MESSAGES, SpotifyAPIError } from "@/lib/spotify/errors";
 import { parseTimeRange } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { day, headlineOf } from "@/lib/stats/bands";
@@ -34,11 +34,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
 
-  const list = await fetchChangedList(kind, range).catch((error: unknown) => {
+  const answer = await fetchChangedList(kind, range).catch((error: unknown) => {
     if (error instanceof SpotifyAPIError && error.problem === "reconnect") redirect("/?error=session_ended");
     console.error("[dashboard] Could not get the list:", error);
-    return null;
+    return SPOTIFY_MESSAGES[error instanceof SpotifyAPIError ? error.problem : "other"];
   });
+  const list = typeof answer === "string" ? null : answer;
   const top = list?.items.slice(0, 10) ?? [], main = list && (headlineOf(list).id ?? top[0]?.id);
   const timeline = await fetchTimeline(supabase, user.id, kind, range, top.map(({ id }) => id)).catch((error: unknown) => {
     console.error("[dashboard] Could not get the saved lists:", error);
@@ -64,8 +65,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <AutoSnapshotTrigger />
       {!list ? (
         <>
-          <PageHeading title="Spotify isn’t answering" tabs={tabs} />
-          <Notice action={<a href={url({})} className="band-button band-button-start">Try again</a>}>Today&rsquo;s list is missing. Everything saved before today is still here.</Notice>
+          <PageHeading title="Today’s list is missing" tabs={tabs} />
+          <Notice action={<a href={url({})} className="band-button band-button-start">Try again</a>}>{answer as string} Everything saved before today is still here.</Notice>
         </>
       ) : !list.items.length ? (
         <>

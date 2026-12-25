@@ -3,7 +3,7 @@
 /* The start page: scrolling the page moves the picture forward through its dates ------------------------------------ */
 .reel { position: relative; }
 .reel-stage { --above: 3.25rem; --below: 4.75rem; }
-.reel-stage .bands { --date-row: 2.25rem; --h: clamp(24rem, calc(100svh - var(--bar) - var(--above) - var(--below) - 2.25rem), 52rem); overflow: auto hidden; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.reel-stage .bands { --date-row: 2.25rem; --h: clamp(24rem, calc(100svh - var(--bar) - var(--above) - var(--below) - 2.25rem), 52rem); overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--foreground) var(--surface); scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
 /* The ring lies inside, the picture reaches the edge of the screen */
 .reel-stage .bands:focus-visible { outline-offset: -3px; }
 .reel-stage .col { scroll-snap-align: end; }
@@ -58,7 +58,7 @@
 .periods li { --side: 100%; counter-increment: place; min-width: 0; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
 .periods .cover { height: auto; }
 .periods li > span { display: block; margin-top: 0.5rem; }
-.periods li > span::before { content: counter(place) " "; }
+.periods li > span::before { content: counter(place) "\2002"; }
 
 .facts { display: grid; gap: 1.75rem; margin-top: 2.25rem; }
 .facts dt { font: 400 2.25rem/1 var(--font-poster); }

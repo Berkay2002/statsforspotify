@@ -17,7 +17,7 @@
 
 /* The picture ------------------------------------------------------------------------------------------------------ */
 .bands {
-  --h: 42rem; --date-row: 2.5rem; --cross: 0.36; --sliver: 2.75rem;
+  --h: 42rem; --date-row: 2.5rem; --cross: 0.36; --sliver: calc(var(--gutter) + 1.75rem);
   container-type: inline-size; position: relative; overflow: clip;
 }
 /* A phone sees one date and the end of the one before; a computer sees two. The first pair is where the picture starts. */
@@ -76,7 +76,9 @@
   .lane-broad .lane-rank { grid-area: 1 / 1; }
   .lane-broad .lane-picture { grid-area: 1 / 2; align-items: flex-start; }
   .lane-broad .lane-text { grid-area: 1 / 1 / 3 / 3; justify-content: flex-end; } /* the whole band is the link */
-  .lane-broad:has(.lane-note) { --under: 4.25rem; }
+  .lane-broad:has(.lane-by) { --under: 4.25rem; }
+  /* What happened stands beside the figure, so that the cover can be the largest */
+  .lane-broad .lane-note:not(:has(.lane-by)) { position: absolute; top: 0; left: 4.125rem; height: calc(var(--lane) - var(--under)); align-items: flex-end; font-size: min(1rem, 4.2cqw); font-weight: 500; }
   .lane-broad.lane-long { --under: 5rem; }
   .lane-broad .lane-name { --room: calc(var(--flat) - 0.75rem); --most: 2.375rem; --two: 1.25rem; --three: 1.125rem; -webkit-line-clamp: 3; }
   .lane-broad .lane-was { font-size: 3rem; align-self: start; } /* behind the cover while that is shown */
@@ -89,6 +91,12 @@
   .lane:not(.lane-broad) { --figure: 1.375rem; --side: 0rem; --icon: 44px; padding-right: 0; }
   .lane:not(.lane-broad) .cover { display: none; }
   .lane:not(.lane-broad) .lane-link { justify-content: center; width: 44px; }
+}
+@container (min-width: 600px) and (max-width: 999.9px) {
+  .lane-broad { --side: calc(var(--lane) - 0.75rem); }
+  .lane-broad .lane-picture { grid-area: 1 / 2 / 3 / 3; }
+  .lane-broad .lane-text { grid-area: 1 / 1 / 3 / 2; }
+  .lane-broad .lane-name { --room: calc(var(--flat) - var(--side) - 3rem); }
 }
 @container (min-width: 1000px) {
   .pan { --pitch: 50cqw; }
