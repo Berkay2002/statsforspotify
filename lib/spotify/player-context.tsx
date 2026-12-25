@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import type { SpotifyProblemBody } from "./errors";
 import type { Playback } from "./player-state";
 
@@ -19,9 +20,11 @@ interface SpotifyPlayer {
   starting: string | null;
   message: Message | null;
   dismissMessage: () => void;
-  /** Whether the person has put the bar away. The next song they start brings it back, and so does the menu under their name. */
+  /** Whether the person has put the bar away. The next song they start brings it back. */
   isAway: boolean;
   putAway: (away: boolean) => void;
+  /** Brings it back from the menu under their name, or says why there is nothing to show. */
+  bringBack: () => void;
   /** Starts a song, album or artist in the person's own Spotify. */
   start: (uri: string, url: string) => Promise<void>;
   /** Shows a change at once and tells Spotify after `wait` milliseconds, because of a slider only the place where it stops counts. */
@@ -46,7 +49,7 @@ export function useSpotifyPlayer() {
 // Everybody who uses the app shares its requests to Spotify, so it asks as seldom as a bar can stand.
 const WHILE_PLAYING_MS = 15_000, WHILE_PAUSED_MS = 30_000, WHILE_QUIET_MS = 60_000;
 const ANSWER_LIMIT_MS = 8_000;
-const REST_MS = 500; // a double press is one press
+const REST_MS = 500;
 const SETTLES_MS = [500, 1000, 2000]; // Spotify can need a moment before its answer shows what it was told
 
 export const positionOf = (now: Now, clock = Date.now()) => (now.isPlaying ? Math.min(now.duration, now.position + Math.max(0, clock - now.at)) : now.position);
@@ -56,6 +59,16 @@ function pauseAfter(now: Playback | null) {
   const rest = now.duration - now.position; // an advert has no length, and a song that has ended has nothing left
   return rest > 0 ? Math.min(WHILE_PLAYING_MS, rest + 1000) : WHILE_PLAYING_MS;
 }
+/** For a button whose second press takes back the first, such as play and pause: a double press on it is one press. Says whether to pass over this one. */
+export function useRest() {
+  const until = useRef(0);
+  return useCallback(() => {
+    if (Date.now() < until.current) return true;
+    until.current = Date.now() + REST_MS;
+    return false;
+  }, []);
+}
+
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 async function call(action: string, body?: object) {
@@ -77,7 +90,7 @@ export function SpotifyPlayerProvider({ children }: { children: ReactNode }) {
   const sliders = useRef<Partial<Record<Command, ReturnType<typeof setTimeout>>>>({});
   const askAgainAt = useRef(0);
   const failures = useRef(0);
-  const restsUntil = useRef(0);
+  const isAwaited = useRef(false); // somebody asked to see what plays, and hears it when that is nothing
   const queue = useRef<Promise<unknown>>(Promise.resolve()); // Spotify may turn around two commands that are on their way at once
   const doubt = useRef<((now: Playback) => boolean) | null>(null); // what would prove the message on the screen untrue
 
@@ -113,6 +126,8 @@ export function SpotifyPlayerProvider({ children }: { children: ReactNode }) {
       if (settled(answer)) break;
     }
     if (known) setNow({ ...known, at: Date.now() });
+    if (isAwaited.current && !known?.item) toast(known ? "Nothing is playing in your Spotify" : "Spotify is not answering");
+    isAwaited.current = false;
     const wait = Math.max(doubt.current ? Math.min(WHILE_PLAYING_MS, pauseAfter(known)) : pauseAfter(known), askAgainAt.current - Date.now());
     if (wait < Infinity) timer.current = setTimeout(() => void ask(), wait);
     return !known ? "no answer" : settled(known) ? "settled" : "not settled";
@@ -168,24 +183,16 @@ export function SpotifyPlayerProvider({ children }: { children: ReactNode }) {
     if (problem.problem && mine === round.current) await ask();
   }, [ask, holdBack]);
 
-  const isDoublePress = useCallback(() => {
-    if (Date.now() < restsUntil.current) return true;
-    restsUntil.current = Date.now() + REST_MS;
-    return false;
-  }, []);
-
   const start = useCallback(async (uri: string, url: string) => {
-    if (isDoublePress()) return;
     putAway(false);
     setStarting(url);
     const device = now?.startsOn, before = now?.item?.uri;
     await tell("play", { uri, device }, (next) => next.isPlaying && (next.item?.uri !== before || next.item?.uri === uri), url);
     setStarting((current) => (current === url ? null : current));
-  }, [now, tell, isDoublePress]);
+  }, [now, tell]);
 
   const control = useCallback((command: Command, shown: Partial<Playback> = {}, body: object = {}, wait = 0) => {
     const slides = command === "seek" || command === "volume";
-    if (!slides && isDoublePress()) return;
     round.current++; // an answer that is on its way is older than this
     const before = now?.item?.uri;
     setNow((known) => known && { ...known, position: positionOf(known), at: Date.now(), ...shown });
@@ -194,7 +201,13 @@ export function SpotifyPlayerProvider({ children }: { children: ReactNode }) {
       command === "next" || command === "previous" ? next.item?.uri !== before : next.isPlaying === shown.isPlaying, command === "play" ? now?.item?.url : null);
     if (wait) sliders.current[command] = setTimeout(send, wait);
     else send();
-  }, [now, tell, isDoublePress]);
+  }, [now, tell]);
+
+  const bringBack = useCallback(() => {
+    isAwaited.current = true;
+    putAway(false);
+    if (isWatched) void ask(); // otherwise the bar asks as soon as it is there
+  }, [ask, isWatched]);
 
   const dismissMessage = useCallback(() => {
     doubt.current = null;
@@ -203,7 +216,7 @@ export function SpotifyPlayerProvider({ children }: { children: ReactNode }) {
 
   return (
     <Context.Provider value={{
-      now, startsOn: needsPremium ? null : now?.startsOn ?? null, needsPremium, starting, message, dismissMessage, isAway, putAway, start, control, watch,
+      now, startsOn: needsPremium ? null : now?.startsOn ?? null, needsPremium, starting, message, dismissMessage, isAway, putAway, bringBack, start, control, watch,
       isPWA: false, playbackPreference: null, setPlaybackPreference: () => {},
     }}>
       {children}

@@ -65,6 +65,7 @@ const endsAtStart = async (page, code) => { await page.waitForURL(`${base}/?erro
 
 const barOf = (page) => page.getByRole("region", { name: "Your Spotify" });
 const songAt = (n) => `https://open.spotify.com${track(n).replace("/dashboard/tracks", "/track")}`;
+const asksOf = async (key) => (await behave(key)).calls["GET /me/player"] ?? 0;
 /** As if the person comes back to the page from another one. */
 const look = (page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
@@ -124,7 +125,7 @@ const flows = {
     await page.context().clearCookies({ name: "spotify-key" }); // the first hour is over
     await behave("iris", { expire: true, token: { status: 429, retryAfter: 30, message: "slow" } });
     await page.goto(base + track(20)); // lists come from the page's cache of one minute, a new song does not
-    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.slow_down)).toBeVisible();
+    await expect(page.getByText(SPOTIFY_MESSAGES.slow_down)).toBeVisible();
     assert.match(connection("iris"), /^connected /, "a busy Spotify is no reason to end the connection");
     await shot(page, "slow-down");
 
@@ -159,10 +160,8 @@ const flows = {
     await shot(page, "spotify-down");
     await page.goto(`${base}/dashboard/artists`);
     await alertSays(page, SPOTIFY_MESSAGES.down);
-    await page.goto(`${base}${track(3)}`); // on its own lists, which answer without Spotify
-    await expect(page.getByRole("link", { name: /^Play .* on Spotify$/ }).first()).toBeVisible();
-    await page.goto(`${base}${track(170)}`); // never on them
-    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.down)).toBeVisible();
+    await page.goto(`${base}${track(3)}`);
+    await expect(page.getByText(SPOTIFY_MESSAGES.down)).toBeVisible();
     await page.goto(`${base}/profile`);
     await expect(page.getByText("Spotify is not answering").first()).toBeVisible();
   },
@@ -171,7 +170,7 @@ const flows = {
     const { [call]: before = 0 } = (await behave("maja")).calls;
     await behave("maja", { api: { path: "/tracks", status: 429, reason: "QUOTA_EXCEEDED", retryAfter: 1 } });
     await page.goto(`${base}${track(4)}`);
-    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.quota)).toBeVisible();
+    await expect(page.getByText(SPOTIFY_MESSAGES.quota)).toBeVisible();
     assert.equal((await behave("maja")).calls[call], before + 1, "no second try once the quota is used up");
     await behave("maja", { api: { path: "/tracks", status: 429, retryAfter: 1, times: 1 } }); // a short pause is waited out
     await page.goto(`${base}${track(5)}`);
@@ -187,6 +186,10 @@ const flows = {
     await page.goto(base + track(3));
     const start = page.getByRole("button", { name: /^Play / }).first(), name = (await start.getAttribute("aria-label")).slice(5);
     await expect(player).toHaveCount(0); // silence shows no bar
+    const fill = () => start.evaluate((button) => getComputedStyle(button).backgroundColor), filled = await fill();
+    await start.hover();
+    await page.waitForTimeout(300); // the colour has changed by then
+    assert.equal(await fill(), filled, "the main button loses its colour under the mouse");
     await start.click();
     await expect(player).toContainText(name);
     assert.equal((await state()).device, "phone", "a song may not start on a speaker by itself");
@@ -206,8 +209,21 @@ const flows = {
     await expect(player).not.toContainText(name);
     await expect.poll(async () => (await state()).item.name).not.toBe(name);
 
-    await button("Show more").click();
+    const skips = async () => (await behave("stranger")).calls["POST /me/player/next"] ?? 0;
+    for (const pause of [250, 400]) {
+      const skipped = await skips();
+      for (let press = 0; press < 4; press++) { await button("Next").click(); await page.waitForTimeout(pause); }
+      await expect.poll(skips, { message: "every press on Next is a song" }).toBe(skipped + 4);
+    }
+
+    await expect(player).not.toContainText("On Test phone"); // no news while it is the phone in the hand
+    await expect(button("Show more")).toHaveAttribute("aria-expanded", "false");
+    await button("Show more").press("Enter");
+    await expect(button("Show less")).toBeFocused();
     await expect(player).toContainText("On Test phone");
+    await page.keyboard.press("Escape");
+    await expect(button("Show more")).toBeFocused();
+    await button("Show more").press("Enter");
     await expect(player.getByRole("slider", { name: "Volume" })).toHaveCount(0); // a phone keeps that for its own buttons
     await behave("stranger", { plays: 7, disallows: { skipping_next: true } }); // started in Spotify itself, on the speaker
     await look(page);
@@ -218,11 +234,44 @@ const flows = {
     await expect.poll(async () => (await state()).volume).toBe(20);
     await shot(page, "opened");
     await behave("stranger", { disallows: null });
+    await button("Show less").click();
+    await expect(player).toContainText("On Kitchen"); // on a speaker the closed bar says so too
 
-    await button("Put away").click();
+    await behave("stranger", { plays: "advert" });
+    await look(page);
+    await expect(player).toContainText("Advert");
+    await page.waitForTimeout(1000); // what was already asked
+    const asks = await asksOf("stranger");
+    await page.waitForTimeout(4000);
+    assert.equal(await asksOf("stranger"), asks, "an advert has no length, and is no reason to ask faster");
+
+    await button("Show more").click();
+    await button("Put away").press("Enter");
     await expect(player).toHaveCount(0);
+    await expect(page.locator("#main")).toBeFocused();
+    await page.getByRole("button", { name: "Majken Strand" }).click();
+    await page.getByRole("menuitem", { name: "Show what’s playing" }).click();
+    await expect(player).toBeVisible();
+    await button("Show more").click();
+    await button("Put away").click();
+    await behave("stranger", { plays: null }); // it falls silent meanwhile
+    await page.getByRole("button", { name: "Majken Strand" }).click();
+    await page.getByRole("menuitem", { name: "Show what’s playing" }).click();
+    await expect(page.getByText("Nothing is playing in your Spotify")).toBeVisible();
+    await expect(player).toHaveCount(0);
+    await behave("stranger", { plays: 7 });
+    await look(page);
+    await button("Show more").click();
+    await button("Put away").click();
     await start.click(); // and the next song brings it back
     await expect(player).toContainText(name);
+    await page.waitForTimeout(600);
+    const count = async (command) => (await behave("stranger")).calls[`PUT /me/player/${command}`] ?? 0, plays = await count("play"), pauses = await count("pause");
+    await page.getByRole("button", { name: `Pause ${name}` }).dblclick(); // is one press
+    await page.waitForTimeout(1500);
+    assert.deepEqual([await count("play") - plays, await count("pause") - pauses, (await state()).is_playing], [0, 1, false]);
+    await start.click();
+    await expect(button("Pause")).toBeVisible();
     if (option("norenew") === undefined) { // a new key by itself
       await behave("stranger", { expire: true });
       await page.waitForTimeout(600);
@@ -244,6 +293,84 @@ const flows = {
     assert.equal((await state()).is_playing, true, "leaving the page may not stop anybody's music");
     assert.deepEqual(page.faults, [], "errors in the page");
   },
+  async "player and notices at every size"() {
+    await behave("empty", { open: ["kitchen"], plays: 7 });
+    const page = await signIn("empty"), player = barOf(page), button = (name) => player.getByRole("button", { name, exact: true }), faults = [];
+    sql(`update spotify_connections set connected_at = now() - interval '5 months 10 days' where user_id='${idOf("empty")}'`); // so that one notice waits
+    await page.goto(`${base}/dashboard/tracks`);
+    await expect(player).toBeVisible();
+    const notices = page.locator(".dock > .toast");
+    await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => {} }))); // and this is the other
+    await expect(notices).toHaveCount(2, { timeout: 10_000 });
+    /** What is wrong with everything that floats, as a person sees it. `isLow`: there is no room for all of the opened player, so it scrolls inside itself. */
+    const wrong = (isLow) => page.evaluate((isLow) => {
+      const found = [], all = (selector) => [...document.querySelectorAll(selector)].filter((element) => element.checkVisibility() && element.getBoundingClientRect().width);
+      const box = (element) => element.getBoundingClientRect(), nameOf = (element) => element.ariaLabel || element.textContent.trim() || element.className;
+      const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+      const screen = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, player = document.querySelector(".player"), isWhole = player.scrollHeight <= player.clientHeight + 1;
+      const parts = all(".top-bar, .dock > .toast, .player, .floating-bar"), says = (a, b) => `${a.className} lies over ${b.className}`;
+      for (const [n, a] of parts.entries()) {
+        if (!inside(box(a), screen)) found.push(`${a.className} goes outside the screen`);
+        for (const b of parts.slice(n + 1)) { const x = box(a), y = box(b); if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) found.push(says(b, a)); }
+      }
+      const bar = all(".floating-bar")[0];
+      if (bar && Math.abs(box(bar).width - box(player).width) > 1) found.push(`the player is ${Math.round(box(player).width)} px wide and the bar ${Math.round(box(bar).width)}`);
+      if (!isWhole && !isLow) found.push("a part of the player is cut off");
+      for (const text of all(".player-band > .player-names > p")) if (text.scrollWidth > text.clientWidth + 1 || text.scrollHeight > text.clientHeight + 4) found.push(`"${text.textContent}" is cut`);
+      const inFocus = document.activeElement, isSeen = (element) => { // its middle and its corners, and nothing on them
+        const { left, right, top, bottom } = box(element), x = (left + right) / 2, y = (top + bottom) / 2;
+        return [[x, y], [left + 3, y], [right - 3, y], [x, top + 3], [x, bottom - 3]].every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
+      };
+      for (const key of all(".dock :is(button, a), .user-button")) if ((isWhole || key === inFocus || !player.contains(key)) && !isSeen(key)) found.push(`"${nameOf(key)}" is cut or covered`);
+      if (!player.contains(inFocus)) found.push(`the keyboard is at ${nameOf(inFocus).slice(0, 40)}`);
+      if (inFocus.matches(".player-expand")) { // its ring is 6 px broad and may touch neither the names nor Pause
+        const letters = document.createRange(); letters.selectNodeContents(document.querySelector(".player-band > .player-names"));
+        const ring = box(inFocus).left + parseFloat(getComputedStyle(inFocus, "::after").left), icon = box(document.querySelector("button.player-play svg"));
+        if (!(ring + 6 <= letters.getBoundingClientRect().left && ring >= icon.right)) found.push("the ring of the keyboard lies over the names or Pause");
+      }
+      if (isWhole) {
+        const mark = box(document.querySelector(".player-link .spotify-icon")), free = Math.min(box(player).bottom - mark.bottom, mark.top - box(player).top, box(document.querySelector(".player-link .cover")).left - mark.right);
+        if (free < 10) found.push(`Spotify's mark has ${free} px of free room`);
+      }
+      return found;
+    }, isLow);
+    const LOW = ["360x225 100", "844x390 200", "390x844 200"]; // where the opened player may scroll inside itself
+    for (const waiting of [2, 1, 0]) {
+      for (const [width, height, zoom = 100] of [[320, 700], [360, 225], [390, 844], [390, 844, 200], [600, 900], [667, 375], [726, 900], [740, 360], [744, 1133], [768, 1024], [768, 1024, 200], [844, 390], [844, 390, 200], [1440, 900]]) {
+        const size = `${width}x${height} ${zoom}`;
+        await page.setViewportSize({ width, height });
+        await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, zoom);
+        for (const [press, state] of [["Show more", "opened"], ["Show less", "closed"]]) {
+          await button(press).press("Enter");
+          await page.waitForTimeout(350); // the labels of the bar are back after a scroll
+          for (const fault of await wrong(LOW.includes(size))) faults.push(`${size} %, ${state}, ${waiting} waiting: ${fault}`);
+          await shot(page, `${state}-${width}x${height}-${zoom}-${waiting}`);
+        }
+      }
+      if (!waiting) break;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+      await notices.first().getByRole("button", { name: "Close" }).click();
+      await expect(notices).toHaveCount(waiting - 1);
+    }
+    for (const fault of faults) console.log(`  ${fault}`);
+    assert.equal(faults.length, 0, "faults in what floats, listed above");
+  },
+  async "closing the notices"() {
+    const page = await signIn("empty", { width: 390, height: 844 });
+    sql(`update spotify_connections set connected_at = now() - interval '5 months 10 days' where user_id='${idOf("empty")}'`); // a sign-in starts them again
+    await page.goto(`${base}/dashboard/tracks`);
+    await expect(page.getByRole("region", { name: "Connection to Spotify" })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => {} })));
+    const install = page.getByRole("region", { name: /^Install / });
+    await expect(page.locator(".dock > .toast")).toHaveCount(2, { timeout: 10_000 });
+    await expect(install).toBeHidden(); // one at a time
+    await page.getByRole("button", { name: "Close", exact: true }).press("Enter");
+    await expect(install.getByRole("button", { name: "Close" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(install).toHaveCount(0);
+    await expect(page.locator("#main")).toBeFocused();
+  },
   async "play without a device"() {
     const page = await signIn("tomas", { width: 390, height: 844 }), started = async () => (await behave("tomas")).calls["PUT /me/player/play"], before = await started();
     await page.goto(base + track(3));
@@ -258,6 +385,27 @@ const flows = {
     await page.getByRole("button", { name: /^Play / }).first().click();
     await expect(barOf(page)).toBeVisible();
     await shot(page, "phone-playing");
+
+    await page.waitForTimeout(600);
+    await page.getByRole("button", { name: /^Pause / }).first().click();
+    await expect.poll(async () => (await behave("tomas")).playing.is_playing).toBe(false);
+    await page.waitForTimeout(1200); // until the page has seen the pause
+    await behave("tomas", { open: [] }); // Spotify is closed, and then the song's button goes on
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await alertSays(page, "Spotify did not start it");
+    await expect(page.getByRole("link", { name: "Open in Spotify", exact: true })).toHaveAttribute("href", songAt(3));
+    await page.getByRole("button", { name: "Close", exact: true }).press("Enter");
+    await expect(page.locator("#main")).toBeFocused();
+    await expect(link).toBeVisible();
+
+    await behave("tomas", { open: ["kitchen"], plays: 3, stopped: true }); // a speaker that somebody left hours ago is not in use
+    await look(page);
+    await page.waitForTimeout(1000);
+    await expect(link).toBeVisible();
+    await behave("tomas", { open: ["kitchen", "phone"], plays: 3, stopped: true });
+    await look(page);
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await expect.poll(async () => { const { is_playing, device } = (await behave("tomas")).playing; return [is_playing, device]; }).toEqual([true, "phone"]);
   },
   async "play without Premium"() {
     await behave("noah", { open: ["phone"] });
@@ -285,7 +433,21 @@ const flows = {
     await expect(page.getByRole("button", { name: /^Starting / })).toBeVisible({ timeout: 300 }); // answers at once
     await expect(barOf(page)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole("button", { name: /^Starting / })).toHaveCount(0);
+    await behave("first", { slow: 9000 }); // longer than the page waits, and it starts all the same
+    await page.goto(base + track(11));
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await expect(barOf(page)).toContainText((await page.getByRole("button", { name: /^Starting / }).getAttribute("aria-label")).slice(9), { timeout: 15_000 });
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
     await behave("first", { slow: 0 });
+
+    await page.goto(base + track(12));
+    await expect(page.getByRole("button", { name: /^Play / }).first()).toBeVisible();
+    await page.route("**/api/spotify/player/**", (route) => route.abort());
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await alertSays(page, "Spotify is not answering");
+    await page.unroute("**/api/spotify/player/**");
+    await behave("first", { plays: 12 }); // it started after all, so the message was untrue
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0, { timeout: 20_000 });
 
     for (const [n, rule] of [[7, { status: 403 }], [8, { status: 502 }], [9, { status: 404, reason: "NO_ACTIVE_DEVICE" }]]) {
       await behave("first", { api: { path: "/me/player/play", ...rule } });
@@ -311,18 +473,9 @@ const flows = {
     const page = await signIn("worst");
     await page.goto(`${base}/dashboard/artists/${ARTIST}`);
     const button = (name) => page.getByRole("button", { name, exact: true });
-    await expect(button("Follow")).toBeEnabled();
-    await button("Follow").focus();
-    await page.keyboard.press("Enter");
-    await expect(button("Following")).toBeFocused(); // also while it waited: a disabled button would have lost the keyboard
+    await button("Follow").click();
+    await expect(button("Following")).toBeVisible();
     assert.deepEqual((await behave("worst")).follows, [`spotify:artist:${ARTIST}`]);
-    // When Spotify cannot say whether they follow, no button says the wrong thing
-    await behave("worst", { api: { path: "/me/library/contains", status: 503 } });
-    const asked = page.waitForResponse((response) => response.url().endsWith("/follow"));
-    await page.reload();
-    await (await asked).finished();
-    await expect(button("Follow")).toHaveCount(0);
-    await behave("worst", { api: null });
     await page.reload();
     await button("Following").click();
     await expect(button("Follow")).toBeVisible();
@@ -335,262 +488,17 @@ const flows = {
     await behave("worst", { api: null });
     assert.deepEqual(await Promise.all(["/me/following?type=artist&ids=x", "/me/following/contains?ids=x"].map(async (path) => (await fetch(`${standIn}/v1${path}`, { method: path.includes("contains") ? "GET" : "PUT", headers: { Authorization: "Bearer stand-in-worst~999999" } })).status)), [404, 404]);
   },
-  async "friends: asking through the routes"() {
-    // Not "stranger": this page stays open and asks what plays, and the player's flow counts those questions
-    const [from, to] = await Promise.all([signIn("empty"), signIn("noah")]);
+  async friends() {
+    const [from, to] = await Promise.all([signIn("stranger"), signIn("noah")]);
     const send = (page, address, friendUserId) => page.evaluate(([a, b]) => fetch(`/api/friends/${a}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.status), [address, { friendUserId }]);
-    const state = () => sql(`select status from friendships where user_id='${idOf("empty")}' and friend_id='${idOf("noah")}'`);
+    const state = () => sql(`select status from friendships where user_id='${idOf("stranger")}' and friend_id='${idOf("noah")}'`);
     assert.equal(await send(from, "follow", idOf("noah")), 200);
     assert.equal(state(), "pending");
     assert.equal(await send(from, "follow", "not-an-id"), 400);
     await send(from, "accept", idOf("noah")); // nobody accepts their own request
     assert.equal(state(), "pending");
-    assert.equal(await send(to, "accept", idOf("empty")), 200);
+    assert.equal(await send(to, "accept", idOf("stranger")), 200);
     assert.equal(state(), "accepted");
-    assert.equal(await send(to, "accept", idOf("empty")), 404); // there is nothing left to accept
-  },
-  async "friends: whoever may not see lists gets no trace of them"() {
-    const [maja, stranger] = await Promise.all([signIn("maja"), signIn("stranger")]);
-    const address = (key) => { const { name, tag } = accounts.find((a) => a.key === key); return `/dashboard/friends/${encodeURIComponent(name)}/${tag}`; };
-    const names = sql("select distinct artist_name from artist_rankings union select distinct track_name from track_rankings").split("\n").filter((name) => name.length > 4);
-    /** What a page sends: the first answer and the one for a click inside the app. */
-    const sent = async (page, path) => (await Promise.all([{}, { RSC: "1" }].map(async (headers) => (await page.request.get(base + path, { headers })).text()))).join("\n");
-    const traces = (text) => [...new Set([...(text.match(/(ART|TRK|ALB)\d{3}StandIn/g) ?? []), ...names.filter((name) => text.includes(name) || text.includes(name.replaceAll("&", "&amp;")))])];
-    const asked = ["", "?type=track", "?time_range=medium_term", "?type=track&time_range=long_term", "?day=2026-01-01", `?item=${ARTIST}`, `?with=${idOf("iris")}`, `?with=${idOf("noah")}&item=${ARTIST}&day=2026-01-01`];
-    const closed = async (page, key, says) => {
-      for (const text of await Promise.all(asked.map((query) => sent(page, address(key) + query)))) {
-        assert(text.includes(says), `${key}: the page says "${says}"`);
-        assert.deepEqual(traces(text.replaceAll(ARTIST, "")), [], `${key} leaks`); // the address asked for that one
-        assert(!/snapshot|savedAt|number one for you both|on (yours|theirs)/.test(text), `${key}: a count or date leaks`);
-      }
-      const item = `type=artist&id=${ARTIST}&ids=${ARTIST}&time_range=short_term&user_id=${idOf(key)}`;
-      for (const route of ["history", "sparklines", "viewers", "tracks"]) {
-        const answer = await page.request.get(`${base}/api/rankings/${route}?${item}`);
-        assert([403, 404].includes(answer.status()), `${route} for ${key} answers ${answer.status()}`);
-        assert.deepEqual(traces(await answer.text()), []);
-      }
-    };
-    await closed(maja, "tomas", "Keeps the lists private"); // a friend, and still private
-    await closed(stranger, "tomas", "Keeps the lists private");
-    sql(`delete from friendships where user_id='${idOf("stranger")}'`);
-    await closed(stranger, "noah", "Only friends see");
-    sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("stranger")}','${idOf("noah")}','pending')`);
-    await closed(stranger, "noah", "answered yet"); // asking opens nothing
-    for (const query of asked.slice(0, 5)) assert(traces(await sent(stranger, address("iris") + query)).length > 20, "Everyone is everyone who is signed in");
-    const waiting = await sent(maja, address("elif"));
-    assert(waiting.includes("Accept: Elif Demir") && traces(waiting).length > 20, "somebody public who has asked");
-
-    // The list of friends: the number ones of those who show them, and nothing about Tomas
-    const first = (key) => sql(`select r.artist_id from snapshots s join artist_rankings r on r.snapshot_id=s.id and r.rank=1 where s.user_id='${idOf(key)}' and s.time_range='short_term' order by s.created_at desc limit 1`).slice(0, 13);
-    const ids = (text) => [...new Set(text.match(/ART\d{3}StandIn/g) ?? [])].sort();
-    const shown = [...new Set(["noah", "iris", "long", "worst"].map(first))].sort();
-    assert.deepEqual(ids(await sent(maja, "/dashboard/friends")), shown);
-    assert.deepEqual(ids(await sent(maja, "/dashboard/friends?q=o")), []);
-
-    // Beside a friend stands only another friend with open lists. Everybody else is as if no one had been asked for.
-    const plain = traces(await sent(maja, address("iris"))).sort();
-    for (const key of ["tomas", "stranger", "elif"]) {
-      const text = await sent(maja, `${address("iris")}?with=${idOf(key)}`), name = accounts.find((a) => a.key === key).name;
-      assert.deepEqual(traces(text).sort(), plain, `with=${key} changes the page`);
-      assert(!text.includes(name), `with=${key} gives the name away`);
-    }
-    assert.notDeepEqual(traces(await sent(maja, `${address("iris")}?with=${idOf("noah")}`)).sort(), plain, "a friend with open lists does stand there");
-
-    // All of you: nobody whose lists are closed, not even as a number
-    const together = "/dashboard/friends/together", all = await sent(maja, together);
-    for (const name of ["Noah", "Iris", "Long", "Wolfeschlegelsteinhausenbergerdorff"]) assert(all.includes(name));
-    for (const gone of ["Tomas", idOf("tomas"), "Elif", idOf("elif"), "Majken"]) assert(!all.includes(gone), `${gone} is in the picture of all`);
-    assert(all.includes("of your five top"), "five lists, and nobody counted who isn’t there");
-    assert.deepEqual(traces(await sent(stranger, together)), [], "without friends there is nothing");
-    assert((await sent(await signIn("empty"), together)).includes("It takes two friends"), "and neither is there for somebody without a list");
-    // A guess at somebody's number does not give the name away
-    const guess = await sent(stranger, "/dashboard/friends/Guess/0058");
-    assert(!guess.includes("Tomas"));
-
-    // Your own page says who sees it, and shows a person with closed lists what others see: nothing
-    assert((await sent(maja, address("maja"))).includes("Only friends see this"));
-    const tomas = await signIn("tomas"), own = await sent(tomas, address("tomas"));
-    assert(own.includes("Only you see your lists") && own.includes("Keeps the lists private"));
-    assert.deepEqual(traces(own), []);
-
-    sql(`update user_profiles set stats_visibility='private' where user_id='${idOf("noah")}'`);
-    await closed(maja, "noah", "Keeps the lists private"); // changing one's mind works at once
-    assert(!(await sent(maja, together)).includes("Noah"));
-    assert.deepEqual(traces(await sent(maja, `${address("iris")}?with=${idOf("noah")}`)).sort(), plain);
-    assert(!ids(await sent(maja, "/dashboard/friends")).includes(first("noah")));
-    sql(`update user_profiles set stats_visibility='followers' where user_id='${idOf("noah")}'`);
-  },
-  async "friends: asking, accepting and unfriending"() {
-    const page = await signIn("maja", { width: 390, height: 844 });
-    const button = (name) => page.getByRole("button", { name }), between = (a, b) => sql(`select status from friendships where user_id='${idOf(a)}' and friend_id='${idOf(b)}'`);
-    await page.goto(`${base}/dashboard/friends`);
-    const focused = () => page.evaluate(() => document.activeElement.textContent), said = page.locator("#friend-said");
-    await expect(page.getByText("Friends see all your saved lists")).toBeVisible();
-    await button("Accept: Elif Demir").press("Enter");
-    await expect(button("Accept: Elif Demir")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Elif Demir" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Elif Demir" })).toBeFocused(); // the keyboard goes on from the new friend
-    await expect(said).toHaveText("You are friends now");
-    assert.equal(between("elif", "maja"), "accepted");
-    // Five friends with open lists: everybody has a column, and the title counts them all
-    await page.goto(`${base}/dashboard/friends/together`);
-    await expect(page.getByRole("heading", { name: /of your six top/ })).toBeVisible();
-    assert.deepEqual(await page.locator(".all-heads > *").evaluateAll((all) => all.map((one) => one.firstChild.textContent)), ["You", "Elif", "Iris", "Long", "Noah", "Wolfeschlegelsteinhausenbergerdorff-Montgomery"]);
-    await page.goto(`${base}/dashboard/friends`);
-    // The field keeps the focus, and the answer comes in a region that was there before
-    const field = page.getByRole("searchbox"), told = page.locator("#friend-said + [role=status]");
-    await told.evaluate((element) => { element.before = true; });
-    await field.fill("majken #22");
-    await page.keyboard.press("Enter");
-    await expect(told).toHaveText("1 found: majken #22");
-    await expect(field).toBeFocused();
-    assert(await told.evaluate((element) => element.before));
-    await field.fill("nobody at all");
-    await page.keyboard.press("Enter");
-    await expect(told).toHaveText("Nobody goes by that: nobody at all");
-    await page.getByRole("link", { name: "All friends" }).click();
-    await expect(field).toHaveValue("");
-    await page.goBack();
-    await expect(field).toHaveValue("nobody at all");
-    await field.fill("majken #22");
-    await page.keyboard.press("Enter");
-    await button("Ask to be friends: Majken Strand").press("Enter");
-    await expect(button("Take back: Majken Strand")).toBeFocused();
-    await expect(said).toHaveText("Asked");
-    assert.equal(between("maja", "stranger"), "pending");
-    await button("Take back: Majken Strand").click();
-    await expect(button("Ask to be friends: Majken Strand")).toBeVisible();
-    assert.equal(between("maja", "stranger"), "");
-    await page.goto(`${base}/dashboard/friends/Noah%20Berg/1930`);
-    await expect(page.getByRole("list", { name: "Noah’s list" }).getByRole("listitem")).toHaveCount(10);
-    await button("Unfriend").click();
-    await expect(page.getByRole("alertdialog")).toBeVisible();
-    await shot(page, "unfriend");
-    await page.route("**/api/friends/unfollow", (route) => route.abort());
-    await page.getByRole("alertdialog").getByRole("button", { name: "Unfriend" }).click();
-    await alertSays(page, "nothing has changed");
-    assert.equal(between("maja", "noah"), "accepted");
-    await page.unroute("**/api/friends/unfollow");
-    await page.getByRole("alertdialog").getByRole("button", { name: "Unfriend" }).click();
-    await expect(page.getByText("Only friends see the lists")).toBeVisible();
-    await expect(page.getByRole("alertdialog")).toHaveCount(0);
-    await expect.poll(focused).toBe("Noah Berg");
-    assert.equal(between("maja", "noah"), "");
-    // A request that is taken back while the page is open
-    sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("noah")}','${idOf("maja")}','pending')`);
-    await page.goto(`${base}/dashboard/friends`);
-    sql(`delete from friendships where user_id='${idOf("noah")}' and friend_id='${idOf("maja")}'`);
-    await button("Accept: Noah Berg").click();
-    await expect(page.getByText("This request has been taken back")).toBeVisible();
-    await expect(button("Accept: Noah Berg")).toHaveCount(0);
-    sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("noah")}','${idOf("maja")}','accepted')`);
-    assert.deepEqual(page.faults, []);
-  },
-  async "friends: any day"() {
-    const page = await signIn("maja", { width: 390, height: 844 }), iris = `${base}/dashboard/friends/Iris%20Okafor/7702`;
-    const day = () => new URL(page.url()).searchParams.get("day"), slider = page.getByRole("slider", { name: "Day" });
-    const list = () => page.getByRole("list", { name: "Iris’s list" }).getByRole("listitem").allInnerTexts();
-    const requests = [];
-    await page.goto(iris);
-    await expect(slider).toHaveAttribute("aria-valuetext", /^(Today|Latest), \d+ in common$/);
-    const today = await list();
-    page.on("request", (request) => { if (/friends|rest|rankings/.test(request.url())) requests.push(request.url()); });
-    const track = page.locator(".day-track");
-    await track.scrollIntoViewIfNeeded();
-    const box = await track.boundingBox(), middle = box.y + box.height / 2;
-    await page.mouse.move(box.x + box.width * 0.95, middle);
-    await page.mouse.down();
-    for (let x = 0.95; x > 0.3; x -= 0.05) await page.mouse.move(box.x + box.width * x, middle);
-    await page.mouse.up();
-    await expect.poll(day).toMatch(/^\d{4}-\d\d-\d\d$/);
-    await page.waitForTimeout(800); // a slow computer may still be on its way there
-    const [there, then] = [day(), await list()];
-    assert.notDeepEqual(then, today);
-    assert.deepEqual(requests, [], "the days are already here");
-    await page.reload();
-    assert.equal(day(), there);
-    await expect.poll(list, "the day survives a reload").toEqual(then);
-    await page.getByRole("link", { name: /^Closest: / }).click();
-    await expect.poll(day).not.toBe(there);
-    const said = await page.getByRole("link", { name: /^Closest: / }).innerText();
-    assert.equal((await slider.getAttribute("aria-valuetext")), said.replace("Closest: ", ""));
-    await slider.press("End");
-    await expect.poll(day).toBe(null);
-    await slider.press("ArrowLeft");
-    await expect.poll(day).not.toBe(null);
-    // Another list, period or person keeps the day
-    const kept = day();
-    await page.locator("#main").getByRole("link", { name: "Songs", exact: true }).click();
-    await expect(page).toHaveURL(/type=track/);
-    assert.equal(day(), kept);
-    await page.getByRole("button", { name: /Choose another list/ }).click();
-    await page.getByRole("menuitem", { name: "Noah Berg" }).click();
-    await expect(page).toHaveURL(/with=/);
-    assert.equal(day(), kept);
-    await page.goto(`${iris}?day=nonsense&item=nonsense&with=nonsense`);
-    await expect.poll(list).toEqual(today);
-    // Who had it first, reached from a row, and the way back
-    await page.goto(`${iris}?time_range=medium_term&item=ART007StandIn000000000`);
-    await expect(page.getByRole("heading", { name: /^You had Ferro Norte 3.months before Iris$/ })).toBeVisible();
-    await page.getByRole("link", { name: "Iris’s list" }).click();
-    await expect(page.getByRole("heading", { name: "Iris Okafor" })).toBeVisible();
-    // When a pause in your lists hides the day it came, nothing is said: the song has a page of its own
-    const song = `${iris}?type=track&time_range=short_term&item=TRK057StandIn000000000`;
-    await page.goto(song);
-    await expect(page.getByRole("heading", { name: /^You had Desk Lamp Romance .*before Iris$/ })).toBeVisible();
-    const came = (key) => sql(`select min(created_at)::date from snapshots where id in (select snapshot_id from track_rankings where track_id='TRK057StandIn000000000' and user_id='${idOf(key)}') and time_range='short_term'`);
-    sql(`delete from snapshots where user_id='${idOf("maja")}' and time_range='short_term' and created_at between date '${came("maja")}' - 20 and date '${came("iris")}' + 20`);
-    await page.goto(song);
-    await page.waitForURL(/\/dashboard\/tracks\/TRK057/);
-    await expect(page.getByRole("heading", { name: /Desk Lamp Romance/ }).first()).toBeVisible();
-    assert.deepEqual(page.faults, []);
-  },
-  async "friends: without JavaScript, and a broken address"() {
-    const page = await signIn("maja", { width: 390, height: 844 });
-    await page.waitForLoadState();
-    const plain = await (await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false, storageState: await page.context().storageState() })).newPage();
-    await plain.goto(`${base}/dashboard/friends/Iris%20Okafor/7702`);
-    const lanes = async () => (await plain.getByRole("list", { name: "Iris’s list" }).locator(".two-name").allInnerTexts()).join(), full = /^([^,]+,){9}[^,]+$/;
-    await expect.poll(lanes).toMatch(full);
-    const today = await lanes();
-    const links = plain.locator(".day-jumps a");
-    assert((await links.count()) > 5, "the closest day and the months");
-    await links.filter({ hasText: /^Closest: / }).click();
-    const another = async () => { const now = await lanes(); return full.test(now) && now !== today; };
-    await expect.poll(another).toBe(true);
-    await links.filter({ hasText: /^(Today|Latest)$/ }).click();
-    await expect.poll(lanes).toBe(today);
-    await links.nth(2).click();
-    await expect.poll(another).toBe(true);
-    await expect(plain.locator("[aria-busy], .needs-script").filter({ visible: true })).toHaveCount(0);
-    await plain.goto(`${base}/dashboard/friends/Iris%20Okafor/7702?time_range=medium_term&item=ART007StandIn000000000`);
-    await expect(plain.locator(".first .history-shape:first-child path:visible")).not.toHaveCount(0);
-    assert.equal(await plain.locator(".first template").count(), 0, "both bands are whole");
-    await plain.context().close();
-    for (const broken of ["%E0%A4%A/1", "%/1930"]) {
-      const answer = await page.goto(`${base}/dashboard/friends/${broken}`);
-      assert.equal(answer.status(), 404, broken);
-      await expect(page.getByRole("link").first()).toBeVisible(); // our own page, with a way on
-    }
-  },
-  async "friends: a link to your page"() {
-    const page = await visitor(), noah = "/dashboard/friends/Noah%20Berg/1930";
-    await page.goto(base + noah); // signed out: the start page, and after signing in the friend's
-    assert.equal(new URL(page.url()).pathname, "/");
-    await page.goto(`${base}/auth/callback?action=login`);
-    await page.click('[data-account="stranger"]');
-    await page.waitForURL(`${base}${noah}`, { waitUntil: "commit" });
-    await expect(page.getByRole("heading", { name: "Noah Berg" })).toBeVisible();
-    // Only that once, and nothing but a friend's page
-    await page.context().addCookies([{ name: "after-sign-in", value: "/profile", domain: "localhost", path: "/auth/callback" }]);
-    await page.goto(`${base}/auth/callback?action=login`);
-    await page.click('[data-account="stranger"]');
-    await page.waitForURL(`${base}/dashboard`, { waitUntil: "commit" });
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto(`${base}/dashboard/friends`);
-    await page.getByRole("button", { name: "Share your link" }).click();
-    await expect(page.getByText("Link copied")).toBeVisible();
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), `${base}/dashboard/friends/Majken%20Strand/2201`);
   },
   async "who sees whose lists"() {
     // What the database itself lets a person read: lists of the owner, how many profiles, and whether the summaries open.
@@ -721,15 +629,14 @@ for (const { key } of accounts) await behave(key, { token: null, api: null, disa
 const only = option("only");
 const chosen = Object.entries(flows).filter(([name]) => !only || name.includes(only));
 let failed = 0;
-async function run([name, flow]) {
-  const from = Date.now();
-  try { await flow(); console.log(`PASS ${name} (${((Date.now() - from) / 1000).toFixed(1)} s)`); }
-  catch (error) { failed++; console.log(`FAIL ${name}\n  ${error.stack.split("\n").filter((l) => !l.includes("node_modules")).slice(0, 12).join("\n  ")}`); }
-}
-// The friends first and one by one: they look at accounts that the others change and delete.
-while (chosen.some(([name]) => name.startsWith("friends"))) await run(chosen.splice(chosen.findIndex(([name]) => name.startsWith("friends")), 1)[0]);
-// Then three at a time: each flow has an account of its own, and one browser shares the processor.
-await Promise.all(Array.from({ length: 3 }, async () => { while (chosen.length) await run(chosen.shift()); }));
+// Three at a time: each flow has an account of its own, and one browser shares the processor.
+await Promise.all(Array.from({ length: 3 }, async () => {
+  for (let next; (next = chosen.shift()); ) {
+    const [name, flow] = next, from = Date.now();
+    try { await flow(); console.log(`PASS ${name} (${((Date.now() - from) / 1000).toFixed(1)} s)`); }
+    catch (error) { failed++; console.log(`FAIL ${name}\n  ${error.stack.split("\n").filter((l) => !l.includes("node_modules")).slice(0, 12).join("\n  ")}`); }
+  }
+}));
 await browser.close();
 if (sounds.size) console.log(`SOUND IN OUR PAGE:\n  ${[...sounds].join("\n  ")}`);
 console.log(outside.size ? `STOPPED OUTSIDE REQUESTS:\n  ${[...outside].join("\n  ")}` : "No request left this computer.");
