@@ -39,7 +39,7 @@ Every artist is a band of printed ink through time at the height of its rank. It
 8. Covers are whole, square and still. No name under one, nothing see-through over one.
 9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge.
 10. The headline names someone and a number. Below rank ten: cover, figure, name, and "Up 3", "New" or "Back" right after it, only where it moved. No small bends or bars beside a name.
-11. Only the start page pins. Nothing moves by itself, and scrolling always gets an answer within 100 px.
+11. Only the start page pins, and on a computer the large number one beside its list. Nothing moves by itself, and scrolling always gets an answer within 100 px.
 12. Quiet pages (settings, friends, legal) use the smallest version of all this.
 13. On a phone the top bar keeps its width and stays solid. The floating bar stays clear of the bottom edge, and its labels hide while the page scrolls.
 

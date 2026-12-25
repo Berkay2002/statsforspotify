@@ -1,13 +1,9 @@
-import { fetchTracksByTimeRange } from "@/lib/spotify/helpers";
-import { PageTitle } from "@/components/ui/page-title";
-import { TracksList } from "@/components/tracks-list";
+import type { Metadata } from "next";
+import { ListPage, type ListParams } from "@/components/lists/list-page";
+import { APP_NAME } from "@/lib/constants";
 
-export default async function TracksPage() {
-  const tracksByTimeRange = await fetchTracksByTimeRange(50);
+export const metadata: Metadata = { title: `Songs, ${APP_NAME}` };
 
-  return (
-    <div className="space-y-6">
-      <TracksList tracksByTimeRange={tracksByTimeRange} leading={<PageTitle title="Top Tracks" description="Your most played songs on Spotify" />} />
-    </div>
-  );
+export default function SongsPage({ searchParams }: { searchParams: ListParams }) {
+  return <ListPage kind="track" searchParams={searchParams} />;
 }

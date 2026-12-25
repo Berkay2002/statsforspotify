@@ -1,1 +1,5 @@
-export { LoadingBands as default } from "@/components/ui/empty-bands";
+import { ListLoading } from "@/components/lists/list-loading";
+
+export default function Loading() {
+  return <ListLoading strip />;
+}

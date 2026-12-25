@@ -1,13 +1,9 @@
-import { fetchArtistsByTimeRange } from "@/lib/spotify/helpers";
-import { PageTitle } from "@/components/ui/page-title";
-import { ArtistsList } from "@/components/artists-list";
+import type { Metadata } from "next";
+import { ListPage, type ListParams } from "@/components/lists/list-page";
+import { APP_NAME } from "@/lib/constants";
 
-export default async function ArtistsPage() {
-  const artistsByTimeRange = await fetchArtistsByTimeRange(50);
+export const metadata: Metadata = { title: `Artists, ${APP_NAME}` };
 
-  return (
-    <div className="space-y-6">
-      <ArtistsList artistsByTimeRange={artistsByTimeRange} leading={<PageTitle title="Top Artists" description="Your most played artists on Spotify" />} />
-    </div>
-  );
+export default function ArtistsPage({ searchParams }: { searchParams: ListParams }) {
+  return <ListPage kind="artist" searchParams={searchParams} />;
 }

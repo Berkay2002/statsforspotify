@@ -1,1 +1,1 @@
-export { LoadingBands as default } from "@/components/ui/empty-bands";
+export { ListLoading as default } from "@/components/lists/list-loading";

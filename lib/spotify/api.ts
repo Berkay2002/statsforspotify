@@ -13,7 +13,6 @@ import type {
   RankedArtist,
   RankedTrack,
   RankedAlbum,
-  RankedGenre,
 } from "./types";
 
 const MAX_TRIES = 3;
@@ -112,6 +111,8 @@ export const getTopTracks = cache(async (
       imageUrl,
       artistId: track.artists[0]?.id ?? "",
       artistName: track.artists.map((artist) => artist.name).join(", "),
+      largeImageUrl: track.album.images[0]?.url ?? null,
+      artistNames: track.artists.map((artist) => artist.name),
       albumId: track.album.id,
       albumName: track.album.name,
       durationMs: track.duration_ms,
@@ -161,50 +162,6 @@ export const getTopAlbums = cache(async (
 ): Promise<RankedAlbum[]> => {
   const tracks = prefetchedTracks ?? await getTopTracks(timeRange, limit);
   return extractAlbumsFromTracks(tracks);
-});
-
-export function extractGenresFromArtists(artists: RankedArtist[]): RankedGenre[] {
-  const genreMap = new Map<string, { trackCount: number; artists: Set<string> }>();
-
-  artists.forEach((artist) => {
-    artist.genres.forEach((genre) => {
-      const existing = genreMap.get(genre);
-      if (existing) {
-        existing.artists.add(artist.name);
-      } else {
-        genreMap.set(genre, {
-          trackCount: 0,
-          artists: new Set([artist.name]),
-        });
-      }
-    });
-  });
-
-  // Sort by artist count (most artists first) and assign ranks
-  const sortedGenres = Array.from(genreMap.entries())
-    .sort((firstGenreEntry, secondGenreEntry) => secondGenreEntry[1].artists.size - firstGenreEntry[1].artists.size)
-    .map(([genreName, genreData], index) => ({
-      rank: index + 1,
-      name: genreName,
-      trackCount: 0, // Not easily calculable without fetching all tracks per artist
-      artistCount: genreData.artists.size,
-      topArtists: Array.from(genreData.artists).slice(0, 3),
-    }));
-
-  return sortedGenres;
-}
-
-export const getTopGenres = cache(async (
-  timeRange: TimeRange = "medium_term",
-  limit: number = 50,
-  prefetchedArtists?: RankedArtist[]
-): Promise<RankedGenre[]> => {
-  // Always fetch 50 artists for consistent genre rankings, or use pre-fetched
-  const artists = prefetchedArtists ?? await getTopArtists(timeRange, 50);
-  const allGenres = extractGenresFromArtists(artists);
-  
-  // Return only the requested number of top genres
-  return allGenres.slice(0, limit);
 });
 
 // Get detailed artist information
