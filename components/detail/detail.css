@@ -1,5 +1,5 @@
 /* One artist, song or album. On a phone its picture stands at the left edge with the name beside it, on a computer it fills the right side. The band is in components/bands/bands.css. */
-.detail { container-type: inline-size; }
+.detail { container: detail / inline-size; }
 .detail-head { --side: 52vw; --line: min(1.875rem, 7.7vw); display: grid; grid-template-columns: var(--side) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "picture name" "picture rank" "facts facts" "actions actions" "tabs tabs"; column-gap: 0.75rem; }
 .detail-head:has([data-long]) { grid-template-rows: auto; grid-template-areas: "name name" "picture rank" "facts facts" "actions actions" "tabs tabs"; }
 
@@ -16,8 +16,7 @@
 
 .detail-picture { grid-area: picture; position: relative; align-self: start; }
 .detail-picture .cover + .cover, .detail-picture a { position: absolute; inset: 0; }
-.detail-facts { grid-area: facts; padding: 0.875rem var(--gutter) 0; font: 400 var(--line) / 1.2 var(--font-poster); overflow-wrap: anywhere; }
-.detail-facts a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration-thickness: 2px; }
+.detail-first { grid-area: facts; justify-self: start; display: inline-flex; align-items: center; min-height: 2.75rem; margin: 0.5rem var(--gutter) 0; font: 400 var(--line) / 1.1 var(--font-poster); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
 .detail-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0; padding: 0.875rem var(--gutter) 0; }
 /* The button for playing says its word here, whichever of the two its name begins with */
 .detail-actions .button-icon { width: auto; min-width: min(9rem, 29vw); min-height: 3rem; padding-inline: 0.75rem; font-size: 1.25rem; }
@@ -40,16 +39,35 @@
 /* Where it never moved, the band needs no room below it */
 .detail-band .unprinted .history-band { height: calc(0.3 * var(--tall) + var(--months)); }
 
-.friend-ranks { padding: 0.75rem var(--gutter) 0; }
-.friend-ranks a { display: flex; align-items: center; gap: 0.625rem; min-height: 3.75rem; font: 400 1.6875rem/1.05 var(--font-poster); overflow-wrap: anywhere; }
-.friend-ranks b { flex: none; width: 2.625rem; font-size: 3rem; font-weight: 400; line-height: 1; text-align: right; white-space: nowrap; }
+/* Songs and friends: broad rows from edge to edge with the picture at the end, as tall as the row */
+.detail-groups { display: grid; gap: 2.25rem; padding-top: 2.25rem; }
+.detail-groups:empty { display: none; }
+.detail-groups h2 { align-self: end; padding: 0 var(--gutter) 0.75rem; font: 400 2rem/1 var(--font-poster); overflow-wrap: anywhere; }
+.detail-groups h2:has(a) { padding-bottom: 0.375rem; }
+.detail-groups h2 a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.detail-rows { --row: 5rem; --high: var(--row); --figure: 3rem; --most: 2rem; --least: 1.375rem; --gap: 0.75rem; display: grid; gap: 3px; }
+.detail-rows li { container-type: inline-size; display: flex; min-height: var(--high); background: var(--surface); }
+.detail-rows li > a:first-child { --room: calc(100cqi - var(--gutter) - 0.84 * var(--figure) - var(--high) - 3 * var(--gap)); --size: clamp(var(--least), calc(var(--room) / var(--len) * 2.1), var(--most)); flex: 1; display: flex; align-items: center; column-gap: var(--gap); min-width: 0; padding: 0 var(--gap) 0 var(--gutter); }
+.detail-rows b { flex: none; min-width: 0.84em; font: 400 var(--figure)/1 var(--font-poster); text-align: right; color: var(--ink); }
+.detail-rows li:only-child b { min-width: 0; }
+.detail-rows bdi { flex: 0 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-block: 0.08em; font: 400 var(--size)/1 var(--font-poster); overflow-wrap: anywhere; }
+.detail-rows i { flex: none; font: 400 var(--size)/1 var(--font-poster); color: var(--muted-foreground); }
+.detail-rows .cover { --side: min(var(--high), 62cqi); align-self: center; }
+.detail-rows a:first-child .cover { margin: 0 calc(-1 * var(--gap)) 0 auto; }
+.detail-rows li > a:last-child:not(:first-child) { display: flex; }
+@media (hover: hover) and (pointer: fine) { .detail-rows li > a:first-child:hover bdi { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; } }
 
 /* Text twice as large on a phone: no room beside the picture */
-@container (max-width: 16rem) {
+@container detail (max-width: 16rem) {
   .detail-head, .detail-head:has([data-long]) { --line: 1.75rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "picture" "name" "rank" "facts" "actions" "tabs"; }
   .detail-name, .detail-name[data-long], .detail-rank { padding-inline: var(--gutter); }
   .detail-name h1, .detail-name[data-long] h1 { font-size: 2.25rem; }
   .detail-picture { width: var(--side); }
+  .detail-rows { --figure: 2rem; --most: 1.5rem; --least: 1.25rem; --gap: 0.5rem; }
+  .detail-rows li > a:first-child { --room: calc(100cqi - var(--gutter) - 0.84 * var(--figure) - 3 * var(--gap)); --size: clamp(var(--least), calc(var(--room) / var(--name) * 2.1), var(--most)); flex-wrap: wrap; align-content: center; padding-block: 0.375rem; }
+  .detail-rows bdi { flex-basis: calc(100% - 0.84 * var(--figure) - var(--gap)); }
+  .detail-rows i { margin-left: calc(0.84 * var(--figure) + var(--gap)); }
+  .detail-rows .cover { display: none; }
 }
 
 @media (min-width: 768px) {
@@ -58,7 +76,6 @@
   .detail-name h1, .detail-name[data-long] h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(3rem, max(min(calc(var(--room) / var(--len) * 2.2), 10rem), min(calc(var(--room) / var(--half) * 2.2), 6.5rem)), 10rem); }
   .detail-artist { margin-top: 0.375rem; }
   .detail-rank { padding: 0.875rem 0 0 var(--gutter); font-size: clamp(2.25rem, 4.6vw, 4.5rem); }
-  .detail-facts { padding: 0.75rem 0 0 var(--gutter); }
   .detail-actions { padding: 1.5rem 0 0 var(--gutter); }
   .detail-actions .button-icon { min-width: min(11rem, 17vw); min-height: 3.5rem; margin-right: 0.5rem; }
   .detail-tabs { gap: 0 2rem; padding: 1.5rem 0 0 var(--gutter); }
@@ -66,9 +83,25 @@
   .detail-band .history-month { font-size: 1.5rem; }
   .detail-band { padding-top: 3.25rem; }
   .detail-band .history-text { font-size: 2rem; }
-  .friend-ranks { columns: 2 30rem; column-gap: 3.5rem; }
-  .friend-ranks a { gap: 1rem; min-height: 4.6875rem; font-size: 2.5rem; break-inside: avoid; }
-  .friend-ranks b { width: 3.5rem; font-size: 4rem; }
+  .detail-groups { gap: 3rem; padding-top: 3rem; }
+  .detail-groups h2 { font-size: clamp(2.5rem, 3.4vw, 3.5rem); }
+  .detail-rows { --row: 6.5rem; --figure: 4.5rem; --most: 3.25rem; --least: 2rem; --gap: 1.25rem; }
+}
+
+/* On a computer the two groups fill the width as halves that end on the same line, the songs under the large picture. A group alone fills it by itself, in pairs when it is long */
+@container detail (min-width: 60rem) {
+  .detail-groups[data-beside] { grid-template: auto 1fr / 1fr 1fr; gap: 0 3px; }
+  .detail-groups[data-beside] section { display: grid; grid-row: 1 / 3; grid-template-rows: subgrid; }
+  .detail-songs { grid-column: -2; }
+  .detail-rows { --row: clamp(5rem, 7.2vw, 8rem); --figure: calc(0.69 * var(--row)); --most: calc(0.5 * var(--row)); --least: calc(0.3 * var(--row)); --high: calc((var(--rows) * (var(--row) + 3px)) / var(--own) - 3px); grid-auto-rows: 1fr; }
+  .detail-rows[data-pairs] { grid-template-columns: 1fr 1fr; }
+  .detail-rows[data-pairs] li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .detail-rows[data-tall] { --figure: calc(1.4 * var(--row)); --most: calc(0.77 * var(--row)); }
+  /* The figure above the name, which then has the whole width beside the picture. A friend's picture stands outside this line */
+  .detail-rows[data-tall] li > a:first-child { --room: calc(100cqi - var(--gutter) - min(var(--high), 62cqi) - 2 * var(--gap)); --size: clamp(var(--least), calc(var(--room) / var(--name) * 2.1), var(--most)); position: relative; flex-wrap: wrap; align-content: center; }
+  .detail-rows[data-tall] b { flex-basis: 100%; text-align: left; }
+  .detail-rows[data-tall] a:only-child:has(.cover) { padding-right: calc(min(var(--high), 62cqi) + var(--gap)); }
+  .detail-rows[data-tall] a:only-child .cover { position: absolute; right: 0; margin: 0; }
 }
 
 /* While it loads: unprinted where the name, the picture and the band will be */
