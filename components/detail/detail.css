@@ -21,7 +21,7 @@
 .detail-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0; padding: 0.875rem var(--gutter) 0; }
 /* The button for playing says its word here, whichever of the two its name begins with */
 .detail-actions .button-icon { width: auto; min-width: min(9rem, 29vw); min-height: 3rem; padding-inline: 0.75rem; font-size: 1.25rem; }
-.detail-actions .button-icon[aria-label^="Play"]::after { content: "Play" / ""; }
+.detail-actions .button-icon:is([aria-label^="Play"], [aria-label^="Starting"])::after { content: "Play" / ""; }
 .detail-actions .button-icon[aria-label^="Pause"]::after { content: "Pause" / ""; }
 .detail-follow { padding-inline: 0.5rem; font-size: 1.125rem; }
 .detail-spotify { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 0.375rem; color: light-dark(#000, #fff); }

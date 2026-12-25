@@ -6,6 +6,9 @@ import { MobileNavigation } from "@/components/mobile-navigation";
 import { TopNavigation } from "@/components/top-navigation";
 import { FloatingPlayer } from "@/components/ui/floating-player";
 import { InstallPrompt } from "@/components/install-prompt";
+import { ConnectionNotice } from "@/components/connection-notice";
+import { SpotifyPlayerProvider } from "@/lib/spotify/player-context";
+import { reconnectBefore } from "@/lib/spotify/connection-end";
 
 export default async function ProtectedLayout({
   children,
@@ -19,6 +22,8 @@ export default async function ProtectedLayout({
     redirect("/");
   }
 
+  const connection = supabase.from("spotify_connections").select("connected_at").eq("user_id", user.id).maybeSingle().then(({ data }) => data);
+
   // Fetch Spotify profile with avatar and handle auth errors
   let spotifyProfile;
   
@@ -29,6 +34,9 @@ export default async function ProtectedLayout({
     console.error("[Protected Layout] Failed to fetch Spotify profile:", error);
   }
 
+  const connectedAt = (await connection)?.connected_at;
+  const connectionEnds = connectedAt ? reconnectBefore(connectedAt) : null;
+
   const userInfo = {
     name: spotifyProfile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "User",
     email: user.email || "",
@@ -36,6 +44,7 @@ export default async function ProtectedLayout({
   };
 
   return (
+    <SpotifyPlayerProvider>
     <div className="flex h-dvh flex-col overflow-hidden">
       <a href="#main" className="cut skip">Skip to the content</a>
       <TopNavigation user={userInfo} />
@@ -43,10 +52,14 @@ export default async function ProtectedLayout({
         {/* Room for the floating tab bar on phones */}
         <div className="page">{children}</div>
       </main>
-      <MobileNavigation className="md:hidden" />
-      <InstallPrompt />
-      <FloatingPlayer />
+      <div className="dock">
+        {connectionEnds && connectionEnds > new Date() && <ConnectionNotice ends={connectionEnds.toISOString()} />}
+        <InstallPrompt />
+        <FloatingPlayer />
+        <MobileNavigation className="md:hidden" />
+      </div>
       <Toaster />
     </div>
+    </SpotifyPlayerProvider>
   );
 }

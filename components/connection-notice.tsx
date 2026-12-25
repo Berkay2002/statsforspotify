@@ -1,0 +1,27 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Toast } from "@/components/ui/toast";
+import { day } from "@/lib/stats/bands";
+
+const CLOSED_KEY = "connection-notice-closed";
+const ASK_AGAIN_MS = 7 * 86_400_000;
+
+/** Spotify ends every connection after six months. Said in the last month, and again a week after it was closed. */
+export function ConnectionNotice({ ends }: { ends: string }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(Date.now() - Number(localStorage.getItem(CLOSED_KEY)) > ASK_AGAIN_MS));
+    return () => clearTimeout(timer);
+  }, []);
+  if (!shown) return null;
+  const close = () => {
+    localStorage.setItem(CLOSED_KEY, String(Date.now()));
+    setShown(false);
+  };
+  return (
+    <Toast label="Connection to Spotify" onClose={close} action={<a href="/auth/callback?action=login">Connect again</a>}>
+      Spotify disconnects on {day(ends).replace(" ", "\u00a0")}
+    </Toast>
+  );
+}

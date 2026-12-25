@@ -128,7 +128,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
         </div>
         {own && points.length === 0 && <Link href="/dashboard" className="detail-first">Save the first on your overview</Link>}
         <div className="detail-actions">
-          <PlayButton what={type === "artist" ? (songs.length ? songs.slice(0, 5).map((song) => `spotify:track:${song.id}`) : `spotify:artist:${id}`) : `spotify:${type}:${id}`} name={type === "artist" ? `the top songs of ${item.name}` : item.name} url={spotifyUrl} />
+          <PlayButton what={`spotify:${type}:${id}`} name={item.name} url={spotifyUrl} />
           {type === "artist" && <FollowArtist id={id} />}
           <a href={spotifyUrl} target="_blank" rel="noreferrer" className="detail-spotify" aria-label={`${item.name} on Spotify`}><SpotifyLogo aria-hidden /></a>
         </div>

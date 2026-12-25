@@ -6,7 +6,6 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { QueryProvider } from "@/components/query-provider"
 import { AnalyticsWrapper } from "@/components/analytics-wrapper"
 import { APP_DESCRIPTION, APP_NAME, BACKGROUND } from "@/lib/constants"
-import { SpotifyPlayerProvider } from "@/lib/spotify/player-context"
 
 // Only the subsets named here are fetched in advance. The others are still there for the names that need them.
 const text = Special_Gothic({ subsets: ["latin"], axes: ["wdth"], variable: "--font-text", display: "swap" });
@@ -70,9 +69,7 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             <QueryProvider>
-              <SpotifyPlayerProvider>
-                {children}
-              </SpotifyPlayerProvider>
+              {children}
             </QueryProvider>
             <AnalyticsWrapper />
           </ThemeProvider>
