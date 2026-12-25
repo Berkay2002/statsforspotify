@@ -1,7 +1,6 @@
 import { fetchAlbumsByTimeRange, fetchArtistsByTimeRange, fetchTracksByTimeRange } from "@/lib/spotify/helpers";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
-import { LoginDialog } from "@/components/login-dialog";
 import { PageTitle } from "@/components/ui/page-title";
 import { AutoSnapshotTrigger } from "@/components/auto-snapshot-trigger";
 import { DashboardContent } from "@/components/dashboard/dashboard-content";
@@ -80,12 +79,12 @@ export default async function DashboardPage() {
         {overviewError || !artists || !tracks || !albums ? (
           <div className="flex flex-col items-center justify-center gap-4 py-12">
             {overviewTitle}
-            <p className="text-muted-foreground">
+            <p role="alert" className="text-muted-foreground">
               {overviewError ?? "Failed to load Overview"}
             </p>
-            <LoginDialog>
-              <Button>Re-authenticate with Spotify</Button>
-            </LoginDialog>
+            <Button asChild>
+              <a href="/dashboard">Try again</a>
+            </Button>
           </div>
         ) : (
           <DashboardContent

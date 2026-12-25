@@ -1,0 +1,94 @@
+import { cookies, headers } from "next/headers";
+import { createClient } from "@/lib/supabase/server";
+import { SpotifyAPIError } from "./errors";
+import { renewKey, type ConnectionStore } from "./renew";
+
+type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
+
+const KEY_COOKIE = "spotify-key";
+const SIGN_IN_KEY_SECONDS = 3500; // Spotify's hour, minus the time that the sign-in took
+
+/** Keeps the key from sign-in for its one hour, where scripts in the page cannot read it. Only works in a route handler or an action. */
+export async function rememberSignInKey(key: string | null | undefined): Promise<void> {
+  const jar = await cookies();
+  if (!key) return void jar.delete(KEY_COOKIE);
+  jar.set(KEY_COOKIE, key, {
+    httpOnly: true,
+    secure: (await headers()).get("x-forwarded-proto")?.startsWith("https") ?? true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SIGN_IN_KEY_SECONDS,
+  });
+}
+
+/** Signs out here and at Supabase, and forgets the Spotify key. */
+export async function endSession(supabase: SupabaseServerClient): Promise<void> {
+  (await cookies()).delete(KEY_COOKIE);
+  await supabase.auth.signOut();
+}
+
+/** Row level security leaves only the person's own row in sight, so these need no user id. */
+function connectionStore(supabase: SupabaseServerClient): ConnectionStore {
+  const table = () => supabase.from("spotify_connections");
+  return {
+    async read() {
+      const { data, error } = await table().select("refresh_token").maybeSingle();
+      if (error) {
+        console.error("[Spotify] Reading the connection failed:", error.code);
+        throw new SpotifyAPIError("other", 0);
+      }
+      return data?.refresh_token || null;
+    },
+    async replace(used, next) {
+      const { error } = await table().update({ refresh_token: next, status: "connected", last_error: null }).eq("refresh_token", used);
+      if (error) console.error("[Spotify] Saving the new refresh token failed:", error.code);
+    },
+    async revoke(used) {
+      const { error } = await table().update({ refresh_token: "", status: "revoked", last_error: "invalid_grant" }).eq("refresh_token", used);
+      if (error) console.error("[Spotify] Marking the connection as ended failed:", error.code);
+    },
+  };
+}
+
+/**
+ * The person's access key for Spotify: the one from sign-in for its first hour, then a renewed one.
+ * Renewing needs SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET. Without them the person must connect again.
+ */
+export async function getAccessToken(rejected?: string): Promise<string> {
+  const supabase = await createClient();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new SpotifyAPIError("reconnect", 401);
+
+  // Sessions from before the cookie existed still carry the key themselves.
+  const key = (await cookies()).get(KEY_COOKIE)?.value ?? session.provider_token;
+  if (key && key !== rejected) return key;
+
+  const { SPOTIFY_CLIENT_ID: id, SPOTIFY_CLIENT_SECRET: secret } = process.env;
+  if (!id || !secret) throw new SpotifyAPIError("reconnect", 401);
+  return (await renewKey(connectionStore(supabase), { id, secret }, rejected)).value;
+}
+
+/**
+ * Ends the connection: the key is gone from the row, so nothing can be collected any more.
+ * The row itself stays, because the database has no policy that lets a person delete it.
+ */
+export async function removeConnection(supabase: SupabaseServerClient, userId: string): Promise<{ error: { code: string } | null }> {
+  return supabase.from("spotify_connections")
+    .update({ refresh_token: "", status: "revoked", last_error: null })
+    .eq("user_id", userId);
+}
+
+export async function isDisconnected(supabase: SupabaseServerClient, userId: string): Promise<boolean> {
+  const { data } = await supabase.from("spotify_connections").select("refresh_token").eq("user_id", userId).maybeSingle();
+  return data?.refresh_token === "";
+}
+
+/** Deletes every saved list, and sets the hours that were counted from them to zero. */
+export async function deleteSavedLists(supabase: SupabaseServerClient, userId: string): Promise<{ error: { code: string } | null }> {
+  const lists = await supabase.rpc("delete_user_data", { target_user_id: userId });
+  if (lists.error) return lists;
+  // The database lets a person change these rows but not delete them.
+  return supabase.from("artist_listening_stats")
+    .update({ total_play_count: 0, total_duration_ms: 0, unique_tracks_count: 0 })
+    .eq("user_id", userId);
+}

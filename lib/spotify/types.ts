@@ -8,17 +8,14 @@ export interface SpotifyImage {
   width: number | null;
 }
 
+// Spotify's Personal tier sends no genres, popularity, followers, email, country or product.
 export interface SpotifyArtist {
   id: string;
   name: string;
-  genres: string[];
-  popularity: number;
+  genres?: string[];
   images: SpotifyImage[];
   external_urls: {
     spotify: string;
-  };
-  followers?: {
-    total: number;
   };
 }
 
@@ -42,8 +39,6 @@ export interface SpotifyTrack {
   id: string;
   name: string;
   duration_ms: number;
-  popularity: number;
-  preview_url: string | null;
   track_number: number;
   explicit: boolean;
   album: SpotifyAlbum;
@@ -68,11 +63,8 @@ export interface SpotifyTopItemsResponse<T> {
 
 export interface SpotifyUser {
   id: string;
-  display_name: string;
-  email: string;
+  display_name: string | null;
   images: SpotifyImage[];
-  country: string;
-  product: string;
   external_urls: {
     spotify: string;
   };
@@ -85,7 +77,6 @@ export interface RankedArtist {
   name: string;
   imageUrl: string | null;
   genres: string[];
-  popularity: number;
 }
 
 export interface RankedTrack {
@@ -98,7 +89,6 @@ export interface RankedTrack {
   albumId: string;
   albumName: string;
   durationMs: number;
-  popularity: number;
   explicit: boolean;
 }
 
@@ -162,54 +152,4 @@ export interface TrackWithHistory extends RankedTrack {
 
 export interface AlbumWithHistory extends RankedAlbum {
   history: RankingHistory[];
-}
-
-// Spotify Follow API types
-export interface SpotifyUserSimple {
-  id: string;
-  display_name: string;
-  external_urls: {
-    spotify: string;
-  };
-  followers?: {
-    total: number;
-  };
-  href: string;
-  images: SpotifyImage[];
-  type: "user";
-  uri: string;
-}
-
-export interface SpotifyFollowedUsersResponse {
-  artists: {
-    items: SpotifyUserSimple[];
-    next: string | null;
-    total: number;
-    cursors: {
-      after: string | null;
-    };
-    limit: number;
-    href: string;
-  };
-}
-
-export interface FollowCheckResult {
-  spotifyUserId: string;
-  isFollowing: boolean;
-  isMutual: boolean;
-}
-
-export interface MutualFriendsResult {
-  mutualFriends: Array<{
-    spotifyUserId: string;
-    displayName: string;
-    avatarUrl: string | null;
-    username: string;
-    discriminator: string;
-  }>;
-  followBackSuggestions: Array<{
-    spotifyUserId: string;
-    displayName: string;
-    avatarUrl: string | null;
-  }>;
 }
