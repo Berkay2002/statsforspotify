@@ -36,13 +36,13 @@ up)
   docker run -d --name "$name-rest" --network "container:$name-db" -e PGRST_DB_URI=postgres://authenticator:stand-in@127.0.0.1:5432/app -e PGRST_DB_SCHEMAS=public \
     -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=$STAND_IN_SECRET -e PGRST_DB_MAX_ROWS=1000 -e PGRST_SERVER_PORT=3000 postgrest/postgrest:v14.1 >/dev/null
   nohup node "$here/server.mjs" >"$run.log" 2>&1 & echo $! >"$run.pid"
-  until curl -sf "http://localhost:$STAND_IN_PORT/rest/v1/snapshots?limit=1" >/dev/null; do sleep 0.3; done
-  echo "Stand-in ready on http://localhost:$STAND_IN_PORT (log: $run.log)" ;;
-reset) fresh; until curl -sf "http://localhost:$STAND_IN_PORT/rest/v1/snapshots?limit=1" >/dev/null; do sleep 0.3; done; echo "The made-up history is back" ;;
+  until curl -sf "http://${STAND_IN_HOST:-localhost}:$STAND_IN_PORT/rest/v1/snapshots?limit=1" >/dev/null; do sleep 0.3; done
+  echo "Stand-in ready on http://${STAND_IN_HOST:-localhost}:$STAND_IN_PORT (log: $run.log)" ;;
+reset) fresh; until curl -sf "http://${STAND_IN_HOST:-localhost}:$STAND_IN_PORT/rest/v1/snapshots?limit=1" >/dev/null; do sleep 0.3; done; echo "The made-up history is back" ;;
 with)
   shift
-  export NEXT_PUBLIC_SUPABASE_URL=http://localhost:$STAND_IN_PORT NEXT_PUBLIC_SPOTIFY_API_URL=http://localhost:$STAND_IN_PORT/v1 \
-    NEXT_PUBLIC_SPOTIFY_PLAYER_URL=http://localhost:$STAND_IN_PORT/spotify-player.js SPOTIFY_TOKEN_URL=http://localhost:$STAND_IN_PORT/api/token \
+  export NEXT_PUBLIC_SUPABASE_URL=http://${STAND_IN_HOST:-localhost}:$STAND_IN_PORT NEXT_PUBLIC_SPOTIFY_API_URL=http://${STAND_IN_HOST:-localhost}:$STAND_IN_PORT/v1 \
+    NEXT_PUBLIC_SPOTIFY_PLAYER_URL=http://${STAND_IN_HOST:-localhost}:$STAND_IN_PORT/spotify-player.js SPOTIFY_TOKEN_URL=http://${STAND_IN_HOST:-localhost}:$STAND_IN_PORT/api/token \
     NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="${NODE_OPTIONS:-} --require=$here/guard.cjs"
   NEXT_PUBLIC_SUPABASE_ANON_KEY=$(NODE_OPTIONS='' node "$here/server.mjs" --anon-key) exec "$@" ;;
 sql) shift; docker exec -i "$name-db" psql -U postgres -d app "$@" ;;

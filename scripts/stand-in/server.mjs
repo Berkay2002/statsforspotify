@@ -204,4 +204,4 @@ function playerScript(base) {
 }
 
 if (process.argv.includes("--anon-key")) console.log(sign({ role: "anon", iss: "stand-in" }));
-else http.createServer((req, res) => handle(req, res).catch((error) => { console.error(error); if (!res.headersSent) res.writeHead(500); res.end(); })).listen(PORT, "127.0.0.1", () => console.log(`Stand-in on http://localhost:${PORT}`));
+else http.createServer((req, res) => handle(req, res).catch((error) => { console.error(error); if (!res.headersSent) res.writeHead(500); res.end(); })).listen(PORT, process.env.STAND_IN_HOST ?? "127.0.0.1", () => console.log(`Stand-in on http://localhost:${PORT}`));
