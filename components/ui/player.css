@@ -2,13 +2,17 @@
    The dock holds what floats: on a phone messages, the player and the bar stand on each other, so none of them can cover another. */
 
 /* Where the bars leave the page no room, the frame scrolls as well */
-main:has(~ .dock) { min-height: min(10rem, 60dvh); }
-.dock { --ground: light-dark(#f3a9b9, #5d1d30); /* at night a little lighter than the unprinted bands that pass under it */ position: fixed; z-index: 40; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 0.375rem; padding: 0 max(var(--gutter), env(safe-area-inset-right, 0px)) calc(0.875rem + env(safe-area-inset-bottom, 0px)) max(var(--gutter), env(safe-area-inset-left, 0px)); pointer-events: none; }
-.dock > * { flex: 1 1 15rem; min-width: 0; max-width: 28rem; pointer-events: auto; }
-.dock > .toast { flex-basis: 100%; }
-.dock:has(.player-says) > .toast, .dock > .toast ~ .toast { display: none; } /* one message at a time */
+main:has(~ .dock) { min-height: min(10rem, 60dvh); overscroll-behavior-y: contain; }
+@media (max-height: 30rem) and (min-width: 768px) { main:has(~ .dock) { overscroll-behavior-y: auto; } } /* the wheel goes on from the page to the frame */
+.dock { container: dock / inline-size; --ground: light-dark(#f3a9b9, #5d1d30); /* at night a little lighter than the unprinted bands that pass under it */ position: fixed; z-index: 40; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 0.375rem; padding: 0 max(var(--gutter), env(safe-area-inset-right, 0px)) calc(0.875rem + env(safe-area-inset-bottom, 0px)) max(var(--gutter), env(safe-area-inset-left, 0px)); pointer-events: none; }
+.dock > * { flex: 1 1 18rem; /* beside each other only where each is as wide as on the narrowest phone */ min-width: 0; max-width: 28rem; pointer-events: auto; }
+.dock > .toast { flex-basis: 100%; margin-inline: max(0px, (100% - 28rem) / 2); /* always a row of its own */ }
+.dock:has(.player-says, [data-open]) > .toast, .dock > .toast ~ .toast { display: none; } /* one thing at a time: a notice waits for a message and for the opened player */
+@media (max-height: 20rem) { .dock:has(.player) > .toast { display: none; } } /* and here there is room for only one of them */
 .dock > .toast { gap: 0.5rem; padding-block: 0.375rem; }
 .dock > .toast > :is(a, button:not(.toast-close)) { display: inline-flex; flex: none; align-items: center; min-height: 3rem; padding: 0 0.25rem; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+/* On a narrow screen its link stands under the words */
+@container dock (max-width: 22rem) { .dock > .toast { flex-wrap: wrap; row-gap: 0; } .dock > .toast .toast-text { flex-basis: calc(100% - 3.5rem); } .dock > .toast > :is(a, button:not(.toast-close)) { order: 1; margin-left: -0.25rem; } }
 .dock > .toast :focus-visible { outline-color: currentColor !important; outline-offset: -3px !important; }
 
 .player { container: player / inline-size; background: var(--ground); outline: 0.375rem solid var(--background); color: var(--foreground); }
@@ -23,7 +27,7 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); }
 .player-band, .player-ink { display: grid; grid-template: var(--rows, minmax(0, 1fr)) / var(--start) minmax(0, auto) minmax(auto, 1fr); align-items: center; }
 .player-ink { display: grid; grid-template: var(--rows, minmax(0, 1fr)) / var(--start) minmax(0, 1fr) auto; align-items: center; }
 .player-ink { position: absolute; inset: 0; background: var(--ink-1); color: var(--on-ink); pointer-events: none; clip-path: inset(0 calc(100% - var(--played) * 100%) 0 0); }
-.player-names { grid-area: 1 / 2; min-width: 0; padding: 0.375rem 0.625rem 0.375rem 0; pointer-events: none; }
+.player-names { grid-area: 1 / 2; min-width: 0; padding: 0.375rem 10px 0.375rem 0; pointer-events: none; }
 .player-name { font: 400 clamp(1.125rem, calc((100cqw - 14rem) / var(--len) / 0.37), 1.75rem)/1.05 var(--font-poster); overflow-wrap: anywhere; }
 .player-name .explicit { font: 600 0.8125rem/1 var(--font-sans); vertical-align: 0.12em; }
 .player-band { --ink: var(--ground); } /* what the E of an explicit song is cut out of */
@@ -33,7 +37,7 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); }
 .player:not([data-open]) .player-by { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .player-time { grid-area: 1 / 3; justify-self: end; padding-right: 0.25rem; pointer-events: none; font: 400 1.375rem/1 var(--font-poster); font-variant-numeric: tabular-nums; }
 .player-time svg { width: 1.25rem; height: 1.25rem; }
-@container player (max-width: 20rem) { .player-time svg { display: none; } } /* there the name needs the room */
+@container player (max-width: 20rem) { .player-time svg { display: none; } .player:not([data-open]) .player-by { font-size: 0.875rem; } } /* there the names need the room */
 
 @container player (max-width: 43.99rem) { .player:not([data-open]) .player-names:has(.player-where) .player-name { -webkit-line-clamp: 1; font-size: clamp(1.125rem, calc((100cqw - 15.25rem) / var(--len) / 0.41), 1.75rem); } }
 
@@ -61,7 +65,8 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); }
 @media (hover: hover) and (pointer: fine) { .player-seek:not(:disabled):hover ~ .player-ink::after { opacity: 1; } }
 
 .player-expand { position: absolute; z-index: 1; inset: 0 0 0 var(--start); cursor: pointer; }
-.player-expand:focus-visible { outline-offset: -3px !important; box-shadow: inset 0 0 0 6px var(--background); }
+.player-expand:focus-visible { outline: none !important; }
+.player-expand:focus-visible::after { content: ""; position: absolute; inset: 0 0 0 -8px; /* clear of the names */ outline: 3px solid var(--foreground); outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--background); pointer-events: none; }
 
 /* The cover, whole and with nothing on it, and Spotify's mark beside it ------------------------------------------------ */
 .player-link { --side: min(3.625rem, 22cqw); --free: 10.5px; /* on all sides of Spotify's mark: half its height */ display: flex; align-items: center; gap: var(--free); padding: 5px 5px 5px var(--free); }
@@ -99,6 +104,7 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); }
     .player-keys svg { width: min(1.75rem, 9cqw); height: auto; }
     .player-link { --side: min(6.5rem, 32cqw); grid-area: 3 / 3; align-items: flex-end; }
     .player-close { grid-column: 1; margin: 0; }
+    .player-less { grid-column: -2; } /* far from Put away, where there are three */
     .player-volume { min-width: 0; }
   }
 }
@@ -114,7 +120,7 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); }
     }
   }
 }
-.player[data-open] { max-height: calc(var(--player-room, 100dvh) - 0.75rem); overflow-y: auto; overscroll-behavior: contain; }
+.player { max-height: calc(var(--player-room, 100dvh) - 0.75rem); overflow-y: auto; overscroll-behavior: contain; }
 /* Text twice as large on a phone: Next waits in the opened state, so that the names have room */
 @container player (max-width: 15rem) { .player:not([data-open]) .player-keys { display: none; } .player-key svg { width: min(1.375rem, 8cqw); height: auto; } }
 @container player (max-width: 36rem) { .player-volume input { display: none; } .player-volume { flex: none; } }
@@ -133,6 +139,7 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); }
   .player-keys { padding: 0 0.75rem; }
   .player-volume input { width: 6rem; }
   .player-expand { grid-area: 1 / 2 / 2 / 3; inset: 0 0 0 -0.625rem; }
+  .player-expand:focus-visible::after { left: 0; }
   .player-says { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2rem; min-height: 4rem; padding: 0.625rem var(--gutter); }
   .player-ways { margin: 0; }
   .player-link { --side: 5.125rem; }
@@ -142,13 +149,13 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); }
 @media (min-width: 768px) {
   .dock { position: relative; flex: none; flex-flow: column nowrap; align-items: stretch; gap: 0; padding: 0; pointer-events: auto; }
   .dock > * { flex: none; max-width: none; }
-  /* Opened it goes before the page, gives way until it fits under the top bar, and scrolls inside itself */
-  .dock:has(> .player-place > [data-open]) { flex-shrink: 1; min-height: min(4rem, 40dvh); }
-  main:has(~ .dock > .player-place > [data-open]) { min-height: 0; }
+  /* Opened, or with a message, it goes before the page, gives way until it fits under the top bar, and scrolls inside itself */
+  .dock:has([data-open], .player-says) { flex-shrink: 1; min-height: min(4rem, 40dvh); }
+  main:has(~ .dock :is([data-open], .player-says)) { min-height: 0; }
   .player-place { display: flex; flex-direction: column; min-height: 0; }
-  .dock > .player-place:has(> [data-open]) { flex-shrink: 1; }
-  .dock > .toast { position: absolute; right: 1.5rem; bottom: calc(100% + 1.5rem); width: max-content; max-width: calc(100% - 3rem); }
-  .player[data-open] { max-height: none; }
+  .dock > .player-place:has([data-open], .player-says) { flex-shrink: 1; }
+  .dock > .toast { margin: 0; position: absolute; right: 1.5rem; bottom: calc(100% + 1.5rem); width: max-content; max-width: calc(100% - 3rem); }
+  .player { max-height: none; }
   .player { outline: none; border-top: 0.375rem solid var(--background); padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 

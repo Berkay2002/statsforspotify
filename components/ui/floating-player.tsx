@@ -17,10 +17,12 @@ const SETTLE_MS = 300;
 function takeRoom(player: HTMLElement | null) {
   if (!player) return;
   const page = document.documentElement, dock = player.parentElement!, bar = document.getElementById("bottom-nav");
-  const measure = () => { // both stand in the dock. Beside each other, the player takes no room of its own
+  const measure = () => {
+    // Both stand in the dock. Beside each other, the player takes no room of its own
     const above = bar?.offsetHeight ? bar.offsetTop - player.offsetTop : player.offsetHeight;
     page.style.setProperty("--player", `${Math.max(0, Math.round(above))}px`);
     page.style.setProperty("--player-room", `${window.innerHeight - (dock.offsetHeight - player.offsetTop - player.offsetHeight)}px`); // on a phone: from the top of the screen to its foot
+    if (player.contains(document.activeElement)) document.activeElement!.scrollIntoView({ block: "nearest" }); // with less room the button in use may have gone out of sight
   };
   const observer = new ResizeObserver(measure);
   observer.observe(player);
@@ -31,6 +33,15 @@ function takeRoom(player: HTMLElement | null) {
     window.removeEventListener("resize", measure);
     page.style.removeProperty("--player");
     page.style.removeProperty("--player-room");
+  };
+}
+
+/** For the parts that go when Spotify says something new, without a press: a keyboard that was in one goes on at Play, or else in the page. */
+function keepKeyboard(part: HTMLElement | null) {
+  return () => {
+    if (!part?.contains(document.activeElement)) return;
+    const play = document.querySelector<HTMLElement>("button.player-play");
+    (play && !part.contains(play) ? play : document.getElementById("main"))?.focus();
   };
 }
 
@@ -75,7 +86,7 @@ export function FloatingPlayer() {
 
   const closeMessage = () => changeAndFocus(dismissMessage, "button.player-play");
   const words = message && (
-    <div className="player-says">
+    <div ref={keepKeyboard} className="player-says">
       <p role="alert">{message.text}</p>
       <div className="player-ways">
         {message.reconnect && <a href="/auth/callback?action=login">Connect again</a>}
@@ -85,7 +96,8 @@ export function FloatingPlayer() {
     </div>
   );
   const item = isShown ? now?.item : null;
-  if (!now || !item) return words && <div ref={takeRoom} className="player">{words}</div>;
+  // The same three around the message as below, so that it stays, and the keyboard in it, when the song comes or goes
+  if (!now || !item) return words && <div ref={takeRoom} className="player-place"><section className="player"><div className="player-parts">{words}</div></section></div>;
 
   const { duration, allowed, volume, deviceName, isOnSpeaker } = now;
   const time = positionOf(now, clock);
@@ -118,10 +130,10 @@ export function FloatingPlayer() {
       <section className="player" aria-label="Your Spotify" data-open={open || undefined} onKeyDown={(event) => { if (open && event.key === "Escape") showLess(); }}>
         <div className="player-parts">
           {words}
-          <div className="player-band" data-flows={(isPlaying && clock > now.at) || undefined} style={{ "--played": duration ? time / duration : 0 } as CSSProperties}>
+          <div ref={keepKeyboard} className="player-band" data-flows={(isPlaying && clock > now.at) || undefined} style={{ "--played": duration ? time / duration : 0 } as CSSProperties}>
             {!!duration && (
               <input
-                type="range" className="player-seek" aria-label="Seek" aria-valuetext={`${clockOf(time)} of ${clockOf(duration)}`} min={0} max={duration} step={1000} value={time}
+                ref={keepKeyboard} type="range" className="player-seek" aria-label="Seek" aria-valuetext={`${clockOf(time)} of ${clockOf(duration)}`} min={0} max={duration} step={1000} value={time}
                 disabled={!!why || !allowed.seek} onChange={(event) => { const position = Number(event.target.value); control("seek", { position }, { position }, SETTLE_MS); }}
               />
             )}
@@ -133,12 +145,12 @@ export function FloatingPlayer() {
             </div>
             {!open && <button type="button" className="player-expand" aria-label="Show more" aria-expanded={false} onClick={() => changeAndFocus(() => setOpen(true), ".player-less")} />}
           </div>
-          <div className="player-keys">
+          <div ref={keepKeyboard} className="player-keys">
             {open && <Key label="Previous" why={why || (!allowed.previous && "Spotify does not allow going back from this song")} onPress={press("previous", { position: 0 })}><SkipBack fill="currentColor" aria-hidden /></Key>}
             <Key label="Next" why={why || (!allowed.next && "Spotify does not allow skipping this song")} onPress={press("next", { position: 0 })}><SkipForward fill="currentColor" aria-hidden /></Key>
             {open && <>
               {allowed.volume && !why && (
-                <div className="player-volume">
+                <div ref={keepKeyboard} className="player-volume">
                   <Key label={volume ? "Mute" : "Unmute"} onPress={() => setVolume(volume ? 0 : loudness.current, 0)}>{volume ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}</Key>
                   <input type="range" aria-label="Volume" min={0} max={100} value={volume} style={{ "--level": volume / 100 } as CSSProperties} onChange={(event) => setVolume(Number(event.target.value))} />
                 </div>
@@ -148,7 +160,7 @@ export function FloatingPlayer() {
             </>}
           </div>
           {item.url && (
-            <a className="player-link" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.name} in Spotify`}>
+            <a ref={keepKeyboard} className="player-link" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.name} in Spotify`}>
               <SpotifyIcon /><Cover key={item.coverUrl} src={item.coverUrl} sizes="210px" eager />
             </a>
           )}

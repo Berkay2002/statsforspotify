@@ -31,7 +31,8 @@ function useScrolling() {
   const [scrolling, setScrolling] = useState(false);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
+      if (!(event.target instanceof Element && event.target.closest("main"))) return; // the player can scroll inside itself
       setScrolling(true);
       clearTimeout(timer);
       timer = setTimeout(() => setScrolling(false), 250);
