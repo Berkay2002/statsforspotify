@@ -9,6 +9,8 @@
 .ink-1 { --ink: var(--ink-1); } .ink-2 { --ink: var(--ink-2); } .ink-3 { --ink: var(--ink-3); } .ink-4 { --ink: var(--ink-4); }
 .unprinted { --ink: var(--surface); --on-ink: var(--foreground); }
 
+/* All widths are in rem: with text twice as large the picture is drawn as on a screen half as wide. */
+
 /* The picture ------------------------------------------------------------------------------------------------------ */
 .bands {
   --h: 42rem; --date-row: 2.5rem; --cross: 0.36; --sliver: calc(var(--gutter) + 1.75rem);
@@ -27,8 +29,8 @@
 .pan-bands path { fill: var(--ink); }
 /* The printed bands are drawn three times, each for its own width of the picture */
 .bends-1, .bends-2 { display: none; }
-@container (min-width: 600px) { .bends-1 { display: inline; } .bends-0 { display: none; } }
-@container (min-width: 1000px) { .bends-2 { display: inline; } .bends-1 { display: none; } }
+@container (width >= 37.5rem) { .bends-1 { display: inline; } .bends-0 { display: none; } }
+@container (width >= 62.5rem) { .bends-2 { display: inline; } .bends-1 { display: none; } }
 .pan-bands g:first-child path { stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; } /* so that unprinted bands that cross still have edges */
 .col { position: absolute; top: 0; left: calc(var(--i) * var(--pitch)); width: var(--pitch); height: 100%; }
 .col-date { position: absolute; left: calc(var(--cross) * 100%); height: var(--date-row); display: flex; align-items: center; font: 400 min(1.5rem, 6.4cqw)/1 var(--font-poster); white-space: nowrap; }
@@ -56,6 +58,7 @@
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.6875rem; /* half the height of the mark is free on each side of it */ height: 100%; }
 .cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; }
+@media (width >= 62.5rem) { .cover { border-radius: 8px; } } /* Spotify's design guidelines: 4 px on small and medium screens, 8 px on large ones */
 .cover-none { background: color-mix(in srgb, currentColor 22%, transparent); }
 /* The cover is the link to Spotify, whose logo stands above the picture. Their mark is only there where a cover is not. */
 .spotify-icon { flex: none; width: 21px; height: auto; color: light-dark(#000, #fff); }
@@ -83,7 +86,7 @@
 .col[data-first] .lane-was { display: none; }
 
 /* On a phone the followed band carries its name under its figure and its large cover */
-@container (max-width: 999.9px) {
+@container (width < 62.5rem) {
   .lane-broad { --under: 3.25rem; --figure: 0rem; --icon: 0rem; --side: min(calc(var(--lane) - var(--under)), 27cqw); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: start; padding-bottom: 0.25rem; }
   .lane-broad .lane-rank { font-size: min(calc((var(--lane) - var(--under)) * 1.2), 5rem); line-height: 0.86; padding-top: 0.3125rem; }
   .lane-broad .lane-rank { grid-area: 1 / 1; }
@@ -101,32 +104,35 @@
 /* A song also has its artist, and its name may need two lines */
 @media (max-width: 767px) { .since .bands:has(.lane-by) { --h: 48rem; } }
 /* A followed band that has not moved fills its height: its figure, and beside that its cover */
-@container (max-width: 599.9px) {
+@container (width < 37.5rem) {
   .bands[data-still] .lane-broad { --big: min(calc((var(--lane) - var(--under)) * 1.1), 9rem, calc(var(--flat) * 0.6)); --side: min(calc(var(--lane) - var(--under)), 46cqw, calc(var(--flat) - 0.52 * var(--big))); }
   .bands[data-still] .lane-broad.lane-tens { --side: min(calc(var(--lane) - var(--under)), calc(var(--flat) - 0.92 * var(--big))); }
   .bands[data-still] .lane-broad .lane-rank { font-size: var(--big); }
 }
-/* Text twice as large on a phone: the names need the room of the covers, and Spotify's mark is still the way to Spotify */
+/* Text twice as large on a phone: the names need the room of the covers, and Spotify's mark, under the figure, is still the way to Spotify */
 @container (max-width: 15rem) {
-  .lane:not(.lane-broad) { --figure: 1.375rem; --side: 0rem; --icon: 44px; }
+  .lane:not(.lane-broad) { --figure: max(1.375rem, 44px); --side: 0rem; grid-template: 1fr auto / var(--figure) minmax(0, 1fr); }
+  .lane:not(.lane-broad) .lane-text { grid-area: 1 / 2 / 3 / 3; padding-right: 0.125rem; }
   .lane:not(.lane-broad) .cover { display: none; }
-  .lane:not(.lane-broad) .lane-link { justify-content: center; width: 44px; }
+  .lane:not(.lane-broad) .lane-rank { font-size: 1.5rem; }
+  .lane:not(.lane-broad) .lane-link { grid-area: 2 / 1; justify-content: flex-start; width: 44px; height: 44px; }
   .lane:not(.lane-broad) .lane-link .spotify-icon { display: block; }
 }
-@container (max-width: 599.9px) { .lane:not(.lane-broad) .lane-by { font-size: min(1rem, 3.5cqw); } }
-@container (min-width: 600px) and (max-width: 999.9px) {
+@container (width < 37.5rem) { .lane:not(.lane-broad) .lane-by { font-size: min(1rem, 3.5cqw); } }
+@container (37.5rem <= width < 62.5rem) {
   .lane-broad { --side: calc(var(--lane) - 0.004 * var(--tall)); padding-bottom: 0; }
   .lane-broad .lane-picture { grid-area: 1 / 2 / 3 / 3; }
   .lane-broad .lane-text { grid-area: 1 / 1 / 3 / 2; padding-bottom: 0.375rem; }
   .lane-broad .lane-name { --room: calc(var(--flat) - var(--side) - 3rem); }
 }
-@container (min-width: 1000px) {
+@container (width >= 62.5rem) {
   .pan { --pitch: 50cqw; }
   .since .pan { --pitch: 58cqw; }
   .lane { --figure: 3rem; --side: min(calc(var(--lane) - 0.004 * var(--tall)), calc(var(--flat) * 0.36)); }
   .lane-rank { font-size: min(calc(var(--lane) * 0.66), 3rem); }
   .lane-name { --most: min(2.25rem, calc(var(--lane) * 0.5)); --two: 1.375rem; }
   .lane-note { font-size: 1.1875rem; }
+  .lane:has(.lane-by) .lane-name { --most: min(2.25rem, calc(var(--lane) * 0.5), calc((var(--lane) - 1.5rem) / 1.2)); --two: min(1.375rem, calc((var(--lane) - 1.5rem) / 2.6)); }
   .lane-lower:not(.lane-broad) .lane-name { --most: 1.5rem; }
   .lane-broad .lane-note { font-size: min(1.75rem, calc(var(--lane) * 0.24)); }
   .lane-was { display: none; }
@@ -137,18 +143,23 @@
   .lane-broad .lane-name { --most: min(5.5rem, calc(var(--lane) * 0.62)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.23); -webkit-line-clamp: 3; }
   .lane-broad:has(.lane-by) .lane-name { --two: min(3rem, calc(var(--lane) * 0.29)); -webkit-line-clamp: 2; } /* its artist stands under it */
   .col-date { font-size: 1.75rem; }
+  /* One date only: the cover comes first, beside its name, and the band is free to run on */
+  .pan .col[data-first][data-last] .lane { left: 0; grid-template-columns: auto calc(var(--figure) + 1.25rem) minmax(0, 1fr); }
+  .col[data-first][data-last] .lane-picture { order: -1; }
+  .col[data-first][data-last] .lane-rank { padding-left: 1.25rem; }
 }
 
 /* Drawn calmly: today's list in whole lanes, all names in one size, and only the bands that come from somewhere have a figure at the left */
+.bands-both { container-type: inline-size; }
 .bands-wide { display: none; }
 .bands-calm .col:not([data-last]) .lane-text { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .bands-calm .lane:not(.lane-broad) .lane-name { font-size: min(1.1875rem, 5.2cqw); line-height: 1.1; }
-@container (max-width: 999.9px) { .bands-calm .lane:not(.lane-broad) .lane-note:has(.lane-by) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
-@container (min-width: 1000px) {
+@container (width < 62.5rem) { .bands-calm .lane:not(.lane-broad) .lane-note:has(.lane-by) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
+@container (width >= 62.5rem) {
   .bands-calm .pan { --pitch: 88cqw; }
   .bands-calm .lane:not(.lane-broad) .lane-name { font-size: 1.75rem; -webkit-line-clamp: 1; }
 }
-@media (min-width: 1000px) { .bands-narrow { display: none; } .bands-wide { display: block; } }
+@container (width >= 62.5rem) { .bands-narrow { display: none; } .bands-wide { display: block; } }
 
 /* One band through all its saved lists ------------------------------------------------------------------------------- */
 .history { --tall: 15rem; --months: 2.25rem; container-type: inline-size; position: relative; padding-top: 2.75rem; }
@@ -177,8 +188,8 @@
 .post-broad .post-rank { font-size: min(calc(var(--lane) * 0.62), 7rem); }
 .post-name { background: var(--ink); max-width: calc(var(--lane) - 0.5rem); margin-top: 0.375rem; overflow-wrap: anywhere; font: 400 min(calc(var(--lane) * 0.4), max(0.875rem, calc((var(--lane) - 0.5rem) / var(--half) / 0.43)), 3.5rem)/1.1 var(--font-poster); }
 .post .cover { width: 100%; height: auto; margin-top: auto; border-radius: 0; }
-@container (max-width: 999.9px) { .post:not(.post-broad) .post-name { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
-@container (min-width: 1000px) { .pan-down { --beside: calc(var(--gutter) + 7rem); } .stop-date { font-size: 2.25rem; } }
+@container (width < 62.5rem) { .post:not(.post-broad) .post-name { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
+@container (width >= 62.5rem) { .pan-down { --beside: calc(var(--gutter) + 7rem); } .stop-date { font-size: 2.25rem; } }
 
 /* Ink up to a hard edge that stands still on the screen: a clip of 1 px for each px of scroll. The page needs at least the rest of the screen below the picture, or its end is never printed. */
 .printed { --edge: 75%; position: relative; }
@@ -215,13 +226,13 @@
 .spotify-credit { display: flex; align-items: center; gap: 0.875rem; }
 .spotify-credit a { display: flex; align-items: center; min-height: 2.75rem; color: light-dark(#000, #fff); }
 .spotify-credit svg { width: min(5.25rem, 21.6vw); min-width: 70px; height: auto; }
-.since { position: relative; }
+.since { position: relative; container-type: inline-size; }
 .since > .spotify-credit { position: absolute; z-index: 1; top: 0; right: var(--gutter); height: 2.5rem; }
-@media (max-width: 767.9px) { .since > .spotify-credit > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
+@container (width < 48rem) { .since > .spotify-credit > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
 
 @media (min-width: 768px) {
   .bands { --h: 46rem; }
   .history { --tall: 24rem; --months: 3rem; }
   /* The date and rank at the line, in the room above the band */
-  .rank-rows { columns: 2; column-gap: 4rem; }
+  .rank-rows { columns: 2 20rem; column-gap: 4rem; }
 }
