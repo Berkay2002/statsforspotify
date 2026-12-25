@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { closestDay, dayIndex, firstText, newNumberOne, sameMonths, sharedDays, span, whoFirst, type DayLists, type First, sameNames } from "./friends-time";
+import { closestDay, dayIndex, firstText, newNumberOne, sameMonths, sharedDays, span, whoFirst, type DayLists, type First, fetchProven, newToYou, oneIdEach } from "./friends-time";
 import type { Point } from "./history";
 
 const on = (day: string, ...ids: string[]) => ({ id: day, at: `${day}T05:00:00Z`, ids });
@@ -110,8 +110,43 @@ test("a number one is new for seven days after it took over from another", () =>
   assert.equal(newNumberOne(ones(["a", "2026-01-19"]), now), null);
 });
 
-test("a song that two people have from different releases is one song", () => {
-  const names = [{ id: "a", name: "Cry", by: "X" }, { id: "b", name: "Cry", by: "X" }, { id: "c", name: "Cry", by: "Y" }];
-  assert.deepEqual([...sameNames(names, [{ left: ["a"], right: ["c"] }, { left: ["a", "c"], right: ["b"] }])], [["a", "b"]]);
-  assert.deepEqual([...sameNames(names, [{ left: ["a", "b"], right: [] }, { left: ["a"], right: ["b"] }])], []); // on one list they are two
+const cry = (id: string, artistId = "x") => ({ id, name: "Cry", artistId });
+const tens = (...lists: string[][]) => lists.map((ids, i) => on(`2026-01-0${i + 1}`, ...ids));
+
+test("a song that two people have from different releases is one song, under your id", () => {
+  const ids = (left: string[][], right: string[][], below: string[][] = []) => oneIdEach([cry("a"), cry("b"), cry("c", "y")], tens(...left), tens(...right), below.flatMap((ids, i) => ids.map((id) => ({ list: `2026-01-0${i + 1}`, id })))).map((lists) => lists.map(({ ids }) => ids));
+  assert.deepEqual(ids([["a"], ["a", "c"]], [["c"], ["b"]]), [[["b"], ["b", "c"]], [["c"], ["b"]]]);
+  assert.deepEqual(ids([[], ["a"]], [["b"], []]), [[[], ["b"]], [["b"], []]]); // theirs is newer, but a link on your side needs yours
+  assert.deepEqual(ids([["a", "b"], ["a"]], [[], ["b"]]), [[["a", "b"], ["b"]], [[], ["b"]]]); // on one list they are two
+});
+
+test("a release in their top ten is not yours when yours stands further down on the same list", () => {
+  const [left] = oneIdEach([cry("a"), cry("b")], [{ ...on("2026-01-01", "a"), id: "theirs" }], [on("2026-01-01", "b")], [{ list: "theirs", id: "b" }]);
+  assert.deepEqual(left[0].ids, ["a"]);
+});
+
+/** A database that answers with these lists for each person, and with these places of other releases. */
+const people = (lists: Record<string, { at: string; places: Record<string, number> }[]>, others: { user: string; list: string; id: string; rank: number }[] = []) => ({ from: (table: string) => {
+  let user = "", ids: string[] = [], one: string | undefined, named = false;
+  const query = {
+    select: () => query, order: () => query, limit: () => query, range: () => query, filter: () => query, not: () => query, or: (what: string) => { one = what.match(/track_id\.eq\."(\w+)"/)![1]; named = what.includes("track_name"); return query; },
+    eq: (column: string, value: string) => { if (column === "user_id") user = value; return query; },
+    in: (column: string, values: string[]) => { if (column.startsWith("places")) ids = values; return query; },
+    then: (done: (answer: { data: unknown[]; error: null }) => void) => done({ error: null, data: table === "snapshots"
+      ? lists[user].map(({ at, places }) => ({ id: `${user} ${at}`, created_at: `${at}T05:00:00Z`, places: ids.filter((id) => id in places).map((id) => ({ id })) }))
+      : one ? lists[user].filter(({ places }) => one! in places || (named && Object.keys(places).length)) : others.map((row) => ({ ...cry(row.id), ...row })) }),
+  };
+  return query;
+} }) as unknown as Parameters<typeof fetchProven>[0];
+
+test("who had it first is known also when a friend has another release", async () => {
+  const lists: Parameters<typeof people>[0] = { me: [{ at: "2026-01-01", places: {} }, { at: "2026-01-02", places: { mine: 3 } }], noah: [{ at: "2026-01-01", places: { theirs: 5 } }, { at: "2026-01-02", places: { theirs: 4 } }] };
+  const others = [{ user: "noah", list: "noah 2026-01-01", id: "theirs", rank: 5 }, { user: "noah", list: "noah 2026-01-02", id: "theirs", rank: 4 }];
+  assert.deepEqual(await fetchProven(people(lists, others), "noah", "me", "track", "short_term", [cry("mine")]), ["mine"]);
+  assert.deepEqual(await fetchProven(people(lists), "noah", "me", "track", "short_term", [cry("mine")]), []);
+});
+
+test("of two releases on a friend's list the one you never had is new to you, also when the other stands far below it", async () => {
+  const theirs = [cry("one"), cry("other")].map((item, i) => ({ ...item, by: "X", imageUrl: null, rank: 1 + 14 * i })), lists = { me: [{ at: "2026-01-01", places: { one: 3 } }] };
+  assert.deepEqual((await newToYou(people(lists), "me", "track", theirs, [])).map(({ id }) => id), ["other"]);
 });

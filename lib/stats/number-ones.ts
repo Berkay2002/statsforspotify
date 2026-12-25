@@ -3,9 +3,10 @@ import type { Database } from "@/lib/supabase/types";
 import type { TimeRange } from "@/lib/spotify/types";
 import { day } from "./bands";
 import type { StatsItemType } from "./navigation";
+import { everyPage, fetchPlaces, isRelease, type Known } from "./timeline";
 
-/** The artist, song or album at the top of one saved list. */
-export interface FirstPlace { id: string; name: string; at: string }
+/** The artist, song or album at the top of one list, and which one when it is saved. */
+export interface FirstPlace extends Known { name: string; at: string; list?: string }
 
 /** One of them at the top without a break: from the first list to the last one that says so. It lasted until the next one's first list, or until `to` when nobody knows what came after it. Null is still. */
 export interface Reign { id: string; name: string; from: string; to: string; until: string | null }
@@ -68,7 +69,8 @@ export const shortStays = (parts: Part[]) => new Set(parts.length > 12 ? parts.s
 export function inkReigns(parts: Part[]): Map<string, number> {
   const held = new Map<string, number>();
   for (const { id, start, end } of parts) held.set(id, (held.get(id) ?? 0) + end - start);
-  const four = [...held.keys()].sort((a, b) => held.get(b)! - held.get(a)!).slice(0, 4);
+  // Rounded, so that of two who were there equally long the same one has the ink on every visit
+  const four = [...held.keys()].sort((a, b) => Math.round(1e6 * (held.get(b)! - held.get(a)!))).slice(0, 4);
   const beside = (a: string, b: string) => parts.some(({ id }, i) => (id === a && parts[i + 1]?.id === b) || (id === b && parts[i + 1]?.id === a));
   const apart = four.length < 4 ? [] : four.flatMap((a, i) => four.slice(i + 1).filter((b) => !beside(a, b)).map((b) => [a, b])).at(-1) ?? [];
   return new Map([...four.filter((id) => !apart.includes(id)), ...apart].map((id, i) => [id, i + 1]));
@@ -94,7 +96,7 @@ export function monthsText({ from, to, until }: Omit<Reign, "id" | "name">, now:
  */
 export function labelsOf(parts: Part[], width: (part: Part) => number, edge: number): Map<Part, { at: number; below: boolean }> {
   const labels = new Map<Part, { at: number; below: boolean }>(), last = parts.at(-1)!, far = 12;
-  for (const part of parts.toSorted((a, b) => Number(b === last) - Number(a === last) || b.end - b.start - (a.end - a.start))) {
+  for (const part of parts.toSorted((a, b) => Number(b === last) - Number(a === last) || Math.round(1e6 * (b.end - b.start - (a.end - a.start))))) {
     const half = width(part) / 2, at = Math.min(100 - edge - half, Math.max(edge + half, (part.start + part.end) / 2)), odd = parts.indexOf(part) % 2 === 1;
     if (part !== last && Math.abs(at - (part.start + part.end) / 2) > far) continue;
     const below = [odd, !odd].find((row) => [...labels].every(([other, label]) => label.below !== row || Math.abs(label.at - at) >= half + width(other) / 2 + 1.5));
@@ -105,11 +107,17 @@ export function labelsOf(parts: Part[], width: (part: Part) => number, edge: num
 
 /** Who was number one on every saved list, oldest first. */
 export async function fetchNumberOnes(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, timeRange: TimeRange): Promise<FirstPlace[]> {
-  // shortcut: one answer holds 1000 rows, so a reign older than that starts too late; read more pages after about three years of daily lists
-  const { data, error } = await supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, at:created_at, snapshots!inner(time_range)` as "*")
-    .eq("user_id", userId).eq("rank", 1).eq("snapshots.time_range" as "id", timeRange).order("created_at", { ascending: false }).limit(1000);
-  if (error) throw error;
-  return (data as unknown as FirstPlace[]).toReversed();
+  return await everyPage((from, to) => supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, at:created_at, ${type === "artist" ? "" : "list:snapshot_id, artistId:artist_id, "}snapshots!inner()` as "*")
+    .eq("user_id", userId).eq("rank", 1).eq("snapshots.time_range" as "id", timeRange).order("created_at").order("id").range(from, to)) as unknown as FirstPlace[];
+}
+
+/** One stay for a song or album that got another id in the middle of it: whoever is at the top has the newest id whose own page says number one there. Nothing is asked where no name has two ids. */
+export async function underNewestIds(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, timeRange: TimeRange, oldestFirst: FirstPlace[]): Promise<FirstPlace[]> {
+  const each = new Map(oldestFirst.map((one) => [one.id, one])), newestFirst = [...new Set(oldestFirst.toReversed().map(({ id }) => id))].map((id) => each.get(id)!);
+  const more = newestFirst.filter((one) => newestFirst.some((other) => isRelease(one, other)));
+  if (!more.length) return oldestFirst;
+  const { places } = await fetchPlaces(supabase, userId, type, timeRange, more.map(({ id }) => id), more);
+  return oldestFirst.map((one) => ({ ...one, id: more.find((other) => other.id === one.id || (isRelease(other, one) && places.get(other.id)!.ranks.get(one.list ?? "") === 1))?.id ?? one.id }));
 }
 
 /** The name each of these has on the newest saved list they are on, whatever the rank or the period: whoever left "4 weeks" can still be on "Year". */

@@ -5,7 +5,7 @@ import { bandPath, bendOf, calm, chooseInks, CROSSING, halfOf, headlineOf, lanes
 import type { ListItem } from "./lists";
 
 const item = (rank: number, previousRank: number | null, movement: ListItem["movement"], name = `N${rank}`): ListItem =>
-  ({ id: name, name, by: null, imageUrl: null, spotifyUrl: "", explicit: false, rank, previousRank, movement });
+  ({ id: name, name, by: null, artistId: null, imageUrl: null, spotifyUrl: "", explicit: false, rank, previousRank, movement });
 
 test("the lanes fill the height, and the followed one is twice as broad", () => {
   const all = lanes(10, 5), plain = lanes(10), more = lanes(10, 5, 2, 3);

@@ -1,13 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import type { TimeRange } from "@/lib/spotify/types";
-import { withIdsOf } from "./timeline";
+import { underOneId } from "./timeline";
 
 export type Kind = "artist" | "track";
 /** "asked": you asked them. "asks": they asked you. */
 export type Relation = "none" | "friends" | "asked" | "asks";
 export interface SavedList { at: string; items: SavedItem[] }
-export interface SavedItem { id: string; name: string; by: string | null; imageUrl: string | null; rank: number }
+export interface SavedItem { id: string; name: string; by: string | null; artistId: string | null; imageUrl: string | null; rank: number }
 
 type Friendship = { user_id: string; friend_id: string; status: string };
 
@@ -27,24 +27,20 @@ export function parseSearch(text: string): { name: string; number: string } {
   return { name: name.replace(/[\\%_]/g, "\\$&").replaceAll("*", "_"), number }; // PostgREST reads * as %
 }
 
-/** The newest saved list of each person, down to `depth`. Whoever the database keeps from the viewer is missing from the answer. A song that two of them have from different releases has the id of the first. */
-export async function latestLists(supabase: SupabaseClient<Database>, userIds: string[], kind: Kind, range: TimeRange, depth = 50): Promise<Map<string, SavedList>> {
+/** The newest saved list of each person. Whoever the database keeps from the viewer is missing from the answer. A song that two of them have from different releases has the id of the first. */
+export async function latestLists(supabase: SupabaseClient<Database>, userIds: string[], kind: Kind, range: TimeRange): Promise<Map<string, SavedList>> {
   // shortcut: one small question per person, fine for the handful of friends a Personal app can have. A database function when that grows.
-  const lists = await Promise.all(userIds.map(async (userId) => {
+  const lists = (await Promise.all(userIds.map(async (userId) => {
     const { data, error } = await supabase.from("snapshots")
-      .select(`at:created_at, items:${kind}_rankings(rank, id:${kind}_id, name:${kind}_name, imageUrl:${kind}_image_url${kind === "track" ? ", by:artist_name" : ""})` as "id")
-      .eq("user_id", userId).eq("time_range", range).lte("items.rank", depth).order("rank", { referencedTable: "items" }).order("created_at", { ascending: false }).limit(2);
+      .select(`at:created_at, items:${kind}_rankings(rank, id:${kind}_id, name:${kind}_name, imageUrl:${kind}_image_url${kind === "track" ? ", by:artist_name, artistId:artist_id" : ""})` as "id")
+      .eq("user_id", userId).eq("time_range", range).order("rank", { referencedTable: "items" }).order("created_at", { ascending: false }).limit(2);
     if (error) throw error;
     // A list is saved just before its places are. Until they are there, the one before it is the newest.
-    const list = (data as unknown as { at: string; items: (Omit<SavedItem, "by"> & { by?: string })[] }[]).find(({ items }) => items.length);
-    return list ? [[userId, { at: list.at, items: list.items.map((item) => ({ ...item, by: item.by ?? null })) }] as const] : [];
-  }));
-  const all = new Map<string, SavedItem>();
-  return new Map(lists.flat().map(([userId, { at, items }]) => {
-    const mine = withIdsOf(kind, items, [...all.values()]);
-    for (const item of mine) if (!all.has(item.id)) all.set(item.id, item);
-    return [userId, { at, items: mine }];
-  }));
+    const list = (data as unknown as { at: string; items: (Omit<SavedItem, "by" | "artistId"> & { by?: string; artistId?: string })[] }[]).find(({ items }) => items.length);
+    return list ? [{ userId, at: list.at, items: list.items.map((item) => ({ ...item, by: item.by ?? null, artistId: item.artistId ?? null })) }] : [];
+  }))).flat();
+  const named = underOneId(kind, lists.map(({ items }) => items));
+  return new Map(lists.map(({ userId, at }, i) => [userId, { at, items: named[i] }]));
 }
 
 export interface Shared { id: string; places: [number, number] }
