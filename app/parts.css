@@ -45,32 +45,42 @@
 #main:has(> .page) { scroll-padding-block: 1rem calc(7rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); }
 
 /* Headings --------------------------------------------------------------------------------------------------------- */
-.page-heading { padding: 0 var(--gutter) 0.875rem; }
+/* The name of a page: --most is its size everywhere, and only a name that has no room for it is smaller */
+.page-heading { --most: 3.75rem; display: flex; flex-direction: column; padding: 0.25rem var(--gutter) 0.75rem; }
+.page-heading h1 { font: 400 max(1.75rem, min(var(--most), calc((100vw - 2 * var(--gutter) - var(--beside, 0px)) / var(--len) / 0.47)))/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.heading-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.heading-tabs .tabs { flex: 1 0 auto; justify-content: space-between; }
+.news-heading { padding: 0 var(--gutter) 0.875rem; }
 .page-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; margin-bottom: 0.625rem; }
 /* Its longest word always fits, also with the text twice as large */
-.page-heading h1 { --room: calc(100vw - 2 * var(--gutter) - var(--beside, 0px)); font: 400 clamp(min(2.25rem, calc(var(--room) * 2.1 / var(--word))), calc(var(--room) * min(4.2 / var(--len), 2.3 / var(--word))), 3.5rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.news-heading h1 { --room: calc(100vw - 2 * var(--gutter) - var(--beside, 0px)); font: 400 clamp(min(2.25rem, calc(var(--room) * 2.1 / var(--word))), calc(var(--room) * min(4.2 / var(--len), 2.3 / var(--word))), 3.5rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 /* The picture of whom the news is about, as high as the title beside it */
 .page-about { --side: min(5.5rem, 22.6vw); --beside: calc(var(--side) + min(1rem, 4.2vw)); display: flex; align-items: center; gap: min(1rem, 4.2vw); }
 .page-about > a { flex: none; width: var(--side); }
 .page-about h1 a:not(:hover, :focus-visible) { text-decoration-color: transparent; }
-.page-line { margin-top: 0.5rem; max-width: 36rem; line-height: 1.4; text-wrap: balance; }
+/* Something is missing, but the page still has something to show: why, and the way to try again */
+.page-line { max-width: 44rem; line-height: 1.4; text-wrap: balance; }
+.news-heading .page-line { margin-top: 0.5rem; }
+.page-heading + .page-line { padding: 0 var(--gutter) 0.75rem; }
 .page-part { padding-top: 3.5rem; }
 .follow-part { padding-top: 1.25rem; } /* close under the bands: what follows is about one of them */
+.follow-part .history-month { font: 400 min(1.25rem, 5cqw)/1 var(--font-poster); } /* as on the page of one artist */
 .page-subtitle { padding: 0 var(--gutter); font: 400 2.25rem/1 var(--font-poster); text-wrap: balance; }
 .title-link { display: inline-block; max-width: 100%; min-height: 44px; overflow-wrap: anywhere; text-decoration: underline 0.07em; text-underline-offset: 0.14em; }
 @media (hover: hover) and (pointer: fine) { .title-link:hover { text-decoration-thickness: 0.13em; } }
 .title-link:has([data-waiting]) { text-decoration: underline 0.16em var(--accent); } /* answers at once, as the links in the bars do */
 .page-note { padding: 0.75rem var(--gutter) 0; max-width: 44rem; line-height: 1.4; }
 .tabs { display: flex; gap: min(1rem, 2.6vw); }
-.tab { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-width: 44px; min-height: 2.75rem; font-size: 1rem; white-space: nowrap; color: var(--muted-foreground); user-select: none; -webkit-user-select: none; }
-.tab svg { width: 1.125rem; height: 1.125rem; }
-.tab::after { content: ""; position: absolute; inset: auto 0 0.25rem; height: 0.25rem; background: currentColor; opacity: 0; }
-.tab:is([aria-current], [data-state="active"]) { color: var(--foreground); font-weight: 600; }
-.tab:is([aria-current], [data-state="active"])::after { opacity: 1; }
+.tab { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-width: 44px; min-height: 2.75rem; font: 400 min(1.375rem, 8vw)/1 var(--font-poster); white-space: nowrap; color: var(--muted-foreground); user-select: none; -webkit-user-select: none; }
+.tab::after { content: ""; position: absolute; inset: calc(50% + 0.55em) 0 auto; height: 0.25rem; background: currentColor; opacity: 0; }
+.tab[aria-current] { color: var(--foreground); }
+/* The line answers at once, while the next list is on its way */
+.tab:is([aria-current], :has([data-pending]))::after { opacity: 1; }
+.tabs:has([data-pending]) .tab:not(:has([data-pending]))::after { opacity: 0; }
 .tab-label { transition: opacity 160ms ease; }
 .tab-label[data-pending] { opacity: 0.5; }
 .text-link { text-decoration: underline; text-underline-offset: 0.2em; }
-@media (max-width: 359px) { .tab { font-size: 0.875rem; } }
+@media (max-width: 359px) { .tab { font-size: min(1.0625rem, 8vw); } }
 
 /* Buttons ---------------------------------------------------------------------------------------------------------- */
 /* Whatever can be pressed or filled in stands on a thick line, the edge of a band, and is never a filled box. Only the one main action is printed. */
@@ -91,11 +101,13 @@
   :is(.cut, .button):not(:disabled):hover::after { transform: scaleY(2); }
   .band-button:hover, .button:is(.button-main, .button-destructive):not(:disabled):hover { background-image: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)); }
   .button:is(.button-ghost, .button-icon):not(.button-main, .button-destructive):hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-  .nav-link:hover, .tab:not([aria-current], [data-state="active"], [aria-disabled]):hover { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
+  .nav-link:hover, .tab:not([aria-current], [aria-disabled]):hover { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
 }
 
 /* Fields ----------------------------------------------------------------------------------------------------------- */
 .input { width: 100%; min-width: 0; height: 3rem; padding: 0; font-size: max(1.125rem, 16px); background: transparent; box-shadow: inset 0 -0.1875rem 0 currentColor; color: var(--foreground); }
+/* While the box of the focus is round it, it has no line of its own */
+.input:focus-visible:not([aria-invalid="true"]) { box-shadow: none; }
 .input::placeholder { color: var(--muted-foreground); opacity: 1; }
 .input:is(:disabled, :read-only) { opacity: 0.5; }
 .input[aria-invalid="true"] { box-shadow: inset 0 -0.375rem 0 var(--destructive); }
@@ -104,12 +116,7 @@
 .field-inline label { display: flex; align-items: center; gap: 0.625rem; }
 .field-help { margin-top: 0.375rem; color: var(--muted-foreground); }
 .field-help[data-error] { color: var(--destructive); font-weight: 500; }
-.switch { position: relative; flex: none; width: 3.5rem; height: 2.75rem; cursor: pointer; }
-.switch::before { content: ""; position: absolute; inset: 0.5rem 0; box-shadow: inset 0 -0.1875rem 0 var(--foreground); transition: background-color 160ms ease; }
-.switch[data-state="checked"]::before { background: var(--ink-1); box-shadow: none; }
-.switch span { position: absolute; left: 0.25rem; top: 0.75rem; width: 1.25rem; height: 1.25rem; background: var(--foreground); transition: transform 180ms var(--ease-out); }
-.switch[data-state="checked"] span { transform: translateX(1.75rem); background: var(--on-ink); }
-.switch:disabled, .radio:disabled { opacity: 0.5; cursor: default; }
+.radio:disabled { opacity: 0.5; cursor: default; }
 .radio { position: relative; flex: none; width: 1.5rem; height: 1.5rem; box-shadow: inset 0 0 0 0.1875rem currentColor; cursor: pointer; }
 .radio::before { content: ""; position: absolute; inset: -0.625rem; } /* a finger's width */
 .radio span { position: absolute; inset: 0.375rem; background: var(--foreground); }
@@ -152,7 +159,6 @@
 .notice-text { max-width: 38rem; padding: 1rem var(--gutter) 1.25rem; font-size: 1.125rem; line-height: 1.4; }
 .lost { display: grid; gap: 1.25rem; padding: 1.5rem 0 1.5rem; }
 .lost h1 { width: 58%; padding: 0.5rem var(--gutter); background: var(--surface); font: 400 7rem/1 var(--font-poster); }
-.lost div { max-width: 36rem; padding: 0 var(--gutter); font-size: 1.125rem; line-height: 1.4; }
 /* The lanes share what is left of the screen, so that a page with nothing on it isn't bare */
 .empty-bands { display: grid; gap: 0.25rem; min-height: calc(100svh - 17rem); }
 .empty-bands > * { display: flex; align-items: center; min-height: 4rem; background: var(--surface); }
@@ -171,16 +177,23 @@
 }
 @media (min-width: 768px) {
   .page { padding-bottom: 4rem; }
-  .page-heading { padding-bottom: 1.25rem; }
-  .page-tabs { justify-content: flex-start; gap: 0 3.5rem; margin-bottom: 1rem; }
-  .page-heading h1 { font-size: clamp(3.5rem, calc((100vw - 2 * var(--gutter) - var(--beside, 0px)) / var(--len) * 2.35), 7rem); }
+  /* The tabs stand at the right of the name, or on a line of their own where it leaves them no room */
+  .page-heading { --most: min(7rem, 11vw); flex-flow: row wrap; align-items: flex-end; gap: 0.5rem 2.5rem; padding-block: 0.5rem 2.25rem; }
+  .page-heading h1 { flex: 9999 1 auto; min-width: 0; line-height: 0.95; }
+  .heading-tabs { flex: 1 0 auto; justify-content: space-between; gap: 0 min(3rem, 6vw); margin-bottom: 0.375rem; }
+  .heading-tabs .tabs { flex: none; }
+  .page-heading + .page-line { max-width: 56rem; margin-top: -1rem; padding-bottom: 1.5rem; }
+  .news-heading { padding-bottom: 1.25rem; }
+  .page-tabs { justify-content: flex-start; gap: 0 5rem; margin-bottom: 1rem; }
+  .news-heading h1 { font-size: clamp(3.5rem, calc((100vw - 2 * var(--gutter) - var(--beside, 0px)) / var(--len) * 2.35), 7rem); }
   .page-about { --side: min(8rem, 17vw); --beside: calc(var(--side) + 1.5rem); gap: 1.5rem; }
   .page-line { font-size: 1.125rem; }
   .needs-script { font-size: clamp(2.25rem, 3.5vw, 4rem); }
   .page-part { padding-top: 6rem; }
+  .follow-part .history-month { font-size: 1.5rem; }
   .page-subtitle { font-size: clamp(3rem, 4.4vw, 5rem); }
-  .tabs { gap: 1.5rem; }
-  .tab { font-size: 1.125rem; }
+  .tabs { gap: min(1.75rem, 4vw); }
+  .tab { font-size: min(1.875rem, 6vw); }
   .notice > svg { height: 7rem; }
   .lost h1 { font-size: 14rem; line-height: 0.9; }
   .empty-bands > p { font-size: 4rem; }
@@ -193,4 +206,4 @@
   .sheet, .menu { translate: none; transition: translate 220ms var(--ease-out); @starting-style { translate: 0 0.75rem; } }
   .menu:not(.menu-up) { @starting-style { translate: 0 -0.5rem; } }
 }
-@media (prefers-reduced-motion: reduce) { .cut, .cut::after, .button, .button::after, .band-button, .nav-link::before, .tab-mark, .floating-tab span, .switch, .switch span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cut, .cut::after, .button, .button::after, .band-button, .nav-link::before, .tab-mark, .floating-tab span { transition: none; } }

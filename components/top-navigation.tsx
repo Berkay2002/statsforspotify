@@ -12,14 +12,13 @@ const routes = [
   { title: "Artists", href: "/dashboard/artists" },
   { title: "Songs", href: "/dashboard/tracks" },
   { title: "Albums", href: "/dashboard/albums" },
-  { title: "Genres", href: "/dashboard/genres" },
   { title: "Friends", href: "/dashboard/friends" },
 ];
 
 /** The bar at the top, a strip of its own above everything that scrolls. The pages are in it on a computer, and in MobileNavigation on a phone. */
 export function TopNavigation({ user }: { user: UserInfo }) {
   const pathname = usePathname();
-  const current = routes.findLast((route) => pathname === route.href || pathname.startsWith(`${route.href}/`));
+  const current = routes.find((route) => pathname === route.href || (route.href !== "/dashboard" && pathname.startsWith(`${route.href}/`)));
   return (
     <header className="top-bar">
       <Link href="/dashboard" className="brand"><Mark /><span>{APP_NAME}</span></Link>

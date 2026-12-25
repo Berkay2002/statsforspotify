@@ -61,35 +61,17 @@ export const showsAYear = (parts: Part[]) => parts.length > 1 && parts[0].start 
 /** Someone who changes number one every few days would get a barcode, so there the stays of less than about two weeks are left unprinted. All of them stand in the list under the strip. */
 export const shortStays = (parts: Part[]) => new Set(parts.length > 12 ? parts.slice(0, -1).filter(({ start, end }) => end - start < 3.5) : []);
 
-/** Teal and purple by day are the same colour to many who can't tell red from green. */
-const alike = (a: number, b: number) => a !== b && a + b === 7;
-
 /**
- * One of the four inks for everyone on the strip. The same one always has the same ink, whoever comes last has the first,
- * and two that stand beside each other never share one, nor two that look alike if that can be avoided. The ink used least comes first, so that all four are used.
+ * An ink for each of the four who were number one the longest, and none for the others. Nobody shares one, so neighbours never do.
+ * Inks 3 and 4 are the same colour by day to many who can't tell red from green, so they go to two who never stand beside each other, if there are such two.
  */
 export function inkReigns(parts: Part[]): Map<string, number> {
-  const beside = new Map<string, Set<string>>(), held = new Map<string, number>();
-  parts.forEach(({ id, start, end }, i) => {
-    held.set(id, (held.get(id) ?? 0) + end - start);
-    beside.set(id, new Set([...(beside.get(id) ?? []), ...[parts[i - 1], parts[i + 1]].flatMap((other) => (other && other.id !== id ? [other.id] : []))]));
-  });
-  const print = (clash: (a: number, b: number) => boolean) => {
-    const inks = new Map([[parts.at(-1)!.id, 1]]);
-    const free = (id: string) => [1, 3, 2, 4].filter((ink) => [...beside.get(id)!].every((other) => !inks.has(other) || !clash(ink, inks.get(other)!)));
-    const used = (ink: number) => [...inks.values()].filter((other) => other === ink).length;
-    let tries = 0;
-    const next = (): boolean => {
-      if (inks.size === held.size) return true;
-      if (++tries > 2000) return false;
-      // Whoever has the fewest inks left to choose from goes first
-      const [[id, choice]] = [...held.keys()].filter((id) => !inks.has(id)).map((id) => [id, free(id)] as const).sort(([a, x], [b, y]) => x.length - y.length || held.get(b)! - held.get(a)!);
-      return choice.sort((a, b) => used(a) - used(b)).some((ink) => { inks.set(id, ink); return next() || (inks.delete(id), false); });
-    };
-    return next() ? inks : null;
-  };
-  // shortcut: five who all stood beside each other can't be told apart by four inks, then neighbours may share one; the edge between them still parts them
-  return print((a, b) => a === b || alike(a, b)) ?? print((a, b) => a === b) ?? print(() => false)!;
+  const held = new Map<string, number>();
+  for (const { id, start, end } of parts) held.set(id, (held.get(id) ?? 0) + end - start);
+  const four = [...held.keys()].sort((a, b) => held.get(b)! - held.get(a)!).slice(0, 4);
+  const beside = (a: string, b: string) => parts.some(({ id }, i) => (id === a && parts[i + 1]?.id === b) || (id === b && parts[i + 1]?.id === a));
+  const apart = four.length < 4 ? [] : four.flatMap((a, i) => four.slice(i + 1).filter((b) => !beside(a, b)).map((b) => [a, b])).at(-1) ?? [];
+  return new Map([...four.filter((id) => !apart.includes(id)), ...apart].map((id, i) => [id, i + 1]));
 }
 
 /** Whether a month needs its year, because the same month has come round again since. */
@@ -99,21 +81,21 @@ const withYear = (text: string, iso: string, now: Date) => (needsYear(iso, now) 
 /** "3 October", or "3 October 2025" about a year later. */
 export const dayWithYear = (iso: string, now: Date) => withYear(day(iso), iso, now);
 
-/** "May to September", "April", "December 2025 to today", or "Today" on the first day. */
+/** "May to Sept", "Apr", "Dec 2025 to today", or "Today" on the first day. */
 export function monthsText({ from, to, until }: Omit<Reign, "id" | "name">, now: Date): string {
-  const month = (iso: string) => withYear(new Date(iso).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }), iso, now);
+  const month = (iso: string) => withYear(new Date(iso).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), iso, now);
   if (until === null) return from.slice(0, 10) === now.toISOString().slice(0, 10) ? "Today" : `${month(from)} to today`;
   return from.slice(0, 7) === to.slice(0, 7) ? month(from) : `${month(from)} to ${month(to)}`;
 }
 
 /**
  * Where the pieces have no room for them, the names stand above and below the strip in turn. Whoever is number one now comes first, then the longest,
- * and a name that would cover another one, or stand far from its own piece, is left out. `width` is how wide a label is; everything is in per cent of the strip.
+ * and a name that would cover another one, or stand far from its own piece, is left out. `width` is how wide a label is and `edge` the margin of the page; everything is in per cent of the strip.
  */
-export function labelsOf(parts: Part[], width: (part: Part) => number): Map<Part, { at: number; below: boolean }> {
+export function labelsOf(parts: Part[], width: (part: Part) => number, edge: number): Map<Part, { at: number; below: boolean }> {
   const labels = new Map<Part, { at: number; below: boolean }>(), last = parts.at(-1)!, far = 12;
   for (const part of parts.toSorted((a, b) => Number(b === last) - Number(a === last) || b.end - b.start - (a.end - a.start))) {
-    const half = width(part) / 2, at = Math.min(97 - half, Math.max(3 + half, (part.start + part.end) / 2)), odd = parts.indexOf(part) % 2 === 1;
+    const half = width(part) / 2, at = Math.min(100 - edge - half, Math.max(edge + half, (part.start + part.end) / 2)), odd = parts.indexOf(part) % 2 === 1;
     if (part !== last && Math.abs(at - (part.start + part.end) / 2) > far) continue;
     const below = [odd, !odd].find((row) => [...labels].every(([other, label]) => label.below !== row || Math.abs(label.at - at) >= half + width(other) / 2 + 1.5));
     if (below !== undefined) labels.set(part, { at, below });
