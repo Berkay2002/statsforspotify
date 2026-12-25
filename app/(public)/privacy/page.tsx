@@ -74,7 +74,7 @@ export default function PrivacyPage() {
           <div><dt>Disconnecting Spotify</dt><dd>Our key and all lists go. Your profile and your friends here stay.</dd></div>
           <div><dt>Deleting your account</dt><dd>Everything goes.</dd></div>
         </dl>
-        <p>It happens at once, at the latest within five days. If you remove the app on Spotify’s side instead, tell us or delete your account here as well, because Spotify doesn’t tell us.</p>
+        <p>All of this happens at once, or within five days at the latest. If you remove the app on Spotify’s side instead, tell us or delete your account here as well, because Spotify doesn’t tell us.</p>
       </LegalPart>
       <LegalPart id="rights" title="Your rights">
         <p>You can see, correct, export, limit and delete your data, object to how it is used, and withdraw your consent, under the EU’s data protection regulation (GDPR). Most of it is in your settings. You can also complain to the data protection authority in your country.</p>

@@ -31,7 +31,7 @@ Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, a produ
 
 Every artist is a band of printed ink through time at the height of its rank. It crosses the others when it climbs, goes on unprinted while it is off the list, and ends today with its cover.
 
-1. Ink means moved or followed. All else is unprinted (`--surface`): what stood still, a first visit.
+1. Ink means moved or followed, and on the strip of number ones who was there the longest. All else is unprinted (`--surface`): what stood still, a first visit.
 2. At most four inks in a view, for the largest moves. Bands are solid: nothing mixes where they cross. `chooseInks` does it.
 3. One full band drawing per page. Only the overview has a second one, of the artist that is followed.
 4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes. A steep bend keeps at least half of its breadth on a phone and 70 % on a computer (`bendOf`), and slants as far as the room beside the figures lets it: never an upright pillar. The start page's picture has the slope and the breadth of the one the owner chose. So tell `BandShapes` how wide a date is. The pictures change their layout at widths in rem, not px, so that large text gets the narrower one.
@@ -44,7 +44,7 @@ Every artist is a band of printed ink through time at the height of its rank. It
 11. Nothing pins, nothing moves by itself, and nothing fades into another drawing: bands are solid in every frame.
 12. Few words, large things. A page with little on it lets its rows grow until they fill the screen.
 13. On a phone the top bar keeps its width and stays solid. The floating bar is filled, stays clear of the bottom edge, and hides its labels while the page scrolls.
-14. Controls are words in the condensed type on a thick line, never filled grey boxes. Only the main action is filled. An action stands in one place per page: "Connect with Spotify" once, under the start page's headline.
+14. Controls are words in the condensed type on a thick line, never filled grey boxes. The line under the chosen tab has the colour of the text. Only the main action is filled. An action stands in one place per page: "Connect with Spotify" once, under the start page's headline.
 
 **The accent (`--accent`) is only for** the one main action in a view, the marker of the page you are on, and our mark. Not for errors (`--destructive`), links, or anything else.
 
@@ -63,21 +63,20 @@ Use these before you make anything new, and server components and CSS before Jav
 | Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` a press on a band follows it, and the next press opens its page (`href`); it draws calmly by itself, and `WholePicture` never does |
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
 | The start page's picture | `ExamplePicture` in `components/bands/example-picture.tsx`, its measures in `app/(public)/start.css` |
-| The same picture with time running down the page, a stop for each date | `BandsDown` in `components/bands/bands-down.tsx` |
-| Ink that follows the scroll up to a straight edge | `Printed` in `components/bands/printed.tsx`, round any picture nobody has to press |
 | One band through the saved lists: the last year on a phone, two on a computer | `RankHistory` in `components/bands/rank-history.tsx`; off the list it goes on unprinted, a few weeks off are no break, the best four weeks and today's rank are always there, and it takes no more height than its band; only its drawing `HistoryShapes` beside it, data from `fetchTimeline` in `lib/stats/timeline.ts`, or `fetchHistory` in `lib/stats/detail.ts` for any artist, song or album |
 | Two people's top tens side by side on any saved day | `AnyDay` in `components/friends/any-day.tsx`, its days from `fetchDays` in `lib/stats/friends-time.ts`; who had something first `TwoBands`, a named band for each, and nothing at all when a pause in the lists hides the answer (`whoFirst`); all of you `acrossOf` in `lib/stats/together.ts`, rows in `app/(protected)/dashboard/friends/together/page.tsx` |
 | Whose lists a person may see, and what can be done between two people | `maySee` and `relationOf` in `lib/stats/friends.ts`, `FriendAction` in `components/friends/friend-action.tsx`; the flows prove for every address that closed lists leave no trace |
 | Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest; inks from `inkMoves` |
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
-| Page heading with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx` |
+| The name of a page or person, one size and height everywhere, with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx`; pages never set its size. `--beside` is the room a picture beside it takes. Only the overview has a sentence there, `NewsHeading` |
+| "Your number ones" on the lists | `NumberOnes` in `components/lists/number-ones.tsx`: an ink for each of the four who were there the longest (`inkReigns`), the others unprinted; a piece too short for its name has none |
 | Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx`; `LinkPending` in a link answers a tap at once while the next page is on its way |
 | The bar that shows and steers the person's own Spotify (nothing ever sounds from our page), and the dock that holds everything that floats | `lib/spotify/player-context.tsx`, `components/ui/floating-player.tsx`, `player.css`; put a new notice in `.dock` in `app/(protected)/layout.tsx` |
-| Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
+| Spotify's logo | `SpotifyCredit` in `components/spotify-logo.tsx`: the logo alone, without words; it links to Spotify and stands on every page with their data |
 | Button, field, radio, menu, dialog, toast, notice | `components/ui/` |
 | Where the keyboard goes when a press takes its own button away | `changeAndFocus` in `lib/focus.ts` |
-| Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
+| Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx`; `CalmNotice` in `components/ui/notice.tsx` when a saved list still stands below the failure, `Notice` when nothing does; `PublicMessage` in `components/public-message.tsx` on public pages |
 | Icons | `public/icon.svg`, then `node scripts/generate-icons.js` |
 
 ## Spotify Web API
