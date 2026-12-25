@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
-import { HistoryShapes, shapesOf } from "@/components/bands/history-shapes";
+import { HistoryShapes, picturesOf, SCREENS } from "@/components/bands/history-shapes";
 import { PlayButton } from "@/components/play-button";
 import { halfOf, lifeOf, widthOf } from "@/lib/stats/bands";
 import type { DetailItem } from "@/lib/stats/detail";
@@ -24,9 +24,9 @@ export function TwoBands({ kind, item, headline, tabs, people }: { kind: Kind; i
       {tabs && <div className="friend-tabs">{tabs}</div>}
       <div className="first">
         {people.map(({ name, points }, i) => (
-          <figure key={i} className={`history ink-${i + 1}`}>
+          <figure key={i} className={`ink-${i + 1}`}>
             <p className="first-name" dir="auto" translate="no" aria-hidden>{name}</p>
-            <div className="history-band"><HistoryShapes pictures={shapesOf(points)} /></div>
+            <div className="history">{SCREENS.map(({ months, shapes }) => <div key={months} className="history-band"><HistoryShapes pictures={picturesOf(points, shapes)} /></div>)}</div>
             <figcaption className="sr-only">{name}: {lifeOf(item.name, points)}</figcaption>
           </figure>
         ))}

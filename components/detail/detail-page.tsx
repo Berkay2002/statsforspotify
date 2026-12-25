@@ -135,7 +135,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
         <div className="page-tabs detail-tabs">{tabs}</div>
       </header>
 
-      {place && <section aria-label="Every saved list" className="detail-band"><RankHistory key={`${ownerId}${range}`} name={item.name} points={points.slice(points.findIndex((point) => point.rank !== null))} /></section>}
+      {place && <section aria-label="Every saved list" className="detail-band"><RankHistory key={`${ownerId}${range}`} name={item.name} points={points} /></section>}
 
       <div className={`detail-groups ${moved ? "ink-1" : "detail-still"}`} data-beside={beside || undefined}>
         {more.length > 0 && (
