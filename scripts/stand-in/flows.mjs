@@ -489,7 +489,7 @@ const flows = {
     assert.deepEqual(requests, [], "the days are already here");
     await page.reload();
     assert.equal(day(), there);
-    assert.deepEqual(await list(), then, "the day survives a reload");
+    await expect.poll(list, "the day survives a reload").toEqual(then);
     await page.getByRole("link", { name: /^Closest: / }).click();
     await expect.poll(day).not.toBe(there);
     const said = await page.getByRole("link", { name: /^Closest: / }).innerText();
@@ -499,7 +499,7 @@ const flows = {
     await slider.press("ArrowLeft");
     await expect.poll(day).not.toBe(null);
     await page.goto(`${iris}?day=nonsense&item=nonsense&with=nonsense`);
-    assert.deepEqual(await list(), today);
+    await expect.poll(list).toEqual(today);
     // Who had it first, reached from a row, and the way back
     await page.goto(`${iris}?time_range=medium_term&item=ART007StandIn000000000`);
     await expect(page.getByRole("heading", { name: /^You had Ferro Norte 3.months before Iris$/ })).toBeVisible();
