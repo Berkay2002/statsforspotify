@@ -34,6 +34,8 @@ export interface Playback {
   position: number;
   duration: number;
   deviceName: string | null;
+  /** Whether that is something other than a computer, phone or tablet: then the person may well be in another room. */
+  isOnSpeaker: boolean;
   allowed: PlayerAllowed;
   /** 0 to 100. */
   volume: number;
@@ -42,7 +44,7 @@ export interface Playback {
 }
 
 const JUST_PAUSED_MS = 10 * 60_000;
-const ONE_PERSONS = ["computer", "smartphone", "tablet"];
+const isOnePersons = (device: ApiDevice) => ["computer", "smartphone", "tablet"].includes(device.type?.toLowerCase() ?? "");
 
 interface ApiImage { url: string; width?: number | null }
 interface ApiDevice { id: string | null; name: string; type?: string; is_active?: boolean; is_restricted?: boolean; supports_volume?: boolean; volume_percent?: number | null }
@@ -98,7 +100,7 @@ function toItem(item: ApiItem | null | undefined, playingType?: string): PlayerI
 /** The device in use. Otherwise a computer, phone or tablet: nobody wants a song to start on a speaker in another room unasked. */
 export function deviceToStartOn(devices: ApiDevice[]): string | null {
   const open = devices.filter((device) => device.id && !device.is_restricted);
-  return (open.find((device) => device.is_active) ?? open.find((device) => ONE_PERSONS.includes(device.type?.toLowerCase() ?? "")))?.id ?? null;
+  return (open.find((device) => device.is_active) ?? open.find(isOnePersons))?.id ?? null;
 }
 
 /** `now` is null when Spotify says that nothing is active. */
@@ -113,6 +115,7 @@ export function toPlayback(now: ApiPlayback | null, devices: ApiDevice[]): Playb
     position: now?.progress_ms ?? 0,
     duration: now?.item?.duration_ms ?? 0,
     deviceName: now?.device?.name ?? null,
+    isOnSpeaker: !!now?.device && !isOnePersons(now.device),
     allowed: {
       play: can && !not?.resuming, pause: can && !not?.pausing, next: can && !not?.skipping_next, previous: can && !not?.skipping_prev, seek: can && !not?.seeking,
       volume: can && now?.device?.supports_volume !== false && typeof now?.device?.volume_percent === "number",

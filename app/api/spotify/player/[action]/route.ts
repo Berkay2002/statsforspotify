@@ -12,8 +12,8 @@ export async function GET(_request: NextRequest, { params }: Context) {
     if ((await params).action !== "now") return badRequestResponse("Unknown action");
     const response = await spotifyRequest("/me/player?additional_types=track,episode");
     const now: ApiPlayback | null = response.status === 204 ? null : await response.json();
-    // The list of devices is a second request, and only needed when none is in use
-    const devices = now?.device?.id ? [{ ...now.device, is_active: true }] : (await (await spotifyRequest("/me/player/devices")).json()).devices ?? [];
+    // The list of devices is a second request, and only needed when none is in use. A speaker that was paused long ago is still named here, but not active.
+    const devices = now?.device?.id && now.device.is_active ? [now.device] : (await (await spotifyRequest("/me/player/devices")).json()).devices ?? [];
     return NextResponse.json(toPlayback(now, devices), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return handleAPIError(error);

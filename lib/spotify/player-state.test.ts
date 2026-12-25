@@ -37,6 +37,11 @@ test("only what Spotify or the device forbids is turned off", () => {
   assert(Object.values(restricted.allowed).every((can) => !can));
 });
 
+test("only a speaker is named beside the song", () => {
+  assert.equal(toPlayback(playing, []).isOnSpeaker, false);
+  assert.equal(toPlayback({ ...playing, device: { ...laptop, type: "TV" } }, []).isOnSpeaker, true);
+});
+
 test("a song starts on the device in use, or else on something a person holds", () => {
   const speaker = { id: "speaker", name: "Kitchen", type: "Speaker" }, phone = { id: "phone", name: "Phone", type: "Smartphone" };
   assert.equal(deviceToStartOn([phone, { ...speaker, is_active: true }]), "speaker");

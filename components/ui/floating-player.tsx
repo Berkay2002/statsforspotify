@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ChevronDown, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { Cover } from "@/components/bands/cover";
 import { Explicit } from "@/components/bands/band-picture";
 import { SpotifyIcon } from "@/components/spotify-logo";
+import { recall } from "@/lib/remember";
 import { positionOf, useSpotifyPlayer } from "@/lib/spotify/player-context";
 import { widthOf } from "@/lib/stats/bands";
 
-const REST_MS = 500; // Spotify may turn two quick commands around
 const SETTLE_MS = 300;
 
 /** Tells the page how much room the bar takes above the floating bar, or at the bottom of a computer's screen. */
@@ -30,12 +31,19 @@ function takeRoom(player: HTMLElement | null) {
   };
 }
 
+/** For a press that takes its own button away: the keyboard goes on at another place, and not at the top of the page. */
+function changeAndFocus(change: () => void, selector?: string) {
+  flushSync(change);
+  const place = (selector && document.querySelector<HTMLElement>(selector)) || document.getElementById("main");
+  place?.focus({ preventScroll: true });
+}
+
 const clockOf = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
 /** A button that stays reachable when Spotify does not allow it, so that it can say why. */
-function Key({ label, why, onPress, className = "", children }: { label: string; why?: string | false; onPress: () => void; className?: string; children: ReactNode }) {
+function Key({ label, why, onPress, className = "", children, ...props }: { label: string; why?: string | false; onPress: () => void; className?: string; children: ReactNode; "aria-expanded"?: boolean }) {
   return (
-    <button type="button" className={`player-key ${className}`} aria-label={label} title={why || label} aria-disabled={!!why || undefined} onClick={() => { if (!why) onPress(); }}>
+    <button type="button" {...props} className={`player-key ${className}`} aria-label={label} title={why || label} aria-disabled={!!why || undefined} onClick={() => { if (!why) onPress(); }}>
       {children}
     </button>
   );
@@ -47,11 +55,10 @@ function Key({ label, why, onPress, className = "", children }: { label: string;
  */
 export function FloatingPlayer() {
   const { now, needsPremium, message, dismissMessage, isAway, putAway, control, watch } = useSpotifyPlayer();
-  const [isHidden, setIsHidden] = useState(() => typeof window !== "undefined" && localStorage.getItem("floating-player-visible") === "false");
+  const [isHidden, setIsHidden] = useState(() => typeof window !== "undefined" && recall("floating-player-visible") === "false");
   const [open, setOpen] = useState(false);
   const [clock, setClock] = useState(0);
   const loudness = useRef(50); // to go back to after a mute
-  const restsUntil = useRef(0);
   const isShown = !isHidden && !isAway, isPlaying = now?.isPlaying;
 
   useEffect(() => {
@@ -71,27 +78,25 @@ export function FloatingPlayer() {
     return () => clearInterval(timer);
   }, [isPlaying, isShown]);
 
+  const closeMessage = () => changeAndFocus(dismissMessage, "button.player-play");
   const words = message && (
     <div className="player-says">
       <p role="alert">{message.text}</p>
       <div className="player-ways">
         {message.reconnect && <a href="/auth/callback?action=login">Connect again</a>}
-        {message.url && <a href={message.url} target="_blank" rel="noopener noreferrer" onClick={dismissMessage}>Open in Spotify</a>}
-        <button type="button" onClick={dismissMessage}>Close</button>
+        {message.url && <a href={message.url} target="_blank" rel="noopener noreferrer" onClick={closeMessage}>Open in Spotify</a>}
+        <button type="button" onClick={closeMessage}>Close</button>
       </div>
     </div>
   );
   const item = isShown ? now?.item : null;
   if (!now || !item) return words && <div ref={takeRoom} className="player">{words}</div>;
 
-  const { duration, allowed, volume, deviceName } = now;
+  const { duration, allowed, volume, deviceName, isOnSpeaker } = now;
   const time = positionOf(now, clock);
   const why = needsPremium && "Playing from here needs Spotify Premium";
-  const press = (...command: Parameters<typeof control>) => () => {
-    if (Date.now() < restsUntil.current) return;
-    restsUntil.current = Date.now() + REST_MS;
-    control(...command);
-  };
+  const press = (...command: Parameters<typeof control>) => () => control(...command);
+  const showLess = () => changeAndFocus(() => setOpen(false), ".player-expand");
   const setVolume = (percent: number, wait = SETTLE_MS) => {
     if (percent) loudness.current = percent;
     control("volume", { volume: percent }, { percent }, wait);
@@ -105,7 +110,7 @@ export function FloatingPlayer() {
       <div className="player-names">
         <p className="player-name" dir="auto" style={{ "--len": widthOf(item.name) + (item.explicit ? 3 : 0) } as CSSProperties}>{item.name}{item.explicit && <> <Explicit /></>}</p>
         {!!item.artists.length && <p className="player-by" dir="auto">{item.artists.map((artist) => artist.name).join(", ")}</p>}
-        {open && deviceName && <p className="player-by">On {deviceName}</p>}
+        {(open || isOnSpeaker) && deviceName && <p className="player-by player-where">On {deviceName}</p>}
       </div>
       {!!duration && <p className="player-time" aria-hidden><span>{clockOf(time)}</span> <span>{clockOf(duration)}</span></p>}
     </>
@@ -113,7 +118,7 @@ export function FloatingPlayer() {
 
   return (
     <div ref={takeRoom} className="player-place">
-      <section className="player" aria-label="Your Spotify" data-open={open || undefined}>
+      <section className="player" aria-label="Your Spotify" data-open={open || undefined} onKeyDown={(event) => { if (open && event.key === "Escape") showLess(); }}>
         <div className="player-parts">
           {words}
           <div className="player-band" data-flows={(isPlaying && clock > now.at) || undefined} style={{ "--played": duration ? time / duration : 0 } as CSSProperties}>
@@ -129,7 +134,7 @@ export function FloatingPlayer() {
               <span className="player-key player-play" aria-disabled={!!whyNotToggle || undefined}><Glyph fill="currentColor" /></span>
               {names}
             </div>
-            {!open && <button type="button" className="player-expand" aria-label="Show more" onClick={() => setOpen(true)} />}
+            {!open && <button type="button" className="player-expand" aria-label="Show more" aria-expanded={false} onClick={() => changeAndFocus(() => setOpen(true), ".player-less")} />}
           </div>
           <div className="player-keys">
             {open && <Key label="Previous" why={why || (!allowed.previous && "Spotify does not allow going back from this song")} onPress={press("previous", { position: 0 })}><SkipBack fill="currentColor" aria-hidden /></Key>}
@@ -141,8 +146,8 @@ export function FloatingPlayer() {
                   <input type="range" aria-label="Volume" min={0} max={100} value={volume} style={{ "--level": volume / 100 } as CSSProperties} onChange={(event) => setVolume(Number(event.target.value))} />
                 </div>
               )}
-              <Key label="Put away" onPress={() => { setOpen(false); putAway(true); }} className="player-close"><X aria-hidden /></Key>
-              <Key label="Show less" onPress={() => setOpen(false)}><ChevronDown aria-hidden /></Key>
+              <Key label="Put away" onPress={() => changeAndFocus(() => { setOpen(false); putAway(true); })} className="player-close"><X aria-hidden /></Key>
+              <Key label="Show less" onPress={showLess} className="player-less" aria-expanded><ChevronDown aria-hidden /></Key>
             </>}
           </div>
           {item.url && (

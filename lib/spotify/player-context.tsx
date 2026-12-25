@@ -19,7 +19,7 @@ interface SpotifyPlayer {
   starting: string | null;
   message: Message | null;
   dismissMessage: () => void;
-  /** Whether the person has put the bar away. The next song they start brings it back. */
+  /** Whether the person has put the bar away. The next song they start brings it back, and so does the menu under their name. */
   isAway: boolean;
   putAway: (away: boolean) => void;
   /** Starts a song, album or artist in the person's own Spotify. */
@@ -46,11 +46,16 @@ export function useSpotifyPlayer() {
 // Everybody who uses the app shares its requests to Spotify, so it asks as seldom as a bar can stand.
 const WHILE_PLAYING_MS = 15_000, WHILE_PAUSED_MS = 30_000, WHILE_QUIET_MS = 60_000;
 const ANSWER_LIMIT_MS = 8_000;
+const REST_MS = 500; // a double press is one press
 const SETTLES_MS = [500, 1000, 2000]; // Spotify can need a moment before its answer shows what it was told
 
 export const positionOf = (now: Now, clock = Date.now()) => (now.isPlaying ? Math.min(now.duration, now.position + Math.max(0, clock - now.at)) : now.position);
-const pauseAfter = (now: Playback | null) =>
-  !now?.item ? WHILE_QUIET_MS : !now.isPlaying ? WHILE_PAUSED_MS : Math.min(WHILE_PLAYING_MS, Math.max(0, now.duration - now.position) + 1000);
+function pauseAfter(now: Playback | null) {
+  if (!now?.item) return WHILE_QUIET_MS;
+  if (!now.isPlaying) return WHILE_PAUSED_MS;
+  const rest = now.duration - now.position; // an advert has no length, and a song that has ended has nothing left
+  return rest > 0 ? Math.min(WHILE_PLAYING_MS, rest + 1000) : WHILE_PLAYING_MS;
+}
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 async function call(action: string, body?: object) {
@@ -72,6 +77,9 @@ export function SpotifyPlayerProvider({ children }: { children: ReactNode }) {
   const sliders = useRef<Partial<Record<Command, ReturnType<typeof setTimeout>>>>({});
   const askAgainAt = useRef(0);
   const failures = useRef(0);
+  const restsUntil = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve()); // Spotify may turn around two commands that are on their way at once
+  const doubt = useRef<((now: Playback) => boolean) | null>(null); // what would prove the message on the screen untrue
 
   /** Spotify said no. A problem that lasts ends the asking until the page is opened again. */
   const holdBack = useCallback((problem: Partial<SpotifyProblemBody>, atLeast: number) => {
@@ -81,28 +89,33 @@ export function SpotifyPlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /** Asks what Spotify does, more than once while the answer is not yet as `settled` wants it, and then again after a while. */
-  const ask = useCallback(async function ask(settled: (now: Playback) => boolean = () => true, waits = [0]) {
+  const ask = useCallback(async function ask(settled: (now: Playback) => boolean = () => true, waits = [0]): Promise<"settled" | "not settled" | "no answer" | "replaced"> {
     const mine = ++round.current;
     clearTimeout(timer.current);
     let known: Playback | null = null;
     for (const wait of waits) {
       if (wait) await sleep(wait);
-      if (mine !== round.current || document.hidden) return; // the page asks again when it is looked at
+      if (mine !== round.current || document.hidden) return "replaced"; // the page asks again when it is looked at
       if (askAgainAt.current > Date.now()) break;
       const { answer, problem } = await call("now");
-      if (mine !== round.current) return;
+      if (mine !== round.current) return "replaced";
       known = answer;
       if (problem) { // nobody asked for this, so it fails in silence
-        holdBack(problem, WHILE_QUIET_MS);
+        holdBack(problem, doubt.current ? WHILE_PLAYING_MS : WHILE_QUIET_MS);
         if (failures.current++) setNow(null); // once can happen, but after that nobody knows what plays
         break;
       }
       failures.current = 0;
+      if (doubt.current?.(answer)) {
+        doubt.current = null;
+        setMessage(null);
+      }
       if (settled(answer)) break;
     }
     if (known) setNow({ ...known, at: Date.now() });
-    const wait = Math.max(pauseAfter(known), askAgainAt.current - Date.now());
+    const wait = Math.max(doubt.current ? Math.min(WHILE_PLAYING_MS, pauseAfter(known)) : pauseAfter(known), askAgainAt.current - Date.now());
     if (wait < Infinity) timer.current = setTimeout(() => void ask(), wait);
+    return !known ? "no answer" : settled(known) ? "settled" : "not settled";
   }, [holdBack]);
 
   const stop = useCallback(() => {
@@ -127,41 +140,66 @@ export function SpotifyPlayerProvider({ children }: { children: ReactNode }) {
     return () => setWatchers((count) => count - 1);
   }, []);
 
-  const tell = useCallback(async (command: Command, body: object, settled: (now: Playback) => boolean, url?: string) => {
+  /** `settled` is how the person hears that it was done. Without it only the failure of the command itself counts. */
+  const tell = useCallback(async (command: Command, body: object, settled?: (now: Playback) => boolean, url?: string | null) => {
     const mine = ++round.current;
     clearTimeout(timer.current);
     setMessage(null);
-    const { problem } = await call(command, body);
-    if (problem) {
-      const free = problem.reason === "PREMIUM_REQUIRED";
-      if (free) setNeedsPremium(true);
-      else if (problem.problem === "quota" || problem.problem === "slow_down" || problem.problem === "reconnect") holdBack(problem, 0);
-      setMessage(problem.problem === "reconnect" ? { text: "Your connection to Spotify has ended", reconnect: true }
-        : { text: free ? "Playing from here needs Spotify Premium" : url ? "Spotify did not start it" : "Spotify did not do that", url });
+    doubt.current = null;
+    const sent = queue.current.then(() => call(command, body));
+    queue.current = sent;
+    const { problem } = await sent;
+    if (!problem) {
+      askAgainAt.current = 0; // it answers again
+      if (mine === round.current) await ask(settled, SETTLES_MS);
+      return;
     }
-    if (mine === round.current) await (problem ? ask() : ask(settled, SETTLES_MS));
+    doubt.current = settled ?? null;
+    let text = url ? "Spotify did not start it" : "Spotify did not do that";
+    if (!problem.problem) { // no answer in time, so perhaps it was done all the same
+      const outcome = await ask(settled, SETTLES_MS);
+      if (outcome === "settled" || outcome === "replaced") return;
+      if (outcome === "no answer") text = "Spotify is not answering";
+    } else if (problem.reason === "PREMIUM_REQUIRED") {
+      setNeedsPremium(true);
+      text = "Playing from here needs Spotify Premium";
+    } else if (["quota", "slow_down", "reconnect"].includes(problem.problem)) holdBack(problem, 0);
+    setMessage(problem.problem === "reconnect" ? { text: "Your connection to Spotify has ended", reconnect: true } : { text, url: url ?? undefined });
+    if (problem.problem && mine === round.current) await ask();
   }, [ask, holdBack]);
 
+  const isDoublePress = useCallback(() => {
+    if (Date.now() < restsUntil.current) return true;
+    restsUntil.current = Date.now() + REST_MS;
+    return false;
+  }, []);
+
   const start = useCallback(async (uri: string, url: string) => {
+    if (isDoublePress()) return;
     putAway(false);
     setStarting(url);
     const device = now?.startsOn, before = now?.item?.uri;
     await tell("play", { uri, device }, (next) => next.isPlaying && (next.item?.uri !== before || next.item?.uri === uri), url);
     setStarting((current) => (current === url ? null : current));
-  }, [now, tell]);
+  }, [now, tell, isDoublePress]);
 
   const control = useCallback((command: Command, shown: Partial<Playback> = {}, body: object = {}, wait = 0) => {
+    const slides = command === "seek" || command === "volume";
+    if (!slides && isDoublePress()) return;
     round.current++; // an answer that is on its way is older than this
     const before = now?.item?.uri;
     setNow((known) => known && { ...known, position: positionOf(known), at: Date.now(), ...shown });
     clearTimeout(sliders.current[command]);
-    const send = () => void tell(command, body, (next) =>
-      command === "next" || command === "previous" ? next.item?.uri !== before : shown.isPlaying === undefined || next.isPlaying === shown.isPlaying);
+    const send = () => void tell(command, body, slides ? undefined : (next) =>
+      command === "next" || command === "previous" ? next.item?.uri !== before : next.isPlaying === shown.isPlaying, command === "play" ? now?.item?.url : null);
     if (wait) sliders.current[command] = setTimeout(send, wait);
     else send();
-  }, [now, tell]);
+  }, [now, tell, isDoublePress]);
 
-  const dismissMessage = useCallback(() => setMessage(null), []);
+  const dismissMessage = useCallback(() => {
+    doubt.current = null;
+    setMessage(null);
+  }, []);
 
   return (
     <Context.Provider value={{
