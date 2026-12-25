@@ -18,5 +18,3 @@
   .word-act:hover { text-decoration-thickness: 0.11em; }
 }
 @media (prefers-reduced-motion: reduce) { .word { transition: none; } }
-.consent { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; font: 400 1.75rem/1.1 var(--font-poster); }
-@media (max-width: 767.9px) { .consent p { flex-basis: 100%; text-wrap: balance; } }

@@ -58,12 +58,14 @@ export default function PrivacyPage() {
       <LegalPart id="browser" title="Cookies and your browser">
         <dl>
           <div><dt>Needed</dt><dd>The cookies that keep you signed in (Supabase), one that holds Spotify’s key for its first hour, and one that remembers the days of your two latest visits, so we can show what has changed since then.</dd></div>
-          <div><dt>Your choices</dt><dd>Light or dark mode, whether you see what’s playing, whether you have closed a message, and your answer about statistics.</dd></div>
-          <div><dt>Only if you say yes</dt><dd>Vercel Analytics and Speed Insights, which tell us how the site is used and how fast it is.</dd></div>
+          <div><dt>Your choices</dt><dd>Light or dark mode, whether you see what’s playing, whether you have closed a message, and whether we may measure your visits.</dd></div>
         </dl>
-        <p>No advertising cookies.</p>
-        <p>You can clear everything in your browser’s settings, and change your answer about statistics here.</p>
-        <div><h3 id="statistics" className="font-semibold">Measure my visits</h3><StatisticsChoice labelledBy="statistics" /></div>
+        <p>No advertising cookies. You can clear everything in your browser’s settings.</p>
+        <div>
+          <h3 id="statistics" className="font-semibold">Measure my visits</h3>
+          <p>Off unless you turn it on. Then Vercel Analytics and Speed Insights tell us how the site is used and how fast it is.</p>
+          <StatisticsChoice labelledBy="statistics" />
+        </div>
       </LegalPart>
       <LegalPart id="keep" title="How long we keep it">
         <p>Your saved lists stay for as long as you use the app, because the history is the point. You end it yourself <a href="/profile">in your settings</a>:</p>
