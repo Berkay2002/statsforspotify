@@ -4,7 +4,7 @@ import { APP_DESCRIPTION, APP_NAME } from '@/lib/constants'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
-    short_name: 'Stats',
+    short_name: APP_NAME,
     description: APP_DESCRIPTION,
     start_url: '/?source=pwa',
     display: 'standalone',

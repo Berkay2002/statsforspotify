@@ -12,7 +12,7 @@ const text = Special_Gothic({ subsets: ["latin", "latin-ext"], axes: ["wdth"], v
 const condensed = Special_Gothic_Condensed_One({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-condensed", display: "swap" });
 
 export const metadata: Metadata = {
-  title: APP_NAME,
+  title: `${APP_NAME}: your top lists for Spotify`,
   description: APP_DESCRIPTION,
   manifest: '/manifest.webmanifest',
   appleWebApp: {
