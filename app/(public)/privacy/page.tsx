@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { PublicLayout } from "@/components/public-layout";
+import { CookieConsent } from "@/components/ui/cookies";
 
 export const metadata: Metadata = {
   title: "Privacy Policy - Stats for Spotify",
@@ -186,6 +187,7 @@ export default function PrivacyPage() {
             <p className="mt-4 text-muted-foreground">
               We use essential cookies only for authentication purposes. We do not use tracking cookies or third-party analytics.
             </p>
+            <CookieConsent />
           </section>
 
           <section className="mt-8">
