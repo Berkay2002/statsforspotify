@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RankRowItem } from "@/components/bands/rank-row";
 import { fetchComparisonSnapshots } from "@/lib/spotify/helpers";
+import { PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import type { Database } from "@/lib/supabase/types";
 import { acceptedFriendIds, isSharedStatsProfile, type StatsProfile } from "./access";
@@ -57,6 +58,22 @@ export async function fetchSavedItem(supabase: Client, type: StatsItemType, id: 
 export async function fetchHistory(supabase: Client, userId: string, type: StatsItemType, id: string, range: TimeRange): Promise<History> {
   const { lists, rankOf } = await fetchPlaces(supabase, userId, type, range, [id]), ranks = rankOf.get(id)!;
   return { points: lists.map((list) => ({ at: list.created_at, rank: ranks.get(list.id) ?? null })), latest: lists.at(-1) ?? null, ever: ranks.size > 0 };
+}
+
+/** The same for each period, in the order of the tabs. */
+export const fetchHistories = (supabase: Client, userId: string, type: StatsItemType, id: string) =>
+  Promise.all(PERIODS.map(async ({ value }) => ({ range: value, ...(await fetchHistory(supabase, userId, type, id, value)) })));
+
+/** Whether this artist and this album are on the list that the page is about, so that a link to them can stay in its period. */
+export async function fetchOnList(supabase: Client, listId: string, artist?: string, album?: string) {
+  const on = async (type: StatsItemType, id?: string) => {
+    if (!id) return false;
+    const { data, error } = await supabase.from(table(type)).select("rank").eq("snapshot_id", listId).eq(idOf(type), id).limit(1);
+    if (error) throw error;
+    return data.length > 0;
+  };
+  const [artistOn, albumOn] = await Promise.all([on("artist", artist), on("album", album)]);
+  return { artist: artistOn, album: albumOn };
 }
 
 /** The songs of one artist or album on a saved song list, best first, with what moved since the last visit. */

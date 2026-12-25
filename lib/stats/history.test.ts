@@ -107,10 +107,13 @@ test("the best four weeks are drawn at the rank held then, also between long tim
   assert.deepEqual(figures(stays([250, 13], [40, 1], [15, 12])), ["13", "1", "12"]);
 });
 
-test("a band that is level all along needs only the height of one band", () => {
-  assert.equal(draw(stays([200, 1])).flat, 0);
-  assert.equal(draw(stays([100, 5], [90, null], [100, 5])).flat, 0);
-  assert.equal(draw(stays([100, 5], [90, null], [100, 25])).flat, undefined);
+test("a band takes only the height it needs", () => {
+  const room = (points: Point[]) => { const { top, high } = draw(points); return [top, high]; };
+  assert.deepEqual(room(stays([200, 1])), [0, THICK]);
+  assert.deepEqual(room(stays([100, 5], [90, null], [100, 5])), [0, THICK]);
+  assert.deepEqual(room(stays([100, 5], [90, null], [100, 25])), [0, 1000]);
+  const [top, high] = room(stays([150, 40], [1, 2], [150, 40])); // one day at 2 is not drawn, and leaves no empty room
+  assert.ok(top > 600 && high === THICK);
 });
 
 test("each level stands at the rank held then", () => {

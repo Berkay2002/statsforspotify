@@ -80,7 +80,7 @@
   :is(.cut, .button):not(:disabled):hover::after { transform: scaleY(2); }
   .band-button:hover, .button:is(.button-main, .button-destructive):not(:disabled):hover { background-image: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)); }
   .button:is(.button-ghost, .button-icon):not(.button-main, .button-destructive):hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-  .nav-link:hover, .tab:not([aria-current], [data-state="active"]):hover { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
+  .nav-link:hover, .tab:not([aria-current], [data-state="active"], [aria-disabled]):hover { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
 }
 
 /* Fields ----------------------------------------------------------------------------------------------------------- */

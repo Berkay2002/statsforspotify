@@ -4,7 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { widthOf } from "@/lib/stats/bands";
 
-export interface TabLink { href: string; title: string; spoken?: string; current: boolean }
+export interface TabLink { href: string; title: string; spoken?: string; current: boolean; /** There is nothing to see there: it can be read, but not pressed. */ none?: string }
 
 /** The choice waits quietly for the new page instead of emptying this one. */
 function Pending({ children }: { children: ReactNode }) {
@@ -16,7 +16,9 @@ function Pending({ children }: { children: ReactNode }) {
 export function TabLinks({ label, tabs }: { label: string; tabs: TabLink[] }) {
   return (
     <nav aria-label={label} className="tabs">
-      {tabs.map((tab) => <Link key={tab.title} href={tab.href} replace scroll={false} prefetch={false} aria-current={tab.current ? "true" : undefined} aria-label={tab.spoken} className="tab"><Pending>{tab.title}</Pending></Link>)}
+      {tabs.map((tab) => tab.none && !tab.current
+        ? <span key={tab.title} role="link" aria-disabled="true" aria-label={`${tab.spoken ?? tab.title}, ${tab.none}`} className="tab"><s className="tab-label">{tab.title}</s></span>
+        : <Link key={tab.title} href={tab.href} replace scroll={false} prefetch={false} aria-current={tab.current ? "true" : undefined} aria-label={tab.spoken} className="tab"><Pending>{tab.title}</Pending></Link>)}
     </nav>
   );
 }

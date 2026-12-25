@@ -12,6 +12,7 @@
 /* In the ink of its band */
 .detail-rank { grid-area: rank; align-self: end; padding: 0.375rem var(--gutter) 0 0; font: 400 var(--line) / 1.1 var(--font-poster); color: var(--ink); overflow-wrap: anywhere; }
 .detail-rank b { font-weight: 400; }
+.detail-rank span { display: block; }
 @media (max-width: 767.9px) { .detail-why { font-size: min(1.4375rem, 5.9vw); } } /* small enough for "since 18 December" on one line */
 .detail-still { --ink: var(--foreground); }
 

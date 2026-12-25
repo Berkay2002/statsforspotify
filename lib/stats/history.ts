@@ -40,8 +40,9 @@ export interface HistoryPicture {
   guessed: Piece[];
   /** The figures in the band: every piece has one. */
   ranks: { x: number; y: number; text: string }[];
-  /** Where it all lies at one height: the top of that. */
-  flat?: number;
+  /** The part of the height that the band takes: nothing is left empty above or under it. */
+  top: number;
+  high: number;
   /** How far along the picture each point is. */
   at: number[];
   /** One point for each level of the drawing. */
@@ -142,7 +143,7 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
     run.to = Math.max(run.to, run.from + roomOf(run));
   });
 
-  const picture: HistoryPicture = { band: [], off: [], guessed: [], ranks: [], at, kept: [] };
+  const picture: HistoryPicture = { band: [], off: [], guessed: [], ranks: [], top: 0, high: 1000, at, kept: [] };
   const fine = (x: number) => round(x * 10) / 10;
   // A bend of `half` to both sides. Its two edges are the same curve, the steeper the further apart along the picture, so that at right angles the band never has less than 0.8 of its breadth
   const apart = (half: number, step: number) => { const lean = Math.atan2((Math.abs(step) * broad) / THICK, half); return (broad * Math.max(0, 0.8 - Math.cos(lean))) / Math.sin(lean); };
@@ -295,8 +296,8 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
     const stands = standsOf(run), plan = drawn(run, stands);
     // Where no level has room for its figure, it is one level
     return plan.shown.length ? plan : drawn(run, [{ from: run.from, to: run.to, rank: typical(run.of), y: top(typical(run.of)), least: 0 }]);
-  }), tops = new Set(plans.flatMap(({ stands }) => stands.map(({ y }) => y)));
-  if (tops.size === 1) picture.flat = [...tops][0];
+  }), tops = plans.flatMap(({ stands }) => stands.map(({ y }) => y));
+  if (tops.length) { picture.top = Math.min(...tops); picture.high = Math.max(...tops) + THICK - picture.top; }
   for (const { run, y, low, above, below, shown } of plans) {
     if (before) {
       // Off the list it stays where it was, and bends just before it is back, if it can leave room for the words. Where there is no room for a smooth bend it stays level
