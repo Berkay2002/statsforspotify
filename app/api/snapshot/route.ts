@@ -1,6 +1,6 @@
 import { getTopArtists, getTopTracks, extractAlbumsFromTracks } from "@/lib/spotify/api";
 import { NextResponse } from "next/server";
-import { isDisconnected } from "@/lib/spotify/connection";
+import { deleteSavedLists, isDisconnected } from "@/lib/spotify/connection";
 import { authenticateUser, unauthorizedResponse, handleAPIError } from "@/lib/api/utils";
 import type { TimeRange, RankedArtist, RankedTrack, RankedAlbum } from "@/lib/spotify/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -338,6 +338,8 @@ export async function POST() {
         console.error(`Failed to create ${timeRange} snapshot:`, result.error);
         // Continue with other time ranges
       }
+
+      if (await isDisconnected(supabase, user.id)) break;
       
       // Delay between time ranges (skip after last)
       if (timeRange !== TIME_RANGES[TIME_RANGES.length - 1]) {
@@ -352,6 +354,13 @@ export async function POST() {
       if (statsError) {
         console.error("Failed to update artist stats:", statsError);
       }
+    }
+
+    // Disconnecting removes the connection before the lists. So a list saved too late for that deletion is always noticed here.
+    if (await isDisconnected(supabase, user.id)) {
+      const { error } = await deleteSavedLists(supabase, user.id);
+      if (error) console.error("[Snapshot] Deleting lists saved during a disconnect failed:", error.code);
+      return NextResponse.json({ success: false, skipped: true, message: "Spotify was disconnected, so nothing is saved" });
     }
 
     return NextResponse.json(

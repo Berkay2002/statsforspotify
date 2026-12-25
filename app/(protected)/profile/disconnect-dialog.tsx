@@ -36,7 +36,8 @@ export function DisconnectDialog() {
       <AlertDialogTrigger asChild>
         <Button variant="destructive">Disconnect Spotify</Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      {/* What is under way cannot be cancelled, so the dialog stays until it is done. */}
+      <AlertDialogContent onEscapeKeyDown={(event) => { if (isWorking) event.preventDefault(); }}>
         <AlertDialogHeader>
           <AlertDialogTitle>Disconnect Spotify?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -46,7 +47,7 @@ export function DisconnectDialog() {
         </AlertDialogHeader>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isWorking}>Cancel</AlertDialogCancel>
           <Button variant="destructive" onClick={handleDisconnect} disabled={isWorking}>
             {isWorking ? "Disconnecting. A long history takes a minute." : "Disconnect and Delete"}
           </Button>

@@ -368,6 +368,9 @@ const flows = {
     await page.getByRole("button", { name: "Disconnect and Delete" }).click();
     await expect.poll(() => connection("long")).toBe(""); // the key goes first, so nothing is collected meanwhile
     await expect(page.getByRole("button", { name: "Disconnecting." })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeDisabled(); // it is too late for that
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("alertdialog")).toBeVisible();
     await expect.poll(() => lists("long")).toBeLessThan(before);
     await page.reload(); // stopped half-way
     assert(lists("long") > 0);
@@ -389,6 +392,16 @@ const flows = {
     assert.equal(lists("elif"), 0);
     assert.equal(sql(`select count(*) from artist_listening_stats where user_id='${idOf("elif")}'`), "0");
     assert.deepEqual((await page.context().cookies()).filter((c) => /spotify-key|auth-token/.test(c.name)), []);
+
+    const late = await signIn("elif"); // one tab saves today's three lists while another disconnects
+    const saved = late.waitForResponse((response) => response.url().endsWith("/api/snapshot"), { timeout: 30_000 });
+    await expect.poll(() => lists("elif"), { timeout: 20_000, intervals: [50] }).toBeGreaterThan(0);
+    assert(lists("elif") < 3, "all lists were saved before the disconnect could begin");
+    assert.deepEqual(await late.evaluate(() => fetch("/api/user/disconnect", { method: "POST" }).then((response) => response.json())), { done: true });
+    await saved;
+    assert.equal(lists("elif"), 0);
+    assert.equal(sql(`select count(*) from artist_listening_stats where user_id='${idOf("elif")}'`), "0");
+
     const back = await signIn("elif");
     assert.equal(new URL(back.url()).pathname, "/dashboard");
     assert.match(connection("elif"), /^connected stand-in-refresh/);

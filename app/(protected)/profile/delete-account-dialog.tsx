@@ -48,7 +48,8 @@ export function DeleteAccountDialog() {
           Delete Account
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      {/* What is under way cannot be cancelled, so the dialog stays until it is done. */}
+      <AlertDialogContent onEscapeKeyDown={(event) => { if (isDeleting) event.preventDefault(); }}>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Your Account?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -76,7 +77,7 @@ export function DeleteAccountDialog() {
           />
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setConfirmText("")}>
+          <AlertDialogCancel disabled={isDeleting} onClick={() => setConfirmText("")}>
             Cancel
           </AlertDialogCancel>
           <Button
