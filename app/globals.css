@@ -3,20 +3,25 @@
 @import "../components/bands/bands.css" layer(components);
 @import "../components/ui/pip-player.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark {
+  &:is(.dark *) { @slot; }
+  @media (prefers-color-scheme: dark) { &:is(html:not(.light, .dark) *) { @slot; } }
+}
 
 /* Wine-red ground and light inks at night, pink paper and deep inks by day. The bands' own inks are in components/bands/bands.css.
-   --accent is only for the one main action in a view, the marker of the page you are on, and the mark. AGENTS.md has the list. */
+   --accent is only for the one main action in a view, the marker of the page you are on, and the mark. AGENTS.md has the list.
+   Every colour is light-dark(day, night). The device decides, also without JavaScript, until a person chooses: then <html> has the class light or dark. */
 :root {
-  --background: #ffc9d3;
-  --foreground: #35091a;
-  --muted-foreground: #6e2b3e;
-  --surface: #f3a9b9; /* a band that has not moved, never a control */
-  --border: #dd8fa1;
-  --accent: #d42a12;
-  --accent-foreground: #fff3ee;
-  --destructive: #9b0f22;
-  --destructive-foreground: #fff3ee;
+  color-scheme: light dark;
+  --background: light-dark(#ffc9d3, #3a0a18);
+  --foreground: light-dark(#35091a, #ffe9e4);
+  --muted-foreground: light-dark(#6e2b3e, #ddb4b4);
+  --surface: light-dark(#f3a9b9, #54182a); /* a band that has not moved, never a control */
+  --border: light-dark(#dd8fa1, #7d3a50);
+  --accent: light-dark(#d42a12, #ff5a36);
+  --accent-foreground: light-dark(#fff3ee, #2a0510);
+  --destructive: light-dark(#9b0f22, #ff9d8f);
+  --destructive-foreground: light-dark(#fff3ee, #2a0510);
   --font-sans: var(--font-text), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-poster: var(--font-condensed), "Arial Narrow", "Helvetica Neue Condensed", system-ui, sans-serif;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -24,17 +29,8 @@
   --gutter: 1rem;
   --bar: calc(3.5rem + env(safe-area-inset-top, 0px)); /* the bar at the top */
 }
-.dark {
-  --background: #3a0a18;
-  --foreground: #ffe9e4;
-  --muted-foreground: #ddb4b4;
-  --surface: #54182a;
-  --border: #7d3a50;
-  --accent: #ff5a36;
-  --accent-foreground: #2a0510;
-  --destructive: #ff9d8f;
-  --destructive-foreground: #2a0510;
-}
+.light { color-scheme: light; }
+.dark { color-scheme: dark; }
 @media (min-width: 768px) { :root { --gutter: 2.5rem; --bar: 4.5rem; } }
 
 @theme inline {

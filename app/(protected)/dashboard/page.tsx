@@ -59,6 +59,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
     </>
   );
+  const [why, again] = missing?.split(/ (?=Try again|Wait a)/) ?? [];
   const href = (item: { id: string }) => statsDetailHref(kind, item.id, range);
   const title = missing ? "Today’s list is missing"
     : !list?.items.length ? `Spotify has no top ${WORDS[kind]} for you yet`
@@ -68,7 +69,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <div className="bleed">
       <AutoSnapshotTrigger />
       {/* Below a title stands only why something is missing */}
-      <PageHeading title={title} tabs={tabs}>{saved && <p>{missing!.split(/ (?=Try again|Wait a)/)[0]} <a href={url({})} className="text-link">Try again</a></p>}</PageHeading>
+      <PageHeading title={title} tabs={tabs}>{saved && <p role="alert">{why} <a href={url({})} className="text-link">{again ?? "Try again."}</a></p>}</PageHeading>
       {!list ? <Notice action={<a href={url({})} className="band-button band-button-start">Try again</a>}>{missing}</Notice>
         : !list.items.length ? <EmptyBands action={<a href="https://open.spotify.com" target="_blank" rel="noreferrer" className="band-button">Open Spotify</a>}>Your number 1 goes here</EmptyBands>
         : (

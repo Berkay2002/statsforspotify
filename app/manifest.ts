@@ -1,16 +1,16 @@
 import type { MetadataRoute } from 'next'
-import { APP_DESCRIPTION, APP_NAME } from '@/lib/constants'
+import { APP_DESCRIPTION, APP_NAME, BACKGROUND } from '@/lib/constants'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
-    short_name: 'Stats',
+    short_name: APP_NAME,
     description: APP_DESCRIPTION,
     start_url: '/?source=pwa',
     display: 'standalone',
     scope: '/',
-    background_color: '#3a0a18',
-    theme_color: '#3a0a18',
+    background_color: BACKGROUND.dark,
+    theme_color: BACKGROUND.dark,
     icons: [
       {
         src: '/icon-192x192.png',

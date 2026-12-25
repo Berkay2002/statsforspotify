@@ -3,12 +3,8 @@
 
 :root {
   /* 1 is always the band that is followed. */
-  --ink-1: #2f49d1; --ink-2: #b04400; --ink-3: #00697f; --ink-4: #8a2a86;
-  --on-ink: #fff3ee;
-}
-.dark {
-  --ink-1: #f59ab5; --ink-2: #f0a33c; --ink-3: #b38bd0; --ink-4: #f1d9e6;
-  --on-ink: #2a0510;
+  --ink-1: light-dark(#2f49d1, #f59ab5); --ink-2: light-dark(#b04400, #f0a33c); --ink-3: light-dark(#00697f, #b38bd0); --ink-4: light-dark(#8a2a86, #f1d9e6);
+  --on-ink: light-dark(#fff3ee, #2a0510);
 }
 .ink-1 { --ink: var(--ink-1); } .ink-2 { --ink: var(--ink-2); } .ink-3 { --ink: var(--ink-3); } .ink-4 { --ink: var(--ink-4); }
 .unprinted { --ink: var(--surface); --on-ink: var(--foreground); }
@@ -51,10 +47,8 @@
 .lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; height: 100%; }
 .cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; }
 .cover-none { background: color-mix(in srgb, currentColor 22%, transparent); }
-.spotify-icon { flex: none; width: 21px; height: auto; color: #000; }
-.dark .spotify-icon { color: #fff; }
-[class*="ink-"] .spotify-icon { color: #fff; }
-.dark [class*="ink-"] .spotify-icon { color: #000; }
+.spotify-icon { flex: none; width: 21px; height: auto; color: light-dark(#000, #fff); }
+[class*="ink-"] .spotify-icon { color: light-dark(#fff, #000); }
 /* A band that can be pressed: the whole of it answers */
 .lane-press { cursor: pointer; }
 .lane-press .lane-text { text-align: left; }
@@ -157,8 +151,7 @@
 
 /* Whose ranks these are */
 .spotify-credit { display: flex; align-items: center; gap: 0.625rem; }
-.spotify-credit a { display: flex; align-items: center; min-height: 2.75rem; color: #000; }
-.dark .spotify-credit a { color: #fff; }
+.spotify-credit a { display: flex; align-items: center; min-height: 2.75rem; color: light-dark(#000, #fff); }
 .spotify-credit svg { width: min(5.25rem, 21.6vw); min-width: 70px; height: auto; }
 .since { position: relative; }
 .since > .spotify-credit { position: absolute; z-index: 1; top: 0; right: var(--gutter); height: 2.5rem; }

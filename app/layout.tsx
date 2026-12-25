@@ -5,7 +5,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider"
 import { QueryProvider } from "@/components/query-provider"
 import { AnalyticsWrapper } from "@/components/analytics-wrapper"
-import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants"
+import { APP_DESCRIPTION, APP_NAME, BACKGROUND } from "@/lib/constants"
 import { SpotifyPlayerProvider } from "@/lib/spotify/player-context"
 
 // Only the subsets named here are fetched in advance. The others are still there for the names that need them.
@@ -38,8 +38,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: "#3a0a18", // the dark theme is the default; ThemeProvider changes it with the theme
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: BACKGROUND.light },
+    { media: "(prefers-color-scheme: dark)", color: BACKGROUND.dark },
+  ],
 };
+
+/** Whoever has chosen another theme than the device's has the right colour round the page from the first paint. BarColor in ThemeProvider takes over from there. */
+const CHOSEN_BAR = `try{const c=${JSON.stringify(BACKGROUND)}[localStorage.getItem("theme")];if(c)document.querySelectorAll("meta[name=theme-color]").forEach(m=>{m.content=c})}catch{}`;
 
 export default function RootLayout({
   children,
@@ -50,15 +56,16 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${text.variable} ${condensed.variable} dark`} // the default theme, also without JavaScript
+      className={`${text.variable} ${condensed.variable}`}
     >
       <head>
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body className="font-sans antialiased">
+          <script dangerouslySetInnerHTML={{ __html: CHOSEN_BAR }} />
           <ThemeProvider
             attribute="class"
-            defaultTheme="dark"
+            defaultTheme="system"
             enableSystem
             disableTransitionOnChange
           >

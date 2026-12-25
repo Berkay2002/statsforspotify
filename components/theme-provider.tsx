@@ -2,13 +2,22 @@
 
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
+import { BACKGROUND } from "@/lib/constants"
 
-/** The browser's own bar follows the theme that is chosen here, not the phone's. The server sends the dark one, the default. */
+/** The browser's own bar follows the device until a theme is chosen, and then that one. The script in app/layout.tsx does the same before the first paint. */
 function BarColor() {
-  const { resolvedTheme } = useTheme()
+  const { theme } = useTheme()
   React.useEffect(() => {
-    if (resolvedTheme) document.querySelector("meta[name=theme-color]")?.setAttribute("content", resolvedTheme === "dark" ? "#3a0a18" : "#ffc9d3")
-  }, [resolvedTheme])
+    const paint = () => {
+      for (const meta of document.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]")) {
+        meta.content = theme === "light" || theme === "dark" ? BACKGROUND[theme] : BACKGROUND[meta.media.includes("dark") ? "dark" : "light"]
+      }
+    }
+    paint()
+    const added = new MutationObserver(paint) // React may put in the tags of a page later than this
+    added.observe(document.head, { childList: true })
+    return () => added.disconnect()
+  }, [theme])
   return null
 }
 

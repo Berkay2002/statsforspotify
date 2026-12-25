@@ -47,6 +47,8 @@ Every artist is a band of printed ink through time at the height of its rank. It
 
 **The accent (`--accent`) is only for** the one main action in a view, the marker of the page you are on, and our mark. Not for errors (`--destructive`), links, or anything else.
 
+**Light and dark** follow the device until a person chooses. Every colour is written once, as `light-dark(day, night)`, and every page is finished in both.
+
 **Text** is plain, short English without em dashes. Spotify sends ranks, not play counts: never write "most played" or show hours. Periods are "About 4 weeks", "About 6 months" and "About a year", on tabs "4 weeks", "6 months" and "Year". The app's name comes from `lib/constants.ts`.
 
 ## The parts
