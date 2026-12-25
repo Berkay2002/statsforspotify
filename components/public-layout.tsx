@@ -21,7 +21,7 @@ export function PublicLayout({ children, showBackButton = false, backHref = "/" 
         <Link href="/" className="brand"><Mark /><span>{APP_NAME}</span></Link>
         {showBackButton ? (
           <Link href={backHref} className="nav-link gap-2">
-            <ArrowLeft className="size-5" aria-hidden /> Start
+            <ArrowLeft className="size-5" aria-hidden /> Start page
           </Link>
         ) : (
           <PublicMenu connect={CONNECT} />

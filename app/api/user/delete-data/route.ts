@@ -16,12 +16,12 @@ export async function POST() {
 
     if (error) {
       console.error("Delete user data error:", error.code);
-      return serverErrorResponse("Failed to delete data");
+      return serverErrorResponse("Your saved lists are not all deleted. Try again: it goes on where it stopped.");
     }
 
     return NextResponse.json({ done });
   } catch (error) {
     console.error("Delete error:", error);
-    return serverErrorResponse("Failed to delete data");
+    return serverErrorResponse("Your saved lists are not all deleted. Try again: it goes on where it stopped.");
   }
 }

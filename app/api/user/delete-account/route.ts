@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { authenticateUser, unauthorizedResponse, serverErrorResponse } from "@/lib/api/utils";
 import { deleteSavedLists, endSession, removeConnection } from "@/lib/spotify/connection";
 
+const NOT_YET = "Your account is not deleted yet. Try again: it goes on where it stopped.";
+
 /** POST /api/user/delete-account - Delete saved lists for a few seconds; call again until done. The account goes last. */
 export async function POST() {
   try {
@@ -18,7 +20,7 @@ export async function POST() {
     const lists = connection.error ? { ...connection, done: false } : await deleteSavedLists(supabase, user.id);
     if (lists.error) {
       console.error("Delete user data error:", lists.error.code);
-      return serverErrorResponse("Failed to delete user data");
+      return serverErrorResponse(NOT_YET);
     }
     if (!lists.done) return NextResponse.json({ done: false });
 
@@ -41,7 +43,7 @@ export async function POST() {
 
     if (deleteError) {
       console.error("Delete user account error:", deleteError);
-      return serverErrorResponse("Failed to delete account. Please contact support.");
+      return serverErrorResponse(NOT_YET);
     }
 
     // Sign out the user
@@ -50,6 +52,6 @@ export async function POST() {
     return NextResponse.json({ done: true });
   } catch (error) {
     console.error("Delete account error:", error);
-    return serverErrorResponse("Failed to delete account");
+    return serverErrorResponse(NOT_YET);
   }
 }

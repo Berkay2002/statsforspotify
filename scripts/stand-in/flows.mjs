@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { chromium, expect } from "@playwright/test";
+import { chromium, expect, webkit } from "@playwright/test";
 import { accounts } from "./history.mjs";
 import { SIGN_IN_MESSAGES } from "../../lib/auth/messages.ts";
 import { SPOTIFY_MESSAGES } from "../../lib/spotify/errors.ts";
@@ -29,21 +29,20 @@ const ARTIST = "ART001StandIn000000000";
 
 const browser = await chromium.launch();
 const outside = new Set();
-async function visitor(viewport = { width: 1280, height: 900 }) {
-  const context = await browser.newContext({ viewport, serviceWorkers: "block", isMobile: viewport.width < 700, hasTouch: viewport.width < 700, acceptDownloads: true });
+async function visitor(viewport = { width: 1280, height: 900 }, engine = browser) {
+  const context = await engine.newContext({ viewport, serviceWorkers: "block", isMobile: viewport.width < 700, hasTouch: viewport.width < 700, acceptDownloads: true });
   await context.route((url) => !["localhost", "127.0.0.1"].includes(url.hostname) && url.protocol.startsWith("http"), async (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === "i.scdn.co") return route.fulfill({ response: await context.request.get(standIn + url.pathname) });
     outside.add(url.origin + url.pathname); return route.abort();
   });
-  await context.addInitScript(() => localStorage.setItem("cookie-consent", "declined")); // the question covers buttons
   const page = await context.newPage();
   page.faults = [];
   page.on("pageerror", (error) => page.faults.push(String(error).slice(0, 200)));
   return page;
 }
-async function signIn(key, viewport) {
-  const page = await visitor(viewport);
+async function signIn(key, viewport, engine) {
+  const page = await visitor(viewport, engine);
   await page.goto(`${base}/auth/callback?action=login`);
   await page.click(`[data-account="${key}"]`);
   await page.waitForURL(`${base}/**`, { waitUntil: "commit" }); // signed in; the overview's recaps can take many seconds more
@@ -51,7 +50,7 @@ async function signIn(key, viewport) {
 }
 const shot = (page, name) => out && page.screenshot({ path: `${out}/${name}.png` });
 const alertSays = (page, text) => expect(page.getByRole("alert").filter({ hasText: text }).first()).toBeVisible({ timeout: 25_000 });
-const endsAtStart = async (page, code) => { await page.waitForURL(`${base}/?error=${code}`); await alertSays(page, SIGN_IN_MESSAGES[code]); };
+const endsAtStart = async (page, code) => { await page.waitForURL(`${base}/?error=${code}`); await alertSays(page, SIGN_IN_MESSAGES[code].title); };
 
 const flows = {
   async "sign-in"() {
@@ -68,7 +67,7 @@ const flows = {
     assert.equal(await page.locator("script[src*='spotify-player']").count(), 0, "the player script loads before anybody plays");
     assert.match(connection("maja"), /^connected stand-in-refresh-maja~/);
     await page.goto(`${base}/profile`);
-    await page.getByRole("button", { name: "Sign Out" }).last().click();
+    await page.getByRole("button", { name: "Sign out" }).last().click();
     await page.waitForURL(`${base}/`);
     assert.deepEqual((await page.context().cookies()).filter((c) => /spotify-key|auth-token/.test(c.name)), []);
     await page.goto(`${base}/dashboard`);
@@ -120,9 +119,9 @@ const flows = {
     assert.match(connection("iris"), /^revoked /);
     await shot(page, "session-ended");
     await page.goto(`${base}/profile`); // where a person deletes their data, so it has to open without Spotify
-    await expect(page.getByRole("link", { name: "Connect Spotify again" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Connect again" })).toBeVisible();
     await behave("iris", { token: null });
-    await page.getByRole("link", { name: "Connect Spotify again" }).click();
+    await page.getByRole("link", { name: "Connect again" }).click();
     await page.click('[data-account="iris"]');
     await page.waitForURL(`${base}/dashboard`);
     assert.match(connection("iris"), /^connected stand-in-refresh-iris~/);
@@ -132,7 +131,8 @@ const flows = {
     assert.equal(age(), "f");
     await page.goto(`${base}/profile`);
     await shot(page, "connect-before");
-    await page.getByRole("link", { name: /^Connect again before \d+ [A-Z]/ }).click();
+    await expect(page.getByRole("heading", { name: /^Spotify is connected until \d+ [A-Z]/ })).toBeVisible();
+    await page.getByRole("link", { name: "Connect again" }).click();
     await page.click('[data-account="iris"]');
     await page.waitForURL(`${base}/dashboard`);
     assert.equal(age(), "t", "a new sign-in starts the six months again");
@@ -335,58 +335,212 @@ const flows = {
     assert.deepEqual([...empty.faults, ...page.faults, ...again.faults], []);
   },
   async "export, privacy and delete data"() {
+    await behave("tomas", { elsewhere: false }); // the bar would cover the buttons on a phone
     const page = await signIn("tomas");
     await page.goto(`${base}/profile`);
     for (const format of ["JSON", "CSV"]) {
-      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: `Export as ${format}` }).click()]);
+      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: `Download ${format}` }).click()]);
       const text = await readFile(await download.path(), "utf8");
       assert(text.length > 10_000 && !/popularity|genres|refresh_token|stand-in-/.test(text), `${format} holds what it should not`);
       if (format === "JSON") assert(JSON.parse(text));
     }
 
     const visibility = () => sql(`select stats_visibility from user_profiles where user_id='${idOf("tomas")}'`);
-    const choosePublic = async () => { await page.getByRole("radio", { name: /^Public/ }).click(); await page.getByRole("button", { name: "Save Changes" }).click(); };
+    const choosePublic = () => page.getByRole("radio", { name: "Everyone" }).click();
     const policy = (column) => sql(`alter policy "Users can update their own profile" on public.user_profiles using (${column} = (select auth.uid())) with check (${column} = (select auth.uid()))`);
     policy("id"); // the rule as it once was: the row is not the person's by it, and nothing is saved
     await choosePublic();
-    await alertSays(page, "Your privacy setting was not changed");
+    await expect(page.getByText("Not saved. Your lists are still seen by only you.")).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Only me" })).toBeChecked();
     assert.equal(visibility(), "private");
     await shot(page, "privacy-not-saved");
     policy("user_id");
     await page.reload();
     await choosePublic();
-    await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
-    assert.equal(visibility(), "public");
+    await expect.poll(visibility).toBe("public");
+    await expect(page.getByRole("radio", { name: "Everyone" })).toBeChecked();
 
-    assert(lists("tomas") > 0);
-    await page.getByRole("button", { name: "Delete Data" }).click();
-    await expect(page.getByRole("alertdialog")).toContainText("new lists are saved every morning");
-    await page.getByPlaceholder("DELETE").fill("DELETE");
-    await page.getByRole("alertdialog").getByRole("button", { name: "Delete Data" }).click();
+    // Leaving before the answer has come: it is not printed as chosen meanwhile, and the failure is told on the next page
+    const only = page.getByRole("radio", { name: "Only me" }), address = "**/api/user/privacy";
+    await page.route(address, async (route) => { await new Promise((done) => setTimeout(done, 1500)); await route.fulfill({ status: 500, json: {} }); });
+    await only.click();
+    await expect(page.locator("[data-awaited]")).toHaveText("Only me");
+    await expect(only).not.toBeChecked();
+    await page.getByRole("link", { name: "Terms" }).click();
+    await page.waitForURL(`${base}/terms`);
+    await expect(page.getByText("Not saved. Your lists are still seen by everyone who is signed in.")).toBeVisible();
+    await shot(page, "privacy-not-saved-elsewhere");
+    await page.unroute(address);
+    await page.route(address, (route) => route.abort()); // without a network it fails at once
+    await page.getByRole("button", { name: "Try again" }).click();
+    await page.waitForTimeout(700);
+    await expect(page.getByText("Not saved.")).toHaveCount(1);
+    await page.unroute(address);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect.poll(visibility).toBe("private");
+    await page.goBack();
+    await expect(only).toBeChecked();
+    // Back to the answer that still holds, while another one is on its way
+    await page.route(address, async (route) => { await new Promise((done) => setTimeout(done, 500)); await route.continue(); });
+    await choosePublic();
+    await only.click();
+    await expect(page.locator("[data-awaited]")).toHaveCount(0);
+    await expect(only).toBeChecked();
+    assert.equal(visibility(), "private");
+    await page.unroute(address);
+
+    // A double click on a button opens its sheet and presses nothing in it, wherever the sheet's buttons come to stand
+    const before = lists("tomas"), sheet = page.getByRole("alertdialog");
+    assert(before > 0);
+    for (const [width, height] of [[1440, 900], [1280, 800], [1024, 768], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      for (const name of ["Delete lists", "Disconnect", "Delete account"]) {
+        await page.getByRole("button", { name, exact: true }).dblclick();
+        // Begins the sheet's short wait anew, because this look may come later than a second click
+        const closed = await sheet.evaluate((el) => {
+          for (const part of el.children) { part.style.animation = "none"; part.getBoundingClientRect(); part.style.animation = ""; }
+          return [...el.querySelectorAll("button")].every((button) => getComputedStyle(button).pointerEvents === "none");
+        });
+        assert(closed, "a button in a sheet that has just come can be pressed by a second click");
+        await expect(sheet.locator("button[type=submit]")).toBeDisabled();
+        await sheet.getByRole("button", { name: "Cancel" }).click();
+        await expect(sheet).toHaveCount(0);
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    assert.equal(lists("tomas"), before);
+
+    await page.getByRole("button", { name: "Delete lists" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText("new lists are saved the next morning");
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete all lists" }).click();
     await expect(page.getByRole("alertdialog")).toHaveCount(0, { timeout: 20_000 });
     assert.equal(lists("tomas"), 0);
+    await expect(page.getByRole("heading", { name: "No lists saved yet" })).toBeFocused(); // the button is gone
     assert.match(connection("tomas"), /^connected stand-in-refresh/);
+
+    // A disconnect that stops when only the key is gone: closing the sheet must not leave a page that says "connected"
+    await page.route("**/api/user/disconnect", (route) => { sql(`delete from spotify_connections where user_id='${idOf("tomas")}'`); return route.fulfill({ status: 500, json: {} }); });
+    await page.getByRole("button", { name: "Disconnect" }).click();
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByRole("button", { name: "Disconnect and delete" }).click();
+    await alertSays(sheet, "It stopped before everything was deleted");
+    await sheet.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("heading", { name: "Spotify is not connected" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Spotify is not connected" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(0); // there is no key left to promise anything about
+  },
+  async "measuring visits"() {
+    const page = await visitor(), vercel = [], measured = () => page.locator("script[src*='_vercel'], script[src*='vercel-scripts']").count();
+    page.on("request", (request) => { if (/_vercel|vercel-(scripts|insights)/.test(request.url())) vercel.push(request.url()); });
+    const choice = (name) => page.getByRole("radiogroup", { name: "Measure my visits" }).getByRole("radio", { name });
+    for (const path of ["/", "/terms", "/privacy"]) {
+      await page.goto(base + path, { waitUntil: "networkidle" });
+      await expect(page.getByText("May we measure")).toHaveCount(0);
+    }
+    await expect(choice("Off")).toBeChecked();
+    assert.deepEqual([vercel, await measured()], [[], 0], "something of Vercel's loads before anybody turned it on");
+    await choice("On").click();
+    await expect.poll(measured).toBe(2);
+    assert(vercel.length > 0);
+    // The settings show the same choice, and off holds on the next page
+    await page.goto(`${base}/auth/callback?action=login`);
+    await page.click('[data-account="maja"]');
+    await page.waitForURL(`${base}/**`, { waitUntil: "commit" });
+    await page.goto(`${base}/profile`);
+    await expect(choice("On")).toBeChecked();
+    await choice("Off").click();
+    await expect(choice("Off")).toBeChecked();
+    vercel.length = 0;
+    await page.goto(`${base}/privacy`, { waitUntil: "networkidle" });
+    await expect(choice("Off")).toBeChecked();
+    assert.deepEqual([vercel, await measured()], [[], 0]);
+  },
+  async "the keyboard while something is being done"() {
+    // Every answer is made up here, so nothing is deleted. The first one fails, the second one works.
+    const safari = await webkit.launch();
+    await Promise.all([["Chromium", browser], ["WebKit", safari]].map(async ([name, engine]) => {
+      const page = await signIn("worst", undefined, engine);
+      let release = [], asked = 0;
+      const answers = async (address, works) => { await page.unroute(address); await page.route(address, async (route) => { asked++; await new Promise((done) => release.push(done)); await route.fulfill(works); }); };
+      const answer = () => { release.forEach((done) => done()); release = []; };
+      const inside = async (when) => assert(await page.evaluate(() => !!document.activeElement.closest("[role=alertdialog]")), `${name}: the focus is outside the sheet ${when}`);
+      await page.goto(`${base}/profile`);
+      for (const [opener, action, path] of [["Delete lists", "Delete all lists", "delete-data"], ["Disconnect", "Disconnect and delete", "disconnect"], ["Delete account", "Delete my account", "delete-account"]]) {
+        const address = `**/api/user/${path}`, open = page.getByRole("button", { name: opener, exact: true });
+        await answers(address, { status: 500, json: {} });
+        await open.focus();
+        await page.keyboard.press("Enter");
+        await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+        // Enter in the field, then Enter on the button: while it works, tabbing round, pressing again and Escape change nothing
+        for (const from of [page.getByLabel("Type DELETE to confirm"), page.getByRole("button", { name: action })]) {
+          asked = 0;
+          await from.focus();
+          await page.keyboard.press("Enter");
+          await expect(page.getByRole("button", { name: "Deleting" })).toBeVisible();
+          await inside(`while "${opener}" works`);
+          for (const key of ["Enter", "Tab", "Enter", "Tab", "Enter", "Tab", "Enter", "Shift+Tab", "Escape"]) { await page.keyboard.press(key); await inside(`after ${key} while "${opener}" works`); }
+          assert.equal(asked, 1, `${name}: "${opener}" was sent twice`);
+          answer();
+          await expect(page.getByRole("alertdialog").getByRole("alert")).toBeFocused();
+        }
+        const fresh = page.waitForResponse((response) => response.url().includes("/profile?_rsc")); // the page is read again
+        await page.keyboard.press("Escape");
+        await fresh;
+        await expect(page.getByRole("alertdialog")).toHaveCount(0);
+        assert(await open.evaluate((button) => button.closest("section").querySelector("h2") === document.activeElement), `${name}: the focus is not at the row of "${opener}"`);
+
+        await answers(address, { json: { done: true } });
+        await open.focus();
+        await page.keyboard.press("Enter");
+        await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("button", { name: "Deleting" })).toBeVisible();
+        await inside(`while "${opener}" works`);
+        answer();
+        if (path === "delete-data") { await expect(page.getByRole("alertdialog")).toHaveCount(0); await expect(page.locator("#lists")).toBeFocused(); }
+        else { await expect(page.getByRole("button", { name: "To the start page" })).toBeFocused(); await page.goto(`${base}/profile`); }
+      }
+      for (const format of ["CSV", "JSON"]) for (const works of [{ status: 500, json: {} }, { json: {} }]) {
+        const button = page.getByRole("button", { name: `Download ${format}` });
+        await answers("**/api/user/export*", works);
+        asked = 0;
+        await button.focus();
+        await page.keyboard.press("Enter");
+        await expect(button).toHaveAttribute("aria-busy", "true");
+        await expect(button).toBeFocused();
+        await page.keyboard.press("Enter");
+        assert.equal(asked, 1, `${name}: ${format} was asked for twice`);
+        answer();
+        await expect(button).toHaveAttribute("aria-busy", "false");
+        await expect(button).toBeFocused();
+        await expect(page.getByText("The file could not be made.")).toHaveCount(works.status ? 1 : 0);
+      }
+    })).finally(() => safari.close());
   },
   async "disconnect with a long history"() {
     const page = await signIn("long");
     const before = lists("long"), took = [];
     assert(before > 500);
-    page.on("requestfinished", (request) => { if (request.url().endsWith("/api/user/disconnect")) took.push(request.timing().responseEnd); });
+    page.on("requestfinished", (request) => { if (/\/api\/user\/(disconnect|delete-data)$/.test(request.url())) took.push(request.timing().responseEnd); });
     await page.goto(`${base}/profile`);
-    await page.getByRole("button", { name: "Disconnect Spotify" }).click();
+    await page.getByRole("button", { name: "Disconnect", exact: true }).click();
     const from = Date.now();
-    await page.getByRole("button", { name: "Disconnect and Delete" }).click();
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByRole("button", { name: "Disconnect and delete" }).click();
     await expect.poll(() => connection("long")).toBe(""); // the key goes first, so nothing is collected meanwhile
-    await expect(page.getByRole("button", { name: "Disconnecting." })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Deleting" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Cancel" })).toBeDisabled(); // it is too late for that
     await page.keyboard.press("Escape");
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await expect.poll(() => lists("long")).toBeLessThan(before);
     await page.reload(); // stopped half-way
     assert(lists("long") > 0);
-    await page.getByRole("button", { name: "Disconnect Spotify" }).click();
-    await page.getByRole("button", { name: "Disconnect and Delete" }).click();
-    await page.waitForURL(`${base}/`, { timeout: 120_000 });
+    await expect(page.getByRole("button", { name: "Disconnect", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Delete lists" }).click(); // takes the rest
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByRole("button", { name: "Delete all lists" }).click();
+    await expect(page.getByRole("heading", { name: "No lists saved yet" })).toBeFocused({ timeout: 120_000 });
     assert.equal(lists("long"), 0);
     console.log(`     ${before} snapshots in ${Math.round((Date.now() - from) / 1000)} s, slowest request ${Math.round(Math.max(...took))} ms`);
   },
@@ -394,9 +548,11 @@ const flows = {
     const page = await signIn("elif");
     await expect.poll(() => lists("elif"), { timeout: 20_000 }).toBeGreaterThan(0);
     await page.goto(`${base}/profile`);
-    await page.getByRole("button", { name: "Disconnect Spotify" }).click();
+    await page.getByRole("button", { name: "Disconnect", exact: true }).click();
     await shot(page, "disconnect");
-    await page.getByRole("button", { name: "Disconnect and Delete" }).click();
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByRole("button", { name: "Disconnect and delete" }).click();
+    await page.getByRole("button", { name: "To the start page" }).click();
     await page.waitForURL(`${base}/`);
     assert.equal(connection("elif"), "");
     assert.equal(lists("elif"), 0);
@@ -417,9 +573,10 @@ const flows = {
     assert.match(connection("elif"), /^connected stand-in-refresh/);
 
     await back.goto(`${base}/profile`); // and the account itself
-    await back.getByRole("button", { name: "Delete Account" }).click();
-    await back.getByPlaceholder("DELETE MY ACCOUNT").fill("DELETE MY ACCOUNT");
-    await back.getByRole("button", { name: "Delete My Account" }).click();
+    await back.getByRole("button", { name: "Delete account" }).click();
+    await back.getByLabel("Type DELETE to confirm").fill("delete");
+    await back.getByRole("button", { name: "Delete my account" }).click();
+    await back.getByRole("button", { name: "To the start page" }).click();
     await back.waitForURL(`${base}/`);
     assert.equal(sql(`select (select count(*) from auth.users where id='${idOf("elif")}') + (select count(*) from spotify_connections where user_id='${idOf("elif")}') + (select count(*) from snapshots where user_id='${idOf("elif")}')`), "0");
     assert.deepEqual((await back.context().cookies()).filter((c) => /spotify-key|auth-token/.test(c.name)), []);
@@ -438,6 +595,7 @@ await Promise.all(Array.from({ length: 3 }, async () => {
     catch (error) { failed++; console.log(`FAIL ${name}\n  ${error.stack.split("\n").filter((l) => !l.includes("node_modules")).slice(0, 12).join("\n  ")}`); }
   }
 }));
+await Promise.all(browser.contexts().map((context) => context.unrouteAll({ behavior: "ignoreErrors" }))); // pictures may still be on their way
 await browser.close();
 console.log(outside.size ? `STOPPED OUTSIDE REQUESTS:\n  ${[...outside].join("\n  ")}` : "No request left this computer.");
 process.exitCode = failed || outside.size ? 1 : 0;

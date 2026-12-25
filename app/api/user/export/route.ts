@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { APP_NAME } from "@/lib/constants";
 import { authenticateUser, serverErrorResponse, unauthorizedResponse } from "@/lib/api/utils";
 import type { Database, ArtistRanking, TrackRanking, AlbumRanking } from "@/lib/supabase/types";
 
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
       return new NextResponse(csv, {
         headers: {
           "Content-Type": "text/csv",
-          "Content-Disposition": "attachment; filename=spotify-stats-export.csv",
+          "Content-Disposition": `attachment; filename="${APP_NAME}.csv"`,
         },
       });
     }
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
     return new NextResponse(JSON.stringify(exportData, null, 2), {
       headers: {
         "Content-Type": "application/json",
-        "Content-Disposition": "attachment; filename=spotify-stats-export.json",
+        "Content-Disposition": `attachment; filename="${APP_NAME}.json"`,
       },
     });
   } catch (error) {
@@ -74,7 +75,7 @@ function convertToCSV(data: ExportData): string {
   const lines: string[] = [];
 
   // Add header info
-  lines.push("# Spotify Stats Export");
+  lines.push(`# ${APP_NAME}`);
   lines.push(`# Exported at: ${data.exported_at}`);
   lines.push(`# User ID: ${data.user_id}`);
   lines.push("");
