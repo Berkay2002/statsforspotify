@@ -431,6 +431,7 @@ await Promise.all(Array.from({ length: 3 }, async () => {
     catch (error) { failed++; console.log(`FAIL ${name}\n  ${error.stack.split("\n").filter((l) => !l.includes("node_modules")).slice(0, 12).join("\n  ")}`); }
   }
 }));
+await Promise.all(browser.contexts().map((context) => context.unrouteAll({ behavior: "ignoreErrors" }))); // pictures may still be on their way
 await browser.close();
 console.log(outside.size ? `STOPPED OUTSIDE REQUESTS:\n  ${[...outside].join("\n  ")}` : "No request left this computer.");
 process.exitCode = failed || outside.size ? 1 : 0;
