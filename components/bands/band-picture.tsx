@@ -140,7 +140,7 @@ export function BandPicture(props: PictureProps) {
   const { items, dates, followed, depth = 10 } = props;
   if (dates.length !== 2) return <WholePicture {...props} />;
   if (restless(items, depth, followed) > RESTLESS) return <CalmPicture {...props} />;
-  return <><div className="bands-narrow"><CalmPicture {...props} /></div><div className="bands-wide"><WholePicture {...props} /></div></>;
+  return <div className="bands-both"><div className="bands-narrow"><CalmPicture {...props} /></div><div className="bands-wide"><WholePicture {...props} /></div></div>;
 }
 
 export function Explicit() {
