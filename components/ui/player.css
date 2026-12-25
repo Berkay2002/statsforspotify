@@ -42,14 +42,14 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); overscroll-behavior-y: contai
 
 /* The ring in globals.css stands outside the layers, so that only !important changes it here */
 /* Turned over like a stamp, because the ink would cover a ring around it */
-.player-key { display: grid; flex: none; place-items: center; width: min(3rem, 15.5cqw); height: 3rem; color: inherit; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform 120ms var(--ease-out); }
+.player-key { display: grid; flex: none; place-items: center; width: var(--key, 3rem); height: 3rem; color: inherit; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform 120ms var(--ease-out); }
 .player-key svg { width: 1.375rem; height: 1.375rem; }
 .player-key[aria-disabled] { cursor: default; }
 .player-key[aria-disabled] svg { opacity: 0.4; }
 .player-key:focus-visible, .player-key:active:not([aria-disabled]) { position: relative; z-index: 3; background: var(--foreground); color: var(--background); outline: none !important; }
 .player-key:active:not([aria-disabled]) { transform: scale(0.95); }
 @media (hover: hover) and (pointer: fine) { .player-key:hover:not([aria-disabled], .player-ink *) { position: relative; z-index: 3; background: var(--foreground); color: var(--background); } }
-.player-play { position: relative; z-index: 1; /* above the slider, and under the ink */ width: min(3.25rem, 16cqw); height: 100%; min-height: 3rem; grid-row: 1; grid-column: 1; }
+.player-play { position: relative; z-index: 1; /* above the slider, and under the ink */ width: var(--play, 3.25rem); height: 100%; min-height: 3rem; grid-row: 1; grid-column: 1; }
 .player-play svg { width: min(1.75rem, 10cqw); height: auto; }
 
 /* The whole band is the time: press or pull anywhere in it. The handle is wide, and its middle runs from edge to edge. */
@@ -129,7 +129,7 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); overscroll-behavior-y: contai
 .player { max-height: calc(var(--player-room, 100dvh) - 0.75rem); overflow-y: auto; overscroll-behavior: contain; }
 /* Text twice as large on a phone: Next waits in the opened state, so that the names have room */
 @container player (max-width: 15rem) {
-  .player-parts { grid-template-columns: minmax(0, 1fr) var(--play) 0 calc(var(--small) + var(--mark)); }
+  .player-parts { --key: max(15.5cqw, 44px); --play: var(--key); grid-template-columns: minmax(0, 1fr) var(--play) 0 calc(var(--small) + var(--mark)); }
   .player:not([data-open]) .player-keys { display: none; }
   .player-key svg { width: min(1.375rem, 8cqw); height: auto; }
   .player[data-open] {
