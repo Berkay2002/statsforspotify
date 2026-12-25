@@ -58,7 +58,7 @@ export default async function SettingsPage() {
   );
 
   return (
-    <div className="bleed">
+    <div className="settings bleed">
       <PageHeading title="Settings" />
 
       <div className="settings-list">
