@@ -17,7 +17,7 @@ export function HistoryShapes({ pictures }: { pictures: ReturnType<typeof pictur
     <div key={shape} className="history-shape" style={css({ "--high": picture.high })} aria-hidden>
       <svg viewBox={`0 ${picture.top} 1000 ${picture.high}`} preserveAspectRatio="none">
         {[...picture.guessed, ...picture.off, ...picture.band].map(({ from, to, path }, n) => (
-          <svg key={path} className={n < picture.guessed.length + picture.off.length ? "history-unprinted" : undefined} x={from} width={Math.max(0, to - from)} height={1000} viewBox={`${from} 0 ${Math.max(0.1, to - from)} 1000`} preserveAspectRatio="none"><path d={path} /></svg>
+          <svg key={from} className={n < picture.guessed.length + picture.off.length ? "history-unprinted" : undefined} x={from} width={Math.max(0, to - from)} height={1000} viewBox={`${from} 0 ${Math.max(0.1, to - from)} 1000`} preserveAspectRatio="none"><path d={path} /></svg>
         ))}
       </svg>
       {picture.offAt && <span className="history-off" style={css({ "--x": picture.offAt.x, "--y": picture.offAt.y - picture.top })}>Not on the list</span>}

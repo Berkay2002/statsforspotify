@@ -329,7 +329,7 @@ const flows = {
       if (inFocus.matches(".player-expand")) { // its ring is 6 px broad and may touch neither the names nor Pause
         const letters = document.createRange(); letters.selectNodeContents(document.querySelector(".player-band > .player-names"));
         const ring = box(inFocus).left + parseFloat(getComputedStyle(inFocus, "::after").left), icon = box(document.querySelector("button.player-play svg"));
-        if (!(ring + 6 <= letters.getBoundingClientRect().left && ring >= icon.right)) found.push("the ring of the keyboard lies over the names or Pause");
+        if (!(ring + 6 <= letters.getBoundingClientRect().left && (ring >= icon.right || box(inFocus).right <= icon.left + 1))) found.push("the ring of the keyboard lies over the names or Pause");
       }
       if (isWhole) {
         const mark = box(document.querySelector(".player-link .spotify-icon")), free = Math.min(box(player).bottom - mark.bottom, mark.top - box(player).top, box(document.querySelector(".player-link .cover")).left - mark.right);
@@ -621,9 +621,9 @@ const flows = {
       const text = await page.locator("main").last().innerText();
       assert(!/undefined|NaN|Something went wrong|popularity/i.test(text), `${path}: ${text.slice(0, 300)}`);
     }
-    await page.goto(`${base}/dashboard/genres`); // Spotify sends none, but there are some with the saved lists
-    await expect(page.locator(".genre").first()).toBeVisible();
-    await shot(page, "genres-saved");
+    await page.goto(`${base}/dashboard/genres`); // Spotify sends none, and what old lists still hold is not shown either
+    await expect(page.getByText("Spotify does not send genres to this app.")).toBeVisible();
+    await expect(page.locator(".genre")).toHaveCount(0);
     const none = await signIn("first");
     await none.goto(`${base}/dashboard/genres`);
     await expect(none.getByText("Spotify does not send genres to this app.")).toBeVisible();

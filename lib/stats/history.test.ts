@@ -105,9 +105,10 @@ test("a torn history has no lone slivers: every printed piece has room for its f
   }
 });
 
-test("a stay too short for its figure is only in the list for screen readers, but for the last one and the best", () => {
+test("a stay too short to be seen is only in the list for screen readers, but for the last one and the best", () => {
   const shown = stays([2, 46], [150, null], [3, 20], [100, null], [2, 47], [60, null], [2, 41], [60, null]), { kept } = draw(shown);
-  assert.deepEqual(figures(shown), ["20", "41"]);
+  assert.deepEqual(figures(shown), ["20"]);
+  assert.equal(draw(shown).band.length, 2);
   for (const rank of [46, 20, 47, 41]) assert.ok(kept.some((one) => one.rank === rank), String(rank));
   assert.equal(kept.filter(({ rank }) => rank === null).length, 5); // each time it left, and today
 });
@@ -126,8 +127,24 @@ test("a stay that is broad enough to be seen is printed at its own dates, also w
 });
 
 test("the best four weeks are drawn at the rank held then, also between long times at another", () => {
-  assert.deepEqual(figures(stays([170, 24], [35, 2], [100, 24], [60, 31])), ["24", "2", "31"]);
+  assert.deepEqual(figures(stays([170, 24], [35, 2], [100, 24], [60, 31])), ["24", "2", "24", "31"]);
   assert.deepEqual(figures(stays([250, 13], [40, 1], [15, 12])), ["13", "1", "12"]);
+});
+
+test("it is one ribbon: what is printed ends at the height where the unprinted goes on, also where there is hardly room for a bend", () => {
+  const heightAt = (path: string, x: number) => { // of the upper edge
+    let [, left, y] = path.match(/^M(\S+) ([\d.-]+)/)!.map(Number);
+    for (const [, x0, , y0, , y1, x1] of path.split("V")[0].matchAll(/H(\S+)C(\S+) (\S+) (\S+) (\S+) (\S+) [\d.-]+/g)) {
+      if (Number(x0) >= x) return y;
+      if (Number(x1) > x) return `in the bend from ${x0} ${y0} to ${x1} ${y1}`;
+      [left, y] = [Number(x1), Number(y1)];
+    }
+    return left && y;
+  };
+  for (const points of [stays([60, 7], [70, null], [60, 21], [45, null], [60, 2]), stays([40, 1], [30, null], [25, 50], [30, null], [40, 1]), ...torn]) for (const [levels, broad] of [[7, 200], [8, 150], [14, 110], [14, 82]]) {
+    const { band, off, guessed } = drawHistory(points, levels, broad), parts = [...band, ...off, ...guessed].sort((a, b) => a.from - b.from);
+    parts.slice(1).forEach(({ from, path }, n) => { for (const x of [from - 0.2, from + 0.2]) assert.equal(heightAt(path, x), heightAt(parts[n].path, x), `${x} of ${levels}`); });
+  }
 });
 
 test("a band takes only the height it needs", () => {
