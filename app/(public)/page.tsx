@@ -18,6 +18,24 @@ const dates = exampleTimeline.dates.map((iso, i) => ({
 /** Mixed by hand: no neighbours share an ink on any of the eight dates, and what crosses mixes to a clean colour. */
 const inks = new Map(Object.entries({ marta: 1, juno: 5, wren: 4, ferro: 2, harbor: 6, oda: 5, baptiste: 4, etta: 1, paper: 3, ana: 4, ines: 2, sixfold: 3, teo: 6 }));
 
+/** The same person as above, the longest period first. Null is further down than the three places shown. */
+const periods = {
+  dates: ["About a\u00a0year", "About 6\u00a0months", "About 4\u00a0weeks"].map((label, i) => ({ key: `period-${i}`, label })),
+  items: Object.entries({ ferro: [1, 2, null], harbor: [2, null, null], marta: [3, 1, 1], juno: [null, 3, 2], wren: [null, null, 3] }).map(([id, places]) => {
+    const { name, imageUrl } = exampleTimeline.items.find((item) => item.id === id)!;
+    return { id, name, imageUrl, places };
+  }),
+};
+
+/** What happens to your data, drawn as what happens to the band: it comes in, it is cut once a day, it is never printed, two cross, a piece is taken out. */
+const facts: { title: string; text: string; tall?: boolean; bands: [ink: number, path: string][] }[] = [
+  { title: "It reads", bands: [[2, "M0 0H700V100H0Z"]], text: "your top artists and songs, and your name, picture and email address. For the player and the follow button it also sees what is playing and which artists you follow." },
+  { title: "It saves", bands: [[1, `M0 0H430V100H0Z${Array.from({ length: 8 }, (_, i) => `M${444 + 70 * i} 0h56v100h-56Z`).join("")}`]], text: "your lists once a day, every morning by itself, as long as you are connected." },
+  { title: "It leaves alone", bands: [[0, "M0 0H1000V100H0Z"]], text: "your playlists and saved songs. It never posts anything, and changes something in Spotify only when you press follow or play." },
+  { title: "Friends see", tall: true, bands: [[3, "M0 0H460C640 0 640 104 820 104H1000V200H820C640 200 640 96 460 96H0Z"], [5, "M0 104H460C640 104 640 0 820 0H1000V96H820C640 96 640 200 460 200H0Z"]], text: "your lists only when one of you has asked and the other has said yes. You can also open them to everyone, or to nobody." },
+  { title: "You can", bands: [[4, "M0 0H560V100H0ZM780 0H1000V100H780Z"], [4, "M600 34H740V134H600Z"]], text: "take out everything as a file, delete your saved lists, or delete the whole account." },
+];
+
 function ExampleNote() {
   return <span className="example-note">An example, with made-up artists</span>;
 }
@@ -76,12 +94,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <section id="periods" className="part">
         <h2 className="part-title">Three periods, each with its own list</h2>
         <p className="part-text">Up to 50 artists and 50 songs in each, in the order Spotify ranks them.</p>
-        <ul className="periods">
-          <li style={{ "--days": 365 / 365 } as CSSProperties} className="ink-2"><span>About a year</span></li>
-          <li style={{ "--days": 182 / 365 } as CSSProperties} className="ink-1"><span>About 6 months</span></li>
-          <li style={{ "--days": 28 / 365 } as CSSProperties} className="ink-3 periods-short"><span>About 4 weeks</span></li>
-        </ul>
-        <p className="periods-today">Today</p>
+        <div className="band-stage periods"><BandPicture {...periods} depth={3} inks={inks} open /></div>
+        <p className="periods-note">An example, with made-up artists</p>
       </section>
 
       <section id="visit" className="part part-visit">
@@ -101,11 +115,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <section id="data" className="part">
         <h2 className="part-title">What it reads, and what it leaves alone</h2>
         <dl className="facts">
-          <div><dt>It reads</dt><dd>your top artists and songs, and your name, picture and email address. For the player and the follow button it also sees what is playing and which artists you follow.</dd></div>
-          <div><dt>It saves</dt><dd>your lists once a day, every morning by itself, as long as you are connected.</dd></div>
-          <div><dt>It leaves alone</dt><dd>your playlists and saved songs. It never posts anything, and changes something in Spotify only when you press follow or play.</dd></div>
-          <div><dt>Friends see</dt><dd>your lists only when one of you has asked and the other has said yes. You can also open them to everyone, or to nobody.</dd></div>
-          <div><dt>You can</dt><dd>take out everything as a file, delete your saved lists, or delete the whole account.</dd></div>
+          {facts.map(({ title, text, tall, bands }) => (
+            <div key={title} className={tall ? "fact-tall" : undefined}>
+              <dt className={bands[0][0] ? undefined : "fact-unprinted"}>
+                <svg viewBox={`0 0 1000 ${tall ? 200 : 100}`} preserveAspectRatio="none" aria-hidden>{bands.map(([ink, path]) => <path key={path} className={ink ? `ink-${ink}` : undefined} d={path} />)}</svg>
+                <span>{title}</span>
+              </dt>
+              <dd>{text}</dd>
+            </div>
+          ))}
         </dl>
       </section>
 

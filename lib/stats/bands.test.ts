@@ -42,7 +42,7 @@ test("where the example's bands cross, the inks stay clean", () => {
 });
 
 test("the headline says the most important change", () => {
-  const say = (...items: ListItem[]) => headlineOf({ items, comparedWith: "2026-12-20" }).replaceAll("\u00a0", " ");
+  const say = (...items: ListItem[]) => headlineOf({ items, comparedWith: "2026-12-20" }).text.replaceAll("\u00a0", " ");
   assert.equal(say(item(1, 3, "up"), item(2, 1, "down")), "N1 is your new number 1");
   assert.equal(say(item(1, null, "new")), "N1 is new, straight in at number 1");
   assert.equal(say(item(1, 1, "same"), item(2, 3, "up"), item(3, 9, "up")), "N3 climbed 6, to number 3");
@@ -51,7 +51,11 @@ test("the headline says the most important change", () => {
   assert.equal(say(item(1, 1, "same"), item(2, 3, "up"), item(13, 25, "up")), "N1 is still your number 1");
   assert.equal(say(item(1, 1, "same"), item(40, null, "back")), "N40 is back on your list");
   assert.equal(say(item(1, 1, "same")), "N1 is still your number 1");
-  assert.equal(headlineOf({ items: [item(1, null, null)], comparedWith: null }), "");
+  assert.equal(headlineOf({ items: [item(1, null, null)], comparedWith: null }).text, "");
+});
+
+test("the headline knows whose band it is about", () => {
+  assert.equal(headlineOf({ items: [item(1, 1, "same"), item(2, 9, "up")], comparedWith: "2026-12-20" }).id, "N2");
 });
 
 test("a followed name gets a true sentence", () => {

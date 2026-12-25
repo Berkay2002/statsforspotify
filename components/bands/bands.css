@@ -55,6 +55,11 @@
 .pan-bands { position: absolute; left: 0; top: var(--date-row); display: block; width: 100%; height: var(--h); overflow: hidden; }
 .pan-bands g { isolation: isolate; }
 .pan-bands path { fill: var(--ink); mix-blend-mode: var(--overprint); transition: fill 200ms ease; }
+.unprinted { --ink: var(--unprinted); --on-ink: var(--foreground); }
+.lane.unprinted .spotify-icon { color: #000; }
+.dark .lane.unprinted .spotify-icon { color: #fff; }
+.pan-bands .unprinted { mix-blend-mode: normal; }
+.pan-bands .news { mix-blend-mode: normal; }
 /* Following one name: the others go back to unprinted */
 [data-following] .pan-bands path { fill: var(--follow, var(--unprinted)); mix-blend-mode: normal; }
 [data-following] .lane { color: var(--muted-foreground); }
@@ -80,6 +85,7 @@
 .lane-name {
   --room: calc((1 - var(--cross)) * var(--pitch) - var(--picture) - 0.5rem);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere;
+  padding-bottom: 0.14em; margin-bottom: -0.14em; /* room for the tail of a y on tight lines */
   font: 400 max(min(0.9375rem, 5.5cqw), min(calc(var(--lane) * var(--type, 0.62)), calc(var(--room) / var(--len) / 0.42))) / 1.12 var(--font-poster);
 }
 .lane-noted .lane-name { font-size: max(min(0.9375rem, 5.5cqw), min(calc(var(--lane) * var(--type, 0.62)), calc((var(--lane) - var(--under)) / 1.14), calc(var(--room) / var(--len) / 0.42))); }
@@ -89,9 +95,10 @@
     --high: calc(var(--lane) - var(--over, 0rem)); -webkit-line-clamp: 2; line-height: 1; text-wrap: balance;
     font-size: max(min(calc(var(--high) * 0.62), calc(var(--room) / var(--len) / 0.42)), min(calc(var(--high) * 0.42), calc(var(--room) / var(--half) / 0.42)));
   }
-  .lane-tall.lane-noted { --over: 1.1rem; }
+  .lane-tall.lane-noted { --over: 1.3rem; }
 }
 /* A long name on a tall lane takes two lines */
+.lane-long .lane-name { padding-bottom: 0.04em; margin-bottom: 0; } /* a cut name must not show the top of its next line */
 .lane-two .lane-name { -webkit-line-clamp: 2; line-height: 1; font-size: max(min(0.9375rem, 5.5cqw), min(calc(var(--lane) * 0.27), calc(var(--room) / var(--len) / 0.24))); }
 .lane-note { display: flex; align-items: baseline; gap: 0.35em; min-width: 0; font-size: 0.8125rem; line-height: 1.15; }
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -130,10 +137,10 @@
 @container (max-width: 799.9px) {
   .since-view .col { left: var(--pitch); }
   .since-view .pan { --pitch: 100cqw; --cross: 0.415; }
-  .since-view .pan-bands { overflow: visible; width: calc(var(--n) * 37.5cqw); left: calc(var(--pitch) + 23.5cqw - (var(--n) - 1) * 37.5cqw); }
+  .since-view .pan-bands { overflow: visible; width: calc(var(--n) * 52.5cqw); left: calc(var(--pitch) + 19.5cqw - (var(--n) - 1) * 52.5cqw); }
   .since-view .col:not(:last-child) :is(.lane, .col-date) { left: var(--gutter); right: auto; width: calc(25cqw - var(--gutter)); }
-  .since-view .col:not(:last-child) .lane { padding: 0; }
-  .since-view .col:not(:last-child) .lane-name { -webkit-line-clamp: 2; line-height: 1.05; font-size: max(0.8125rem, min(1.1875rem, calc((25cqw - var(--gutter)) / var(--half) / 0.46))); }
+  .since-view .col:not(:last-child) .lane { padding: 0 1.75cqw 0 0; }
+  .since-view .col:not(:last-child) .lane-name { -webkit-line-clamp: 2; line-height: 1.05; font-size: max(0.8125rem, min(1.1875rem, calc((23.25cqw - var(--gutter)) / var(--half) / 0.46))); }
   .since-view .col:not(:last-child) .lane:nth-child(-n + 6) .lane-name { -webkit-line-clamp: 3; }
   .since-view .col:not(:last-child) .col-date { font-size: 1.1875rem; }
   .since-view .col:not(:last-child) .lane-long .lane-name.lane-name { -webkit-line-clamp: 3; line-height: 1; font-size: 0.84375rem; }
@@ -202,18 +209,25 @@
 .part-title { font: 400 clamp(2.75rem, 12.5vw, 4.25rem) / 0.94 var(--font-poster); max-width: 11em; text-wrap: balance; }
 .part-text { margin-top: 0.875rem; max-width: 34rem; font-size: 1.125rem; line-height: 1.4; }
 
-/* Lengths to scale, all ending today at the right edge */
-.periods { margin: 2rem calc(var(--gutter) * -1) 0; display: grid; gap: 0.25rem; }
-.periods li { position: relative; height: 5.5rem; width: calc(var(--days) * 100%); justify-self: end; background: var(--ink); color: var(--on-ink); display: flex; align-items: center; padding-left: var(--gutter); font: 400 min(7.4vw, 3.5rem)/1 var(--font-poster); white-space: nowrap; }
-.periods-short span { position: absolute; right: calc(100% + 0.75rem); color: var(--foreground); }
-.periods-today { margin-top: 0.5rem; text-align: right; font-weight: 500; }
+/* Three lists side by side. The first name starts at the margin, so the crossing before it falls outside. */
+.periods { --h: 20rem; overflow: clip; margin: 1.5rem calc(var(--gutter) * -1) 0; }
+.periods .pan { --cross: 0.38; --pitch: calc((100cqw - var(--gutter) - 0.75rem) / (3 - var(--cross))); margin-left: calc(var(--gutter) + 0.75rem - var(--cross) * var(--pitch)); }
+.periods-note { margin-top: 0.75rem; font-weight: 500; }
+@container (max-width: 1023.9px) { .periods .lane { --picture: 0px; } .periods .lane-picture { display: none; } }
+@container (max-width: 699.9px) { .periods .pan { --cross: 0.47; } .periods .col-date { white-space: normal; font-size: min(1.25rem, 5cqw); } }
 
 .part-visit .since-view-stage { margin: 1rem calc(var(--gutter) * -1) 0; --h: 26rem; }
 .since-view .col-date { font-size: 1.75rem; }
 
-.facts { margin-top: 2.5rem; display: grid; gap: 2.25rem; }
-.facts dt { font: 400 2.25rem/1 var(--font-poster); }
-.facts dd { margin-top: 0.5rem; font-size: 1.125rem; line-height: 1.45; max-width: 32rem; }
+.facts { margin: 2.25rem calc(var(--gutter) * -1) 0; display: grid; gap: 2rem; }
+.facts dt { position: relative; height: 4.5rem; display: flex; align-items: center; padding-left: var(--gutter); font: 400 2.25rem/1 var(--font-poster); color: var(--on-ink); }
+.facts dt > span { position: relative; }
+.facts svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--unprinted); isolation: isolate; }
+.facts svg path[class] { fill: var(--ink); mix-blend-mode: var(--overprint); }
+.fact-unprinted.fact-unprinted { color: var(--foreground); }
+.fact-tall dt { height: 8rem; align-items: flex-start; padding-top: 0.75rem; }
+.facts dd { margin-top: 0.875rem; padding: 0 var(--gutter); font-size: 1.125rem; line-height: 1.45; max-width: 34rem; }
+.facts > div:last-child dd { margin-top: 2.25rem; }
 
 .part-last { padding: 6rem 0 0; }
 .first-band { display: flex; justify-content: space-between; min-height: 6.5rem; margin-top: 2rem; padding: 0 var(--gutter); font: 400 clamp(1.5rem, 7vw, 3.75rem)/1 var(--font-poster); }
@@ -226,12 +240,13 @@
   .part-title { font-size: clamp(4rem, 6vw, 7rem); }
   .part-text { font-size: 1.375rem; }
   .col-story { left: calc(var(--cross) * 100% - 0.75rem); }
-  .periods li { height: 8.5rem; }
   .part-visit .since-view-stage { --h: 34rem; }
-  .facts { grid-template-columns: 1fr; gap: 0; }
-  .facts > div { display: grid; grid-template-columns: 5fr 7fr; gap: 2rem; padding: 1.25rem 0; align-items: baseline; }
-  .facts dt { font-size: clamp(3rem, 4.6vw, 5.5rem); }
-  .facts dd { font-size: 1.375rem; margin: 0; }
+  .facts { gap: 1.25rem; }
+  .facts > div { display: grid; grid-template-columns: 7fr 6fr; gap: 3rem; align-items: center; }
+  .facts dt { height: 7rem; font-size: clamp(3rem, 4.4vw, 5rem); }
+  .fact-tall dt { height: 13rem; padding-top: 1.125rem; }
+  .facts dd { font-size: 1.25rem; margin: 0; padding-left: 0; }
+  .facts > div:last-child dd { margin: 0; }
   .part-last { padding-top: 10rem; }
   .first-band { min-height: 9rem; }
 }

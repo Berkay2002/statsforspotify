@@ -31,19 +31,29 @@ const css = (vars: Record<`--${string}`, string | number>) => vars as CSSPropert
  * The top of the list as broad bands through time, on as many dates as it is given, with the latest at the right.
  * It is one wide picture: whoever holds it decides which part is seen (see `.pan` in bands.css).
  */
-export function BandPicture({ dates, items, depth = 10, open, covers = "all", eager, inks = assignInks(items) }: {
+export function BandPicture({ dates, items, depth = 10, open, covers = "all", eager, inks = assignInks(items), news, movedOnly }: {
   dates: BandDate[]; items: BandItem[]; depth?: number;
   /** An ink for each id, when the same artist is on other pictures of the page too. */
   inks?: Map<string, number>;
+  /** The id of the one band that goes over all the others, whole and unmixed. */
+  news?: string;
+  /** Ink is for those that moved. The ones that kept their place wait unprinted, unless nobody moved. */
+  movedOnly?: boolean;
   /** The bands come in from before the first date, instead of starting there. */
   open?: boolean;
   covers?: "all" | "last" | "none"; eager?: boolean;
 }) {
+  const still = (item: BandItem) => item.places.every((place) => place === item.places[0]);
+  const quiet = movedOnly && !items.every(still);
+  const inkOf = (item: BandItem) => (quiet && still(item) ? "unprinted" : `ink-${inks.get(item.id) ?? 1}`);
   const lane = lanes(depth), last = dates.length - 1;
   return (
     <div className="pan" style={css({ "--n": dates.length })}>
       <svg className="pan-bands" viewBox={`0 0 ${dates.length * 1000} 1000`} preserveAspectRatio="none" aria-hidden>
-        <g>{items.map((item) => <path key={item.id} data-band={item.id} className={`ink-${inks.get(item.id) ?? 1}`} d={bandPath(item.places, depth, open)} />)}</g>
+        {/* What stood still lies under the inks, so that it never dulls them */}
+        {[items.filter((item) => quiet && still(item)), items.filter((item) => !quiet || !still(item)).sort((a, b) => +(a.id === news) - +(b.id === news))].map((layer, i) => (
+          <g key={i}>{layer.map((item) => <path key={item.id} data-band={item.id} className={`${inkOf(item)}${item.id === news ? " news" : ""}`} d={bandPath(item.places, depth, open)} />)}</g>
+        ))}
       </svg>
       {dates.map((date, i) => {
         // Names in a column share a size where they can: a short name never outgrows the one above it.
@@ -57,7 +67,7 @@ export function BandPicture({ dates, items, depth = 10, open, covers = "all", ea
                 const width = (above = Math.max(widthOf(item.name), Math.min(13, above - 0.5)));
                 const now = i === last, seen = item.places.findLastIndex((place) => place != null && place <= depth) === i, picture = covers === "all" || (covers === "last" && now);
                 return (
-                  <li key={item.id} data-band={item.id} value={rank} className={`lane ink-${inks.get(item.id) ?? 1}${picture ? " lane-cover" : ""}${picture && now && item.spotifyUrl ? " lane-link" : ""}${rank <= 3 && /\s/.test(item.name) ? " lane-tall" : ""}${widthOf(item.name) > 16 ? " lane-long" : ""}${rank <= 4 && widthOf(item.name) > 18 ? " lane-two" : ""}${now && (item.by || item.note) ? " lane-noted" : ""}`} style={css({ "--top": lane[rank - 1].top, "--share": lane[rank - 1].height, "--len": width, "--half": halfOf(item.name) })}>
+                  <li key={item.id} data-band={item.id} value={rank} className={`lane ${inkOf(item)}${picture ? " lane-cover" : ""}${picture && now && item.spotifyUrl ? " lane-link" : ""}${rank <= 3 && /\s/.test(item.name) ? " lane-tall" : ""}${widthOf(item.name) > 16 ? " lane-long" : ""}${rank <= 4 && widthOf(item.name) > 18 ? " lane-two" : ""}${now && (item.by || item.note) ? " lane-noted" : ""}`} style={css({ "--top": lane[rank - 1].top, "--share": lane[rank - 1].height, "--len": width, "--half": halfOf(item.name) })}>
                     <LaneText href={now ? item.href : undefined}>
                       <span className="lane-name" dir="auto" translate="no">{item.name}</span>
                       {now && (item.by || item.note) && (

@@ -123,19 +123,19 @@ export function lifeOf({ dates, items }: Timeline, id: string): string {
   return `${came}${best < now && best < ranks[first]! ? `, got as high as ${best}` : ""} and is now ${now}.`;
 }
 
-/** The dashboard's headline: the one thing you would tell a friend. When nothing is worth that, the number 1 is. */
-export function headlineOf({ items, comparedWith }: Pick<ChangedList, "items" | "comparedWith">): string {
+/** The dashboard's headline: the one thing you would tell a friend. When nothing is worth that, the number 1 is. `id` is the band it is about. */
+export function headlineOf({ items, comparedWith }: Pick<ChangedList, "items" | "comparedWith">): { text: string; id?: string } {
   const first = items[0], top = items.filter((item) => item.rank <= 10);
-  if (!comparedWith || !first) return "";
-  if (first.movement === "up") return `${first.name} is your new number\u00a01`;
-  if (first.movement !== "same") return `${first.name} is ${first.movement === "back" ? "back" : "new"}, straight in at number\u00a01`;
+  if (!comparedWith || !first) return { text: "" };
+  if (first.movement === "up") return { text: `${first.name} is your new number\u00a01`, id: first.id };
+  if (first.movement !== "same") return { text: `${first.name} is ${first.movement === "back" ? "back" : "new"}, straight in at number\u00a01`, id: first.id };
   const arrival = top.find((item) => item.movement === "new" || item.movement === "back");
-  if (arrival) return `${arrival.name} is ${arrival.movement} at number\u00a0${arrival.rank}`;
+  if (arrival) return { text: `${arrival.name} is ${arrival.movement} at number\u00a0${arrival.rank}`, id: arrival.id };
   const climbers = top.filter((item) => item.movement === "up").sort((a, b) => b.previousRank! - b.rank - (a.previousRank! - a.rank));
   const entered = climbers.find((item) => item.previousRank! > 10);
-  if (entered) return `${entered.name} climbed into your top\u00a0ten`;
-  if (climbers[0] && climbers[0].previousRank! - climbers[0].rank > 1) return `${climbers[0].name} climbed\u00a0${climbers[0].previousRank! - climbers[0].rank}, to number\u00a0${climbers[0].rank}`;
+  if (entered) return { text: `${entered.name} climbed into your top\u00a0ten`, id: entered.id };
+  if (climbers[0] && climbers[0].previousRank! - climbers[0].rank > 1) return { text: `${climbers[0].name} climbed\u00a0${climbers[0].previousRank! - climbers[0].rank}, to number\u00a0${climbers[0].rank}`, id: climbers[0].id };
   const returned = items.find((item) => item.movement === "back");
-  if (returned) return `${returned.name} is back on your list`;
-  return `${first.name} is still your number\u00a01`;
+  if (returned) return { text: `${returned.name} is back on your list`, id: returned.id };
+  return { text: `${first.name} is still your number\u00a01`, id: first.id };
 }

@@ -84,7 +84,7 @@ function List({ list, kind, range, inks }: { list: ChangedList; kind: Kind; rang
     { shape: "up", number: count("up"), word: "up" }, { shape: "down", number: count("down"), word: "down" },
     { shape: "new", number: count("new"), word: "new" }, { shape: "back", number: count("back"), word: "back" }, { shape: "left", number: left.length, word: "left" },
   ];
-  const headline = comparedWith ? headlineOf(list) : "This is where your history starts";
+  const news = headlineOf(list), headline = comparedWith ? news.text : "This is where your history starts";
   // Those that were in the top ten last time and are further down now, or gone, still leave the picture at its left edge.
   const gone = [
     ...rest.filter((item) => item.previousRank && item.previousRank <= 10).map((item) => ({ ...item, places: [item.previousRank, null] })),
@@ -114,7 +114,7 @@ function List({ list, kind, range, inks }: { list: ChangedList; kind: Kind; rang
         </div>
       </section>
       {comparedWith
-        ? <SinceView eager inks={inks} credit={<Credit />} then={day(comparedWith)} now="Today" items={[...bands, ...gone]} />
+        ? <SinceView eager inks={inks} news={news.id} credit={<Credit />} then={day(comparedWith)} now="Today" items={[...bands, ...gone]} />
         : (
           <div className="band-stage since-view-stage first-visit">
             <p className="first-day" aria-hidden><span>{day(new Date()).split(" ")[0]}</span>{day(new Date()).split(" ")[1]}</p>
