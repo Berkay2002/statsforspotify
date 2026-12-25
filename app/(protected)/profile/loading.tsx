@@ -8,7 +8,7 @@ export default function Loading() {
   return (
     <div className="settings bleed">
       <PageHeading title="Settings" />
-      <noscript><div className="settings-list setting"><h2>The settings need JavaScript. Turn it on and reload the page.</h2></div></noscript>
+      <noscript><div className="settings-list"><h2>The settings need JavaScript. Turn it on and reload the page.</h2></div></noscript>
       <div className="settings-list" aria-busy="true">
         <Setting id="who" title="Who sees your lists"><div className="words"><span className="word">&nbsp;</span></div></Setting>
         <DeviceSettings />
