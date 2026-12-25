@@ -18,3 +18,4 @@
   .word-act:hover { text-decoration-thickness: 0.11em; }
 }
 @media (prefers-reduced-motion: reduce) { .word { transition: none; } }
+@media (forced-colors: active) { .word:has([data-state="checked"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }

@@ -21,7 +21,7 @@ export function RankRow({ item, href, since, large, note }: { item: RankRowItem;
   const { rank, previousRank, movement, name, by } = item, move = moveWord(rank, previousRank, movement);
   return (
     <li className="rank-row" value={rank} style={{ "--len": widthOf(name), "--move": move ? widthOf(move) : 0 } as CSSProperties}>
-      <Link className="rank-row-picture" href={href} prefetch={false} tabIndex={-1} aria-hidden><Cover src={item.imageUrl} eager={rank < 10} sizes={large ? "300px" : "72px"} /></Link>
+      <Link className="rank-row-picture" href={href} prefetch={false} tabIndex={-1} aria-hidden><Cover src={item.imageUrl} eager={rank < 10} sizes={large ? "300px" : "72px"} /><LinkPending /></Link>
       <Link href={href} className="rank-row-text">
         <span className="rank-row-rank" aria-hidden>{rank}</span>
         <span className="rank-row-name" dir="auto" translate="no">{name}</span>
