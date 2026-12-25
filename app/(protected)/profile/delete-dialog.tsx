@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -19,25 +19,26 @@ interface DeleteDialogProps {
   children: ReactNode;
   action: string;
   address: "/api/user/delete-data" | "/api/user/disconnect" | "/api/user/delete-account";
-  /** Asks for a word first, so that no slip of the finger can do it. */
-  typed?: boolean;
   done: string;
   /** What `done` means for the person when it also signs them out. The sheet then stays, because the page behind it is over. */
   signsOut?: string;
 }
 
-/** Asks once more, deletes, and says what happened. What is under way cannot be cancelled, so the sheet stays until it is done. */
-export function DeleteDialog({ opener, title, children, action, address, typed, done, signsOut }: DeleteDialogProps) {
+/** Asks for a word, so that no slip of the finger can do it, deletes, and says what happened. What is under way cannot be cancelled, so the sheet stays until it is done. */
+export function DeleteDialog({ opener, title, children, action, address, done, signsOut }: DeleteDialogProps) {
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState("");
   const [state, setState] = useState<"asking" | "working" | "failed" | "gone">("asking");
   const [reason, setReason] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null), heading = useRef<HTMLElement>(null);
   const router = useRouter();
   const working = state === "working", over = working || state === "gone";
 
   const change = (next: boolean) => {
     if (over) return;
     toast.dismiss(); // it would lie over the sheet
+    if (state === "failed") router.refresh(); // some of it is gone, and the page still says otherwise
+    heading.current = null;
     setOpen(next);
     setWord("");
     setState("asking");
@@ -52,6 +53,7 @@ export function DeleteDialog({ opener, title, children, action, address, typed, 
       return setState("failed");
     }
     if (signsOut) return setState("gone");
+    heading.current = trigger.current?.closest("section")?.querySelector("h2") ?? null; // the button goes away with what it deleted
     setOpen(false);
     setWord("");
     setState("asking");
@@ -61,8 +63,8 @@ export function DeleteDialog({ opener, title, children, action, address, typed, 
 
   return (
     <AlertDialog open={open} onOpenChange={change}>
-      <AlertDialogTrigger asChild><button type="button" className="word word-act">{opener}</button></AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogTrigger asChild><button ref={trigger} type="button" className="word word-act">{opener}</button></AlertDialogTrigger>
+      <AlertDialogContent onCloseAutoFocus={(event) => { if (heading.current) { event.preventDefault(); heading.current.focus(); } }}>
         {state === "gone" ? (
           <>
             <AlertDialogHeader>
@@ -78,16 +80,16 @@ export function DeleteDialog({ opener, title, children, action, address, typed, 
               <AlertDialogTitle>{title}</AlertDialogTitle>
               <AlertDialogDescription>{children}</AlertDialogDescription>
             </AlertDialogHeader>
-            {typed && (
-              <div className="settings-word"><Field label={`Type ${WORD} to confirm`}>
+            <div className="settings-word">
+              <Field label={`Type ${WORD} to confirm`}>
                 <Input value={word} onChange={(event) => setWord(event.target.value)} disabled={working} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done" />
-              </Field></div>
-            )}
+              </Field>
+            </div>
             {working && <p role="status">Keep this page open. It can take a minute.</p>}
             {state === "failed" && <p role="alert" className="settings-fault">{reason || "It stopped before everything was deleted. Check your connection and try again: it goes on where it stopped."}</p>}
             <AlertDialogFooter>
               <AlertDialogCancel type="button" disabled={working}>Cancel</AlertDialogCancel>
-              <Button type="submit" variant="destructive" disabled={working || (typed && word.trim().toUpperCase() !== WORD)}>{working ? "Deleting" : action}</Button>
+              <Button type="submit" variant="destructive" disabled={working || word.trim().toUpperCase() !== WORD}>{working ? "Deleting" : action}</Button>
             </AlertDialogFooter>
           </form>
         )}

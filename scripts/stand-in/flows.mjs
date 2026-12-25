@@ -438,22 +438,84 @@ const flows = {
     const policy = (column) => sql(`alter policy "Users can update their own profile" on public.user_profiles using (${column} = (select auth.uid())) with check (${column} = (select auth.uid()))`);
     policy("id"); // the rule as it once was: the row is not the person's by it, and nothing is saved
     await choosePublic();
-    await alertSays(page, "Your choice was not saved");
+    await expect(page.getByText("Not saved. Your lists are still seen by only you.")).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Only me" })).toBeChecked();
     assert.equal(visibility(), "private");
     await shot(page, "privacy-not-saved");
     policy("user_id");
     await page.reload();
     await choosePublic();
     await expect.poll(visibility).toBe("public");
+    await expect(page.getByRole("radio", { name: "Everyone" })).toBeChecked();
 
-    assert(lists("tomas") > 0);
+    // Leaving before the answer has come: it is not printed as chosen meanwhile, and the failure is told on the next page
+    const only = page.getByRole("radio", { name: "Only me" }), address = "**/api/user/privacy";
+    await page.route(address, async (route) => { await new Promise((done) => setTimeout(done, 1500)); await route.fulfill({ status: 500, json: {} }); });
+    await only.click();
+    await expect(page.locator("[data-awaited]")).toHaveText("Only me");
+    await expect(only).not.toBeChecked();
+    await page.getByRole("link", { name: "Terms" }).click();
+    await page.waitForURL(`${base}/terms`);
+    await expect(page.getByText("Not saved. Your lists are still seen by everyone who is signed in.")).toBeVisible();
+    await shot(page, "privacy-not-saved-elsewhere");
+    await page.unroute(address);
+    await page.route(address, (route) => route.abort()); // without a network it fails at once
+    await page.getByRole("button", { name: "Try again" }).click();
+    await page.waitForTimeout(700);
+    await expect(page.getByText("Not saved.")).toHaveCount(1);
+    await page.unroute(address);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect.poll(visibility).toBe("private");
+    await page.goBack();
+    await expect(only).toBeChecked();
+    // Back to the answer that still holds, while another one is on its way
+    await page.route(address, async (route) => { await new Promise((done) => setTimeout(done, 500)); await route.continue(); });
+    await choosePublic();
+    await only.click();
+    await expect(page.locator("[data-awaited]")).toHaveCount(0);
+    await expect(only).toBeChecked();
+    assert.equal(visibility(), "private");
+    await page.unroute(address);
+
+    // A double click on a button opens its sheet and presses nothing in it, wherever the sheet's buttons come to stand
+    const before = lists("tomas"), sheet = page.getByRole("alertdialog");
+    assert(before > 0);
+    for (const [width, height] of [[1440, 900], [1280, 800], [1024, 768], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      for (const name of ["Delete lists", "Disconnect", "Delete account"]) {
+        await page.getByRole("button", { name, exact: true }).dblclick();
+        // Begins the sheet's short wait anew, because this look may come later than a second click
+        const closed = await sheet.evaluate((el) => {
+          for (const part of el.children) { part.style.animation = "none"; part.getBoundingClientRect(); part.style.animation = ""; }
+          return [...el.querySelectorAll("button")].every((button) => getComputedStyle(button).pointerEvents === "none");
+        });
+        assert(closed, "a button in a sheet that has just come can be pressed by a second click");
+        await expect(sheet.locator("button[type=submit]")).toBeDisabled();
+        await sheet.getByRole("button", { name: "Cancel" }).click();
+        await expect(sheet).toHaveCount(0);
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    assert.equal(lists("tomas"), before);
+
     await page.getByRole("button", { name: "Delete lists" }).click();
-    await expect(page.getByRole("alertdialog")).toContainText("new lists are saved every morning");
+    await expect(page.getByRole("alertdialog")).toContainText("new lists are saved the next morning");
     await page.getByLabel("Type DELETE to confirm").fill("DELETE");
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete all lists" }).click();
     await expect(page.getByRole("alertdialog")).toHaveCount(0, { timeout: 20_000 });
     assert.equal(lists("tomas"), 0);
+    await expect(page.getByRole("heading", { name: "No lists saved yet" })).toBeFocused(); // the button is gone
     assert.match(connection("tomas"), /^connected stand-in-refresh/);
+
+    // A disconnect that stops when only the key is gone: closing the sheet must not leave a page that says "connected"
+    await page.route("**/api/user/disconnect", (route) => { sql(`delete from spotify_connections where user_id='${idOf("tomas")}'`); return route.fulfill({ status: 500, json: {} }); });
+    await page.getByRole("button", { name: "Disconnect" }).click();
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByRole("button", { name: "Disconnect and delete" }).click();
+    await alertSays(sheet, "It stopped before everything was deleted");
+    await sheet.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("heading", { name: "Spotify is not connected" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Disconnect" })).toBeFocused();
   },
   async "disconnect with a long history"() {
     const page = await signIn("long");
@@ -463,6 +525,7 @@ const flows = {
     await page.goto(`${base}/profile`);
     await page.getByRole("button", { name: "Disconnect", exact: true }).click();
     const from = Date.now();
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
     await page.getByRole("button", { name: "Disconnect and delete" }).click();
     await expect.poll(() => connection("long")).toBe(""); // the key goes first, so nothing is collected meanwhile
     await expect(page.getByRole("button", { name: "Deleting" })).toBeDisabled();
@@ -473,6 +536,7 @@ const flows = {
     await page.reload(); // stopped half-way
     assert(lists("long") > 0);
     await page.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
     await page.getByRole("button", { name: "Disconnect and delete" }).click();
     await page.getByRole("button", { name: "To the start page" }).click({ timeout: 120_000 });
     await page.waitForURL(`${base}/`);
@@ -485,6 +549,7 @@ const flows = {
     await page.goto(`${base}/profile`);
     await page.getByRole("button", { name: "Disconnect", exact: true }).click();
     await shot(page, "disconnect");
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
     await page.getByRole("button", { name: "Disconnect and delete" }).click();
     await page.getByRole("button", { name: "To the start page" }).click();
     await page.waitForURL(`${base}/`);

@@ -41,13 +41,8 @@ export function monthsOf(points: Point[], gap: number): { x: number; text: strin
 /**
  * One band through all saved lists, oldest first: time runs evenly from left to right, and the rank is the height.
  * It stands level about `levels` times, each on a rank it really had then, so thousands of points are no more to draw than ten.
-<<<<<<< HEAD
- * The first, the best and the latest rank are always among them, and an absence is a cut.
- * No piece is a thin stripe: a short stay gets room for its figure, or is one with the piece beside it where there is no room.
-=======
  * An absence is always a cut, and the band never lies over a date when it was off the list. Each stay begins and ends at the rank it came in and left at.
  * The first, the best and the latest rank get their figures before the others. A stay too short for a figure has none.
->>>>>>> feat/detail-pages
  */
 export function drawHistory(points: Point[], levels: number): HistoryPicture {
   const time = points.map(({ at }) => Date.parse(at)), length = Math.max(1, time.at(-1)! - time[0]);
@@ -74,16 +69,12 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
     if (first) run.from -= Math.min(more, (at[first] - at[first - 1]) * 0.6);
     if (end < last) run.to += Math.min(more, (at[end + 1] - at[end]) * 0.6);
   }
-<<<<<<< HEAD
-  const gaps = time.slice(1).map((t, i) => t - time[i]).sort((a, b) => a - b), long = Math.max(21 * DAY, 3 * (gaps[gaps.length >> 1] ?? 0));
-=======
   runs.slice(1).forEach((run, n) => {
     // And a short absence takes a little of the stays beside it, so that it can be seen
     const before = runs[n], less = run.guessed ? 0 : Math.max(0, least - (run.from - before.to)) / 2;
     before.to -= Math.min(less, Math.max(0, before.to - before.from - least));
     run.from += Math.min(less, Math.max(0, run.to - run.from - least));
   });
->>>>>>> feat/detail-pages
 
   const picture: HistoryPicture = { band: "", guessed: "", ranks: [], at, kept: [] };
   const fine = (x: number) => round(x * 10) / 10;
@@ -92,11 +83,7 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
   for (const run of runs) {
     const start = run.of[0], end = run.of.at(-1)!, all = run.to - run.from;
     // Points that share a level, with where it starts and ends
-<<<<<<< HEAD
-    const parts: { from: number; to: number; of: number[] }[] = [];
-=======
     let parts: { from: number; to: number; of: number[]; show?: number }[] = [];
->>>>>>> feat/detail-pages
     for (const i of run.of) {
       const part = parts.at(-1);
       if (part && Math.floor(at[part.of[0]] / wide) === Math.min(levels - 1, Math.floor(at[i] / wide))) part.of.push(i); else parts.push({ from: 0, to: 0, of: [i] });
@@ -111,16 +98,6 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
       parts[into].of = [...parts[into].of, ...parts[n].of].sort((a, b) => a - b);
       parts.splice(n, 1);
     }
-<<<<<<< HEAD
-    // A piece at a cut has its bend on one side only, so it borrows room for its figure from a broad neighbour
-    const lend = (end: number, beside: number) => Math.max(0, Math.min(wide * 1.05 - (parts[end].to - parts[end].from), parts[beside].to - parts[beside].from - wide * 0.8));
-    if (parts.length > 1) {
-      const n = parts.length - 1, first = lend(0, 1);
-      parts[0].to = parts[1].from += first;
-      const final = lend(n, n - 1);
-      parts[n].from = parts[n - 1].to -= final;
-    }
-=======
     // When two of the ranks that must show fall on one level, it becomes two
     parts = parts.flatMap((part) => {
       const show = [start, peak, end].filter((i) => part.of.includes(i)).filter((i, n, some) => points[i].rank !== points[some[n - 1]]?.rank);
@@ -131,11 +108,10 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
         of: part.of.filter((j) => (!n || j > (show[n - 1] + i) / 2) && (n === show.length - 1 || j <= (i + show[n + 1]) / 2)),
       }));
     });
->>>>>>> feat/detail-pages
 
     const levelled = parts.map((part) => {
       const ranks = part.of.map((i) => points[i].rank!), middle = part.of[part.of.length >> 1];
-      const rank = part.of.at(-1) === last ? points[last].rank! : ranks.includes(best) ? best : part.of[0] === 0 ? points[0].rank! : ranks.toSorted((a, b) => a - b)[ranks.length >> 1];
+      const rank = part.show !== undefined ? points[part.show].rank! : ranks.includes(best) ? best : ranks.toSorted((a, b) => a - b)[ranks.length >> 1];
       const point = part.of.filter((i) => points[i].rank === rank).reduce((a, b) => (Math.abs(b - middle) < Math.abs(a - middle) ? b : a));
       const weight = part.show === last ? 5 : part.show === 0 ? 4 : part.show === peak ? 3 : part.show === end ? 2 : part.show === start ? 1 : 0;
       return { ...part, rank, y: top(rank), point, weight };

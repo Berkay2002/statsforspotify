@@ -2,6 +2,7 @@ import "./legal-page.css";
 import { Children, type ReactElement, type ReactNode } from "react";
 import { PageHeading } from "@/components/page-heading";
 import { PublicLayout } from "@/components/public-layout";
+import { Toaster } from "@/components/ui/toast";
 
 interface Part { id: string; title: string; children: ReactNode }
 
@@ -27,6 +28,7 @@ export function LegalPage({ title, updated, short, numbered, children }: { title
         ))}
         <p className="legal-end">Last updated {updated}</p>
       </article>
+      <Toaster /> {/* for what fails after somebody has come here from the settings */}
     </PublicLayout>
   );
 }

@@ -53,7 +53,7 @@ export async function GET(request: Request) {
       return new NextResponse(csv, {
         headers: {
           "Content-Type": "text/csv",
-          "Content-Disposition": "attachment; filename=stats-for-spotify.csv",
+          "Content-Disposition": `attachment; filename="${APP_NAME}.csv"`,
         },
       });
     }
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
     return new NextResponse(JSON.stringify(exportData, null, 2), {
       headers: {
         "Content-Type": "application/json",
-        "Content-Disposition": "attachment; filename=stats-for-spotify.json",
+        "Content-Disposition": `attachment; filename="${APP_NAME}.json"`,
       },
     });
   } catch (error) {

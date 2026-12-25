@@ -40,7 +40,7 @@ body:has([data-waiting]) #main > .page { opacity: 0.45; }
 /* Headings --------------------------------------------------------------------------------------------------------- */
 .page-heading { padding: 0 var(--gutter) 0.875rem; }
 .page-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; margin-bottom: 0.625rem; }
-.page-heading h1 { font: 400 clamp(2.25rem, calc((100vw - 2 * var(--gutter)) / var(--len) * 4.2), 3.5rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.page-heading h1 { font: 400 clamp(2.25rem, calc((100vw - 2 * var(--gutter)) * min(4.2 / var(--len), 2.3 / var(--word))), 3.5rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .page-line { margin-top: 0.5rem; max-width: 36rem; line-height: 1.4; text-wrap: balance; }
 .page-part { padding-top: 3.5rem; }
 .page-subtitle { padding: 0 var(--gutter); font: 400 2.25rem/1 var(--font-poster); text-wrap: balance; }
@@ -107,6 +107,9 @@ select option { background: var(--background); color: var(--foreground); }
 /* Sheets, menus and messages --------------------------------------------------------------------------------------- */
 .sheet-shade { position: fixed; z-index: 50; inset: 0; background: rgb(20 2 8 / 0.7); }
 .sheet { position: fixed; z-index: 51; inset: auto 0 0; display: grid; gap: 1rem; max-height: calc(100dvh - 2rem); padding: 1.5rem var(--gutter) env(safe-area-inset-bottom, 0px); overflow-y: auto; overscroll-behavior: contain; background: var(--background); outline: none; }
+/* A second click or tap that was meant for the button under the sheet must not land on one in it */
+.sheet > * { animation: sheet-wait 600ms; }
+@keyframes sheet-wait { from, to { pointer-events: none; } }
 .sheet-head { display: grid; gap: 0.625rem; padding-right: 2.5rem; }
 .sheet-title { font: 400 2.25rem/0.95 var(--font-poster); text-wrap: balance; }
 .sheet-text { line-height: 1.45; }
