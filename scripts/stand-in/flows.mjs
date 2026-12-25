@@ -288,8 +288,9 @@ const flows = {
 
     await page.evaluate(() => window.next.router.push("/privacy")); // no bar there, so no questions either
     await page.waitForURL(`${base}/privacy`);
-    await page.waitForLoadState("networkidle"); // what was already asked
-    const asked = async () => Object.entries((await behave("stranger")).calls).filter(([call]) => call.includes("/me/player")), before = await asked();
+    const asked = async () => Object.entries((await behave("stranger")).calls).filter(([call]) => call.includes("/me/player"));
+    let before = [];
+    await expect.poll(async () => { const last = JSON.stringify(before); before = await asked(); return JSON.stringify(before) === last; }, { intervals: [700] }).toBe(true); // what was already on its way
     await look(page);
     await page.waitForTimeout(1000);
     assert.deepEqual(await asked(), before, "Spotify is still asked after the page was left");
@@ -1131,6 +1132,8 @@ const flows = {
       assert(date.tail <= date.cut && date.tail <= date.track - (height < 480 ? 11 : 6), `the date ${at}: ${JSON.stringify(date)}`);
       // Whatever the keyboard reaches is seen whole, forwards and backwards; of a picture that is higher than the room, its middle
       await page.goto(iris);
+      await expect(page.locator(".two-lane").first()).toBeVisible(); // or the focus starts among the loading bands
+      await page.waitForLoadState("networkidle");
       await page.locator("#main").focus();
       const reached = [], hidden = [];
       for (const key of ["Tab", "Shift+Tab"]) for (let n = 0; n < 45; n++) {
