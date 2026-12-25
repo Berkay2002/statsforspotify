@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayWithYear, inkReigns, labelsOf, monthsText, reignsOf, showsAYear, stripOf } from "./number-ones";
+import { dayWithYear, inkReigns, labelsOf, monthsText, reignsOf, showsAYear, stripOf, withNewestNames } from "./number-ones";
 
 const now = new Date("2026-12-25T10:00:00Z");
 const lists = (...all: [string, string][]) => all.map(([name, date]) => ({ id: name, name, at: `${date}T06:00:00Z` }));
@@ -13,6 +13,14 @@ test("lists in a row with the same artist are one reign", () => {
 test("whoever Spotify has renamed has the new name everywhere", () => {
   const renamed = lists(["A", "2026-12-01"], ["B", "2026-12-02"], ["A", "2026-12-03"], ["A", "2026-12-04"]).map((list, i) => (i === 3 ? { ...list, name: "New A" } : list));
   assert.deepEqual(reignsOf(renamed, now).map(({ id, name }) => [id, name]), [["A", "New A"], ["B", "B"], ["A", "New A"]]);
+});
+
+test("whoever was number one earlier has the name of today's list, or else of the newest saved list, whatever the rank", () => {
+  const reigns = reignsOf(lists(["Old Sixfold", "2026-04-28"], ["Old Gone", "2026-07-01"], ["Same", "2026-12-25"]), now);
+  const today = [{ id: "Same", name: "Same" }, { id: "Old Sixfold", name: "Sixfold" }]; // lower today, under a new name
+  const saved = [{ id: "Old Gone", name: "Gone" }, { id: "Old Sixfold", name: "Older Sixfold" }, { id: "Old Gone", name: "Older Gone" }]; // off today's list, renamed at a lower rank
+  assert.deepEqual(withNewestNames(reigns, [...today, ...saved]).map(({ name }) => name), ["Sixfold", "Gone", "Same"]);
+  assert.deepEqual(withNewestNames(reigns, []).map(({ name }) => name), ["Old Sixfold", "Old Gone", "Same"]);
 });
 
 test("no strip when nothing is left of the year but the last days", () => {
@@ -78,4 +86,9 @@ test("names on a phone never cover each other, and the one of today is always th
     const at = [...labels.values()].filter(({ below }) => below === row).map((label) => label.at).sort((a, b) => a - b);
     assert.ok(at.length > 1 && at.every((x, i) => x >= 15 && x <= 85 && (i === 0 || x - at[i - 1] >= 30)));
   }
+});
+
+test("a name that would stand far from its piece is left out, but never the one of today", () => {
+  const parts = stripOf(reignsOf(lists(["A", "2026-12-06"], ["B", "2026-12-08"], ["C", "2026-12-24"], ["C", "2026-12-25"]), now), now);
+  assert.deepEqual([...labelsOf(parts, () => 62).keys()].map(({ id }) => id), ["C", "B"]);
 });

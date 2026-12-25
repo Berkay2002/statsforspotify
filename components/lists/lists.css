@@ -10,6 +10,8 @@
 .list-tabs .tab { justify-content: flex-start; min-height: 3rem; font: 400 min(1.5rem, 7cqw)/1 var(--font-poster); }
 .list-tabs .tab::after { inset: auto -0.25rem 0.25rem 0; background: var(--accent); }
 .list-tabs .tab[aria-current] { font-weight: 400; }
+.list-tabs .tab:has([data-pending])::after { opacity: 1; }
+.list-tabs:has([data-pending]) .tab:not(:has([data-pending]))::after { opacity: 0; }
 :is(.list-tabs, .ones) .spotify-credit > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
 @container list (min-width: 48rem) {
   /* The periods stand at the right of the name, or on a line of their own where they have no room: the name takes all that is over, and an own line is filled by the tabs and the logo */
