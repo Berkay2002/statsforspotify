@@ -57,13 +57,13 @@ function Glyph({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) {
 export function MobileNavigation({ className }: { className?: string }) {
   const pathname = usePathname();
   const scrolling = useScrolling();
-  // Distance from the viewport bottom to the top of the bar, measured when the menu opens. null = closed.
+  // From the bottom of the screen to the top of the bar, or of the player on it: nothing may lie over its cover. Measured when the menu opens. null = closed.
   const [menuBottom, setMenuBottom] = useState<number | null>(null);
   const open = menuBottom !== null;
   const toggleMenu = () => {
     if (open) return setMenuBottom(null);
-    const nav = document.getElementById("bottom-nav");
-    setMenuBottom(nav ? window.innerHeight - nav.getBoundingClientRect().top + 8 : 92);
+    const below = document.querySelector(".dock .player-place") ?? document.getElementById("bottom-nav");
+    setMenuBottom(below ? Math.min(window.innerHeight - below.getBoundingClientRect().top + 8, window.innerHeight - 240) : 92); // 240: a player with all its names may leave no room
   };
 
   const n = tabs.length + 1;
@@ -115,7 +115,7 @@ function MorePopover({ bottom, onClose, pathname }: { bottom: number; onClose: (
     <div className="fixed inset-0 z-50 md:hidden">
       <div className="absolute inset-0" onClick={onClose} />
       <div className="absolute inset-x-4 mx-auto flex max-w-md justify-end" style={{ bottom }}>
-        <div ref={menu} role="menu" aria-label="More" className="menu menu-up">
+        <div ref={menu} role="menu" aria-label="More" className="menu menu-up overflow-y-auto" style={{ maxHeight: `calc(100dvh - ${bottom}px - 0.5rem)` }}>
           {more.map((t) => {
             const isActive = matches(pathname, t.href);
             return (

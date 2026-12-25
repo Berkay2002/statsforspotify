@@ -6,7 +6,6 @@
 .dock > .toast { flex-basis: 100%; }
 .dock:has(.player) > .toast, .dock > .toast ~ .toast { display: none; } /* one thing at a time, and what plays goes first */
 .dock > .toast { gap: 0.5rem; padding-block: 0.375rem; }
-.dock > .toast .toast-text { font: 400 1.5rem/1.05 var(--font-poster); }
 .dock > .toast > :is(a, button:not(.toast-close)) { display: inline-flex; flex: none; align-items: center; min-height: 3rem; padding: 0 0.25rem; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 .dock > .toast :focus-visible { outline-color: currentColor; outline-offset: -3px; }
 
@@ -140,7 +139,7 @@
 @media (min-width: 768px) {
   .dock { position: relative; display: block; flex: none; padding: 0; pointer-events: auto; }
   .dock > * { max-width: none; }
-  .dock > .toast { position: absolute; right: 1.5rem; bottom: calc(100% + 1.5rem); width: 26rem; }
+  .dock > .toast { position: absolute; right: 1.5rem; bottom: calc(100% + 1.5rem); width: max-content; max-width: calc(100% - 3rem); }
   .player { outline: none; border-top: 0.375rem solid var(--background); padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 
