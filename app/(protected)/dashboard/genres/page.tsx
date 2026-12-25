@@ -41,14 +41,15 @@ export default async function GenresPage({ searchParams }: { searchParams: ListP
       <EmptyBands action={<Link href="/dashboard/artists" className="band-button">See your artists</Link>}>Spotify sends no genres to this app</EmptyBands>
     </div>
   );
-  // Few genres are broad rows that fill the screen
-  const few = genres.length < 7 && genres.every((genre) => genre.artists.length < 4);
+  // Few genres are broad rows that fill the screen: the name beside its pictures, or above them where the pictures would be small
+  const rows = genres.length, most = Math.max(...genres.map((genre) => genre.artists.length)), few = rows <= 12 && most < 4;
+  const above = [...(rows <= 2 * most || most === 3 ? ["phone"] : []), ...(rows <= most ? ["tablet"] : [])].join(" ");
   const row = (genre: Genre) => <GenreRow key={genre.name} genre={genre} range={range} eager={genre === first} large={few} />;
   return (
     <div className="bleed list-page">
       {heading}
       <section aria-label="The list">
-        <ol className="genre-rows" data-few={few || undefined} style={{ "--rows": genres.length } as CSSProperties}>{genres.slice(0, 12).map(row)}</ol>
+        <ol className="genre-rows" data-few={few ? above : undefined} style={{ "--rows": rows, "--artists": most } as CSSProperties}>{genres.slice(0, 12).map(row)}</ol>
         {genres.length > 12 && <MoreRows label={`Show ${genres.length - 12} more`}><ol className="genre-rows" start={13}>{genres.slice(12).map(row)}</ol></MoreRows>}
       </section>
     </div>

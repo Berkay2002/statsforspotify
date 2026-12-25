@@ -166,13 +166,30 @@
   .genre-name { font-size: 3rem; }
   .genre-artists a { width: 6.25rem; }
 }
-@container list (min-width: 68.75rem) {
-  .genre-rows[data-few] { --side: clamp(5rem, (100dvh - 16.5rem) / var(--rows) - 0.3125rem, 16rem); grid-template-columns: minmax(0, 1fr); gap: 0.3125rem; padding: 0; }
-  .genre-rows[data-few] .genre { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-left: var(--gutter); background: var(--surface); }
-  .genre-rows[data-few] .genre-name { font-size: min(var(--side) * 0.4, 6rem); }
+/* Few genres: broad filled rows that share the screen. Text twice as large on a phone keeps the ordinary ones */
+@container list (min-width: 20rem) {
+  .genre-rows[data-few] { --above: 19rem; --side: clamp(5rem, min((100dvh - var(--above)) / var(--rows) - 0.3125rem, 60cqw / var(--artists)), 40rem); grid-template-columns: minmax(0, 1fr); gap: 0.3125rem; padding: 0; }
+  .genre-rows[data-few] .genre { --room: calc(100cqw - var(--gutter) - var(--own) * (var(--side) + 0.3125rem) - 0.75rem); --tall: calc(var(--side) * 0.36); grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-left: var(--gutter); background: var(--surface); }
+  .genre-rows[data-few] .genre:has(a + a) { --tall: calc(var(--side) * 0.28); }
+  .genre-rows[data-few] .genre-name { font-size: clamp(1.25rem, min(var(--tall), var(--room) / var(--word) / 0.465), 6rem); }
   .genre-rows[data-few] .genre-artists { flex-wrap: nowrap; }
   .genre-rows[data-few] .genre-artists a { width: var(--side); }
 }
+@container list (min-width: 37rem) { .genre-rows[data-few] { --above: 16.5rem; } }
+@container list (20rem <= width < 37rem) {
+  .genre-rows[data-few~="phone"] .genre { --room: calc(100cqw - 2 * var(--gutter)); --tall: 3.25rem; grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .genre-rows[data-few~="phone"] .genre-text { padding: 0.75rem var(--gutter) 0; }
+  .genre-rows[data-few~="phone"] .genre-artists a { flex: 1; width: auto; }
+}
+@media (orientation: portrait) { @container list (37rem <= width < 68.75rem) {
+  .genre-rows[data-few~="tablet"] .genre { --room: calc(100cqw - 2 * var(--gutter)); --tall: 4.5rem; grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .genre-rows[data-few~="tablet"] .genre-text { padding: 0.75rem var(--gutter) 0; }
+  .genre-rows[data-few~="tablet"] .genre-artists a { flex: 1; width: auto; }
+} }
+
+/* Pressed, and the next page is on its way */
+.lead-text:has([data-waiting]) .lead-name, .ones li a:has([data-waiting]) { text-decoration: underline; text-decoration-thickness: 0.14em; text-underline-offset: 0.12em; }
+.genre-artists a:has([data-waiting]) { outline: 4px solid currentColor; }
 
 /* Before Spotify has answered -------------------------------------------------------------------------------------------- */
 .list-loading .cover { background: var(--surface); }
