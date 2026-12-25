@@ -74,24 +74,34 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
   if (better) wrong.push(`better than ${highest} for four weeks from ${better}, and that is not drawn`);
   const day = (i: number) => Date.parse(points[i].at) / DAY;
 
-  // The stays: an absence of less than half a level is no break. Every one with room for its figure is drawn, and always the last one and the one with the best rank
+  // The stays: an absence of less than half a level is no break. Every one that is broad enough to be seen is drawn, and always the last one and the one with the best rank
   const stays: number[][] = [], room = (figures: string) => (325 * figures.length + 340) / levels;
   points.forEach(({ rank }, i) => { if (rank === null) return; const before = stays.at(-1)?.at(-1); if (before === undefined || (before < i - 1 && at[i] - at[before] >= 500 / levels)) stays.push([]); stays.at(-1)!.push(i); });
   // The best stay of four weeks and today's rank are always there, and these two may be wider than their dates
   const top = bestOf(points, stays), best = (y: number) => y === heightOf(top);
   // One that ended a few days ago stands a little earlier, so that its end is seen
   const drawn = (i: number) => band.some(({ from, to }, n) => at[i] >= from - 0.1 && at[i] <= to + (n === band.length - 1 ? 200 / levels : 0.1));
-  stays.forEach((stay, n) => { if ((n === stays.length - 1 || at[stay.at(-1)!] - at[stay[0]] > room("50")) && !stay.some(drawn)) wrong.push(`the stay from list ${stay[0]} to ${stay.at(-1)} is not drawn`); });
+  stays.forEach((stay, n) => { if ((n === stays.length - 1 || at[stay.at(-1)!] - at[stay[0]] > 380 / levels) && !stay.some(drawn)) wrong.push(`the stay from list ${stay[0]} to ${stay.at(-1)} is not drawn`); });
   // Off the list it is unprinted, but for what a figure needs, or two
   stays.slice(1).forEach((stay, n) => {
     const from = at[stays[n].at(-1)!], to = at[stay[0]], printed = band.reduce((sum, one) => sum + Math.max(0, Math.min(to, one.to) - Math.max(from, one.from)), 0);
     if (printed > 2 * room("50") + 200 / levels) wrong.push(`printed for ${printed.toFixed(0)} from list ${stays[n].at(-1)} to ${stay[0]}, where it was not`);
   });
-  // The band goes from edge to edge without a hole, printed or not, and no printed piece is without its figure
+  // The band goes from edge to edge without a hole, printed or not, and no printed piece with room for a figure is without one, or a hairline
   const parts = [...band, ...off, ...guessed].sort((a, b) => a.from - b.from);
   [...parts, { from: 1000 }].forEach(({ from }, n) => { if (Math.abs(from - (parts[n - 1]?.to ?? 0)) > 0.2) wrong.push(`a hole or two pieces over each other at ${from}`); });
-  if (offAt && !off.some(({ from, to }) => from < offAt.x - 1000 / levels && to > offAt.x + 1000 / levels)) wrong.push("no room for the words");
-  band.forEach(({ from, to }) => { const own = ranks.filter(({ x }) => x > from && x < to); if (!own.length || to - from < room(own[0].text) - 0.2) wrong.push(`a piece of ${((to - from) * px).toFixed(1)} px at ${from} has ${own.length} figures`); });
+  if (offAt) {
+    if (!off.some(({ from, to }) => from < offAt.x - 1000 / levels && to > offAt.x + 1000 / levels)) wrong.push("no room for the words");
+    // It was off every list under the words and beside them, and off the one before and the one after
+    const under = points.flatMap(({ rank }, i) => (rank !== null && Math.abs(at[i] - offAt.x) <= 1000 / levels ? [`${rank} on ${points[i].at.slice(0, 10)}`] : []));
+    if (under.length || points[at.findLastIndex((x) => x <= offAt.x)].rank !== null || points[at.findIndex((x) => x >= offAt.x)].rank !== null) wrong.push(`the words stand where it was ${under}`);
+  }
+  // Three weeks on the list are always seen as printed band, for half of their time at the least
+  for (const stay of stays) if (day(stay.at(-1)!) - day(stay[0]) >= 21) {
+    const from = at[stay[0]], to = at[stay.at(-1)!], printed = band.reduce((sum, one) => sum + Math.max(0, Math.min(to, one.to) - Math.max(from, one.from)), 0);
+    if (printed < (to - from) / 2) wrong.push(`of ${(day(stay.at(-1)!) - day(stay[0])).toFixed(0)} days from list ${stay[0]} only ${((100 * printed) / (to - from)).toFixed(0)}% is printed`);
+  }
+  band.forEach(({ from, to }) => { const own = ranks.filter(({ x }) => x > from && x < to); if (own.length ? to - from < room(own[0].text) - 0.2 : to - from > room("50") + 0.2 || (to - from) * px < 16) wrong.push(`a piece of ${((to - from) * px).toFixed(1)} px at ${from} has ${own.length} figures`); });
 
   const edges = band.map(({ path }) => edgesOf(path, 1000, 1000)), real = band.map(({ path }) => edgesOf(path, wide, tall));
   band.forEach(({ from, to, path }, n) => {

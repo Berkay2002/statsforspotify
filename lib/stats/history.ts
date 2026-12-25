@@ -34,14 +34,14 @@ export interface Piece { from: number; to: number; path: string }
 
 /** Everything here is in a picture of 1000 by 1000. */
 export interface HistoryPicture {
-  /** The stays with room for their figure, and always the last one and the best. A short absence is no break. */
+  /** The stays broad enough to be seen, and always the last one and the best. A short absence is no break. */
   band: Piece[];
-  /** Between the pieces, and the middle of the widest one that has room for words. */
+  /** Between the pieces, and where there is room for words over lists that it really was off. */
   off: Piece[];
   offAt?: { x: number; y: number };
   /** Where no list was saved for a long time: the band is only guessed. */
   guessed: Piece[];
-  /** The figures in the band: every piece has one. */
+  /** The figures in the band: every piece with room for one has one. */
   ranks: { x: number; y: number; text: string }[];
   /** The part of the height that the band takes: nothing is left empty above or under it. */
   top: number;
@@ -63,7 +63,7 @@ const NEAR = 100, BAD = 1000;
 const FLAT = 0.5;
 const round = Math.round;
 
-/** The names of the months along the picture, always as many months apart and at least `gap`. Every January is among them and says its year, and so does the oldest. Under two months the first and last date do instead. */
+/** The names of the months along the picture, always as many months apart and at least `gap`. Every January is among them and says its year, and so does the oldest. Where only one name has room the first and last date do instead. */
 export function monthsOf(points: Point[], gap: number): { x: number; text: string }[] {
   const start = Date.parse(points[0].at), length = Math.max(1, Date.parse(points.at(-1)!.at) - start), first = new Date(start);
   const every = [1, 2, 3, 4, 6, 12, 24, 36, 60, 120].find((months) => (months * 30.4 * DAY * 1000) / length >= gap) ?? 240, names: { x: number; text: string }[] = [];
@@ -73,7 +73,7 @@ export function monthsOf(points: Point[], gap: number): { x: number; text: strin
     const year = date.getUTCFullYear(), name = date.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
     if (x > gap * (names.length || !(month % 12) ? 0.55 : 0.75)) names.push({ x, text: !(month % 12) ? String(year) : names.length ? name : `${name} ${year}` });
   }
-  if (names.length > 1 || length > 60 * DAY) return names;
+  if (names.length > 1) return names;
   return points.length < 2 ? [{ x: 500, text: day(points[0].at, "short") }] : [{ x: 0, text: day(points[0].at, "short") }, { x: 1000, text: day(points.at(-1)!.at, "short") }];
 }
 
@@ -86,7 +86,7 @@ const close = (a: number, b: number) => Math.abs(a - b) <= (Math.min(a, b) > 10 
  * Where today's list holds it the band ends at today's rank, with one more bend when that is another than it held before: the only level that may be wider than its own dates.
  * The best four weeks are always drawn, at the rank held then: only the saved lists choose them, never what fits.
  * Every other figure is only printed where the list under it says so.
- * While it is off the list the band goes on unprinted at the height where it left. An absence of less than about four weeks is no break, and a stay too short for its own figure is not drawn, but for the last one and the best. The list for screen readers has them all.
+ * While it is off the list the band goes on unprinted at the height where it left. An absence of less than about four weeks is no break. A stay broad enough to be seen, about three weeks where the picture is full, is always printed, without a figure where it has no room for one. Only shorter ones are left out. The list for screen readers has them all.
  * `broad` is how far the band reaches along the picture where it stands on end, which depends on the shape of the screen.
  */
 export function drawHistory(points: Point[], levels: number, broad: number): HistoryPicture {
@@ -100,17 +100,17 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
   const same = (a: number, b: number) => close(a, b) && Math.abs(top(a) - top(b)) <= NEAR;
   const heights = seen.map(top), rankAt = (i: number) => points[i].rank!, typical = (of: number[]) => of.map(rankAt).sort((a, b) => a - b)[(of.length - 1) >> 1];
 
-  // What things measure along the picture: a figure and the air beside it, the least cut (3 px on the narrowest screen) and level, and an absence that is no break, about four weeks
-  const air = wide * 0.17, figureOf = (rank: number) => wide * 0.325 * String(rank).length, cut = wide * 0.07, short = wide * 0.14, brief = wide * 0.5;
+  // What things measure along the picture: a figure and the air beside it, the least cut (3 px on the narrowest screen) and level, an absence that is no break, about four weeks, and a stay that is seen as a band, about three
+  const air = wide * 0.17, figureOf = (rank: number) => wide * 0.325 * String(rank).length, cut = wide * 0.07, short = wide * 0.14, brief = wide * 0.5, visible = wide * 0.37;
 
   const gaps = time.slice(1).map((t, i) => t - time[i]).sort((a, b) => a - b), long = Math.max(21 * DAY, 3 * (gaps[gaps.length >> 1] ?? 0));
   // One run for each stay. The band goes on over a short absence, but not over a long time without saved lists: there it is only guessed
-  interface Run { of: number[]; from: number; to: number; guessed: boolean }
+  interface Run { of: number[]; from: number; to: number; guessed: boolean; /** The least it is printed for. */ least: number }
   const all: Run[] = [];
   points.forEach(({ rank }, i) => {
     if (rank === null) return;
     const before = all.at(-1)?.of.at(-1) ?? -1, guessed = i > 0 && before === i - 1 && time[i] - time[before] > long;
-    if (before < 0 || guessed || (before < i - 1 && at[i] - at[before] >= brief)) all.push({ of: [], from: at[i], to: 0, guessed });
+    if (before < 0 || guessed || (before < i - 1 && at[i] - at[before] >= brief)) all.push({ of: [], from: at[i], to: 0, guessed, least: 0 });
     all.at(-1)!.of.push(i);
     all.at(-1)!.to = i === last ? 1000 : at[i];
   });
@@ -128,14 +128,16 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
   /** The room for its figure, or for both. */
   const roomOf = (run: Run) => (figureOf(Math.max(...run.of.map(rankAt))) + 2 * air) * (falls(run) ? 2 : 1) + (falls(run) ? wide * 0.2 : 0);
   const highest = all.reduce<Run | undefined>((a, b) => (a && Math.min(...a.of.map(rankAt)) <= Math.min(...b.of.map(rankAt)) ? a : b), undefined);
-  // A stay too short for its figure is not drawn, but for the last one and the best: they get the room
+  // The last stay and the best get the room for their figure. Any other that is broad enough to be seen is there without one, or the band would say that it was off the list
   const runs: Run[] = [];
   for (const run of all.toReversed()) {
     const next = runs[0], room = roomOf(run), kept = run === all.at(-1) || run.of === (peak ?? highest)?.of, length = run.to - run.from;
     const most = run.of.at(-1) === last ? 1000 : next ? next.from - (run.of.at(-1)! + 1 === next.of[0] ? 0 : cut) : 1000 - wide * 0.2;
-    if (!kept && (length < room || most < room)) continue;
-    run.to = Math.min(most, Math.max(run.to + (run === all.at(-1) ? 0 : Math.max(0, room - length) / 2), room));
-    run.from = Math.max(0, Math.min(run.from, run.to - room));
+    if (!kept && length < visible) continue;
+    // Next to one that was given room it is shorter, and only then earlier
+    run.least = kept || length >= room ? room : visible;
+    run.to = Math.min(most, Math.max(run.to + (run === all.at(-1) ? 0 : Math.max(0, run.least - length) / 2), run.least));
+    run.from = Math.max(0, Math.min(run.from, run.to - run.least));
     runs.unshift(run);
   }
   runs.forEach((run, n) => {
@@ -143,7 +145,7 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
     run.guessed &&= before?.of.at(-1) === run.of[0] - 1;
     // The best one may push those after it aside
     run.from = Math.max(run.from, least);
-    run.to = Math.max(run.to, run.from + roomOf(run));
+    run.to = Math.max(run.to, run.from + run.least);
   });
 
   const picture: HistoryPicture = { band: [], off: [], guessed: [], ranks: [], top: 0, high: 1000, at, kept: [] };
@@ -251,7 +253,13 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
   const bare = (pieces: Piece[], from: number, to: number, y: number, bend: Bend[], level: number) => {
     if (to - from < 0.1) return;
     pieces.push(outline(from, to, y, bend[0]?.to ?? y, edge(bend, 0), edge(bend, THICK)));
-    if (pieces === picture.off && level - from > widest) { widest = level - from; picture.offAt = { x: (from + level) / 2, y: y + THICK / 2 }; }
+    // The words stand in the longest time that it was off every list, also those of a stay too short to be drawn
+    if (pieces === picture.off) for (let i = 0, since = -1; i <= last; i++) {
+      if (points[i].rank !== null || points[i].unknown) { since = -1; continue; }
+      if (since < 0 || time[i] - time[i - 1] > long) since = i;
+      const start = Math.max(from, at[since]), end = Math.min(level, at[i]);
+      if (end - start > widest) { widest = end - start; picture.offAt = { x: (start + end) / 2, y: y + THICK / 2 }; }
+    }
   };
   // The longest bend that stays clear of the figures, the cuts and the next bend. A large jump gets a longer one
   const longest = (step: number, fits: (half: number, apart: number) => boolean) => { let half = wide * (0.45 + (0.5 * Math.abs(step)) / THICK); while (half > wide * 0.08 && !fits(half, apart(half, step) / 2)) half *= 0.92; return half; };

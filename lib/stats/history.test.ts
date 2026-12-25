@@ -55,10 +55,11 @@ test("the history ends with the list on the page, also while today's is being sa
 });
 
 test("after somebody's last list nobody knows, and the drawing does not say that it was off", () => {
-  const points = stays([100, 3]), last = (more: object) => draw([...points, { at: "2026-12-25T00:00:00.000Z", rank: null, ...more }]);
-  assert.ok(last({}).offAt);
-  const { off, offAt, guessed } = last({ unknown: true });
+  assert.ok(draw(stays([100, 3], [250, null])).offAt);
+  const last = (more: object) => draw([...stays([100, 3]), { at: "2026-12-25T00:00:00.000Z", rank: null, ...more }]), { off, offAt, guessed } = last({ unknown: true });
   assert.deepEqual([off.length, offAt, guessed.length], [0, undefined, 1]);
+  // One list after eight months without any does not say it about those months
+  assert.equal(last({}).offAt, undefined);
 });
 
 test("a band that comes and goes for a few days at a time is one band, and every figure is a rank it really had", () => {
@@ -74,6 +75,8 @@ test("the months are evenly spaced with every January as its year, and a few day
     if (days >= 700) assert.ok(names.some(({ text }) => /^20\d\d$/.test(text)));
   }
   assert.deepEqual(monthsOf(daily([1, 1, 2]), 135).map(({ text }) => text), ["10 Jan", "12 Jan"]);
+  // One month alone says too little
+  for (const gap of [80, 130, 160, 260]) for (let days = 1; days < 800; days++) assert.ok(monthsOf(daily([1], "2024-10-24").concat(daily([1], new Date(Date.UTC(2024, 9, 23 + days)).toISOString()).slice(days > 1 ? 0 : 1)), gap).length > (days > 1 ? 1 : 0), `${days} ${gap}`);
 });
 
 test("one saved list is one whole band", () => {
@@ -93,11 +96,11 @@ const torn = [
   daily(Array.from({ length: 360 }, (_, i) => (i % 9 < 4 || (i > 180 && i < 220) ? null : 45 + (i % 5)))),
 ];
 
-test("a torn history has no lone slivers: every printed piece has room for its figure, and what is between them is unprinted band", () => {
+test("a torn history has no lone slivers: every printed piece has room for its figure or is broad enough to be seen without one, and what is between them is unprinted band", () => {
   for (const points of torn) for (const [levels, broad] of [[7, 200], [8, 150], [14, 110], [14, 82]]) {
     const { band, off, ranks } = drawHistory(points, levels, broad), parts = [...band, ...off].sort((a, b) => a.from - b.from);
     assert.ok(band.length && band.length < 8);
-    for (const { from, to } of band) assert.ok(ranks.some(({ x, text }) => x - (163 * text.length) / levels > from && x + (163 * text.length) / levels < to), `${from} to ${to} of ${levels}`);
+    for (const { from, to } of band) assert.ok(to - from > 365 / levels && !ranks.some(({ x }) => x > from && x < to) || ranks.some(({ x, text }) => x - (163 * text.length) / levels > from && x + (163 * text.length) / levels < to), `${from} to ${to} of ${levels}`);
     [...parts, { from: 1000 }].forEach(({ from }, n) => assert.ok(Math.abs(from - (parts[n - 1]?.to ?? 0)) < 0.2, `a hole at ${from} of ${levels}`));
   }
 });
@@ -107,6 +110,19 @@ test("a stay too short for its figure is only in the list for screen readers, bu
   assert.deepEqual(figures(shown), ["20", "41"]);
   for (const rank of [46, 20, 47, 41]) assert.ok(kept.some((one) => one.rank === rank), String(rank));
   assert.equal(kept.filter(({ rank }) => rank === null).length, 5); // each time it left, and today
+});
+
+test("a stay that is broad enough to be seen is printed at its own dates, also without room for its figure, and the words never stand over a shorter stay", () => {
+  for (const [levels, broad] of [[7, 200], [8, 150], [14, 110], [14, 82]]) {
+    const short = drawHistory(stays([60, 9], [130, null], [24, 50], [90, null], [50, 12]), levels, broad), [, piece] = short.band;
+    assert.equal(short.band.length, 3);
+    assert.ok(Math.abs(piece.from - (1000 * 190) / 353) < 1 && Math.abs(piece.to - (1000 * 213) / 353) < 1, `${piece.from} to ${piece.to} of ${levels}`);
+    assert.ok(short.ranks.every(({ x }) => x < piece.from || x > piece.to));
+    // Eight days in the middle of the absence are left out: the words stand in the longer part of it
+    const { band, offAt } = drawHistory(stays([60, 9], [60, null], [8, 50], [230, null], [40, 12]), levels, broad);
+    assert.equal(band.length, 2);
+    assert.ok(offAt && offAt.x - 1000 / levels > (1000 * 127) / 397 && offAt.x + 1000 / levels < (1000 * 358) / 397, `${offAt?.x} of ${levels}`);
+  }
 });
 
 test("the best four weeks are drawn at the rank held then, also between long times at another", () => {
