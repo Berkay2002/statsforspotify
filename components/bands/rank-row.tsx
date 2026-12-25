@@ -5,6 +5,8 @@ import { Explicit } from "./band-picture";
 import { widthOf } from "@/lib/stats/bands";
 import { moveWord, type Movement } from "@/lib/stats/changes";
 
+export { MoreRows } from "./more-rows";
+
 export interface RankRowItem {
   id: string; name: string; by?: string | null; imageUrl: string | null; spotifyUrl: string; explicit?: boolean;
   rank: number; previousRank: number | null; movement: Movement | null;
@@ -27,15 +29,5 @@ export function RankRow({ item, href, since, note }: { item: RankRowItem; href: 
         {move && <span className="sr-only">{since ? `${move} since ${since}` : move}</span>}
       </Link>
     </li>
-  );
-}
-
-/** The last line of a list that goes on: the rest opens below it. */
-export function MoreRows({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <details className="more-rows">
-      <summary><svg viewBox="0 0 24 24" aria-hidden><path d="M12 3V20M4 12.5L12 20.5L20 12.5" /></svg>{label}</summary>
-      {children}
-    </details>
   );
 }
