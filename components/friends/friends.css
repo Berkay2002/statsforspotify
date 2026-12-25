@@ -104,7 +104,7 @@
 .first-head .friend-play { margin-top: 0.5rem; }
 .first { container-type: inline-size; padding: 0.5rem 0 1.5rem; }
 .first-head + .first { padding-top: 1.75rem; }
-.first .history { padding-top: 0; }
+.first .history { --tall: 12rem; padding-top: 0; } /* both on one screen */
 .first .history-band { cursor: auto; user-select: auto; -webkit-user-select: auto; }
 /* The months stand once, under both */
 .first figure:first-child { margin-bottom: 1.5rem; }
@@ -245,9 +245,10 @@
   .day-date { padding-block: 1.25rem 0.625rem; font-size: 3.25rem; line-height: 1; }
   .day-field { font-size: 1.75rem; }
   .day-jumps { padding-top: 0.75rem; }
-  .first-head { --side: min(18.75rem, 30vw); }
+  .first .history { --tall: 14rem; }
+  .first-head { --side: min(14rem, 30vw); }
   .first-head > div:last-child { padding-left: 2.5rem; }
-  .first-head h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(2.5rem, calc(var(--room) / var(--half) / 0.47), 6.5rem); line-height: 0.98; }
+  .first-head h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(2.5rem, calc(var(--room) / var(--half) / 0.47), 5.25rem); line-height: 0.98; }
   .friend-play .button { font-size: 2rem; }
   .friend-play .button svg { width: 1.875rem; height: 1.875rem; }
   .fresh { padding-top: 4rem; }
@@ -311,7 +312,7 @@
   .friend-me b { font-size: 3rem; }
   .friend-sees { font-size: 2rem; }
 }
-@container (min-width: 900px) { .first-name { font-size: 3rem; } .first .history { --tall: 17rem; } }
+@container (min-width: 900px) { .first-name { font-size: 3rem; } }
 @container further (min-width: 43.75rem) {
   .two-rows li { --side: 5rem; gap: 1.25rem; min-height: 5.5rem; }
   :is(.two-rows b, .two-row-name, .two-own) { font-size: 2.25rem; }
