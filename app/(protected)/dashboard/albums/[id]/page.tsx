@@ -11,10 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RankingHistoryLoader } from "@/components/charts/ranking-history-loader";
 import { TopTracksSection } from "@/components/detail/top-tracks-section";
 import { TimeRangeQueryTabs } from "@/components/time-range-query-tabs";
-import { useSpotifyPlayer } from "@/lib/spotify/player-context";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { PlaybackPreferenceDialog } from "@/components/playback-preference-dialog";
-import { Play } from "lucide-react";
+import { PlayButton } from "@/components/play-button";
+import { readProblem } from "@/lib/spotify/errors";
 
 export default function AlbumDetailPage() {
   return <StatsViewProvider itemType="album"><AlbumDetailPageContent /></StatsViewProvider>;
@@ -26,29 +24,27 @@ function AlbumDetailPageContent() {
   const searchParameters = useSearchParams();
   const albumId = params?.id as string;
   const timeRange = parseTimeRange(searchParameters.get("time_range"), "medium_term");
-  const { play, playerState, isPWA, playbackPreference, openInSpotifyApp } = useSpotifyPlayer();
-  const isMobile = useIsMobile();
 
-  const [album, setAlbum] = useState<{ id: string; name: string; images: { url: string }[]; artists: { name: string; id: string }[] } | null>(null);
-  const [albumTracks, setAlbumTracks] = useState<{ rank: number; id: string; name: string; imageUrl: string; subtitle: string; durationMs: number; popularity: number }[]>([]);
+  const [album, setAlbum] = useState<{ id: string; name: string; images: { url: string }[]; artists: { name: string; id: string }[]; external_urls: { spotify: string } } | null>(null);
+  const [albumTracks, setAlbumTracks] = useState<{ rank: number; id: string; name: string; imageUrl: string; subtitle: string; durationMs: number }[]>([]);
   const [rankedAlbum, setRankedAlbum] = useState<{ trackCount: number } | null>(null);
   const [tracksError, setTracksError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showPreferenceDialog, setShowPreferenceDialog] = useState(false);
-  const [pendingPlayAction, setPendingPlayAction] = useState<(() => void) | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadAlbumData() {
       try {
         setLoading(true);
         setTracksError(null);
+        setError(null);
         const [albumResponse, tracksResponse] = await Promise.all([
           fetch(`/api/spotify/albums/${albumId}`),
           fetch(`/api/rankings/tracks?user_id=${userId}&time_range=${timeRange}`),
         ]);
 
         if (!albumResponse.ok) {
-          notFound();
+          if (albumResponse.status !== 404) setError(await readProblem(albumResponse));
           return;
         }
 
@@ -62,14 +58,13 @@ function AlbumDetailPageContent() {
           const tracksData = await tracksResponse.json();
           const albumTracksList = tracksData
             .filter((t: { albumId: string }) => t.albumId === albumId)
-            .map((t: { rank: number; id: string; name: string; imageUrl: string; artistName: string; durationMs: number; popularity: number }) => ({
+            .map((t: { rank: number; id: string; name: string; imageUrl: string; artistName: string; durationMs: number }) => ({
               rank: t.rank,
               id: t.id,
               name: t.name,
               imageUrl: t.imageUrl,
               subtitle: t.artistName,
               durationMs: t.durationMs,
-              popularity: t.popularity,
             }));
           setAlbumTracks(albumTracksList);
           
@@ -99,6 +94,10 @@ function AlbumDetailPageContent() {
     );
   }
 
+  if (error) {
+    return <p role="alert" className="py-24 text-center text-muted-foreground">{error}</p>;
+  }
+
   if (!album) {
     notFound();
     return null;
@@ -107,26 +106,6 @@ function AlbumDetailPageContent() {
   const imageUrl = album.images[1]?.url ?? album.images[0]?.url ?? null;
   const artistName = album.artists.map((artist) => artist.name).join(", ");
   const primaryArtistId = album.artists[0]?.id ?? "";
-
-  const handlePlayAlbum = () => {
-    if (!playerState.isReady) return;
-
-    const executePlay = () => {
-      play(undefined, `spotify:album:${album.id}`);
-    };
-
-    // Check if we should show the preference dialog
-    if (isPWA && isMobile && playbackPreference === null) {
-      setPendingPlayAction(() => executePlay);
-      setShowPreferenceDialog(true);
-    } else if (playbackPreference === 'spotify-app') {
-      // User prefers Spotify app - open the album
-      openInSpotifyApp(`spotify:album:${album.id}`);
-    } else {
-      // Play in-app (default behavior)
-      executePlay();
-    }
-  };
 
   return (
     <div className="space-y-0 -mt-4 md:-mt-6 -mx-4 md:-mx-6 pb-6">
@@ -180,15 +159,11 @@ function AlbumDetailPageContent() {
 
       <div className="px-4 md:px-6 pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <Button
-            size="lg"
-            className="rounded-full h-14 w-14 p-0"
-            onClick={handlePlayAlbum}
-            disabled={!playerState.isReady}
-            aria-label="Play Album"
-          >
-            <Play className="h-6 w-6 fill-current" />
-          </Button>
+          <PlayButton
+            what={`spotify:album:${album.id}`}
+            name={album.name}
+            url={album.external_urls.spotify}
+          />
           <Button
             variant="outline"
             size="lg"
@@ -213,18 +188,6 @@ function AlbumDetailPageContent() {
           ownerLabel={isOwn ? "Your" : `${displayName}'s`}
         />
       </div>
-
-      {/* Playback Preference Dialog */}
-      <PlaybackPreferenceDialog
-        open={showPreferenceDialog}
-        onClose={() => setShowPreferenceDialog(false)}
-        trackUri={`spotify:album:${album.id}`}
-        onPlayInApp={() => {
-          if (pendingPlayAction) {
-            pendingPlayAction();
-          }
-        }}
-      />
     </div>
   );
 }

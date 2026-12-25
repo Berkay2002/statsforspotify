@@ -1,160 +1,66 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAccessToken } from "@/lib/spotify/api";
-import { badRequestResponse, serverErrorResponse } from "@/lib/api/utils";
-import { SPOTIFY_API_BASE } from "@/lib/spotify/config";
+import { badRequestResponse, handleAPIError } from "@/lib/api/utils";
+import { spotifyRequest } from "@/lib/spotify/api";
+import { getAccessToken } from "@/lib/spotify/connection";
+import { spotifyUriType } from "@/lib/spotify/ids";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ action: string }> }
-) {
-  const { action } = await params;
+type Context = { params: Promise<{ action: string }> };
 
+const NO_STORE = { headers: { "Cache-Control": "private, no-store" } };
+const MAX_URIS = 100;
+
+/**
+ * GET token: the access key for Spotify's player script. With ?renew=1 a new one, after Spotify refused the last.
+ * GET now: what plays on the account, on any device. An empty object when nothing does.
+ */
+export async function GET(request: NextRequest, { params }: Context) {
   try {
-    const accessToken = await getAccessToken();
-
-    switch (action) {
-      case "devices": {
-        const response = await fetch(`${SPOTIFY_API_BASE}/me/player/devices`, {
-          headers: {
-            "Authorization": `Bearer ${accessToken}`,
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(`Failed to get devices: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        return NextResponse.json(data);
+    switch ((await params).action) {
+      case "token": {
+        const rejected = request.nextUrl.searchParams.has("renew") ? await getAccessToken() : undefined;
+        return NextResponse.json({ token: await getAccessToken(rejected) }, NO_STORE);
       }
-
-      case "currently-playing": {
-        const response = await fetch(`${SPOTIFY_API_BASE}/me/player/currently-playing`, {
-          headers: {
-            "Authorization": `Bearer ${accessToken}`,
-          },
-        });
-
-        if (response.status === 204) {
-          return NextResponse.json({ is_playing: false });
-        }
-
-        if (!response.ok) {
-          throw new Error(`Failed to get currently playing: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        return NextResponse.json(data);
+      case "now": {
+        const response = await spotifyRequest("/me/player?additional_types=track,episode");
+        return NextResponse.json(response.status === 204 ? {} : await response.json(), NO_STORE);
       }
-
       default:
-        return badRequestResponse(`Unknown action: ${action}`);
+        return badRequestResponse("Unknown action");
     }
   } catch (error) {
-    console.error(`Error in GET /api/spotify/player/[action]:`, error);
-    return serverErrorResponse(`Failed to handle player request`);
+    return handleAPIError(error);
   }
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ action: string }> }
-) {
-  const { action } = await params;
-
+/** PUT play: starts songs (uris) or an album, artist or playlist (context_uri) on device_id. PUT transfer: moves the music to device_id. */
+export async function PUT(request: NextRequest, { params }: Context) {
   try {
-    const accessToken = await getAccessToken();
+    const body = await request.json().catch(() => null);
+    const deviceId = body?.device_id;
+    if (typeof deviceId !== "string" || !/^[\w-]{1,100}$/.test(deviceId)) return badRequestResponse("Invalid device_id");
 
-    switch (action) {
+    switch ((await params).action) {
       case "play": {
-        const body = await request.json();
-        const { device_id, context_uri, uris, offset } = body;
-
-        const response = await fetch(`${SPOTIFY_API_BASE}/me/player/play`, {
-          method: "PUT",
-          headers: {
-            "Authorization": `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            ...(device_id && { device_id }),
-            ...(context_uri && { context_uri }),
-            ...(uris && { uris }),
-            ...(offset && { offset }),
-          }),
-        });
-
-        if (!response.ok && response.status !== 204) {
-          throw new Error(`Failed to play: ${response.statusText}`);
-        }
-
-        return NextResponse.json({ success: true });
+        const { uris, context_uri } = body;
+        const songs = Array.isArray(uris) && uris.length > 0 && uris.length <= MAX_URIS
+          && uris.every((uri) => ["track", "episode"].includes(spotifyUriType(uri) ?? ""));
+        const context = ["album", "artist", "playlist"].includes(spotifyUriType(context_uri) ?? "");
+        if (songs === context) return badRequestResponse("Send either uris or context_uri");
+        await put(`/me/player/play?device_id=${deviceId}`, songs ? { uris } : { context_uri });
+        break;
       }
-
-      case "pause": {
-        const response = await fetch(`${SPOTIFY_API_BASE}/me/player/pause`, {
-          method: "PUT",
-          headers: {
-            "Authorization": `Bearer ${accessToken}`,
-          },
-        });
-
-        if (!response.ok && response.status !== 204) {
-          throw new Error(`Failed to pause: ${response.statusText}`);
-        }
-
-        return NextResponse.json({ success: true });
-      }
-
+      case "transfer":
+        await put("/me/player", { device_ids: [deviceId], play: true });
+        break;
       default:
-        return badRequestResponse(`Unknown action: ${action}`);
+        return badRequestResponse("Unknown action");
     }
+    return NextResponse.json({ success: true });
   } catch (error) {
-    console.error(`Error in PUT /api/spotify/player/[action]:`, error);
-    return serverErrorResponse(`Failed to handle player request`);
+    return handleAPIError(error);
   }
 }
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ action: string }> }
-) {
-  const { action } = await params;
-
-  try {
-    const accessToken = await getAccessToken();
-
-    switch (action) {
-      case "queue": {
-        const body = await request.json();
-        const { uri } = body;
-
-        if (!uri) {
-          return badRequestResponse("URI is required");
-        }
-
-        const response = await fetch(
-          `${SPOTIFY_API_BASE}/me/player/queue?uri=${encodeURIComponent(uri)}`,
-          {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${accessToken}`,
-            },
-          }
-        );
-
-        if (!response.ok && response.status !== 204) {
-          throw new Error(`Failed to add to queue: ${response.statusText}`);
-        }
-
-        return NextResponse.json({ success: true });
-      }
-
-      default:
-        return badRequestResponse(`Unknown action: ${action}`);
-    }
-  } catch (error) {
-    console.error(`Error in POST /api/spotify/player/[action]:`, error);
-    return serverErrorResponse(`Failed to handle player request`);
-  }
+function put(path: string, body: object) {
+  return spotifyRequest(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }

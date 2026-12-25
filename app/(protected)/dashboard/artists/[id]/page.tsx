@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { StatsViewProvider, StatsViewControls, useStatsView } from "@/components/detail/stats-view-context";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,10 +11,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RankingHistoryLoader } from "@/components/charts/ranking-history-loader";
 import { TimeRangeQueryTabs } from "@/components/time-range-query-tabs";
 import { parseTimeRange } from "@/lib/spotify/time-range";
-import { useSpotifyPlayer } from "@/lib/spotify/player-context";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { PlaybackPreferenceDialog } from "@/components/playback-preference-dialog";
-import { Play, UserPlus } from "lucide-react";
+import { PlayButton } from "@/components/play-button";
+import { readProblem } from "@/lib/spotify/errors";
+import { UserPlus } from "lucide-react";
 import type { TimeRange } from "@/lib/spotify/types";
 
 interface ArtistDetails {
@@ -22,8 +21,6 @@ interface ArtistDetails {
   name: string;
   imageUrl: string | null;
   genres: string[];
-  followers: number;
-  popularity: number;
 }
 
 interface ArtistStats {
@@ -39,7 +36,6 @@ interface Track {
   imageUrl: string | null;
   albumName: string;
   durationMs: number;
-  popularity: number;
 }
 
 export default function ArtistDetailPage() {
@@ -52,9 +48,6 @@ function ArtistDetailPageContent() {
   const searchParameters = useSearchParams();
   const artistId = params?.id as string;
   const timeRange: TimeRange = parseTimeRange(searchParameters.get("time_range"), "medium_term");
-  const { play, playerState, isPWA, playbackPreference, openInSpotifyApp } = useSpotifyPlayer();
-  const isMobile = useIsMobile();
-  
   const [artist, setArtist] = useState<ArtistDetails | null>(null);
   const [stats, setStats] = useState<ArtistStats | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -65,8 +58,7 @@ function ArtistDetailPageContent() {
   const [error, setError] = useState<string | null>(null);
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
   const [followLoading, setFollowLoading] = useState(false);
-  const [showPreferenceDialog, setShowPreferenceDialog] = useState(false);
-  const [pendingPlayAction, setPendingPlayAction] = useState<(() => void) | null>(null);
+  const [followError, setFollowError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadArtistData() {
@@ -80,7 +72,7 @@ function ArtistDetailPageContent() {
           fetch(`/api/artists/${artistId}/follow`),
         ]);
 
-        if (!detailsResponse.ok) throw new Error("Failed to load artist details");
+        if (!detailsResponse.ok) throw new Error(detailsResponse.status === 404 ? "Artist not found" : await readProblem(detailsResponse));
         
         const artistDetails = (await detailsResponse.json()) as ArtistDetails;
         setArtist(artistDetails);
@@ -165,6 +157,7 @@ function ArtistDetailPageContent() {
 
     try {
       setFollowLoading(true);
+      setFollowError(null);
       
       const method = isFollowing ? "DELETE" : "PUT";
       const response = await fetch(`/api/artists/${artistId}/follow`, {
@@ -172,44 +165,20 @@ function ArtistDetailPageContent() {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to ${isFollowing ? "unfollow" : "follow"} artist`);
+        setFollowError(await readProblem(response));
+        return;
       }
 
       setIsFollowing(!isFollowing);
     } catch (caughtError) {
       console.error("Error toggling follow:", caughtError);
-      // Optionally show an error message to the user
+      setFollowError("That did not work. Please try again.");
     } finally {
       setFollowLoading(false);
     }
   };
 
   const displayedTracks = showAllTracks ? tracks : tracks.slice(0, 5);
-
-  const handlePlayTopTracks = useCallback(() => {
-    if (!playerState.isReady || tracks.length === 0) return;
-
-    const executePlay = () => {
-      // Get top 5 tracks (or fewer if less available) and convert to Spotify URIs
-      const topTracksToPlay = tracks.slice(0, 5);
-      const trackUris = topTracksToPlay.map(track => `spotify:track:${track.id}`);
-
-      // Play the tracks using the uris parameter
-      play(undefined, undefined, trackUris);
-    };
-
-    // Check if we should show the preference dialog
-    if (isPWA && isMobile && playbackPreference === null) {
-      setPendingPlayAction(() => executePlay);
-      setShowPreferenceDialog(true);
-    } else if (playbackPreference === 'spotify-app' && tracks.length > 0) {
-      // User prefers Spotify app - open the artist URI
-      openInSpotifyApp(`spotify:artist:${artistId}`);
-    } else {
-      // Play in-app (default behavior)
-      executePlay();
-    }
-  }, [tracks, playerState.isReady, play, isPWA, isMobile, playbackPreference, openInSpotifyApp, artistId]);
 
   if (loading) {
     return (
@@ -294,22 +263,13 @@ function ArtistDetailPageContent() {
       {/* Action Buttons + Time Range */}
       <div className="px-4 md:px-6 pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <Button
-            size="lg"
-            className="rounded-full h-14 w-14 p-0"
-            onClick={handlePlayTopTracks}
-            disabled={!playerState.isReady || tracks.length === 0 || tracksLoading}
-            aria-label={tracks.length === 0 ? "No tracks available" : `Play Top ${Math.min(tracks.length, 5)} Tracks`}
-            title={
-              !playerState.isReady
-                ? "Player not ready"
-                : tracks.length === 0
-                ? "No tracks from this artist in this time range"
-                : `Play top ${Math.min(tracks.length, 5)} track${Math.min(tracks.length, 5) === 1 ? "" : "s"} from ${artist.name}`
-            }
-          >
-            <Play className="h-6 w-6 fill-current" />
-          </Button>
+          <PlayButton
+            what={tracks.slice(0, 5).map((track) => `spotify:track:${track.id}`)}
+            name={`the top songs of ${artist.name}`}
+            url={`https://open.spotify.com/artist/${artistId}`}
+            disabled={tracks.length === 0 || tracksLoading}
+            title={tracks.length === 0 ? "No tracks from this artist in this time range" : undefined}
+          />
           <Button
             variant={isFollowing ? "secondary" : "outline"}
             size="lg"
@@ -329,6 +289,7 @@ function ArtistDetailPageContent() {
         </div>
       </div>
 
+      {followError && <p role="alert" className="px-4 pt-6 text-sm text-muted-foreground md:px-6">{followError}</p>}
       {tracksError && <p role="alert" className="px-4 pt-6 text-sm text-muted-foreground md:px-6">{tracksError}</p>}
 
       {/* My Top Tracks Section */}
@@ -389,10 +350,6 @@ function ArtistDetailPageContent() {
                           </p>
                         </div>
 
-                        <Badge variant="secondary" className="hidden sm:inline-flex text-sm px-3 py-1">
-                          {track.popularity}% popularity
-                        </Badge>
-
                         <div className="text-base text-muted-foreground tabular-nums">
                           {formatDuration(track.durationMs)}
                         </div>
@@ -441,18 +398,6 @@ function ArtistDetailPageContent() {
           ownerLabel={isOwn ? "Your" : `${displayName}'s`}
         />
       </div>
-
-      {/* Playback Preference Dialog */}
-      <PlaybackPreferenceDialog
-        open={showPreferenceDialog}
-        onClose={() => setShowPreferenceDialog(false)}
-        trackUri={`spotify:artist:${artistId}`}
-        onPlayInApp={() => {
-          if (pendingPlayAction) {
-            pendingPlayAction();
-          }
-        }}
-      />
     </div>
   );
 }

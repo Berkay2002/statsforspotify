@@ -32,20 +32,40 @@ const formatTime = (ms: number = 0) => {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 };
 
+function PlayerLinks({ needsReconnect, spotifyUrl }: { needsReconnect: boolean; spotifyUrl: string | null }) {
+  return (
+    <div className="flex gap-4 text-xs text-white underline">
+      {needsReconnect && <a href="/auth/callback?action=login">Connect Spotify again</a>}
+      {spotifyUrl && <a href={spotifyUrl} target="_blank" rel="noopener noreferrer">Open Spotify</a>}
+    </div>
+  );
+}
+
 interface FloatingPlayerProps {
   className?: string;
 }
 
 export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => {
   const {
-    playerState,
+    status,
+    message,
+    item,
+    isPlaying,
+    position,
+    duration,
+    volume,
+    allowed,
+    deviceName,
+    spotifyUrl,
     togglePlay,
     nextTrack,
     previousTrack,
     seek,
     setVolume,
+    playHere,
+    stopAndHide,
     isPWA,
-    getCurrentPlayback,
+    checkElsewhere,
   } = useSpotifyPlayer();
 
   const isMobile = useIsMobile();
@@ -68,23 +88,29 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
   const seekTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const volumeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { track, isPlaying, position, duration, volume } = playerState;
+  const isElsewhere = status === "elsewhere";
 
   // Listen for visibility changes from settings
   useEffect(() => {
     const handleVisibilityChange = (event: CustomEvent<{ visible: boolean }>) => {
       setIsPlayerHidden(!event.detail.visible);
+      if (isMobile && !event.detail.visible) void stopAndHide();
     };
 
     window.addEventListener('player-visibility-change', handleVisibilityChange as EventListener);
     return () => {
       window.removeEventListener('player-visibility-change', handleVisibilityChange as EventListener);
     };
-  }, []);
+  }, [isMobile, stopAndHide]);
+
+  // Nobody sees it, so stop asking Spotify about the other device
+  useEffect(() => {
+    if (isMobile && isPlayerHidden && isElsewhere) void stopAndHide();
+  }, [isMobile, isPlayerHidden, isElsewhere, stopAndHide]);
 
   // Derive visibility from track state and user preference (mobile only)
   const { popout, open: openPopout, close: closePopout, error: popoutError } = usePlayerPopout();
-  const isVisible = track !== null && !(isMobile && isPlayerHidden);
+  const isVisible = item !== null && !(isMobile && isPlayerHidden && isElsewhere);
   const mobileLayout = isMobile && !popout;
   const { position: playerPosition, isDragging, dragHandleProps } = usePlayerPosition(
     playerRef, isVisible && !isMobile && !popout
@@ -101,10 +127,10 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
 
   // Trigger playback check when component mounts on mobile/PWA
   useEffect(() => {
-    if (isMobile || isPWA) {
-      getCurrentPlayback();
+    if ((isMobile || isPWA) && !isPlayerHidden) {
+      void checkElsewhere();
     }
-  }, [isMobile, isPWA, getCurrentPlayback]);
+  }, [isMobile, isPWA, isPlayerHidden, checkElsewhere]);
 
   // Sync local position with player state
   useEffect(() => {
@@ -201,10 +227,11 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
   }, [seek]);
 
   const handleSeek = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!allowed.seek) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const percentage = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     seekTo(Math.floor(percentage * duration));
-  }, [duration, seekTo]);
+  }, [allowed.seek, duration, seekTo]);
 
   // Cleanup timeouts on unmount
   useEffect(() => {
@@ -214,14 +241,26 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
     };
   }, []);
 
-  if (!isVisible || !track) return null;
+  if (!isVisible || !item) {
+    if (!message) return null;
+    // A start that failed has no song to show, but the person has to read why.
+    return createPortal(
+      <div className="fixed inset-x-3 bottom-24 z-[100] mx-auto max-w-sm space-y-2 rounded-2xl border border-white/10 bg-[#111111] p-4 text-sm text-white shadow-2xl">
+        <p role="alert">{message}</p>
+        <PlayerLinks needsReconnect={status === "reconnect"} spotifyUrl={spotifyUrl} />
+        <Button variant="ghost" size="sm" onClick={() => void stopAndHide()}>Close</Button>
+      </div>,
+      document.body
+    );
+  }
 
+  const canToggle = isPlaying ? allowed.pause : allowed.play;
   const progressPercentage = duration > 0 ? (localPosition / duration) * 100 : 0;
 
   if (popout) {
     return createPortal(
       <PipPlayer
-        track={track} isPlaying={isPlaying} position={localPosition} duration={duration}
+        item={item} allowed={allowed} isPlaying={isPlaying} position={localPosition} duration={duration}
         volume={isMuted ? 0 : volume} disabled={isActionCooldown}
         onTogglePlay={handleTogglePlay} onPrevious={handlePreviousTrack} onNext={handleNextTrack}
         onSeek={seekTo} onVolumeChange={handleVolumeChange} onToggleMute={toggleMute} onReturn={closePopout}
@@ -310,10 +349,10 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
             {/* Track Info */}
             <div className="flex items-center gap-3">
               <div className={cn("relative shrink-0 rounded-lg overflow-hidden bg-white/10", isMinimized ? "h-12 w-12" : "h-14 w-14")}>
-                {track.album.images[0]?.url ? (
+                {item.coverUrl ? (
                   <Image
-                    src={track.album.images[0].url}
-                    alt={track.album.name}
+                    src={item.coverUrl}
+                    alt={item.album?.name ?? item.name}
                     fill
                     className="object-cover"
                     sizes="56px"
@@ -325,17 +364,17 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-white truncate">{track.name}</p>
-                <p className="text-xs text-white/60 truncate">{track.artists.map(a => a.name).join(", ")}</p>
+                <p className="text-sm font-medium text-white truncate">{item.name}</p>
+                <p className="text-xs text-white/60 truncate">{item.artists.map(a => a.name).join(", ")}</p>
               </div>
-              {isMinimized && (
+              {isMinimized && !isElsewhere && (
                 <div className="flex items-center gap-2 ml-4">
                   <Button
                     size="icon"
                     className="h-8 w-8 rounded-full bg-green-500 hover:bg-green-600 text-black disabled:opacity-50 disabled:cursor-not-allowed"
                     aria-label={isPlaying ? "Pause" : "Play"}
                     onClick={handleTogglePlay}
-                    disabled={isActionCooldown}
+                    disabled={isActionCooldown || !canToggle}
                   >
                     {isPlaying ? (
                       <Pause className="h-4 w-4" />
@@ -347,6 +386,15 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
                 </div>
               )}
             </div>
+
+            {message && <p role="alert" className="text-xs text-white">{message}</p>}
+            {isElsewhere && (
+              <div className="flex items-center justify-between gap-2 text-xs text-white/60">
+                <span>Playing on {deviceName ?? "another device"}</span>
+                <Button size="sm" onClick={() => void playHere()}>Play here</Button>
+              </div>
+            )}
+            <PlayerLinks needsReconnect={status === "reconnect"} spotifyUrl={spotifyUrl} />
 
             {/* Minimized Progress Bar */}
             {isMinimized && (
@@ -387,7 +435,7 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
             )}
 
             {/* Controls */}
-            {!isMinimized && (
+            {!isMinimized && !isElsewhere && (
               <div className="flex items-center justify-center gap-2">
                 <Button
                   variant="ghost"
@@ -395,7 +443,7 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
                   className="h-8 w-8 text-white/80 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                   aria-label="Previous track"
                   onClick={handlePreviousTrack}
-                  disabled={isActionCooldown}
+                  disabled={isActionCooldown || !allowed.previous}
                 >
                   <SkipBack className="h-4 w-4" />
                 </Button>
@@ -404,7 +452,7 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
                   className="h-10 w-10 rounded-full bg-green-500 hover:bg-green-600 text-black disabled:opacity-50 disabled:cursor-not-allowed"
                   aria-label={isPlaying ? "Pause" : "Play"}
                     onClick={handleTogglePlay}
-                  disabled={isActionCooldown}
+                  disabled={isActionCooldown || !canToggle}
                 >
                   {isPlaying ? (
                     <Pause className="h-5 w-5" />
@@ -418,7 +466,7 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
                   className="h-8 w-8 text-white/80 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                   aria-label="Next track"
                   onClick={handleNextTrack}
-                  disabled={isActionCooldown}
+                  disabled={isActionCooldown || !allowed.next}
                 >
                   <SkipForward className="h-4 w-4" />
                 </Button>
@@ -426,7 +474,7 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
             )}
 
             {/* Volume */}
-            {!isMinimized && (
+            {!isMinimized && allowed.volume && (
               <div className="flex items-center gap-2">
                 <Button
                   variant="ghost"
