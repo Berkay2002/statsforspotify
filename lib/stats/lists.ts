@@ -6,6 +6,7 @@ import { fetchComparisonSnapshots } from "@/lib/spotify/helpers";
 import type { TimeRange } from "@/lib/spotify/types";
 import { movementOf, type Movement } from "./changes";
 import type { StatsItemType } from "./navigation";
+import { sameAs, withTodaysIds, type Known } from "./timeline";
 
 export interface ListItem {
   id: string;
@@ -40,18 +41,18 @@ export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange
   const compared = user ? (await fetchComparisonSnapshots(supabase, user.id))[timeRange] : undefined;
 
   const table = `${type}_rankings` as "artist_rankings"; // the three views differ only in the prefix of their columns
-  type Row = { id: string; name: string; image: string | null; rank: number };
+  type Row = { id: string; name: string; image: string | null; rank: number; artistId?: string };
   let before: Row[] = [];
   if (compared) {
     const { data, error } = await supabase.from(table)
-      .select(`id:${type}_id, name:${type}_name, image:${type}_image_url, rank` as "*").eq("snapshot_id", compared.id).order("rank");
+      .select(`id:${type}_id, name:${type}_name, image:${type}_image_url, rank${type === "artist" ? "" : ", artistId:artist_id"}` as "*").eq("snapshot_id", compared.id).order("rank");
     if (error) throw error;
-    before = data as unknown as Row[];
+    before = withTodaysIds(type, data as unknown as Row[], now);
   }
   const previousRank = new Map(before.map((row) => [row.id, row.rank]));
 
   // "New" is a big word: an item that was on an older list is back, not new.
-  const unseen = before.length ? now.filter((item) => !previousRank.has(item.id)).map((item) => item.id) : [];
+  const unseen = before.length ? now.filter((item) => !previousRank.has(item.id)) : [];
   const earlier = user && compared ? await onOlderList(supabase, user.id, type, timeRange, unseen, compared.created_at) : new Set<string>();
 
   const present = new Set(now.map((item) => item.id));
@@ -70,11 +71,11 @@ export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange
 }
 
 /** Which of these were on a list of this period saved before then. One question each: whoever is saved every day has more rows of a few of them than one answer holds. */
-export async function onOlderList(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, range: TimeRange, ids: string[], before: string): Promise<Set<string>> {
-  const found = await Promise.all(ids.map(async (id) => {
-    const { data, error } = await supabase.from(`${type}_rankings` as "artist_rankings").select("id, snapshots!inner(time_range)" as "id").eq("user_id", userId).eq("snapshots.time_range" as "id", range).eq(`${type}_id` as "artist_id", id).lt("created_at", before).limit(1);
+export async function onOlderList(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, range: TimeRange, items: Known[], before: string): Promise<Set<string>> {
+  const found = await Promise.all(items.map(async (item) => {
+    const { data, error } = await supabase.from(`${type}_rankings` as "artist_rankings").select("id, snapshots!inner(time_range)" as "id").eq("user_id", userId).eq("snapshots.time_range" as "id", range).match(sameAs(type, item)).lt("created_at", before).limit(1);
     if (error) console.error("[lists] Could not look up older lists:", error);
-    return data?.length ? id : null;
+    return data?.length ? item.id : null;
   }));
   return new Set(found.filter((id) => id !== null));
 }

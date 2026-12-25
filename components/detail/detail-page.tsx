@@ -102,9 +102,10 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
     fetchSongs(supabase, ownerId, range, latest.id, type === "artist" ? { artist: id } : { album: type === "album" ? id : item.album?.id ?? "" }),
     fetchOnList(supabase, latest.id, item.artist?.id, item.album?.id),
   ]) : [[], { artist: false, album: false }];
-  const mates = type === "track" ? songs.filter((song) => song.id !== id) : songs;
+  const another = (song: { id: string; name: string }) => song.id !== id && song.name !== item.name; // not the same song under the id of another release
+  const mates = type === "track" ? songs.filter(another) : songs;
   // Under a song without a drawing, and without others of its album, stand those of its artist
-  const others = latest && type === "track" && !drawn && !mates.length && item.artist ? (await fetchSongs(supabase, ownerId, range, latest.id, { artist: item.artist.id })).filter((song) => song.id !== id) : [];
+  const others = latest && type === "track" && !drawn && !mates.length && item.artist ? (await fetchSongs(supabase, ownerId, range, latest.id, { artist: item.artist.id })).filter(another) : [];
   const more = mates.length ? mates : others;
   const artistHref = item.artist && href("artist", item.artist.id, { range: on.artist ? range : null }), albumHref = item.album && href("album", item.album.id, { range: on.album ? range : null });
   const whose = own ? "your" : `${friend.displayName}’s`, spotifyUrl = `https://open.spotify.com/${type}/${id}`;

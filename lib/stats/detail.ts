@@ -10,7 +10,7 @@ import type { Point } from "./history";
 import { onOlderList } from "./lists";
 import type { StatsItemType } from "./navigation";
 import { createStatsAccessStore } from "./server";
-import { fetchPlaces } from "./timeline";
+import { fetchPlaces, withTodaysIds } from "./timeline";
 
 type Client = SupabaseClient<Database>;
 
@@ -80,21 +80,22 @@ export async function fetchOnList(supabase: Client, listId: string, artist?: str
 export async function fetchSongs(supabase: Client, userId: string, range: TimeRange, listId: string, of: { artist: string } | { album: string }): Promise<RankRowItem[]> {
   const [column, value] = "artist" in of ? ["artist_id" as const, of.artist] : ["album_id" as const, of.album];
   const since = (await fetchComparisonSnapshots(supabase, userId))[range], compared = since && since.id !== listId ? since : null;
-  const songsOn = async (list: string) => {
-    const { data, error } = await supabase.from("track_rankings").select("rank, track_id, track_name, track_image_url").eq("snapshot_id", list).eq(column, value).order("rank");
+  const songsOn = async (list: string, only: Record<string, string>) => {
+    const { data, error } = await supabase.from("track_rankings").select("rank, id:track_id, name:track_name, artistId:artist_id, imageUrl:track_image_url").eq("snapshot_id", list).match(only).order("rank");
     if (error) throw error;
     return data;
   };
-  const [now, before] = await Promise.all([songsOn(listId), compared ? songsOn(compared.id) : []]);
-  const previousRank = new Map(before.map((row) => [row.track_id, row.rank]));
-  const unseen = compared ? now.filter((row) => !previousRank.has(row.track_id)).map((row) => row.track_id) : [];
+  // Of the older list every song: this album may have had another id then
+  const [now, before] = await Promise.all([songsOn(listId, { [column]: value }), compared ? songsOn(compared.id, {}) : []]);
+  const previousRank = new Map(withTodaysIds("track", before, now).map((row) => [row.id, row.rank]));
+  const unseen = compared ? now.filter((row) => !previousRank.has(row.id)) : [];
   // "New" is a big word: a song that was on an older list is back, not new
   const earlier = compared ? await onOlderList(supabase, userId, "track", range, unseen, compared.created_at) : new Set<string>();
   return now.map((row) => {
-    const previous = previousRank.get(row.track_id) ?? null;
+    const previous = previousRank.get(row.id) ?? null;
     return {
-      id: row.track_id, name: row.track_name, imageUrl: row.track_image_url, spotifyUrl: `https://open.spotify.com/track/${row.track_id}`,
-      rank: row.rank, previousRank: previous, movement: movementOf({ id: row.track_id, rank: row.rank, previous_rank: previous }, { compared: !!compared, earlier }),
+      ...row, spotifyUrl: `https://open.spotify.com/track/${row.id}`,
+      previousRank: previous, movement: movementOf({ id: row.id, rank: row.rank, previous_rank: previous }, { compared: !!compared, earlier }),
     };
   });
 }
