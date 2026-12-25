@@ -13,9 +13,8 @@ const DEPTH = 10;
 export function FriendHead({ name, both, same, tabs }: { name: string; both: string; same?: SavedItem & { href: string }; tabs?: ReactNode }) {
   return (
     <div className="friend-head">
-      <div className="friend-who" dir="auto" translate="no"><PageHeading title={name} /></div>
+      <div translate="no"><PageHeading title={name} tabs={tabs && <div className="contents" translate="yes">{tabs}</div>} /></div>
       {same && <Link href={same.href} className="friend-same"><Cover src={same.imageUrl} eager sizes="128px" /><span><span dir="auto" translate="no">{same.name}</span><span className="sr-only">, number one {both}</span></span></Link>}
-      {tabs && <div className="friend-tabs">{tabs}</div>}
     </div>
   );
 }

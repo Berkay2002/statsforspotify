@@ -1169,6 +1169,7 @@ const flows = {
       const cut = [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane")].filter((lane) => { const { top, bottom } = lane.getBoundingClientRect(); return top < strip - 3 && bottom > strip + 3; }).length;
       return { clear, cut };
     });
+    const scrollBy = (page, top) => page.evaluate((top) => [document.scrollingElement, document.querySelector("main")].forEach((it) => it.scrollBy({ top, behavior: "instant" })), top); // whichever of the two scrolls
     const pages = await Promise.all(["Noah%20Berg/1930", "Majken%20Strand/2201"].map(async (person) => ({ person, page: await signIn("maja", { width: 390, height: 844 }) })));
     try {
       for (const plays of [null, 3]) {
@@ -1181,16 +1182,16 @@ const flows = {
             if (plays !== null) await page.locator(".player").waitFor();
             if (state === "opened") await page.locator(".player-expand").click();
             for (const [width, height] of [[390, 844], [320, 640], [430, 932], [768, 1024], [1440, 900], [1920, 1080]]) {
-              const at = `${person}, player ${state}, ${width} x ${height}`, main = page.locator("#main");
+              const at = `${person}, player ${state}, ${width} x ${height}`;
               await page.setViewportSize({ width, height });
-              await main.evaluate((main) => main.scrollTo({ top: 0, behavior: "instant" }));
+              await scrollBy(page, -9999);
               await page.waitForTimeout(350);
               const { clear, cut } = await look(page);
               if (height > 640) assert(clear, `the days are covered: ${at}`); // on the lowest phone they come after the lists instead
               assert.equal(cut, 0, `a lane is cut: ${at}`);
               // On the way down, while the bar hides its words, and after it
               for (const wait of [30, 700]) {
-                await main.evaluate((main) => main.scrollBy({ top: 60, behavior: "instant" }));
+                await scrollBy(page, 60);
                 await page.waitForTimeout(wait);
                 if (height > 640) assert((await look(page)).clear, `the days are covered while the page scrolls: ${at}`);
               }

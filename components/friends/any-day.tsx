@@ -140,11 +140,11 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
       })}
     </ol>
   );
-  // Where the lanes begin below the top of the page, for the strip that covers whole rows only
+  // How far below the top of the page's content the lanes begin, for the strip that covers whole lanes only
   useBeforePaint(() => {
-    const lanes = root.current!.querySelector(".two-lanes")!, main = document.getElementById("main")!;
-    const observer = new ResizeObserver(() => root.current?.parentElement!.style.setProperty("--above", `${lanes.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop}px`));
-    for (const part of [main, document.querySelector(".friend-head")]) if (part) observer.observe(part);
+    const time = root.current!.parentElement!, page = time.closest(".page")!, lanes = time.querySelector(".two-lanes")!;
+    const observer = new ResizeObserver(() => time.style.setProperty("--above", `${lanes.getBoundingClientRect().top - page.getBoundingClientRect().top}px`));
+    observer.observe(page); // its width, and its height when a name takes two lines
     return () => observer.disconnect();
   }, []);
   const shared = inCommon(days[index]);

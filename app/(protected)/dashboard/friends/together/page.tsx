@@ -46,11 +46,11 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
   return (
     <div className="bleed">
       <div className="friend-head">
-      <div className="friend-who"><PageHeading title="All of you">{none}</PageHeading></div>
-      <div className="friend-tabs">
-        <TabLinks label="List" tabs={(["artist", "track"] as const).map((type) => ({ href: url({ type }), title: type === "artist" ? "Artists" : "Songs", current: type === kind }))} />
-        <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
-      </div>
+        <PageHeading title="All of you" tabs={<>
+          <TabLinks label="List" tabs={(["artist", "track"] as const).map((type) => ({ href: url({ type }), title: type === "artist" ? "Artists" : "Songs", current: type === kind }))} />
+          <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
+        </>} />
+        {none && <p className="page-line">{none}</p>}
       </div>
       {!enough ? <Still>It takes two friends who show their lists</Still> : (
         <div className="all" style={{ "--n": columns.length, "--rows": across.length } as CSSProperties}>
