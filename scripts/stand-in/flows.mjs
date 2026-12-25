@@ -295,20 +295,20 @@ const flows = {
   },
   async "player and notices at every size"() {
     await behave("empty", { open: ["kitchen"], plays: 7 });
-    const page = await signIn("empty"), player = barOf(page), button = (name) => player.getByRole("button", { name, exact: true }), faults = [];
+    const page = await signIn("empty"), other = await signIn("empty"), faults = [], button = (page, name) => barOf(page).getByRole("button", { name, exact: true });
     sql(`update spotify_connections set connected_at = now() - interval '5 months 10 days' where user_id='${idOf("empty")}'`); // so that one notice waits
     await page.goto(`${base}/dashboard/tracks`);
-    await expect(player).toBeVisible();
+    await expect(barOf(page)).toBeVisible();
     const notices = page.locator(".dock > .toast");
     await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => {} }))); // and this is the other
     await expect(notices).toHaveCount(2, { timeout: 10_000 });
-    /** What is wrong with everything that floats, as a person sees it. `isLow`: there is no room for all of the opened player, so it scrolls inside itself. */
-    const wrong = (isLow) => page.evaluate((isLow) => {
+    /** What is wrong with everything that floats, as a person sees it. `isLow`: there is no room for all of the opened player, so it scrolls inside itself. `noTop`: nor for the top bar. */
+    const wrong = (page, isLow, noTop) => page.evaluate(([isLow, noTop]) => {
       const found = [], all = (selector) => [...document.querySelectorAll(selector)].filter((element) => element.checkVisibility() && element.getBoundingClientRect().width);
-      const box = (element) => element.getBoundingClientRect(), nameOf = (element) => element.ariaLabel || element.textContent.trim() || element.className;
+      const box = (element) => element.getBoundingClientRect(), widthOf = (text) => { const letters = document.createRange(); letters.selectNodeContents(text); return box(letters).width; }, nameOf = (element) => element.ariaLabel || element.textContent.trim() || element.className;
       const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
       const screen = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, player = document.querySelector(".player"), isWhole = player.scrollHeight <= player.clientHeight + 1;
-      const parts = all(".top-bar, .dock > .toast, .player, .floating-bar"), says = (a, b) => `${a.className} lies over ${b.className}`;
+      const parts = all(`${noTop ? "" : ".top-bar, "}.dock > .toast, .player, .floating-bar`), says = (a, b) => `${a.className} lies over ${b.className}`;
       for (const [n, a] of parts.entries()) {
         if (!inside(box(a), screen)) found.push(`${a.className} goes outside the screen`);
         for (const b of parts.slice(n + 1)) { const x = box(a), y = box(b); if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) found.push(says(b, a)); }
@@ -316,12 +316,12 @@ const flows = {
       const bar = all(".floating-bar")[0];
       if (bar && Math.abs(box(bar).width - box(player).width) > 1) found.push(`the player is ${Math.round(box(player).width)} px wide and the bar ${Math.round(box(bar).width)}`);
       if (!isWhole && !isLow) found.push("a part of the player is cut off");
-      for (const text of all(".player-band > .player-names > p")) if (text.scrollWidth > text.clientWidth + 1 || text.scrollHeight > text.clientHeight + 4) found.push(`"${text.textContent}" is cut`);
+      for (const text of all(".player-band > .player-names > p")) if (getComputedStyle(text).overflow !== "visible" && (widthOf(text) > box(text).width || text.scrollHeight > text.clientHeight + 1)) found.push(`"${text.textContent}" is cut`);
       const inFocus = document.activeElement, isSeen = (element) => { // its middle and its corners, and nothing on them
         const { left, right, top, bottom } = box(element), x = (left + right) / 2, y = (top + bottom) / 2;
         return [[x, y], [left + 3, y], [right - 3, y], [x, top + 3], [x, bottom - 3]].every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
       };
-      for (const key of all(".dock :is(button, a), .user-button")) if ((isWhole || key === inFocus || !player.contains(key)) && !isSeen(key)) found.push(`"${nameOf(key)}" is cut or covered`);
+      for (const key of all(`.dock :is(button, a)${noTop ? "" : ", .user-button"}`)) if ((isWhole || key === inFocus || !player.contains(key)) && !isSeen(key)) found.push(`"${nameOf(key)}" is cut or covered`);
       if (!player.contains(inFocus)) found.push(`the keyboard is at ${nameOf(inFocus).slice(0, 40)}`);
       if (inFocus.matches(".player-expand")) { // its ring is 6 px broad and may touch neither the names nor Pause
         const letters = document.createRange(); letters.selectNodeContents(document.querySelector(".player-band > .player-names"));
@@ -333,28 +333,92 @@ const flows = {
         if (free < 10) found.push(`Spotify's mark has ${free} px of free room`);
       }
       return found;
-    }, isLow);
+    }, [isLow, noTop]);
     const LOW = ["360x225 100", "844x390 200", "390x844 200"]; // where the opened player may scroll inside itself
-    for (const waiting of [2, 1, 0]) {
-      for (const [width, height, zoom = 100] of [[320, 700], [360, 225], [390, 844], [390, 844, 200], [600, 900], [667, 375], [726, 900], [740, 360], [744, 1133], [768, 1024], [768, 1024, 200], [844, 390], [844, 390, 200], [1440, 900]]) {
+    const NO_TOP = ["360x225 100 opened", "844x390 200 closed", "360x225 100 closed a message", "390x844 200 opened a message"]; // the player needs its height, or the page is scrolled down to the bar
+    const everySize = async (page, waiting) => {
+      for (const [width, height, zoom = 100] of [[320, 700], [360, 225], [390, 844], [390, 844, 200], [600, 900], [616, 900], [640, 360], [667, 375], [726, 900], [740, 360], [744, 1133], [768, 1024], [768, 1024, 200], [844, 390], [844, 390, 200], [1440, 900]]) {
         const size = `${width}x${height} ${zoom}`;
         await page.setViewportSize({ width, height });
         await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, zoom);
         for (const [press, state] of [["Show more", "opened"], ["Show less", "closed"]]) {
-          await button(press).press("Enter");
+          await button(page, press).press("Enter");
           await page.waitForTimeout(350); // the labels of the bar are back after a scroll
-          for (const fault of await wrong(LOW.includes(size))) faults.push(`${size} %, ${state}, ${waiting} waiting: ${fault}`);
+          for (const fault of await wrong(page, LOW.includes(size), NO_TOP.some((no) => no === `${size} ${state}` || no === `${size} ${state} ${waiting}`))) faults.push(`${size} %, ${state}, ${waiting}: ${fault}`);
           await shot(page, `${state}-${width}x${height}-${zoom}-${waiting}`);
         }
       }
-      if (!waiting) break;
       await page.setViewportSize({ width: 390, height: 844 });
       await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
-      await notices.first().getByRole("button", { name: "Close" }).click();
-      await expect(notices).toHaveCount(waiting - 1);
-    }
+    };
+    const withNotices = async () => {
+      for (const waiting of [2, 1, 0]) {
+        await everySize(page, `${waiting} waiting`);
+        if (waiting) await notices.first().getByRole("button", { name: "Close" }).click();
+        await expect(notices).toHaveCount(Math.max(0, waiting - 1));
+      }
+    };
+    const withMessage = async () => {
+      await other.addInitScript(() => localStorage.setItem("connection-notice-closed", String(Date.now())));
+      await other.goto(`${base}/dashboard/tracks`);
+      await behave("empty", { api: { path: "/me/player/next", status: 502 } });
+      await button(other, "Next").click();
+      await alertSays(other, "Spotify did not do that");
+      await everySize(other, "a message");
+    };
+    await Promise.all([withNotices(), withMessage()]);
+    await behave("empty", { api: null });
+    await page.setViewportSize({ width: 844, height: 390 }); // here the bar stands below the screen
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await page.mouse.move(400, 250);
+    await expect.poll(async () => { await page.mouse.wheel(0, 400); return page.evaluate(() => document.querySelector(".player").getBoundingClientRect().bottom <= innerHeight + 1); }, { message: "the wheel over the page brings the bar" }).toBe(true);
     for (const fault of faults) console.log(`  ${fault}`);
     assert.equal(faults.length, 0, "faults in what floats, listed above");
+  },
+  async "every sign on the player with a mouse"() {
+    await behave("empty", { open: ["kitchen"], plays: 7 });
+    const page = await signIn("empty"), player = barOf(page), seeks = async () => (await behave("empty")).calls["PUT /me/player/seek"] ?? 0;
+    await page.goto(`${base}/dashboard/tracks`);
+    await expect(player).toBeVisible();
+    const song = `https://open.spotify.com/track/${(await behave("empty")).playing.item.id}`, ink = ".player-band > ";
+    /** Presses where a sign is drawn, whatever lies there, and says how the pointer looked. */
+    const press = async (selector, dx = 0, dy = 0) => {
+      const { x, y, width, height } = await page.locator(selector).first().boundingBox(), at = [x + width / 2 + dx, y + height / 2 + dy];
+      const cursor = await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, at);
+      await page.mouse.click(...at);
+      return cursor;
+    };
+    const opens = async (selector) => { const [other] = await Promise.all([page.context().waitForEvent("page"), press(selector)]); await other.close(); assert(outside.delete(song), `${selector} leads to the song at Spotify`); };
+    const less = player.getByRole("button", { name: "Show less" }), more = player.getByRole("button", { name: "Show more" });
+    for (const [width, height] of [[768, 1024], [844, 390], [1440, 900]]) {
+      const at = `at ${width}x${height}`, before = await seeks();
+      await page.setViewportSize({ width, height });
+      for (const [dx, dy] of [[0, 0], [-21, -21], [21, 21]]) { // 44 px to press
+        assert.equal(await press(`${ink}.player-time svg`, dx, dy), "pointer", `the pointer on the arrow ${at}`);
+        await expect(less, `the arrow opens the player ${at}`).toBeFocused();
+        assert.equal(await press(".player-less svg"), "pointer");
+        await expect(more).toBeFocused();
+      }
+      await press(`${ink}.player-names .player-name`); // the name opens it as well
+      await expect(less).toBeVisible();
+      for (const text of [".player-names .player-name", ".player-names .player-by", ".player-names .player-where", ".player-time span:first-child", ".player-time span + span"]) assert.equal(await press(ink + text), "default", `the pointer on ${text} ${at}`);
+      await expect(less, `words do nothing ${at}`).toBeVisible();
+      const { volume } = (await behave("empty")).playing;
+      await press(".player-volume svg");
+      await expect.poll(async () => (await behave("empty")).playing.volume).toBe(volume ? 0 : 60);
+      await opens(".player-link svg");
+      await opens(".player-link .cover");
+      await press(".player-less svg");
+      await expect(more).toBeVisible();
+      for (const text of [".player-time span:first-child", ".player-time span + span"]) assert.equal(await press(ink + text), "default", `the pointer on ${text} ${at}`);
+      await opens(".player-link svg");
+      await opens(".player-link .cover");
+      await page.waitForTimeout(500); // a slider waits a moment before it tells Spotify
+      assert.equal(await seeks(), before, `only the slider moves the song ${at}`);
+      assert.equal(await press(`${ink}.player-names`, width / 4), "ew-resize", `the pointer on the bare band ${at}`);
+      await expect.poll(seeks).toBe(before + 1);
+    }
+    await expect(more).toHaveCount(1); // the arrow is no second button for the keyboard or a screen reader
   },
   async "closing the notices"() {
     const page = await signIn("empty", { width: 390, height: 844 });
@@ -390,13 +454,17 @@ const flows = {
     await page.getByRole("button", { name: /^Pause / }).first().click();
     await expect.poll(async () => (await behave("tomas")).playing.is_playing).toBe(false);
     await page.waitForTimeout(1200); // until the page has seen the pause
+    await page.route("**/api/spotify/player/now", async (route) => { await page.waitForTimeout(1500); await route.continue(); }); // so the message is there before the page knows more
     await behave("tomas", { open: [] }); // Spotify is closed, and then the song's button goes on
     await page.getByRole("button", { name: /^Play / }).first().click();
     await alertSays(page, "Spotify did not start it");
     await expect(page.getByRole("link", { name: "Open in Spotify", exact: true })).toHaveAttribute("href", songAt(3));
     await page.getByRole("button", { name: "Close", exact: true }).press("Enter");
+    await expect(barOf(page).getByRole("button", { name: /^(Play|Pause)$/ })).toBeFocused();
+    await expect(barOf(page)).toHaveCount(0); // now it knows, and the bar goes with the keyboard in it
     await expect(page.locator("#main")).toBeFocused();
     await expect(link).toBeVisible();
+    await page.unroute("**/api/spotify/player/now");
 
     await behave("tomas", { open: ["kitchen"], plays: 3, stopped: true }); // a speaker that somebody left hours ago is not in use
     await look(page);
@@ -446,8 +514,10 @@ const flows = {
     await page.getByRole("button", { name: /^Play / }).first().click();
     await alertSays(page, "Spotify is not answering");
     await page.unroute("**/api/spotify/player/**");
+    await page.getByRole("button", { name: "Close", exact: true }).focus();
     await behave("first", { plays: 12 }); // it started after all, so the message was untrue
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0, { timeout: 20_000 });
+    await expect(barOf(page).getByRole("button", { name: "Pause" })).toBeFocused(); // the message goes with the keyboard in it
 
     for (const [n, rule] of [[7, { status: 403 }], [8, { status: 502 }], [9, { status: 404, reason: "NO_ACTIVE_DEVICE" }]]) {
       await behave("first", { api: { path: "/me/player/play", ...rule } });
@@ -527,8 +597,7 @@ const flows = {
     await behave("worst", { business: true });
     const again = await signIn("worst"); // a new key, so that no answer comes from the page's cache of one minute
     await again.goto(`${base}/dashboard/genres`);
-    await again.waitForTimeout(1000);
-    assert((await again.locator("main").last().innerText()).length > without + 100, "the Business tier has genres to show");
+    await expect.poll(async () => (await again.locator("main").last().innerText()).length, { message: "the Business tier has genres to show", timeout: 15_000 }).toBeGreaterThan(without + 100);
     await shot(again, "genres-business");
     await behave("worst", { business: false });
     assert.deepEqual([...empty.faults, ...page.faults, ...again.faults], []);

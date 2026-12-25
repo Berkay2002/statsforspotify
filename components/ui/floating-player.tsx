@@ -103,6 +103,7 @@ export function FloatingPlayer() {
   const time = positionOf(now, clock);
   const why = needsPremium && "Playing from here needs Spotify Premium";
   const press = (...command: Parameters<typeof control>) => () => control(...command);
+  const showMore = () => changeAndFocus(() => setOpen(true), ".player-less");
   const showLess = () => changeAndFocus(() => setOpen(false), ".player-expand");
   const setVolume = (percent: number, wait = SETTLE_MS) => {
     if (percent) loudness.current = percent;
@@ -143,7 +144,10 @@ export function FloatingPlayer() {
               <span className="player-key player-play" aria-disabled={!!whyNotToggle || undefined}><Glyph fill="currentColor" /></span>
               {names}
             </div>
-            {!open && <button type="button" className="player-expand" aria-label="Show more" aria-expanded={false} onClick={() => changeAndFocus(() => setOpen(true), ".player-less")} />}
+            {!open && <>
+              <button type="button" className="player-expand" aria-label="Show more" aria-expanded={false} onClick={showMore} />
+              <button type="button" className="player-caret" tabIndex={-1} aria-hidden onClick={showMore} /> {/* the same for a mouse, over the arrow at the far end of a wide bar */}
+            </>}
           </div>
           <div ref={keepKeyboard} className="player-keys">
             {open && <Key label="Previous" why={why || (!allowed.previous && "Spotify does not allow going back from this song")} onPress={press("previous", { position: 0 })}><SkipBack fill="currentColor" aria-hidden /></Key>}
@@ -151,7 +155,7 @@ export function FloatingPlayer() {
             {open && <>
               {allowed.volume && !why && (
                 <div ref={keepKeyboard} className="player-volume">
-                  <Key label={volume ? "Mute" : "Unmute"} onPress={() => setVolume(volume ? 0 : loudness.current, 0)}>{volume ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}</Key>
+                  <Key label={volume ? "Mute" : "Unmute"} onPress={() => { if (volume) loudness.current = volume; setVolume(volume ? 0 : loudness.current, 0); }}>{volume ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}</Key>
                   <input type="range" aria-label="Volume" min={0} max={100} value={volume} style={{ "--level": volume / 100 } as CSSProperties} onChange={(event) => setVolume(Number(event.target.value))} />
                 </div>
               )}
