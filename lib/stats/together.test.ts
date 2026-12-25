@@ -4,8 +4,8 @@ import { acrossOf, togetherText } from "./together";
 
 const list = (id: string, names: string) => ({ id, ids: [...names] });
 
-test("only names on more than one list have a row, the most shared first", () => {
-  const across = acrossOf([list("1", "abcd"), list("2", "xbad"), list("3", "yzwb")]);
+test("the most shared stand first", () => {
+  const across = acrossOf([list("1", "abcd"), list("2", "xbad"), list("3", "yzwb")]).filter(({ lists }) => lists > 1);
   assert.deepEqual(across.map(({ id, lists }) => id + lists), ["b3", "a2", "d2"]);
   assert.deepEqual(across[0].places, [1, 1, 3]);
   assert.deepEqual(across[1].places, [0, 2, null]);
@@ -16,8 +16,9 @@ test("a colour is one name", () => {
   assert.deepEqual(across.map(({ ink }) => ink), [1, 2, 3, 4, null, null, null, null, null, null]);
 });
 
-test("when nothing is shared, everybody's number one stands there without an ink", () => {
+test("when little is shared, everybody's number one follows without an ink", () => {
   assert.deepEqual(acrossOf([list("1", "ab"), list("2", "cd")]), [{ id: "a", places: [0, null], lists: 1, ink: null }, { id: "c", places: [null, 0], lists: 1, ink: null }]);
+  assert.deepEqual(acrossOf([list("1", "ab"), list("2", "cb")]).map(({ id, ink }) => [id, ink]), [["b", 1], ["a", null], ["c", null]]);
   assert.deepEqual(acrossOf([]), []);
 });
 

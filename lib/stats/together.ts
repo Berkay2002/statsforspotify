@@ -6,7 +6,7 @@ const COUNT = ["none", "one", "two", "three", "four", "five", "six"];
 
 /**
  * Every name on more than one list, the one on most lists first, and then the highest. The first four have an ink each, so that a colour is
- * always one name; the others are unprinted. When nobody shares anything, it is everybody's number one.
+ * always one name; the others are unprinted. When you share few, everybody's number one follows, unprinted.
  */
 export function acrossOf(columns: Column[]): Across[] {
   const all = [...new Set(columns.flatMap(({ ids }) => ids))].map((id) => {
@@ -14,8 +14,8 @@ export function acrossOf(columns: Column[]): Across[] {
     return { id, places, lists: places.filter((place) => place !== null).length, ink: null };
   });
   const shared = all.filter(({ lists }) => lists > 1), middle = ({ places, lists }: Omit<Across, "ink">) => places.reduce<number>((sum, place) => sum + (place ?? 0), 0) / lists;
-  if (!shared.length) return all.filter(({ places }) => places.includes(0));
-  return shared.sort((a, b) => b.lists - a.lists || middle(a) - middle(b)).map((one, i) => ({ ...one, ink: i < 4 ? i + 1 : null }));
+  const printed = shared.sort((a, b) => b.lists - a.lists || middle(a) - middle(b)).map((one, i) => ({ ...one, ink: i < 4 ? i + 1 : null }));
+  return shared.length < 4 ? [...printed, ...all.filter(({ places, lists }) => lists === 1 && places.includes(0))] : printed;
 }
 
 /** The headline. Only the first ten of each list are counted, as in the picture. */

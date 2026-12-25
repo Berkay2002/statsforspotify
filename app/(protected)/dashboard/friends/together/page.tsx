@@ -8,7 +8,7 @@ import { TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
-import { halfOf, widthOf } from "@/lib/stats/bands";
+import { halfOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
 import { latestLists, maySee, relationOf, type Kind } from "@/lib/stats/friends";
 import { statsDetailHref } from "@/lib/stats/navigation";
@@ -56,7 +56,7 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
           <div className="all-heads">
             {columns.map((person) => person.href ? <Link key={person.id} href={person.href} prefetch={false}>{head(person)}</Link> : <div key={person.id}>{head(person)}</div>)}
           </div>
-          <ol aria-label={most.lists > 1 ? "What you share" : "Everybody’s number one"}>
+          <ol aria-label="Everybody’s top tens">
             {across.map(({ id, places, ink }) => {
               const { name, by, imageUrl } = items.get(id)!, whose = columns.find((_, i) => places[i] !== null)!;
               return (
