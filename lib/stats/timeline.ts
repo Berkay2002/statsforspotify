@@ -61,6 +61,7 @@ export interface Places { own: Map<string, number>; others: { list: string; rank
  * `lists` are those of the period, oldest first; `elsewhere` is a list with it for whoever has none in this period. `apart` says that only the id counted.
  */
 export function ranksOf(lists: string[], { own, others }: Places, elsewhere?: string): { ranks: Map<string, number>; apart: boolean } {
+  // shortcut: whoever had two releases beside each other for a while and keeps one of them gets one history of both. Compare list by list when somebody misses the difference.
   const newest = lists.findLast((list) => own.has(list)) ?? elsewhere, apart = others.some(({ list }) => list === newest), ranks = new Map(own);
   if (!apart) for (const { list, rank } of others) if (!own.has(list)) ranks.set(list, Math.min(rank, ranks.get(list) ?? rank));
   return { ranks, apart };
