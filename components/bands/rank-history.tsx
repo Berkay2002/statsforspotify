@@ -1,15 +1,13 @@
 "use client";
 
 import { useMemo, useState, type CSSProperties, type PointerEvent } from "react";
-import { drawHistory, monthsOf, type Point } from "@/lib/stats/history";
+import type { Point } from "@/lib/stats/history";
 import { lifeOf } from "@/lib/stats/bands";
+import { HistoryShapes, shapesOf } from "./history-shapes";
 
 const full = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const placed = ({ rank }: Point) => (rank ? `Number ${rank}` : "Not on the list");
 const css = (vars: Record<`--${string}`, number>) => vars as CSSProperties;
-
-/** One drawing for each shape of the band's room, which bands.css chooses between: a phone has room for about seven figures, a computer for twice as many. */
-const SHAPES = [{ levels: 7, broad: 200, gap: 135 }, { levels: 8, broad: 150, gap: 110 }, { levels: 14, broad: 110, gap: 62 }, { levels: 14, broad: 82, gap: 62 }];
 
 /**
  * One artist, song or album through all its saved lists, oldest first: a broad band from edge to edge with its rank inside, cut where it was off the list.
@@ -17,7 +15,7 @@ const SHAPES = [{ levels: 7, broad: 200, gap: 135 }, { levels: 8, broad: 150, ga
  */
 export function RankHistory({ name, points }: { name: string; points: Point[] }) {
   const [chosen, setChosen] = useState<number | null>(null);
-  const pictures = useMemo(() => SHAPES.map(({ levels, broad, gap }) => ({ ...drawHistory(points, levels, broad), months: monthsOf(points, gap) })), [points]), [{ at }] = pictures;
+  const pictures = useMemo(() => shapesOf(points), [points]), [{ at }] = pictures;
   const moved = points.some(({ rank }) => rank !== points[0].rank), point = chosen === null ? undefined : points[chosen];
   const follow = ({ currentTarget, clientX }: PointerEvent) => {
     const { left, width } = currentTarget.getBoundingClientRect(), x = ((clientX - left) / width) * 1000;
@@ -26,17 +24,7 @@ export function RankHistory({ name, points }: { name: string; points: Point[] })
   return (
     <figure className={`history ${moved ? "ink-1" : "unprinted"}`}>
       <div className="history-band" onPointerMove={follow} onPointerDown={follow} onPointerLeave={(event) => event.pointerType === "mouse" && setChosen(null)}>
-        {pictures.map((picture, shape) => (
-          <div key={shape} className="history-shape" aria-hidden>
-            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
-              {[...picture.guessed, ...picture.band].map(({ from, to, path }, n) => (
-                <svg key={path} className={n < picture.guessed.length ? "history-guessed" : undefined} x={from} width={Math.max(0, to - from)} height={1000} viewBox={`${from} 0 ${Math.max(0.1, to - from)} 1000`} preserveAspectRatio="none"><path d={path} /></svg>
-              ))}
-            </svg>
-            {picture.ranks.map(({ x, y, text, beside }) => <span key={`${x} ${y}`} className="history-rank" data-beside={beside} style={css({ "--x": x, "--y": y })}>{text}</span>)}
-            {picture.months.map(({ x, text }) => <span key={x} className="history-month" data-edge={x === 0 ? "start" : x === 1000 ? "end" : undefined} style={css({ "--x": x })}>{text}</span>)}
-          </div>
-        ))}
+        <HistoryShapes pictures={pictures} />
         {point && <span aria-hidden className="history-point" style={css({ "--x": at[chosen!] })}>{placed(point)}, {full(point.at)}</span>}
         {chosen !== null && <span aria-hidden className="history-line" style={css({ "--x": at[chosen] })} />}
         <input
