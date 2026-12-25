@@ -314,7 +314,7 @@ const flows = {
       for (const text of await Promise.all(asked.map((query) => sent(page, address(key) + query)))) {
         assert(text.includes(says), `${key}: the page says "${says}"`);
         assert.deepEqual(traces(text), [], `${key} leaks`);
-        assert(!/snapshot|savedAt|share \d|share nothing|same number/i.test(text), `${key}: a count or date leaks`);
+        assert(!/snapshot|savedAt|(\d|None) shared|number one for you both/.test(text), `${key}: a count or date leaks`);
       }
       const item = `type=artist&id=${ARTIST}&ids=${ARTIST}&time_range=short_term&user_id=${idOf(key)}`;
       for (const route of ["history", "sparklines", "viewers", "tracks"]) {
@@ -323,15 +323,15 @@ const flows = {
         assert.deepEqual(traces(await answer.text()), []);
       }
     };
-    await closed(maja, "tomas", "keeps their lists private"); // a friend, and still private
-    await closed(stranger, "tomas", "keeps their lists private");
+    await closed(maja, "tomas", "Keeps the lists private"); // a friend, and still private
+    await closed(stranger, "tomas", "Keeps the lists private");
     sql(`delete from friendships where user_id='${idOf("stranger")}'`);
     await closed(stranger, "noah", "Only friends see");
     sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("stranger")}','${idOf("noah")}','pending')`);
     await closed(stranger, "noah", "answered yet"); // asking opens nothing
     const open = traces(await sent(stranger, address("iris"))), songs = await sent(stranger, `${address("iris")}?type=track`);
     assert(open.length > 20, "a stranger sees public artists");
-    assert(songs.includes("songs are for friends"));
+    assert(songs.includes("Songs are for friends"));
     assert.deepEqual(traces(songs), []);
     const waiting = await sent(maja, address("elif"));
     assert(waiting.includes("Accept as friend") && traces(waiting).length > 20, "somebody public who has asked");
@@ -343,7 +343,7 @@ const flows = {
     assert.deepEqual(ids(await sent(maja, "/dashboard/friends")), shown);
     assert.deepEqual(ids(await sent(maja, "/dashboard/friends?q=o")), []);
     sql(`update user_profiles set stats_visibility='private' where user_id='${idOf("noah")}'`);
-    await closed(maja, "noah", "keeps their lists private"); // changing one's mind works at once
+    await closed(maja, "noah", "Keeps the lists private"); // changing one's mind works at once
     assert(!ids(await sent(maja, "/dashboard/friends")).includes(first("noah")));
     sql(`update user_profiles set stats_visibility='followers' where user_id='${idOf("noah")}'`);
   },
@@ -365,7 +365,7 @@ const flows = {
     await expect(button("Ask to be friends: Majken Strand")).toBeVisible();
     assert.equal(between("maja", "stranger"), "");
     await page.goto(`${base}/dashboard/friends/Noah%20Berg/1930`);
-    await expect(page.getByRole("list", { name: "Noah Berg’s list" }).getByRole("listitem")).toHaveCount(10);
+    await expect(page.getByRole("list", { name: "Noah’s list" }).getByRole("listitem")).toHaveCount(10);
     await button("Unfriend").click();
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await shot(page, "unfriend");
@@ -375,7 +375,7 @@ const flows = {
     assert.equal(between("maja", "noah"), "accepted");
     await page.unroute("**/api/friends/unfollow");
     await page.getByRole("alertdialog").getByRole("button", { name: "Unfriend" }).click();
-    await expect(page.getByText("Only friends see Noah Berg’s lists")).toBeVisible();
+    await expect(page.getByText("Only friends see the lists")).toBeVisible();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     assert.equal(between("maja", "noah"), "");
     assert.deepEqual(page.faults, []);
