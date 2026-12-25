@@ -10,7 +10,7 @@ export default function Loading() {
       <PageHeading title="Settings" />
       <noscript><div className="settings-list"><h2>The settings need JavaScript. Turn it on and reload the page.</h2></div></noscript>
       <div className="settings-list" aria-busy="true">
-        <Setting id="who" title="Who sees your lists"><div className="words"><span className="word">&nbsp;</span></div></Setting>
+        <Setting id="who" title="Who sees your lists, old and new"><div className="words"><span className="word">&nbsp;</span></div></Setting>
         <DeviceSettings />
       </div>
     </div>

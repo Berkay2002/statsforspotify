@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { APP_NAME } from "@/lib/constants";
 
 type Format = "csv" | "json";
 
@@ -16,7 +17,7 @@ export function ListsActions({ children }: { children: ReactNode }) {
       const response = await fetch(`/api/user/export?format=${format}`);
       if (!response.ok) throw new Error(`The export answered ${response.status}`);
       const address = URL.createObjectURL(await response.blob());
-      Object.assign(document.createElement("a"), { href: address, download: `stats-for-spotify.${format}` }).click();
+      Object.assign(document.createElement("a"), { href: address, download: `${APP_NAME}.${format}` }).click();
       setTimeout(() => URL.revokeObjectURL(address), 60_000); // Safari still reads it after the click
     } catch (error) {
       console.error("Export:", error);

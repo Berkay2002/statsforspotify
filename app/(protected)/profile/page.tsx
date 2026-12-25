@@ -45,9 +45,9 @@ export default async function SettingsPage() {
   const well = ends ? `Spotify is connected until ${day(ends)}` : "Spotify is connected";
   const counted = days && `${days.toLocaleString("en-GB")} ${days === 1 ? "day" : "days"}`;
 
-  // Comes first when it has ended, because nothing is saved until it is connected again
+  // Comes first when it has ended, because nothing is saved until it is connected again. The key lets it move with the focus in it.
   const spotify = (
-    <Setting id="spotify" title={ended ? (connection ? "Spotify has ended the connection" : "Spotify is not connected") : <Suspense fallback={well}><SpotifyState well={well} /></Suspense>}>
+    <Setting key="spotify" id="spotify" title={ended ? (connection ? "Spotify has ended the connection" : "Spotify is not connected") : <Suspense fallback={well}><SpotifyState well={well} /></Suspense>}>
       <div className="words">
         {ended || ends ? reconnect : <Suspense fallback={null}><ReconnectLink /></Suspense>}
         <DeleteDialog opener="Disconnect" title="Disconnect Spotify?" action="Disconnect and delete" address="/api/user/disconnect" done="Spotify is disconnected" signsOut="All your saved lists and our key to your Spotify account are deleted.">
@@ -63,7 +63,7 @@ export default async function SettingsPage() {
 
       <div className="settings-list">
         {ended && spotify}
-        <Setting id="who" title="Who sees your lists">
+        <Setting id="who" title="Who sees your lists, old and new">
           {profile
             ? <PrivacyChoice labelledBy="who" saved={profile.stats_visibility as Visibility} />
             : <p role="alert" className="settings-fault">Your choice could not be read. Reload the page to try again.</p>}
@@ -74,8 +74,8 @@ export default async function SettingsPage() {
         ) : (
           <Setting id="lists" title={counted ? `${counted} saved` : "Your lists"}>
             <ListsActions>
-              <DeleteDialog opener="Delete lists" title={counted ? `Delete the lists of ${counted}?` : "Delete all saved lists?"} action="Delete all lists" address="/api/user/delete-data" typed done="Your saved lists are deleted">
-                They cannot be brought back.{!ended && " Spotify stays connected, so new lists are saved every morning."}
+              <DeleteDialog opener="Delete lists" title={counted ? `Delete the lists of ${counted}?` : "Delete all saved lists?"} action="Delete all lists" address="/api/user/delete-data" done="Your saved lists are deleted">
+                They cannot be brought back.{!ended && " Spotify stays connected: new lists are saved the next morning, or when you open the overview."}
               </DeleteDialog>
             </ListsActions>
           </Setting>
@@ -84,7 +84,7 @@ export default async function SettingsPage() {
         <Setting id="account" title={profile ? <span dir="auto">{profile.display_name} #{profile.discriminator}</span> : "Your account"}>
           <div className="words">
             <form action="/auth/signout" method="post" className="contents"><button type="submit" className="word word-act">Sign out</button></form>
-            <DeleteDialog opener="Delete account" title="Delete your account?" action="Delete my account" address="/api/user/delete-account" typed done="Your account is deleted" signsOut="Everything we had saved about you is gone.">
+            <DeleteDialog opener="Delete account" title="Delete your account?" action="Delete my account" address="/api/user/delete-account" done="Your account is deleted" signsOut="Everything we had saved about you is gone.">
               This deletes your saved lists, your profile, your friends here and our key to your Spotify account, for good.
             </DeleteDialog>
           </div>
@@ -97,7 +97,7 @@ export default async function SettingsPage() {
           </div>
         </Setting>
       </div>
-      <p className="settings-end">Not affiliated with, endorsed by or sponsored by Spotify AB.</p>
+      <p className="settings-end">{APP_NAME} is not affiliated with, endorsed by or sponsored by Spotify AB.</p>
     </div>
   );
 }
