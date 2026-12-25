@@ -64,12 +64,8 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
         {!!found?.length && (
           <ul className="friend-rows">
             {found.map((person) => {
-              const now = relation(person.user_id), action = { userId: person.user_id, name: person.display_name };
-              return (
-                <Row key={person.user_id} person={person} numbered>
-                  {now === "none" ? <FriendAction to="follow" {...action}>Ask to be friends</FriendAction> : now === "asks" ? <FriendAction to="accept" {...action}>Accept</FriendAction> : now === "asked" ? <FriendAction to="unfollow" {...action}>Take back</FriendAction> : <p>Your friend</p>}
-                </Row>
-              );
+              const says = { none: null, asks: "Wants to be friends", asked: "Asked", friends: "Your friend" }[relation(person.user_id)];
+              return <Row key={person.user_id} person={person} numbered>{says && <p>{says}</p>}</Row>;
             })}
           </ul>
         )}
@@ -87,8 +83,9 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
       {top()}
       {those("asks").map((person, i) => (
         <section key={person.user_id} className="friend-asks">
-          <h2><Link href={hrefOf(person)} ><span dir="auto" translate="no">{person.display_name}</span> #{person.discriminator}</Link> wants to be friends</h2>
-          <p><FriendAction to="accept" userId={person.user_id} name={person.display_name} main={!i}>Accept</FriendAction><FriendAction to="reject" userId={person.user_id} name={person.display_name}>Decline</FriendAction>{me?.stats_visibility !== "private" && <OpensLists />}</p>
+          <h2><Link href={hrefOf(person)}><span dir="auto" translate="no">{person.display_name}</span> #{person.discriminator}</Link> wants to be friends</h2>
+          {me?.stats_visibility !== "private" && <OpensLists />}
+          <p><FriendAction to="accept" userId={person.user_id} name={person.display_name} main={!i}>Accept</FriendAction><FriendAction to="reject" userId={person.user_id} name={person.display_name}>Decline</FriendAction></p>
         </section>
       ))}
       {friends.length + asked.length === 0 ? <p className="friend-rows friend-none">No friends here yet</p> : (
@@ -138,9 +135,9 @@ function Row({ person, picture, numbered, children }: { person: Person; picture?
       {picture}
       <div>
         <Link href={hrefOf(person)} className="friend-name" data-person={person.user_id} style={{ "--len": widthOf(name + number), "--half": halfOf(name + number) } as CSSProperties}><span dir="auto" translate="no">{name}</span>{number}</Link>
-        <div className="friend-one">{children}</div>
+        {children && <div className="friend-one">{children}</div>}
       </div>
-      {picture && <ArrowRight className="friend-go" aria-hidden />}
+      {(picture || numbered) && <ArrowRight className="friend-go" aria-hidden />}
     </li>
   );
 }

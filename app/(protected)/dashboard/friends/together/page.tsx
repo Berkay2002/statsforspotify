@@ -4,15 +4,14 @@ import { redirect } from "next/navigation";
 import type { CSSProperties } from "react";
 import { Cover } from "@/components/bands/cover";
 import { Still } from "@/components/friends/two-lists";
-import { TabLinks } from "@/components/page-heading";
+import { PageHeading, TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
-import { halfOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
 import { latestLists, maySee, relationOf, type Kind } from "@/lib/stats/friends";
 import { statsDetailHref } from "@/lib/stats/navigation";
-import { acrossOf, togetherText } from "@/lib/stats/together";
+import { acrossOf } from "@/lib/stats/together";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "All of you" };
@@ -39,17 +38,19 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
   const withYou = columns[0]?.user_id === user.id;
 
   const url = (next: { type?: Kind; time_range?: TimeRange }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next })}`;
-  const across = acrossOf(columns), most = across[0], items = new Map(columns.toReversed().flatMap((one) => one.items.map((item) => [item.id, item] as const)));
+  const across = acrossOf(columns), items = new Map(columns.toReversed().flatMap((one) => one.items.map((item) => [item.id, item] as const)));
   const enough = columns.length >= 3 || (columns.length === 2 && !withYou);
-  const headline = enough ? togetherText(most ? items.get(most.id)!.name : null, most?.lists ?? 0, columns.length, withYou, kind === "artist" ? "artist" : "song") : "All of you";
+  const none = enough && !(across[0]?.lists > 1) && `No ${kind === "artist" ? "artist" : "song"} is on two of these lists`;
 
   const head = ({ name, at }: { name: string; at: string }) => <><span dir="auto" translate="no">{name}</span>{!isNow(at) && <small>{when(at).replace(/([a-z]{3})[a-z]+/i, "$1")}</small>}</>;
   return (
     <div className="bleed">
-      <h1 className="all-title" dir="auto" style={{ "--half": halfOf(headline) } as CSSProperties}>{headline}</h1>
+      <div className="friend-head">
+      <div className="friend-who"><PageHeading title="All of you">{none}</PageHeading></div>
       <div className="friend-tabs">
         <TabLinks label="List" tabs={(["artist", "track"] as const).map((type) => ({ href: url({ type }), title: type === "artist" ? "Artists" : "Songs", current: type === kind }))} />
         <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
+      </div>
       </div>
       {!enough ? <Still>It takes two friends who show their lists</Still> : (
         <div className="all" style={{ "--n": columns.length, "--rows": across.length } as CSSProperties}>
