@@ -4,9 +4,12 @@
 .reel { position: relative; }
 .reel-stage { --above: 3.25rem; --below: 4.75rem; }
 .reel-stage .bands { --date-row: 2.25rem; --h: clamp(24rem, calc(100svh - var(--bar) - var(--above) - var(--below) - 2.25rem), 52rem); overflow: auto hidden; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+/* The ring lies inside, the picture reaches the edge of the screen */
+.reel-stage .bands:focus-visible { outline-offset: -3px; }
 .reel-stage .col { scroll-snap-align: end; }
-@media (max-width: 359px) { .reel-head { font-size: 0.875rem; } .reel-head .select select { width: 8.75rem; } }
+@media (max-width: 359px) { .reel-head { font-size: 0.875rem; } .reel-head .select select { width: min(8.75rem, 46vw); } }
 @media (max-width: 479.9px) { .reel-head .field-label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
+.reel-head .select select { max-width: 60vw; }
 .reel-head p { text-wrap: balance; }
 .reel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; height: var(--above); padding: 0 var(--gutter); font-weight: 500; line-height: 1.15; }
 .life { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--below); padding: 0.75rem var(--gutter) 0; font-size: 0.8125rem; }

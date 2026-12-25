@@ -38,11 +38,11 @@ export function RankHistory({ name, points }: { name: string; points: Point[] })
         />
       </div>
       <figcaption className="history-text">{point ? <><b>{placed(point)}</b> on {full(point.at)}</> : lifeOf(name, points)}</figcaption>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{name}, rank by date</caption>
         <thead><tr><th scope="col">Date</th><th scope="col">Rank</th></tr></thead>
         <tbody>{wide.kept.map((one) => <tr key={one.at}><td>{full(one.at)}</td><td>{placed(one)}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </figure>
   );
 }

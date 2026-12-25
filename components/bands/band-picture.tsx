@@ -23,15 +23,16 @@ export interface BandDate { key: string; label: ReactNode }
 /**
  * The top of the list as broad bands that change places from one date to the next, the latest at the right.
  * One band is followed: its lane is twice as broad, it lies on top, and its cover is the large one.
+ * More dates than fit can scroll sideways: then give it a `label`, so that the keyboard reaches it.
  * On a phone it shows one date at a time and the end of the one before, on a computer two whole dates (see `.pan` in bands.css).
  */
-export function BandPicture({ dates, items, followed, depth = 10, eager }: { dates: BandDate[]; items: BandItem[]; followed?: string; depth?: number; eager?: boolean }) {
+export function BandPicture({ dates, items, followed, depth = 10, eager, label }: { dates: BandDate[]; items: BandItem[]; followed?: string; depth?: number; eager?: boolean; label?: string }) {
   const last = dates.length - 1, main = items.find(({ id }) => id === followed);
   const inks = chooseInks(items, followed), lanesAt = dates.map((_, i) => lanes(depth, main?.places[i]));
   const ink = ({ id }: BandItem) => (inks.has(id) ? `ink-${inks.get(id)}` : "unprinted");
   const layers = [items.filter((item) => !inks.has(item.id)), items.filter((item) => inks.has(item.id) && item !== main), main && inks.has(main.id) ? [main] : []];
   return (
-    <div className="bands" style={{ "--n": dates.length } as CSSProperties}>
+    <div className="bands" {...(label && { role: "region", tabIndex: 0, "aria-label": label })} style={{ "--n": dates.length } as CSSProperties}>
       <div className="pan">
         <svg className="pan-bands" viewBox={`0 0 ${dates.length * 1000} 1000`} preserveAspectRatio="none" aria-hidden>
           {layers.map((layer, i) => <g key={i}>{layer.map((item) => <path key={item.id} className={ink(item)} d={bandPath(item.places, lanesAt)} />)}</g>)}

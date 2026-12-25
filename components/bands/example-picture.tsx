@@ -20,7 +20,7 @@ export function ExamplePicture() {
         <p>An example, with made-up artists</p>
         <Field label="Follow" inline><Select value={followed} onChange={(event) => setFollowed(event.target.value)}>{items.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</Select></Field>
       </div>
-      <BandPicture dates={columns} items={bands} followed={followed} eager />
+      <BandPicture dates={columns} items={bands} followed={followed} eager label="The example list on five dates" />
       <ol className="life" aria-hidden>{ranks.map((rank, i) => <li key={dates[i]}><b>{rank ?? "Off"}</b>{day(dates[i], "short")}</li>)}</ol>
       <p className="sr-only" role="status">{lifeOf(name, dates.map((at, i) => ({ at, rank: ranks[i] })))}</p>
     </div>
