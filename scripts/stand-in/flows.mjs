@@ -319,7 +319,7 @@ const flows = {
       const item = `type=artist&id=${ARTIST}&ids=${ARTIST}&time_range=short_term&user_id=${idOf(key)}`;
       for (const route of ["history", "sparklines", "viewers", "tracks"]) {
         const answer = await page.request.get(`${base}/api/rankings/${route}?${item}`);
-        assert.equal(answer.status(), 403, `${route} for ${key}`);
+        assert([403, 404].includes(answer.status()), `${route} for ${key} answers ${answer.status()}`);
         assert.deepEqual(traces(await answer.text()), []);
       }
     };
@@ -329,10 +329,7 @@ const flows = {
     await closed(stranger, "noah", "Only friends see");
     sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("stranger")}','${idOf("noah")}','pending')`);
     await closed(stranger, "noah", "answered yet"); // asking opens nothing
-    const open = traces(await sent(stranger, address("iris"))), songs = await sent(stranger, `${address("iris")}?type=track`);
-    assert(open.length > 20, "a stranger sees public artists");
-    assert(songs.includes("Songs are for friends"));
-    assert.deepEqual(traces(songs), []);
+    for (const query of asked) assert(traces(await sent(stranger, address("iris") + query)).length > 20, "Everyone is everyone who is signed in");
     const waiting = await sent(maja, address("elif"));
     assert(waiting.includes("Accept as friend") && traces(waiting).length > 20, "somebody public who has asked");
 

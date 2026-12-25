@@ -8,7 +8,7 @@ import { TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { parseTimeRange } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
-import { latestLists, maySee, publicArtists, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
+import { latestLists, maySee, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -63,8 +63,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
   if (!maySee(person.stats_visibility, relation)) return page(<Still action={!quiet && answer}>{{ none: "Only friends see the lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]}</Still>);
 
   // Everything below comes from saved lists, so nobody waits for Spotify.
-  const [saved, open] = await Promise.all([latestLists(supabase, friends ? [user.id, friendId] : [user.id], kind, range), !friends && kind === "artist" ? publicArtists(supabase, friendId, range) : null]);
-  const theirs = (open ?? saved.get(friendId))?.items ?? [], yours = saved.get(user.id)?.items ?? [];
+  const saved = await latestLists(supabase, [user.id, friendId], kind, range), theirs = saved.get(friendId) ?? [], yours = saved.get(user.id) ?? [];
   const url = (next: { type?: Kind; time_range?: TimeRange }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next })}`;
   const tabs = (
     <>
@@ -72,9 +71,9 @@ export default async function FriendPage({ params, searchParams }: Props) {
       <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
     </>
   );
-  if (!friends && kind === "track") return page(<Still action={!quiet && answer}>Songs are for friends</Still>, tabs);
   if (!theirs.length) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
 
+  // The pages of artists and songs show another person's history to friends only (authorizeStatsOwner).
   const theirHref = (id: string) => statsDetailHref(kind, id, range, friends ? friendId : undefined);
   return page((
     <>

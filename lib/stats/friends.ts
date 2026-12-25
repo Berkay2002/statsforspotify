@@ -7,7 +7,6 @@ export type Kind = "artist" | "track";
 /** "asked": you asked them. "asks": they asked you. */
 export type Relation = "none" | "friends" | "asked" | "asks";
 export interface SavedItem { id: string; name: string; by: string | null; imageUrl: string | null; rank: number }
-export interface SavedList { items: SavedItem[]; savedAt: string | null }
 
 type Friendship = { user_id: string; friend_id: string; status: string };
 
@@ -28,10 +27,10 @@ export function parseSearch(text: string): { name: string; number: string } {
 }
 
 /** The newest saved list of each person, down to `depth`. Whoever the database keeps from the viewer is missing from the answer. */
-export async function latestLists(supabase: SupabaseClient<Database>, userIds: string[], kind: Kind, range: TimeRange, depth = 50): Promise<Map<string, SavedList>> {
+export async function latestLists(supabase: SupabaseClient<Database>, userIds: string[], kind: Kind, range: TimeRange, depth = 50): Promise<Map<string, SavedItem[]>> {
   // shortcut: one small question per person, fine for the handful of friends a Personal app can have. A database function when that grows.
   const newest = (await Promise.all(userIds.map(async (userId) => {
-    const { data, error } = await supabase.from("snapshots").select("id, user_id, created_at")
+    const { data, error } = await supabase.from("snapshots").select("id, user_id")
       .eq("user_id", userId).eq("time_range", range).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (error) throw error;
     return data;
@@ -39,21 +38,12 @@ export async function latestLists(supabase: SupabaseClient<Database>, userIds: s
   if (!newest.length) return new Map();
   const { data, error } = await supabase.from(`${kind}_rankings` as "artist_rankings")
     .select(`snapshot_id, rank, id:${kind}_id, name:${kind}_name, imageUrl:${kind}_image_url${kind === "track" ? ", by:artist_name" : ""}` as "*")
-    .in("snapshot_id", newest.map(({ id }) => id)).lte("rank", depth).order("rank");
+    .in("user_id", userIds).in("snapshot_id", newest.map(({ id }) => id)).lte("rank", depth).order("rank");
   if (error) throw error;
   const rows = data as unknown as (Omit<SavedItem, "by"> & { snapshot_id: string; by?: string })[];
-  return new Map(newest.map((snapshot) => [snapshot.user_id, {
-    savedAt: snapshot.created_at,
-    items: rows.filter((row) => row.snapshot_id === snapshot.id).map(({ id, name, by, imageUrl, rank }) => ({ id, name, by: by ?? null, imageUrl, rank })),
-  }]));
-}
-
-/** The artists of somebody who shows their lists to everyone. The ranking tables only open for friends; this function in the database also knows "public". */
-export async function publicArtists(supabase: SupabaseClient<Database>, userId: string, range: TimeRange): Promise<SavedList> {
-  const { data, error } = await supabase.rpc("get_three_versions_of_you", { p_target_user_id: userId, p_limit: 50 });
-  if (error) throw error;
-  const { artists } = data as unknown as { artists: Record<TimeRange, { id: string; name: string; image_url: string | null; rank: number }[]> };
-  return { savedAt: null, items: artists[range].map(({ id, name, image_url, rank }) => ({ id, name, by: null, imageUrl: image_url, rank })) };
+  return new Map(newest.map((snapshot) => [
+    snapshot.user_id, rows.filter((row) => row.snapshot_id === snapshot.id).map(({ id, name, by, imageUrl, rank }) => ({ id, name, by: by ?? null, imageUrl, rank })),
+  ]));
 }
 
 export interface Shared { id: string; places: [number, number] }

@@ -10,7 +10,7 @@ import "@/components/friends/friends.css";
 import { PageHeading } from "@/components/page-heading";
 import { SpotifyCredit, SpotifyIcon } from "@/components/spotify-logo";
 import { halfOf, widthOf } from "@/lib/stats/bands";
-import { latestLists, maySee, parseSearch, relationOf, type Relation, type SavedList } from "@/lib/stats/friends";
+import { latestLists, maySee, parseSearch, relationOf, type Relation, type SavedItem } from "@/lib/stats/friends";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Friends" };
@@ -67,7 +67,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const ones = await (open.length ? latestLists(supabase, open.map((person) => person.user_id), "artist", "short_term", 1) : new Map<string, SavedList>());
+  const ones = await (open.length ? latestLists(supabase, open.map((person) => person.user_id), "artist", "short_term", 1) : new Map<string, SavedItem[]>());
   return (
     <div className="bleed">
       <div className="friend-top"><PageHeading title="Friends" />{field}</div>
@@ -80,7 +80,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
       {friends.length + asked.length === 0 ? <p className="friend-rows friend-none">No friends yet</p> : (
         <ul className="friend-rows">
           {friends.map((person) => {
-            const one = ones.get(person.user_id)?.items[0];
+            const one = ones.get(person.user_id)?.[0];
             return (
               <Row key={person.user_id} person={person} picture={one && <Cover src={one.imageUrl} eager sizes="200px" />}>
                 {one
