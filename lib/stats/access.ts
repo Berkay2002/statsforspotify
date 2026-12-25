@@ -71,20 +71,3 @@ export async function authorizeStatsOwner(
   }
   return publicStatsProfile(profile);
 }
-
-/** Eligibility requires history for this exact item and range on both sides. */
-export async function comparisonFriends(
-  viewerId: string,
-  candidates: StatsAccessProfile[],
-  hasHistory: (userId: string) => Promise<boolean>,
-): Promise<StatsProfile[]> {
-  if (!await hasHistory(viewerId)) return [];
-  const friends: StatsProfile[] = [];
-  // Sequential checks bound database concurrency even for large friend lists.
-  for (const profile of candidates) {
-    if (profile.userId !== viewerId && isSharedStatsProfile(profile) && await hasHistory(profile.userId)) {
-      friends.push(publicStatsProfile(profile));
-    }
-  }
-  return friends;
-}
