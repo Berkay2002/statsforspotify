@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/app-logo-transparent.png" alt="Stats for Spotify" width="120">
+<img src="public/icon.svg" alt="Stats for Spotify" width="120">
 
 # Stats for Spotify
 

@@ -1,11 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/app-sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getCurrentUser, SpotifyAPIError } from "@/lib/spotify/api";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { MobileNavigation } from "@/components/mobile-navigation";
+import { TopNavigation } from "@/components/top-navigation";
 import { FloatingPlayer } from "@/components/ui/floating-player";
 import { InstallPrompt } from "@/components/install-prompt";
 
@@ -47,18 +46,17 @@ export default async function ProtectedLayout({
   return (
     <ErrorBoundary>
       <TooltipProvider>
-        <SidebarProvider className="overflow-hidden">
-          <AppSidebar user={userInfo} />
-          <SidebarInset className="h-screen overflow-hidden">
-            <main className="h-full overflow-y-auto">
-              {/* Room for the floating tab bar on phones */}
-              <div className="p-4 pb-28 md:p-6">{children}</div>
-            </main>
-          </SidebarInset>
+        <div className="flex h-dvh flex-col overflow-hidden">
+          <a href="#main" className="cut skip">Skip to the content</a>
+          <TopNavigation user={userInfo} className="hidden md:flex" />
+          <main id="main" tabIndex={-1} className="outline-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+            {/* Room for the floating tab bar on phones */}
+            <div className="p-4 pb-28 md:p-6">{children}</div>
+          </main>
           <MobileNavigation className="md:hidden" />
           <InstallPrompt />
           <FloatingPlayer />
-        </SidebarProvider>
+        </div>
       </TooltipProvider>
     </ErrorBoundary>
   );

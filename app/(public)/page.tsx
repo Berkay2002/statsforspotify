@@ -1,562 +1,119 @@
-import Image from "next/image";
-import { AlertCircle } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties } from "react";
+import { BandPicture } from "@/components/bands/band-picture";
+import { Cover } from "@/components/bands/cover";
+import { Reel } from "@/components/bands/reel";
+import { SinceView } from "@/components/bands/since-view";
+import { CONNECT, PublicLayout } from "@/components/public-layout";
+import { OPEN_TO_EVERYONE } from "@/lib/constants";
+import { exampleTimeline, exampleTracks } from "@/lib/example";
+import { day, lanes, lifeOf, storyOf } from "@/lib/stats/bands";
+import { movementOf, movementParts } from "@/lib/stats/changes";
 
-import { AnimatedSection } from "@/components/animated-section";
-import { AuthRedirect } from "@/components/auth-redirect";
-import {
-  CopyInviteButton,
-  LandingLabs,
-} from "@/components/landing-interactions";
-import { LoginDialog } from "@/components/login-dialog";
-import { PublicLayout } from "@/components/public-layout";
-import { SpotifyLogo } from "@/components/spotify-stats-logo";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+const dates = exampleTimeline.dates.map((iso, i) => ({
+  key: iso.slice(0, 10),
+  label: <><time dateTime={iso.slice(0, 10)}>{day(iso)}</time>{i === exampleTimeline.dates.length - 1 && <ExampleNote />}</>,
+  story: storyOf(exampleTimeline, i),
+}));
 
-const signals = [
-  {
-    label: "Rankings",
-    title: "Top artists, tracks, albums",
-    body: "Read your strongest Spotify items across short, medium, and long-term ranges.",
-  },
-  {
-    label: "Snapshots",
-    title: "A memory for taste",
-    body: "Save ranking positions so older listening phases stay visible.",
-  },
-  {
-    label: "Recaps",
-    title: "Stories from your data",
-    body: "Surface album takeovers, hall of fame returns, and plot twists.",
-  },
-  {
-    label: "Social",
-    title: "Controlled comparison",
-    body: "Share a profile and compare friend overlap with privacy controls.",
-  },
-];
+/** Mixed by hand: no neighbours share an ink on any of the eight dates, and what crosses mixes to a clean colour. */
+const inks = new Map(Object.entries({ marta: 1, juno: 5, wren: 4, ferro: 2, harbor: 6, oda: 5, baptiste: 4, etta: 1, paper: 3, ana: 4, ines: 2, sixfold: 3, teo: 6 }));
 
-const method = [
-  {
-    step: "01",
-    title: "Connect",
-    body: "Spotify OAuth through Supabase starts the session.",
-  },
-  {
-    step: "02",
-    title: "Read",
-    body: "Top items, albums, genres, and profile data load from Spotify.",
-  },
-  {
-    step: "03",
-    title: "Snapshot",
-    body: "Ranking positions are stored for future comparison.",
-  },
-  {
-    step: "04",
-    title: "Compare",
-    body: "Charts, recaps, and friend views turn movement into signal.",
-  },
-];
-
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ reauth?: string }>;
-}) {
-  const params = await searchParams;
-  const needsReauth = params.reauth === "spotify";
-
-  return (
-    <PublicLayout showLandingNav>
-      <AuthRedirect />
-
-      <main className="overflow-hidden bg-background">
-        <section className="relative border-b border-white/[0.08]">
-          <div className="mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[0.82fr_1.18fr] lg:items-stretch lg:px-8">
-            <div className="flex flex-col justify-center">
-              {needsReauth && (
-                <Alert variant="destructive" className="mb-8 max-w-xl">
-                  <AlertCircle />
-                  <AlertTitle>Spotify connection required</AlertTitle>
-                  <AlertDescription>
-                    Your Spotify session has expired. Please reconnect your
-                    account to continue.
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              <AnimatedSection>
-                <h1 className="max-w-4xl text-5xl font-extrabold leading-[0.98] sm:text-6xl lg:text-7xl">
-                  Your listening history, made visible.
-                </h1>
-                <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-                  Track top artists, songs, albums, genres, snapshots, and
-                  friend taste shifts from one private Spotify-connected
-                  dashboard.
-                </p>
-
-                <div className="mt-8 flex flex-wrap gap-3">
-                  <LoginDialog>
-                    <Button
-                      size="lg"
-                      className="bg-primary px-6 text-black hover:bg-primary/90"
-                    >
-                      <SpotifyLogo
-                        className="h-5 w-auto text-black"
-                        showWordmark={false}
-                      />
-                      Connect with Spotify
-                    </Button>
-                  </LoginDialog>
-                  <Button variant="outline" size="lg" asChild>
-                    <a href="#signals">See signals</a>
-                  </Button>
-                </div>
-
-                <div className="mt-10 grid max-w-xl grid-cols-3 gap-3">
-                  <ProofStat value="50" label="ranked items" />
-                  <ProofStat value="3" label="time ranges" />
-                  <ProofStat value="1" label="private profile" />
-                </div>
-              </AnimatedSection>
-            </div>
-
-            <AnimatedSection delay={0.15} className="min-w-0 lg:flex">
-              <HeroPlate />
-            </AnimatedSection>
-          </div>
-        </section>
-
-        <Section id="about">
-          <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-            <AnimatedSection>
-              <SectionHeader
-                label="About"
-                title="A cleaner record of what you actually listen to."
-                body="Spotify shows what is playing now. Stats for Spotify keeps the longer record: who keeps climbing, which albums return, and how your taste changes across time."
-              />
-            </AnimatedSection>
-            <AnimatedSection delay={0.1}>
-              <AboutPlate />
-            </AnimatedSection>
-          </div>
-        </Section>
-
-        <Section id="signals">
-          <AnimatedSection>
-            <SectionHeader
-              label="Signals"
-              title="Four views turn listening data into signal."
-              body="Rankings, snapshots, recaps, and friend views give the dashboard a compact system for reading your music taste."
-            />
-          </AnimatedSection>
-
-          <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {signals.map((signal, index) => (
-              <AnimatedSection key={signal.title} delay={index * 0.06}>
-                <article className="flex min-h-[270px] flex-col justify-between rounded-lg border border-white/[0.08] bg-white/[0.035] p-5 transition-colors hover:border-primary/45">
-                  <SignalGlyph index={index} />
-                  <div className="flex flex-col gap-3">
-                    <Badge
-                      variant="outline"
-                      className="w-fit border-primary/30 bg-primary/10 text-primary"
-                    >
-                      {signal.label}
-                    </Badge>
-                    <div className="flex flex-col gap-2">
-                      <h3 className="text-xl font-bold">{signal.title}</h3>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {signal.body}
-                      </p>
-                    </div>
-                  </div>
-                </article>
-              </AnimatedSection>
-            ))}
-          </div>
-        </Section>
-
-        <Section id="labs">
-          <AnimatedSection>
-            <SectionHeader
-              label="Labs"
-              title="Small experiments for music patterns."
-              body="Filterable experiments frame what the product can reveal without pretending the app has metrics it does not collect."
-            />
-          </AnimatedSection>
-          <div className="mt-10">
-            <LandingLabs />
-          </div>
-        </Section>
-
-        <Section id="method">
-          <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr]">
-            <AnimatedSection>
-              <SectionHeader
-                label="Method"
-                title="Connect once, then let the archive build."
-                body="The flow is intentionally small: authenticate with Spotify, read your top items, save snapshots, then turn changes into clean dashboard views."
-              />
-            </AnimatedSection>
-
-            <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr">
-              {method.map((item, index) => (
-                <AnimatedSection
-                  key={item.step}
-                  delay={index * 0.06}
-                  className="h-full"
-                >
-                  <MethodCard {...item} />
-                </AnimatedSection>
-              ))}
-            </div>
-          </div>
-        </Section>
-
-        <Section id="work">
-          <AnimatedSection>
-            <SectionHeader
-              label="Selected work"
-              title="Two surfaces anchor the product."
-              body="The landing page previews real app surfaces instead of generic feature claims."
-            />
-          </AnimatedSection>
-
-          <div className="mt-10 grid gap-4 lg:grid-cols-2">
-            <AnimatedSection>
-              <CaseStudyCard
-                label="Dashboard"
-                title="Weekly movement"
-                body="A focused view of top-item changes, snapshot history, and ranking movement."
-              >
-                <MovementPlate />
-              </CaseStudyCard>
-            </AnimatedSection>
-            <AnimatedSection delay={0.08}>
-              <CaseStudyCard
-                label="Social"
-                title="Friend profile"
-                body="A shared taste page with overlap views and privacy-controlled profile sections."
-              >
-                <FriendPlate />
-              </CaseStudyCard>
-            </AnimatedSection>
-          </div>
-        </Section>
-
-        <Section id="proof">
-          <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
-            <AnimatedSection>
-              <SectionHeader
-                label="Proof"
-                title="Private by default, readable by design."
-                body="The app includes privacy settings, data export, delete-data controls, and Spotify attribution where Spotify content appears."
-              />
-            </AnimatedSection>
-            <AnimatedSection delay={0.08}>
-              <ProofPanel />
-            </AnimatedSection>
-          </div>
-        </Section>
-
-        <section className="border-t border-white/[0.08] px-4 py-14 sm:px-6 lg:px-8">
-          <div className="mx-auto grid max-w-7xl gap-10 rounded-lg border border-white/[0.08] bg-white/[0.035] p-6 md:p-8 lg:grid-cols-[1fr_0.8fr] lg:items-center">
-            <AnimatedSection>
-              <Badge
-                variant="outline"
-                className="mb-5 border-primary/30 bg-primary/10 text-primary"
-              >
-                Start
-              </Badge>
-              <h2 className="max-w-3xl text-4xl font-extrabold leading-none sm:text-5xl">
-                Start a music archive you can actually read.
-              </h2>
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Connect Spotify and turn your top items into a private,
-                evolving dashboard.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <LoginDialog>
-                  <Button
-                    size="lg"
-                    className="bg-primary px-6 text-black hover:bg-primary/90"
-                  >
-                    <SpotifyLogo
-                      className="h-5 w-auto text-black"
-                      showWordmark={false}
-                    />
-                    Connect with Spotify
-                  </Button>
-                </LoginDialog>
-                <CopyInviteButton />
-              </div>
-            </AnimatedSection>
-            <AnimatedSection delay={0.12}>
-              <CtaPlate />
-            </AnimatedSection>
-          </div>
-        </section>
-      </main>
-    </PublicLayout>
-  );
+function ExampleNote() {
+  return <span className="example-note">An example, with made-up artists</span>;
 }
 
-function Section({
-  id,
-  children,
-}: {
-  id: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      id={id}
-      className="scroll-mt-24 border-t border-white/[0.08] px-4 py-16 sm:px-6 md:py-20 lg:px-8"
-    >
-      <div className="mx-auto max-w-7xl">{children}</div>
-    </section>
-  );
+/** The scroll goes back in time: date 0 of the movement is the latest list. Each cover stands still from one change of places to the next. */
+function StandingCovers() {
+  const { items } = exampleTimeline, last = exampleTimeline.dates.length - 1, whole = 7.4;
+  const at = (back: number) => (back <= 0 ? 0 : Math.min(100, ((back - 0.3) / whole) * 100));
+  return lanes().map((lane, index) => {
+    const names = Array.from({ length: last + 1 }, (_, back) => items.find((item) => item.ranks[last - back] === index + 1)!);
+    return names.flatMap((item, back) => {
+      if (back && names[back - 1] === item) return [];
+      let until = back + 1;
+      while (names[until] === item) until++;
+      const end = until > last;
+      const style = { "--top": lane.top, "--share": lane.height, animationRange: `contain ${at(back)}% contain ${end ? 100 : at(until)}%`, animationFillMode: back === 0 ? (end ? "both" : "backwards") : end ? "forwards" : "none" } as CSSProperties;
+      return [<span key={`${index}-${back}`} className="reel-cover lane-picture" style={style}><Cover src={item.imageUrl} eager={back === 0} /></span>];
+    });
+  });
 }
 
-function SectionHeader({
-  label,
-  title,
-  body,
-}: {
-  label: string;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div className="max-w-3xl">
-      <Badge
-        variant="outline"
-        className="mb-5 border-primary/30 bg-primary/10 text-primary"
-      >
-        {label}
-      </Badge>
-      <h2 className="text-4xl font-extrabold leading-none sm:text-5xl">
-        {title}
-      </h2>
-      <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
-        {body}
-      </p>
-    </div>
-  );
-}
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ reauth?: string; error?: string }> }) {
+  const { reauth, error } = await searchParams;
+  const today = day(new Date());
 
-function ProofStat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-lg border border-white/[0.08] bg-white/[0.035] p-4">
-      <div className="text-3xl font-extrabold text-primary">{value}</div>
-      <div className="mt-1 text-xs text-muted-foreground">{label}</div>
-    </div>
-  );
-}
-
-function HeroPlate() {
-  return (
-    <figure className="relative aspect-[7/6] min-h-[360px] w-full overflow-hidden rounded-lg border border-white/[0.08] bg-[#121212] shadow-2xl shadow-black/30 lg:min-h-[620px]">
-      <Image
-        src="/landing/app-hero-panel-tight.png"
-        alt="Sanitized Stats for Spotify editorial dashboard panel inspired by the app"
-        fill
-        className="object-cover"
-        priority
-        sizes="(min-width: 1024px) 720px, 100vw"
-      />
-    </figure>
-  );
-}
-
-function AboutPlate() {
-  return (
-    <figure className="relative aspect-[4/3] overflow-hidden rounded-lg border border-white/[0.08] bg-white/[0.035]">
-      <Image
-        src="/landing/app-artist-grid.png"
-        alt="Sanitized artist grid inspired by the Stats for Spotify app"
-        fill
-        className="object-cover"
-        sizes="(min-width: 1024px) 680px, 100vw"
-      />
-    </figure>
-  );
-}
-
-function SignalGlyph({ index }: { index: number }) {
-  return (
-    <div className="mb-8 h-24 rounded-lg bg-black/30 p-3">
-      {index === 0 && (
-        <div className="flex h-full items-end gap-2">
-          {[80, 64, 48, 36].map((height) => (
-            <span
-              key={height}
-              className="flex-1 rounded-sm bg-primary/80"
-              style={{ height: `${height}%` }}
-            />
-          ))}
+    <PublicLayout>
+      {(reauth || error) && (
+        <div role="alert" className="mb-6">
+          <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className="broken-band" aria-hidden><path d="M0 0H560L520 0V60H0ZM600 0H1000V60H640V0Z" /></svg>
+          <p className="max-w-2xl px-(--gutter) pt-4 text-xl leading-snug font-medium">
+            {reauth ? "The connection to Spotify has ended. Connect again and everything goes on where it stopped." : "Spotify didn't let you in. Try once more. If it happens again, this app may not be open to your Spotify account yet."}
+          </p>
         </div>
       )}
-      {index === 1 && (
-        <div className="flex h-full items-center justify-between">
-          {[0, 1, 2, 3].map((item) => (
-            <span key={item} className="flex flex-col items-center gap-2">
-              <span className="size-3 rounded-full bg-primary" />
-              <span className="h-12 w-px bg-white/15" />
-            </span>
-          ))}
-        </div>
-      )}
-      {index === 2 && (
-        <div className="grid h-full grid-cols-3 gap-2">
-          <span className="rounded-md bg-primary" />
-          <span className="rounded-md bg-white/15" />
-          <span className="rounded-md bg-primary/40" />
-        </div>
-      )}
-      {index === 3 && (
-        <div className="relative h-full">
-          <span className="absolute left-7 top-4 size-14 rounded-full border border-primary bg-primary/20" />
-          <span className="absolute left-16 top-4 size-14 rounded-full border border-white/35 bg-white/10" />
-        </div>
-      )}
-    </div>
-  );
-}
 
-function MethodCard({
-  step,
-  title,
-  body,
-}: {
-  step: string;
-  title: string;
-  body: string;
-}) {
-  return (
-    <article className="flex h-full min-h-[220px] flex-col justify-between rounded-lg border border-white/[0.08] bg-white/[0.035] p-5">
-      <div className="mb-6 flex items-center justify-between">
-        <span className="text-3xl font-extrabold text-primary">{step}</span>
-        <span className="h-px flex-1 bg-white/10" />
-      </div>
-      <div>
-        <h3 className="text-xl font-bold">{title}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          {body}
-        </p>
-      </div>
-    </article>
-  );
-}
+      <section className="hero">
+        <h1 className="hero-title"><span>See who climbed, </span><span>who fell and </span><span>who came back</span></h1>
+        <div className="hero-side">
+          <p className="text-[1.0625rem] leading-snug md:text-xl">Spotify only shows your top lists as they are now. Here every list is saved, day after day.</p>
+          <a href={CONNECT} className="band-button band-button-start mt-4 md:mt-6">Connect with Spotify</a>
+          {!OPEN_TO_EVERYONE && <p className="mt-3 leading-snug font-medium text-balance">By invitation for now. The example is for everyone.</p>}
+          <p className="mt-3 text-sm leading-snug text-muted-foreground">
+            Free. It reads your top lists and saves them until you delete them. By connecting you agree to our <a href="/terms" className="text-link">Terms</a>. <a href="/privacy" className="text-link">Privacy policy</a>
+          </p>
+        </div>
+      </section>
 
-function CaseStudyCard({
-  label,
-  title,
-  body,
-  children,
-}: {
-  label: string;
-  title: string;
-  body: string;
-  children: ReactNode;
-}) {
-  return (
-    <article className="grid gap-5 rounded-lg border border-white/[0.08] bg-white/[0.035] p-5 md:grid-cols-[0.95fr_1.05fr]">
-      {children}
-      <div className="flex flex-col justify-between gap-8">
-        <Badge
-          variant="outline"
-          className="w-fit border-primary/30 bg-primary/10 text-primary"
-        >
-          {label}
-        </Badge>
+      <section className="reel" aria-labelledby="reel-title">
+        <h2 id="reel-title" className="sr-only">An example: one list on eight dates</h2>
+        <Reel label="Eight saved lists, from January to October" everyone="everyone" names={exampleTimeline.items.map(({ id, name }) => ({ id, name, story: lifeOf(exampleTimeline, id) }))} slots={<div className="reel-covers" aria-hidden><StandingCovers /></div>}>
+          <BandPicture dates={dates} items={exampleTimeline.items.map(({ ranks, ...item }) => ({ ...item, places: ranks }))} inks={inks} eager />
+        </Reel>
+      </section>
+
+      <section id="periods" className="part">
+        <h2 className="part-title">Three periods, each with its own list</h2>
+        <p className="part-text">Up to 50 artists and 50 songs in each, in the order Spotify ranks them.</p>
+        <ul className="periods">
+          <li style={{ "--days": 365 / 365 } as CSSProperties} className="ink-2"><span>About a year</span></li>
+          <li style={{ "--days": 182 / 365 } as CSSProperties} className="ink-1"><span>About 6 months</span></li>
+          <li style={{ "--days": 28 / 365 } as CSSProperties} className="ink-3 periods-short"><span>About 4 weeks</span></li>
+        </ul>
+        <p className="periods-today">Today</p>
+      </section>
+
+      <section id="visit" className="part part-visit">
         <div>
-          <h3 className="text-2xl font-extrabold">{title}</h3>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {body}
-          </p>
+          <h2 className="part-title">You open it, and see what moved</h2>
+          <p className="part-text">Every visit is compared with your last one. Here are the made-up person&rsquo;s six top songs.</p>
         </div>
-      </div>
-    </article>
-  );
-}
+        <SinceView
+          then="5 September" now="17 October" depth={6}
+          items={exampleTracks.map((track) => {
+            const movement = movementOf({ id: track.id, rank: track.rank, previous_rank: track.previousRank }, { compared: true });
+            return { id: track.id, name: track.name, by: track.by, imageUrl: track.imageUrl, places: [track.previousRank ?? undefined, track.rank], note: movementParts(track.rank, track.previousRank, movement) };
+          })}
+        />
+      </section>
 
-function MovementPlate() {
-  return (
-    <figure className="relative aspect-[16/10] overflow-hidden rounded-lg bg-black/30">
-      <Image
-        src="/landing/app-ranking-chart.png"
-        alt="Sanitized ranking history chart inspired by the Stats for Spotify app"
-        fill
-        className="object-cover"
-        sizes="(min-width: 1024px) 480px, 100vw"
-      />
-    </figure>
-  );
-}
+      <section id="data" className="part">
+        <h2 className="part-title">What it reads, and what it leaves alone</h2>
+        <dl className="facts">
+          <div><dt>It reads</dt><dd>your top artists and songs, and your name, picture and email address. For the player and the follow button it also sees what is playing and which artists you follow.</dd></div>
+          <div><dt>It saves</dt><dd>your lists once a day, every morning by itself, as long as you are connected.</dd></div>
+          <div><dt>It leaves alone</dt><dd>your playlists and saved songs. It never posts anything, and changes something in Spotify only when you press follow or play.</dd></div>
+          <div><dt>Friends see</dt><dd>your lists only when one of you has asked and the other has said yes. You can also open them to everyone, or to nobody.</dd></div>
+          <div><dt>You can</dt><dd>take out everything as a file, delete your saved lists, or delete the whole account.</dd></div>
+        </dl>
+      </section>
 
-function FriendPlate() {
-  return (
-    <figure className="relative aspect-[16/10] overflow-hidden rounded-lg bg-black/30">
-      <Image
-        src="/landing/app-artist-grid.png"
-        alt="Sanitized artist card grid inspired by the Stats for Spotify app"
-        fill
-        className="object-cover"
-        sizes="(min-width: 1024px) 480px, 100vw"
-      />
-    </figure>
-  );
-}
-
-function ProofPanel() {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {[
-        ["Spotify OAuth", "Access starts with Spotify authorization."],
-        ["Privacy settings", "Public profile sections stay user controlled."],
-        ["Export data", "Profile data can be exported from settings."],
-        ["Delete controls", "Account and stored data can be removed."],
-      ].map(([title, body]) => (
-        <article
-          key={title}
-          className="rounded-lg border border-white/[0.08] bg-white/[0.035] p-5"
-        >
-          <div className="mb-5 size-8 rounded-full bg-primary" />
-          <h3 className="text-lg font-bold">{title}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {body}
-          </p>
-        </article>
-      ))}
-      <div className="rounded-lg border border-white/[0.08] bg-black/30 p-5 sm:col-span-2">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          <SpotifyLogo
-            className="h-6 w-auto text-primary"
-            showWordmark={false}
-          />
-          <span>Powered by Spotify</span>
-          <span className="h-4 w-px bg-white/15" />
-          <span>Not affiliated with Spotify AB</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function CtaPlate() {
-  return (
-    <figure className="relative aspect-[16/9] overflow-hidden rounded-lg bg-black/30">
-      <Image
-        src="/landing/app-overview-hero.png"
-        alt="Sanitized overview dashboard inspired by the Stats for Spotify app"
-        fill
-        className="object-cover"
-        sizes="(min-width: 1024px) 540px, 100vw"
-      />
-    </figure>
+      <section className="part-last" aria-labelledby="start-title">
+        <h2 id="start-title" className="part-title px-(--gutter)">Your first list is saved the moment you connect</h2>
+        <p className="part-text px-(--gutter)">From the next day on, you see what moves.{!OPEN_TO_EVERYONE && " Signing in is by invitation for now."}</p>
+        <a href={CONNECT} className="band-button first-band"><time>{today}</time><span>Connect with Spotify</span></a>
+      </section>
+    </PublicLayout>
   );
 }

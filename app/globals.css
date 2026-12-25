@@ -2,127 +2,76 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "../components/ui/pip-player.css";
+@import "../components/bands/bands.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/* Wine-red ground and light inks at night, pink paper and deep inks by day. The bands' own inks are in components/bands/bands.css.
+   --primary is the only accent: the connect button, the one main action of a view, and the band end that marks where you are. */
 :root {
-  --background: oklch(1.0000 0 0);
-  --foreground: oklch(0.1974 0.0082 17.8662);
-  --card: oklch(0.9731 0 0);
-  --card-foreground: oklch(0.1974 0.0082 17.8662);
-  --popover: oklch(1.0000 0 0);
-  --popover-foreground: oklch(0.1974 0.0082 17.8662);
-  --primary: oklch(0.7697 0.2124 148.6695);
-  --primary-foreground: oklch(1.0000 0 0);
-  --secondary: oklch(0.9551 0 0);
-  --secondary-foreground: oklch(0.1974 0.0082 17.8662);
-  --muted: oklch(0.9067 0 0);
-  --muted-foreground: oklch(0.5348 0 0);
-  --accent: oklch(0.7697 0.2124 148.6695);
-  --accent-foreground: oklch(0.1974 0.0082 17.8662);
-  --destructive: oklch(0.5771 0.2152 27.3250);
-  --destructive-foreground: oklch(1.0000 0 0);
-  --border: oklch(0.9067 0 0);
-  --input: oklch(0.9551 0 0);
-  --ring: oklch(0.7697 0.2124 148.6695);
-  --chart-1: oklch(0.7697 0.2124 148.6695);
-  --chart-2: oklch(0.6804 0.2100 33.6916);
-  --chart-3: oklch(0.8479 0.1736 86.0611);
-  --chart-4: oklch(0.5726 0.2338 265.2836);
-  --chart-5: oklch(0.5261 0.1705 314.6534);
-  --chart-amber: oklch(0.8280 0.1194 84.4292);
-  --sidebar: oklch(1.0000 0 0);
-  --sidebar-foreground: oklch(0.1974 0.0082 17.8662);
-  --sidebar-primary: oklch(0.7697 0.2124 148.6695);
-  --sidebar-primary-foreground: oklch(1.0000 0 0);
-  --sidebar-accent: oklch(0.9551 0 0);
-  --sidebar-accent-foreground: oklch(0.1974 0.0082 17.8662);
-  --sidebar-border: oklch(0.9067 0 0);
-  --sidebar-ring: oklch(0.7697 0.2124 148.6695);
-  --app-font-sans: var(--font-spotify-sans), "CircularSp", "Circular Std", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --app-font-mono: var(--font-spotify-mono), "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --font-sans: var(--app-font-sans);
-  --font-serif: var(--app-font-sans);
-  --font-mono: var(--app-font-mono);
+  --background: #ffc9d3;
+  --foreground: #35091a;
+  --card: #ffd9e0;
+  --card-foreground: var(--foreground);
+  --popover: #ffd9e0;
+  --popover-foreground: var(--foreground);
+  --primary: #d42a12;
+  --primary-foreground: #fff3ee;
+  --secondary: #f5b3c0;
+  --secondary-foreground: var(--foreground);
+  --muted: #f5b3c0;
+  --muted-foreground: #6e2b3e;
+  --accent: #f5b3c0;
+  --accent-foreground: var(--foreground);
+  --destructive: #a11226;
+  --destructive-foreground: #fff3ee;
+  --border: #e397a8;
+  --input: #ffd9e0;
+  --ring: var(--foreground);
+  --chart-1: #3350d8;
+  --chart-2: #b01e4b;
+  --chart-3: #b84a00;
+  --chart-4: #7040a0;
+  --chart-5: #00708a;
+  --chart-amber: #8c5e00;
+  --font-sans: var(--font-text), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-poster: var(--font-condensed), "Arial Narrow", "Helvetica Neue Condensed", system-ui, sans-serif;
   --radius: 0.25rem;
-  --shadow-x: 0rem;
-  --shadow-y: 0.25rem;
-  --shadow-blur: 0.5rem;
-  --shadow-spread: 0rem;
-  --shadow-opacity: 0.05;
-  --shadow-color: #000000;
-  --shadow-2xs: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.03);
-  --shadow-xs: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.03);
-  --shadow-sm: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.05), 0rem 1px 2px -1px hsl(0 0% 0% / 0.05);
-  --shadow: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.05), 0rem 1px 2px -1px hsl(0 0% 0% / 0.05);
-  --shadow-md: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.05), 0rem 2px 4px -1px hsl(0 0% 0% / 0.05);
-  --shadow-lg: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.05), 0rem 4px 6px -1px hsl(0 0% 0% / 0.05);
-  --shadow-xl: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.05), 0rem 8px 10px -1px hsl(0 0% 0% / 0.05);
-  --shadow-2xl: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.13);
-  --tracking-normal: 0em;
-  --spacing: 0.25rem;
-  --brand-50: oklch(0.95 0.06 148.6695);
-  --shadow-island: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.08), 0 24px 48px -12px rgba(0, 0, 0, 0.1);
+  --shadow-color: 53 9 26;
+  --shadow-island: 0 1px 2px rgb(var(--shadow-color) / 0.1), 0 12px 32px rgb(var(--shadow-color) / 0.16);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-scrub: cubic-bezier(0.4, 0, 0.6, 1);
   --ease-glass: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --gutter: 1rem;
+  --bar: calc(3.5rem + env(safe-area-inset-top, 0px)); /* the top toolbar */
 }
 
 .dark {
-  --background: oklch(0.1822 0 0);
-  --foreground: oklch(1.0000 0 0);
-  --card: oklch(0.2350 0 0);
-  --card-foreground: oklch(1.0000 0 0);
-  --popover: oklch(0.2350 0 0);
-  --popover-foreground: oklch(1.0000 0 0);
-  --primary: oklch(0.7697 0.2124 148.6695);
-  --primary-foreground: oklch(1.0000 0 0);
-  --secondary: oklch(0.2768 0 0);
-  --secondary-foreground: oklch(1.0000 0 0);
-  --muted: oklch(0.3485 0 0);
-  --muted-foreground: oklch(0.7668 0 0);
-  --accent: oklch(0.7697 0.2124 148.6695);
-  --accent-foreground: oklch(1.0000 0 0);
-  --destructive: oklch(0.5771 0.2152 27.3250);
-  --destructive-foreground: oklch(1.0000 0 0);
-  --border: oklch(0.3485 0 0);
-  --input: oklch(0.2768 0 0);
-  --ring: oklch(0.7697 0.2124 148.6695);
-  --chart-1: oklch(0.7697 0.2124 148.6695);
-  --chart-2: oklch(0.6804 0.2100 33.6916);
-  --chart-3: oklch(0.8479 0.1736 86.0611);
-  --chart-4: oklch(0.5726 0.2338 265.2836);
-  --chart-5: oklch(0.5261 0.1705 314.6534);
-  --chart-amber: oklch(0.8280 0.1194 84.4292);
-  --sidebar: oklch(0 0 0);
-  --sidebar-foreground: oklch(1.0000 0 0);
-  --sidebar-primary: oklch(0.7697 0.2124 148.6695);
-  --sidebar-primary-foreground: oklch(1.0000 0 0);
-  --sidebar-accent: oklch(0.2768 0 0);
-  --sidebar-accent-foreground: oklch(1.0000 0 0);
-  --sidebar-border: oklch(0.3485 0 0);
-  --sidebar-ring: oklch(0.7697 0.2124 148.6695);
-  --app-font-sans: var(--font-spotify-sans), "CircularSp", "Circular Std", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --app-font-mono: var(--font-spotify-mono), "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --font-sans: var(--app-font-sans);
-  --font-serif: var(--app-font-sans);
-  --font-mono: var(--app-font-mono);
-  --radius: 0.25rem;
-  --shadow-x: 0rem;
-  --shadow-y: 0.25rem;
-  --shadow-blur: 0.5rem;
-  --shadow-spread: 0rem;
-  --shadow-opacity: 0.3;
-  --shadow-color: #000000;
-  --shadow-2xs: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.15);
-  --shadow-xs: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.15);
-  --shadow-sm: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 1px 2px -1px hsl(0 0% 0% / 0.30);
-  --shadow: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 1px 2px -1px hsl(0 0% 0% / 0.30);
-  --shadow-md: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 2px 4px -1px hsl(0 0% 0% / 0.30);
-  --shadow-lg: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 4px 6px -1px hsl(0 0% 0% / 0.30);
-  --shadow-xl: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.30), 0rem 8px 10px -1px hsl(0 0% 0% / 0.30);
-  --shadow-2xl: 0rem 0.25rem 0.5rem 0rem hsl(0 0% 0% / 0.75);
-  --brand-50: oklch(0.3 0.07 148.6695);
-  --shadow-island: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35), 0 24px 48px -12px rgba(0, 0, 0, 0.45);
+  --background: #3a0a18;
+  --foreground: #ffe9e4;
+  --card: #4b1224;
+  --popover: #4b1224;
+  --primary: #ff5a36;
+  --primary-foreground: #2a0510;
+  --secondary: #54182a;
+  --muted: #54182a;
+  --muted-foreground: #ddb4b4;
+  --accent: #54182a;
+  --destructive: #ff8a7a;
+  --destructive-foreground: #2a0510;
+  --border: #75324a;
+  --input: #54182a;
+  --chart-1: #f49ab5;
+  --chart-2: #f0a33c;
+  --chart-3: #8fb2f2;
+  --chart-4: #efdcc3;
+  --chart-5: #b48ad0;
+  --chart-amber: #cf9878;
+  --shadow-color: 20 2 8;
+  --shadow-island: 0 1px 2px rgb(var(--shadow-color) / 0.4), 0 12px 32px rgb(var(--shadow-color) / 0.5);
 }
+
+@media (min-width: 768px) { :root { --gutter: 2.5rem; --bar: 4.5rem; } }
 
 @theme inline {
   --color-background: var(--background);
@@ -150,44 +99,24 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-chart-amber: var(--chart-amber);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
   --color-page: var(--background);
   --color-line: var(--border);
-  --color-brand-50: var(--brand-50);
+  --color-brand-50: var(--secondary);
   --color-brand-600: var(--primary);
 
-  --font-sans: var(--app-font-sans);
-  --font-mono: var(--app-font-mono);
-  --font-serif: var(--app-font-sans);
+  --font-sans: var(--font-sans);
+  --font-poster: var(--font-poster);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --shadow-2xs: var(--shadow-2xs);
-  --shadow-xs: var(--shadow-xs);
-  --shadow-sm: var(--shadow-sm);
-  --shadow: var(--shadow);
-  --shadow-md: var(--shadow-md);
-  --shadow-lg: var(--shadow-lg);
-  --shadow-xl: var(--shadow-xl);
-  --shadow-2xl: var(--shadow-2xl);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-  }
-  html {
-    scrollbar-gutter: stable;
   }
   body {
     @apply bg-background text-foreground;
@@ -268,9 +197,13 @@
   .animate-pop-up { animation: none; }
 }
 
-/* Custom utilities */
-.rock-salt-regular {
-  font-family: var(--font-rock-salt), cursive;
-  font-weight: 400;
-  font-style: normal;
-}
+
+html, main { scrollbar-width: none; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+html::-webkit-scrollbar, main::-webkit-scrollbar { display: none; }
+a, button { touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+
+.tab-mark { position: absolute; top: 0; left: 0.375rem; pointer-events: none; transition: transform 300ms var(--ease-glass); }
+.tab-mark::before { content: ""; display: block; width: 2rem; height: 0.3125rem; margin: 0 auto; background: var(--primary); }
+@media (prefers-reduced-motion: reduce) { .tab-mark { transition: none; } }

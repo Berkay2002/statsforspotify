@@ -11,6 +11,12 @@ export function movementOf(
   return previous > item.rank ? "up" : previous < item.rank ? "down" : "same";
 }
 
+/** "Up 5, from 8 to 3" in two pieces, for where there is only room to show the first. */
+export function movementParts(...change: Parameters<typeof movementText>) {
+  const [short, ...rest] = movementText(...change).split(/(?=, )/);
+  return { short, rest: rest.join("") };
+}
+
 /** Spoken and written the same way everywhere: "Up 5, from 8 to 3". */
 export function movementText(rank: number, previousRank: number | null | undefined, movement: Movement | null): string {
   if (movement === null) return `Number ${rank}`;

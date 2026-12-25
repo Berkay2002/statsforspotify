@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Disc3, Ellipsis, LayoutDashboard, Mic2, Music, Settings, UserPlus } from "lucide-react";
+import { Disc3, Ellipsis, House, Mic2, Moon, Music, Settings, Sun, UserPlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Item = { title: string; icon: LucideIcon; href: string };
 
 const tabs: Item[] = [
-  { title: "Overview", icon: LayoutDashboard, href: "/dashboard" },
+  { title: "Overview", icon: House, href: "/dashboard" },
   { title: "Artists", icon: Mic2, href: "/dashboard/artists" },
-  { title: "Tracks", icon: Music, href: "/dashboard/tracks" },
+  { title: "Songs", icon: Music, href: "/dashboard/tracks" },
   { title: "Albums", icon: Disc3, href: "/dashboard/albums" },
 ];
 
@@ -25,7 +26,9 @@ const more: Item[] = [
 const matches = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + "/");
 
 const TAB =
-  "press press-tab relative z-10 flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-medium";
+  "press press-tab relative z-10 flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[min(0.6875rem,3.4vw)] font-medium";
+
+const MENU_ITEM = "press flex min-h-12 w-full items-center gap-3 rounded-xl px-3 font-medium active:bg-page/60";
 
 /** Apple's tabBarMinimizeBehavior(.onScrollDown): true while scrolling down, false the moment the user scrolls up or reaches the top.
  *  Listens in the capture phase so it works for the app's <main> scroller, not just the window. */
@@ -58,7 +61,7 @@ function Glyph({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) {
   );
 }
 
-/** Floating Liquid Glass tab bar. Active tab follows the route; the lens slides between tabs. */
+/** Floating glass tab bar. The end of a band hangs in from its top edge, over the page you are on. */
 export function MobileNavigation({ className }: { className?: string }) {
   const pathname = usePathname();
   const minimized = useScrollingDown();
@@ -96,20 +99,12 @@ export function MobileNavigation({ className }: { className?: string }) {
         aria-label="Primary"
         className={cn("pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]", className)}
       >
-        <div aria-hidden className="fade-up" />
         <div
           id="bottom-nav"
-          className="glass group pointer-events-auto relative mx-auto flex max-w-md items-stretch rounded-full p-1"
+          className="glass pointer-events-auto relative mx-auto flex max-w-md items-stretch overflow-hidden rounded-[1.375rem] px-1.5 py-1"
         >
           {active >= 0 && (
-            <span
-              aria-hidden
-              className="lens pointer-events-none absolute inset-y-1 rounded-full transition-[left,transform] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-[1.08] motion-reduce:transition-none"
-              style={{
-                width: `calc((100% - 0.5rem) / ${n})`,
-                left: `calc(0.25rem + (100% - 0.5rem) * ${active} / ${n})`,
-              }}
-            />
+            <span aria-hidden className="tab-mark" style={{ width: `calc((100% - 0.75rem) / ${n})`, transform: `translateX(${active * 100}%)` }} />
           )}
           {tabs.map((t, i) => {
             const isActive = i === active;
@@ -118,7 +113,7 @@ export function MobileNavigation({ className }: { className?: string }) {
                 key={t.href}
                 href={t.href}
                 aria-current={isActive ? "page" : undefined}
-                className={cn(TAB, isActive ? "text-primary" : "text-muted-foreground")}
+                className={cn(TAB, isActive ? "text-foreground" : "text-muted-foreground")}
               >
                 <Glyph icon={t.icon} active={isActive} />
                 {label(t.title)}
@@ -130,7 +125,7 @@ export function MobileNavigation({ className }: { className?: string }) {
             aria-haspopup="menu"
             aria-expanded={open}
             onClick={toggleMenu}
-            className={cn(TAB, moreActive || open ? "text-primary" : "text-muted-foreground")}
+            className={cn(TAB, moreActive || open ? "text-foreground" : "text-muted-foreground")}
           >
             <Glyph icon={Ellipsis} active={moreActive} />
             {label("More")}
@@ -144,6 +139,14 @@ export function MobileNavigation({ className }: { className?: string }) {
 
 /** Glass menu rising from the "More" tab. Portalled to body so it blurs page content, not the bar. */
 function MorePopover({ bottom, onClose, pathname }: { bottom: number; onClose: () => void; pathname: string }) {
+  const { resolvedTheme, setTheme } = useTheme();
+  const menu = useRef<HTMLDivElement>(null);
+  const dark = resolvedTheme === "dark";
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
+    return () => opener?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -154,7 +157,7 @@ function MorePopover({ bottom, onClose, pathname }: { bottom: number; onClose: (
     <div className="fixed inset-0 z-50 md:hidden">
       <div className="absolute inset-0" onClick={onClose} />
       <div className="absolute inset-x-4 mx-auto flex max-w-md justify-end" style={{ bottom }}>
-        <div role="menu" className="glass animate-pop-up w-56 origin-bottom-right rounded-[28px] p-2">
+        <div ref={menu} role="menu" aria-label="More" className="glass animate-pop-up w-60 origin-bottom-right rounded-[1.375rem] p-2">
           {more.map((t) => {
             const isActive = matches(pathname, t.href);
             return (
@@ -165,8 +168,8 @@ function MorePopover({ bottom, onClose, pathname }: { bottom: number; onClose: (
                 onClick={onClose}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "press flex w-full items-center gap-3 rounded-[20px] px-3 py-2.5 text-sm font-medium active:bg-page/60",
-                  isActive ? "text-primary" : "text-foreground",
+                  MENU_ITEM,
+                  isActive && "underline decoration-primary decoration-4 underline-offset-4",
                 )}
               >
                 <Glyph icon={t.icon} active={isActive} />
@@ -174,6 +177,10 @@ function MorePopover({ bottom, onClose, pathname }: { bottom: number; onClose: (
               </Link>
             );
           })}
+          <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => setTheme(dark ? "light" : "dark")}>
+            <Glyph icon={dark ? Sun : Moon} active={false} />
+            {dark ? "Light mode" : "Dark mode"}
+          </button>
         </div>
       </div>
     </div>,

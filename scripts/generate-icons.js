@@ -1,82 +1,33 @@
-/**
- * Generate PWA icons from the app logo
- * First makes the logo transparent using ImageMagick, then creates multiple sizes
- */
+/** Draws every icon size from public/icon.svg: node scripts/generate-icons.js */
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { execSync } = require('child_process');
-const sharp = require('sharp');
 const fs = require('fs');
 const path = require('path');
+const sharp = require('sharp');
 
-const INPUT_PATH = path.join(__dirname, '../public/app-logo.jpg');
-const TRANSPARENT_PATH = path.join(__dirname, '../public/app-logo-transparent.png');
-const OUTPUT_DIR = path.join(__dirname, '../public');
+const root = path.join(__dirname, '..');
+const png = (size) => sharp(path.join(root, 'public/icon.svg'), { density: 72 * (size / 32) }).resize(size, size).png().toBuffer();
 
-const SIZES = [
-  { size: 192, name: 'icon-192x192.png' },
-  { size: 512, name: 'icon-512x512.png' },
-  { size: 180, name: 'apple-touch-icon.png' }, // iOS icon
-];
-
-async function makeTransparent() {
-  try {
-    console.log('🎨 Making logo background transparent with ImageMagick...\n');
-    
-    // Remove white background with a small fuzz factor for near-white colors
-    execSync(`magick "${INPUT_PATH}" -fuzz 5%% -transparent white "${TRANSPARENT_PATH}"`, {
-      stdio: 'inherit'
-    });
-    
-    console.log('✅ Created transparent logo\n');
-  } catch (error) {
-    console.error('❌ Error making transparent:', error.message);
-    console.error('\n💡 Make sure ImageMagick is installed and in your PATH');
-    console.error('   You may need to restart your terminal after installation');
-    process.exit(1);
+async function main() {
+  for (const [size, name] of [[192, 'icon-192x192.png'], [512, 'icon-512x512.png'], [180, 'apple-touch-icon.png']]) {
+    fs.writeFileSync(path.join(root, 'public', name), await png(size));
   }
+  // An .ico file is a small table of contents in front of ordinary PNG files.
+  const sizes = [16, 32, 48], images = await Promise.all(sizes.map(png));
+  const head = Buffer.alloc(6 + 16 * sizes.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(sizes.length, 4);
+  let offset = head.length;
+  images.forEach((image, i) => {
+    const at = 6 + 16 * i;
+    head.writeUInt8(sizes[i], at);
+    head.writeUInt8(sizes[i], at + 1);
+    head.writeUInt16LE(1, at + 4);
+    head.writeUInt16LE(32, at + 6);
+    head.writeUInt32LE(image.length, at + 8);
+    head.writeUInt32LE(offset, at + 12);
+    offset += image.length;
+  });
+  fs.writeFileSync(path.join(root, 'app/favicon.ico'), Buffer.concat([head, ...images]));
 }
 
-async function generateIcons() {
-  try {
-    console.log('📱 Generating PWA icons...\n');
-
-    // Check if input file exists
-    if (!fs.existsSync(INPUT_PATH)) {
-      console.error('❌ Error: app-logo.jpg not found in public folder');
-      console.error('   Please add your logo to public/app-logo.jpg');
-      process.exit(1);
-    }
-
-    // First, make the logo transparent
-    await makeTransparent();
-
-    // Use the transparent version
-    const sourceImage = TRANSPARENT_PATH;
-
-    // Process each size
-    for (const { size, name } of SIZES) {
-      const outputPath = path.join(OUTPUT_DIR, name);
-      
-      await sharp(sourceImage)
-        .resize(size, size, {
-          fit: 'contain',
-          background: { r: 0, g: 0, b: 0, alpha: 0 }
-        })
-        .png()
-        .toFile(outputPath);
-      
-      console.log(`✅ Generated ${name} (${size}x${size})`);
-    }
-
-    console.log('\n🎉 All icons generated successfully!');
-    console.log('\nGenerated files:');
-    console.log('   - public/app-logo-transparent.png (transparent version)');
-    SIZES.forEach(({ name }) => console.log(`   - public/${name}`));
-    
-  } catch (error) {
-    console.error('❌ Error generating icons:', error.message);
-    process.exit(1);
-  }
-}
-
-generateIcons();
+main();

@@ -3,13 +3,13 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Stats for Spotify',
-    short_name: 'Spotify Stats',
-    description: 'Track your Spotify listening history and see how your music taste evolves over time',
+    short_name: 'Stats',
+    description: 'Saves your Spotify top lists every day, and shows who climbed, who fell and who came back.',
     start_url: '/?source=pwa',
     display: 'standalone',
     scope: '/',
-    background_color: '#121212',
-    theme_color: '#121212',
+    background_color: '#3a0a18',
+    theme_color: '#3a0a18',
     icons: [
       {
         src: '/icon-192x192.png',
@@ -18,7 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'maskable',
       },
       {
-        src: '/spotify/icon-512x512.png',
+        src: '/icon-512x512.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
