@@ -125,7 +125,7 @@ const flows = {
     await page.context().clearCookies({ name: "spotify-key" }); // the first hour is over
     await behave("iris", { expire: true, token: { status: 429, retryAfter: 30, message: "slow" } });
     await page.goto(base + track(20)); // lists come from the page's cache of one minute, a new song does not
-    await expect(page.getByText(SPOTIFY_MESSAGES.slow_down)).toBeVisible();
+    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.slow_down)).toBeVisible();
     assert.match(connection("iris"), /^connected /, "a busy Spotify is no reason to end the connection");
     await shot(page, "slow-down");
 
@@ -173,7 +173,7 @@ const flows = {
     const { [call]: before = 0 } = (await behave("maja")).calls;
     await behave("maja", { api: { path: "/tracks", status: 429, reason: "QUOTA_EXCEEDED", retryAfter: 1 } });
     await page.goto(`${base}${track(4)}`);
-    await expect(page.getByText(SPOTIFY_MESSAGES.quota)).toBeVisible();
+    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.quota)).toBeVisible();
     assert.equal((await behave("maja")).calls[call], before + 1, "no second try once the quota is used up");
     await behave("maja", { api: { path: "/tracks", status: 429, retryAfter: 1, times: 1 } }); // a short pause is waited out
     await page.goto(`${base}${track(5)}`);
@@ -595,7 +595,7 @@ const flows = {
     assert.deepEqual((await behave("worst")).follows, []);
     await behave("worst", { api: { path: "/me/library", status: 403 } });
     await button("Follow").click();
-    await expect(page.getByText(SPOTIFY_MESSAGES.not_allowed)).toBeVisible();
+    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.not_allowed)).toBeVisible();
     await expect(button("Follow")).toBeVisible();
     await shot(page, "not-allowed");
     await behave("worst", { api: null });
@@ -624,16 +624,16 @@ const flows = {
     await page.goto(`${base}/dashboard/genres`); // Spotify sends none, and what old lists still hold is not shown either
     await expect(page.getByText("Spotify does not send genres to this app.")).toBeVisible();
     await expect(page.locator(".genre")).toHaveCount(0);
-    const none = await signIn("first");
+    const none = await signIn("noah");
     await none.goto(`${base}/dashboard/genres`);
     await expect(none.getByText("Spotify does not send genres to this app.")).toBeVisible();
     await shot(none, "genres-personal");
-    await behave("first", { business: true });
-    const again = await signIn("first"); // a new key, so that no answer comes from the page's cache of one minute
+    await behave("noah", { business: true });
+    const again = await signIn("noah"); // a new key, so that no answer comes from the page's cache of one minute
     await again.goto(`${base}/dashboard/genres`);
     await expect(again.locator(".genre").first()).toBeVisible();
     await shot(again, "genres-business");
-    await behave("first", { business: false });
+    await behave("noah", { business: false });
     assert.deepEqual([...empty.faults, ...page.faults, ...none.faults, ...again.faults], []);
   },
   async "export, privacy and delete data"() {
@@ -1054,7 +1054,7 @@ const flows = {
         const opened = async (on) => {
           await on.waitForURL(`${base}/dashboard/friends/${encodeURIComponent(odd)}/7702`, { waitUntil: "commit" });
           await expect(on.getByRole("heading", { level: 1 })).toHaveText(odd);
-          await expect(on).toHaveTitle(new RegExp(`^${odd.replace(/[?%]/g, "\\$&")}( |$)`));
+          await expect(on).toHaveTitle(new RegExp(`^${odd.replace(/[?%]/g, "\\$&")}(,|$)`));
         };
         await page.goto(`${base}/dashboard/friends`);
         await page.locator('#main a[href$="/7702"]').first().click();
@@ -1119,7 +1119,7 @@ const flows = {
       }).length);
       await expect.poll(seen, `${at} at ${width} x ${height}`).toBeGreaterThanOrEqual(2);
       for (const top of [80, 120, 160, 200, 240]) {
-        await page.locator("#main").evaluate((main, top) => main.scrollTo({ top, behavior: "instant" }), top);
+        await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
         await expect.poll(seen, `${at} at ${width} x ${height}, ${top} down`).toBeGreaterThanOrEqual(4);
       }
     }
@@ -1169,7 +1169,7 @@ const flows = {
       const cut = [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane")].filter((lane) => { const { top, bottom } = lane.getBoundingClientRect(); return top < strip - 3 && bottom > strip + 3; }).length;
       return { clear, cut };
     });
-    const scrollBy = (page, top) => page.evaluate((top) => [document.scrollingElement, document.querySelector("main")].forEach((it) => it.scrollBy({ top, behavior: "instant" })), top); // whichever of the two scrolls
+    const scrollBy = (page, top) => page.evaluate((top) => window.scrollBy({ top, behavior: "instant" }), top);
     const pages = await Promise.all(["Noah%20Berg/1930", "Majken%20Strand/2201"].map(async (person) => ({ person, page: await signIn("maja", { width: 390, height: 844 }) })));
     try {
       for (const plays of [null, 3]) {
@@ -1178,8 +1178,12 @@ const flows = {
           await page.setViewportSize({ width: 390, height: 844 });
           await page.goto(`${base}/dashboard/friends/${person}`);
           await page.locator(".two-lane").first().waitFor();
-          for (const state of plays === null ? ["absent"] : ["closed", "opened"]) {
+          for (const state of plays === null ? ["absent", "absent, with a notice"] : ["closed", "closed, with a notice", "opened"]) {
             if (plays !== null) await page.locator(".player").waitFor();
+            if (state.endsWith("a notice")) {
+              await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => {} })));
+              await expect(page.locator(".dock > .toast")).toBeVisible();
+            }
             if (state === "opened") await page.locator(".player-expand").click();
             for (const [width, height] of [[390, 844], [320, 640], [430, 932], [768, 1024], [1440, 900], [1920, 1080]]) {
               const at = `${person}, player ${state}, ${width} x ${height}`;
@@ -1237,6 +1241,12 @@ const flows = {
     await links.nth(2).click();
     await expect.poll(another).toBe(true);
     await expect(plain.locator("[aria-busy], .needs-script").filter({ visible: true })).toHaveCount(0);
+    for (const [path, part] of [["/dashboard", ".lane"], ["/dashboard/artists", ".rank-row"], [`/dashboard/artists/${ARTIST}`, "h1"]]) {
+      await plain.goto(base + path);
+      await expect(plain.locator(part).filter({ visible: true }).first(), `${path} without JavaScript`).toBeVisible();
+      await expect(plain.locator("[aria-busy], .needs-script").filter({ visible: true })).toHaveCount(0);
+      await expect(plain.locator("h1").filter({ visible: true }), path).toHaveCount(1);
+    }
     await plain.goto(`${base}/dashboard/friends/Iris%20Okafor/7702?time_range=medium_term&item=ART007StandIn000000000`);
     await expect(plain.locator(".first .history-shape:first-child path:visible")).not.toHaveCount(0);
     assert.equal(await plain.locator(".first template").count(), 0, "both bands are whole");
@@ -1285,6 +1295,107 @@ const flows = {
     await page.getByRole("button", { name: "Share your link" }).click();
     await expect(page.getByText("Link copied")).toBeVisible();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), `${base}/dashboard/friends/Majken%20Strand/2201`);
+  },
+  async "friends: going back finds the place and the opened rows"() {
+    const phone = { width: 390, height: 844 };
+    const pages = [["/dashboard/artists", ".more-rows .rank-row-text"], ["/dashboard/tracks", ".more-rows .rank-row-text"], ["/dashboard", ".more-rows .rank-row-text"], ["/dashboard/friends/Iris%20Okafor/7702", ".more-rows .rank-row-text"], [`/dashboard/artists/${ARTIST}`, ".detail-songs a"], [`/dashboard/artists/${ARTIST}`, ".detail-friends a"]];
+    const apple = await webkit.launch();
+    try {
+      await Promise.all([browser, apple].map(async (engine) => {
+        const page = await signIn("maja", phone, engine), y = () => page.evaluate(() => Math.round(scrollY));
+        for (const [path, links] of pages) {
+          await page.goto(base + path);
+          await page.locator(links).first().waitFor({ state: "attached" });
+          await page.waitForLoadState("networkidle");
+          const more = page.locator(".more-rows"), opens = links.startsWith(".more-rows");
+          if (opens) { await more.locator("summary").click(); await expect(more).toHaveAttribute("open", ""); }
+          const link = page.locator(links).last();
+          await link.evaluate((it) => it.scrollIntoView({ block: "center", behavior: "instant" }));
+          await page.waitForTimeout(200);
+          const from = await y(), left = page.url();
+          assert(from > 100, `${path} is long enough to tell`);
+          await link.click();
+          await page.waitForURL((url) => url.href !== left);
+          await expect.poll(y, `a new page from ${path} starts at its top`).toBe(0);
+          await page.waitForTimeout(500);
+          await page.goBack();
+          await expect.poll(y, `${path}, ${links}`).toBe(from);
+          await page.waitForTimeout(500);
+          assert.equal(await y(), from, `${path} stays there`);
+          if (opens) await expect(more).toHaveAttribute("open", "");
+        }
+        // Next leaves a page alone whose top is on the screen, and the bar would cover it
+        await page.goto(`${base}/dashboard/artists`);
+        await page.locator(".rank-row").first().waitFor();
+        await page.evaluate(() => scrollTo({ top: 40, behavior: "instant" }));
+        await page.getByRole("link", { name: "Songs" }).first().click();
+        await page.waitForURL(`${base}/dashboard/tracks`);
+        await expect.poll(y, "a page opened from a little way down starts at its top").toBe(0);
+      }));
+    } finally { await apple.close(); }
+  },
+  async "friends: our database does not answer"() {
+    const page = await signIn("maja"), before = lists("maja"), said = page.locator("#main").getByText("Nothing is lost").or(page.locator("#main").getByText("Nothing you have saved is lost"));
+    try {
+      for (const table of ["/snapshots", "/artist_rankings"]) {
+        await behave("maja", { saved: { path: table, status: 503 } });
+        for (const path of ["/dashboard", "/dashboard/artists", `/dashboard/artists/${ARTIST}`, "/dashboard/friends/Iris%20Okafor/7702"]) {
+          await page.goto(base + path);
+          await expect(said, `${path} without ${table}`).toBeVisible();
+          await expect(page.getByRole("navigation").first(), "the frame stands").toBeVisible();
+          await expect(page.locator("#main").getByText(/first (day|list|visit)|come back tomorrow|no history|not been in/i), `${path} calls it empty`).toHaveCount(0);
+        }
+        if (table === "/snapshots") assert.equal(await page.evaluate(() => fetch("/api/user/export").then((r) => r.status)), 500);
+        // The answer has begun, so all that is left is to break it off: a browser keeps no such file
+        else assert.equal(await page.evaluate(() => fetch("/api/user/export").then((r) => r.text()).then(() => "whole", () => "broken off")), "broken off");
+      }
+      assert.equal(lists("maja"), before, "nothing is saved because of it");
+    } finally { await behave("maja", { saved: null }); }
+    await page.goto(`${base}/dashboard/artists`);
+    await expect(page.locator(".rank-row").first()).toBeVisible();
+  },
+  async "a Spotify that hangs"() {
+    await behave("daily", { api: { path: "/me/top", hang: 30_000 } });
+    const page = await signIn("daily");
+    const calmly = async (path) => {
+      const from = Date.now();
+      if (path) await page.goto(base + path, { waitUntil: "commit" });
+      await expect(page.getByRole("navigation").first(), "the frame does not wait").toBeVisible({ timeout: 2500 });
+      await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.down).first()).toBeVisible({ timeout: 12_000 });
+      const took = Date.now() - from;
+      assert(took < 9000, `${path ?? "the overview"} took ${took} ms`);
+    };
+    await calmly(); // the overview, straight after the sign-in
+    await behave("daily", { api: { path: "/", hang: 30_000 } });
+    await calmly(track(22));
+    await shot(page, "spotify-hangs");
+    // Spotify has given a new key and is slow to say so: nobody waits, and the key is saved all the same
+    const before = await behave("daily", { api: null, expire: true, rotate: true, token: { hang: 12_000 } });
+    await page.context().clearCookies({ name: "spotify-key" });
+    await calmly(track(23));
+    assert.equal(connection("daily"), `connected ${before.refreshToken}`);
+    await expect.poll(async () => connection("daily") === `connected ${(await behave("daily")).refreshToken}` && connection("daily") !== `connected ${before.refreshToken}`, { timeout: 15_000 }).toBe(true);
+    await behave("daily", { token: null });
+    await page.goto(base + track(23));
+    await expect(page.locator("#main h1").first()).toBeVisible();
+    await expect(page.getByText(SPOTIFY_MESSAGES.down)).toHaveCount(0);
+  },
+  async "no connection"() {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
+    await page.goto(`${base}/privacy`);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(({ active }) => active.state === "activated" || new Promise((done) => active.addEventListener("statechange", done))));
+    await page.goto(`${base}/privacy`); // through the worker
+    assert.equal(await page.evaluate(() => !!navigator.serviceWorker.controller), true);
+    await context.setOffline(true);
+    await page.goto(`${base}/terms`);
+    await expect(page.getByRole("heading", { name: "No connection" })).toBeVisible();
+    await shot(page, "no-connection");
+    assert.deepEqual(await page.evaluate(() => caches.keys()), [], "nothing is kept");
+    await context.setOffline(false);
+    await page.getByRole("link", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { name: "No connection" })).toHaveCount(0);
+    assert.equal(new URL(page.url()).pathname, "/terms");
+    await context.close();
   },
   async "disconnect with a long history"() {
     const page = await signIn("long");
@@ -1350,7 +1461,7 @@ const flows = {
     assert.deepEqual((await back.context().cookies()).filter((c) => /spotify-key|auth-token/.test(c.name)), []);
   },
 };
-for (const { key } of accounts) await behave(key, { token: null, api: null, disallows: null, open: [], plays: null, slow: 0 }); // left over from a run that failed
+for (const { key } of accounts) await behave(key, { token: null, api: null, saved: null, disallows: null, open: [], plays: null, slow: 0 }); // left over from a run that failed
 const only = option("only");
 const chosen = Object.entries(flows).filter(([name]) => !only || name.includes(only));
 let failed = 0;

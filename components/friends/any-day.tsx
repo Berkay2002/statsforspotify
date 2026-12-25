@@ -112,7 +112,8 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
   // The day is in the address, so that it can be sent to somebody and survives a reload
   useEffect(() => {
     if (!moved) return;
-    const timer = setTimeout(() => history.replaceState(null, "", index === today ? here : `${here}&day=${days[index].day}`), 250);
+    // What else the entry holds, such as opened rows, stays. Without __NA Next hears of the new address
+    const timer = setTimeout(() => history.replaceState({ ...history.state, __NA: undefined }, "", index === today ? here : `${here}&day=${days[index].day}`), 250);
     return () => clearTimeout(timer);
   }, [moved, index, today, here, days]);
 

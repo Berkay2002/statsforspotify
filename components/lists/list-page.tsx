@@ -7,7 +7,7 @@ import { SpotifyCredit } from "@/components/spotify-logo";
 import { EmptyBands } from "@/components/ui/empty-bands";
 import { CalmNotice, Notice } from "@/components/ui/notice";
 import { getTopTracks } from "@/lib/spotify/api";
-import { SPOTIFY_MESSAGES, SpotifyAPIError } from "@/lib/spotify/errors";
+import { SpotifyAPIError, whyMissing } from "@/lib/spotify/errors";
 import { parseTimeRange } from "@/lib/spotify/time-range";
 import { dayThen } from "@/lib/stats/bands";
 import { fetchChangedList, fetchLastSaved, type ListItem } from "@/lib/stats/lists";
@@ -26,13 +26,13 @@ const PATIENCE = 5000;
 
 export type ListParams = Promise<{ time_range?: string }>;
 
-/** What Spotify answers, or the sentence that says why it did not. */
+/** What Spotify answers, with what our own lists add to it, or the sentence that says why not. */
 export async function askSpotify<T>(question: Promise<T>): Promise<{ answer: T } | { problem: string }> {
   const tired = new Promise<never>((_, reject) => setTimeout(() => reject(new SpotifyAPIError("down", 0)), PATIENCE));
   return Promise.race([question, tired]).then((answer) => ({ answer }), (error: unknown) => {
     if (error instanceof SpotifyAPIError && error.problem === "reconnect") redirect("/?error=session_ended");
     console.error("[lists] Could not get the list:", error);
-    return { problem: SPOTIFY_MESSAGES[error instanceof SpotifyAPIError ? error.problem : "other"] };
+    return { problem: whyMissing(error) };
   });
 }
 

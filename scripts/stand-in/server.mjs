@@ -24,7 +24,8 @@ const accountOf = (token, start) => accounts.find((a) => a.key === token?.replac
 /**
  * Lets a test change how Spotify treats one account: POST /stand-in/behave {"account":"maja", ...}, with
  * expire: refuse every key given so far;  rotate: give a new refresh token with each renewal;  business: true or false, the tier for this account only;  few: how many names a list has at the most;
- * token / api: {path, status, retryAfter, message, reason, times} fails the token call, or Web API calls whose path starts so;
+ * token / api: {path, status, retryAfter, message, reason, times} fails the token call, or Web API calls whose path starts so; with hang: milliseconds before it answers, and as usual when there is no status;
+ * saved: {path, status, times} fails the questions to our own database whose path starts so, such as "/snapshots";
  * open: ["phone", "kitchen", "laptop"], where the account has Spotify open;  plays: the number of a song, as if it was started on the first of
  * those, "advert", or null for silence;  stopped: true, as if that was paused three hours ago;  slow: milliseconds before a command is done;  disallows: what the player may not do.
  * GET ?account=maja counts the calls so far.
@@ -32,6 +33,7 @@ const accountOf = (token, start) => accounts.find((a) => a.key === token?.replac
 const behaviour = new Map();
 const behaves = (a) => behaviour.get(a.key) ?? behaviour.set(a.key, { expiredUpTo: 0, renewals: 0, calls: {}, business: BUSINESS }).get(a.key);
 const failsNow = (rule, path) => rule && path.startsWith(rule.path ?? "/") && (rule.times === undefined || rule.times-- > 0);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const retryAfter = (rule) => (rule.retryAfter === undefined ? {} : { "retry-after": String(rule.retryAfter) });
 const PERSONAL_LACKS = new Set(["genres", "popularity", "followers", "email", "country", "product", "preview_url"]);
 const deleted = new Set();
@@ -50,7 +52,7 @@ async function handle(req, res) {
     const wish = req.method === "POST" ? JSON.parse((await body(req)).toString()) : { account: url.searchParams.get("account") };
     const account = accounts.find((a) => a.key === wish.account), now = behaves(account);
     if (wish.expire) now.expiredUpTo = number;
-    for (const key of ["open", "slow", "few", "rotate", "business", "token", "api", "disallows"]) if (key in wish) now[key] = wish[key];
+    for (const key of ["open", "slow", "few", "rotate", "business", "token", "api", "saved", "disallows"]) if (key in wish) now[key] = wish[key];
     if ("plays" in wish) players.set(account.key, wish.plays === null ? QUIET : { ...QUIET, is_playing: true, ...(wish.plays === "advert" ? { advert: true } : { item: [...byId.track.values()][wish.plays] }), device: now.open[0], at: Date.now() });
     if (wish.stopped) players.set(account.key, { ...players.get(account.key), is_playing: false, stopped: true, at: Date.now() - 3 * 3_600_000 });
     return json(200, { playing: players.get(account.key), renewals: now.renewals, calls: now.calls, refreshToken: refreshTokens.get(account.key), follows: [...following(account)] });
@@ -60,10 +62,13 @@ async function handle(req, res) {
     if (req.headers.authorization !== `Basic ${Buffer.from("stand-in-id:stand-in-secret").toString("base64")}`) return json(400, { error: "invalid_client", error_description: "Invalid client" });
     if (!account || form.get("grant_type") !== "refresh_token") return json(400, { error: "invalid_grant", error_description: "Invalid refresh token" });
     const now = behaves(account);
-    if (failsNow(now.token, path)) return json(now.token.status, { error: now.token.message, error_description: now.token.message }, retryAfter(now.token));
+    const { token: rule } = now, fails = failsNow(rule, path);
+    if (fails && rule.status) { if (rule.hang) await sleep(rule.hang); return json(rule.status, { error: rule.message, error_description: rule.message }, retryAfter(rule)); }
     if (token !== refreshTokens.get(account.key)) return json(400, { error: "invalid_grant", error_description: "Refresh token revoked" });
     now.renewals++;
-    return json(200, { access_token: newKey(account), token_type: "Bearer", expires_in: 3600, scope: "", ...(now.rotate && { refresh_token: newRefreshToken(account) }) });
+    const keys = { access_token: newKey(account), token_type: "Bearer", expires_in: 3600, scope: "", ...(now.rotate && { refresh_token: newRefreshToken(account) }) };
+    if (fails && rule.hang) await sleep(rule.hang); // the old refresh token is dead already
+    return json(200, keys);
   }
   if (path === "/auth/v1/authorize") { // Spotify's consent page: choose who you are
     const back = url.searchParams.get("redirect_to");
@@ -90,7 +95,8 @@ async function handle(req, res) {
   if (path.startsWith("/rest/v1/")) {
     const headers = { ...req.headers }; delete headers.host; delete headers.connection; delete headers["content-length"];
     if (!headers.authorization && headers.apikey) headers.authorization = `Bearer ${headers.apikey}`;
-    const data = await body(req);
+    const data = await body(req), saved = behaviour.get(accounts.find((a) => a.id === claimsOf(bearer(req))?.sub)?.key)?.saved;
+    if (failsNow(saved, path.slice(8))) return json(saved.status, { code: "PGRST000", message: "Made to fail" });
     const answer = await fetch(REST + path.slice(8) + url.search, { method: req.method, headers, body: data.length ? data : undefined });
     const out = { ...cors }; for (const [k, v] of answer.headers) if (!["transfer-encoding", "content-encoding", "connection", "content-length"].includes(k) && !k.startsWith("access-control")) out[k] = v;
     res.writeHead(answer.status, out); return res.end(Buffer.from(await answer.arrayBuffer()));
@@ -116,7 +122,7 @@ async function spotify(req, res, url, path, json) {
   if (!account) return fail(401, "Invalid access token");
   now.calls[`${req.method} ${path}`] = (now.calls[`${req.method} ${path}`] ?? 0) + 1;
   if (Number(bearer(req).split("~")[1]) <= now.expiredUpTo) return fail(401, "The access token expired");
-  if (failsNow(now.api, path)) return fail(now.api.status, now.api.message ?? "Made to fail", now.api.reason, retryAfter(now.api));
+  if (failsNow(now.api, path)) { if (now.api.hang) await sleep(now.api.hang); if (now.api.status) return fail(now.api.status, now.api.message ?? "Made to fail", now.api.reason, retryAfter(now.api)); }
   if (!now.business) { const whole = json; json = (status, value, extra) => whole(status, value && JSON.parse(JSON.stringify(value, (key, v) => (PERSONAL_LACKS.has(key) ? undefined : v))), extra); }
   if (account.fails) return fail(account.fails, account.fails === 401 ? "The access token expired" : "Service unavailable");
   const state = players.get(account.key) ?? QUIET;

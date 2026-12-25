@@ -3,6 +3,12 @@
 /* Frame ------------------------------------------------------------------------------------------------------------ */
 .page { padding: 0 var(--gutter) calc(6.5rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); } /* room for the floating bar and the player on it */
 .bleed { margin-inline: calc(var(--gutter) * -1); } /* out to both edges of the screen */
+/* The document itself scrolls behind the sign-in, so that going back finds its place. The bar stays at the top, and on a computer the player at the bottom.
+   Only where the two leave the page less than 10rem, as with large text on a phone on its side, the bar gives way upwards. --bar-height is its real height, from TopNavigation. */
+html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothing under it */ --bar-up: min(0px, 100dvh - var(--bar-height, var(--bar)) - var(--foot-strip) - min(10rem, 60dvh)); --under-bar: max(0px, var(--bar-height, var(--bar)) + var(--bar-up)); --over-dock: calc(7rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); }
+.frame { display: flex; flex-direction: column; min-height: 100dvh; }
+.frame > .top-bar { position: sticky; z-index: 40; top: var(--bar-up); }
+.frame > #main { flex: 1; outline: none; scroll-margin-top: var(--under-bar); }
 .cut.skip { position: fixed; z-index: 100; top: 0; left: 0; padding: 0 1.25rem; background: var(--background); transform: translateY(-110%); }
 .cut.skip:focus-visible { transform: none; }
 .top-bar { display: flex; flex-wrap: wrap; flex: none; align-items: stretch; justify-content: space-between; gap: min(1rem, 4vw); min-height: var(--bar); padding: env(safe-area-inset-top, 0px) var(--gutter) 0; background: var(--background); }
@@ -41,8 +47,8 @@
 .floating-tab:has([data-waiting])::before { content: ""; position: absolute; top: 0; width: 2rem; height: 0.375rem; background: var(--accent); }
 .nav-link:has([data-waiting])::before { transform: none; opacity: 1; }
 @media (scripting: none) { .theme-switch { display: none; } }
-/* What the keyboard reaches never lies under the floating bar */
-#main:has(> .page) { scroll-padding-block: 1rem calc(7rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); }
+/* What the keyboard reaches never lies under a bar. Not scroll-padding on the page: that moves it for every button in the bars themselves */
+:is(.frame > #main, body > [id^="S:"]) :is(a, button, input, summary, [tabindex]) { scroll-margin-block: calc(var(--under-bar) + 1rem) var(--over-dock); }
 
 /* Headings --------------------------------------------------------------------------------------------------------- */
 /* The name of a page: --most is its size everywhere, and only a name that has no room for it is smaller */
@@ -180,11 +186,13 @@
   .sheet-foot > .button:last-child:not(:only-child) { padding-left: 2rem; }
 }
 @media (min-width: 768px) {
+  html:has(.frame) { --foot-strip: var(--player, 0px); }
+  html:has(.dock :is([data-open], .player-says)) { --bar-up: 0px; } /* here the player gives way instead */
   .page { padding-bottom: 4rem; }
   /* The tabs stand at the right of the name, or on a line of their own where it leaves them no room */
   .page-heading { --most: min(7rem, 11vw); flex-flow: row wrap; align-items: flex-end; gap: 0.5rem 2.5rem; padding-block: 0.5rem 2.25rem; }
   .page-heading h1 { flex: 9999 1 auto; min-width: 0; line-height: 0.95; }
-  .heading-tabs { flex: 1 0 auto; justify-content: space-between; gap: 0 min(3rem, 6vw); margin-bottom: 0.375rem; }
+  .heading-tabs { flex: 1 0 auto; max-width: 100%; justify-content: space-between; gap: 0 min(3rem, 6vw); margin-bottom: 0.375rem; }
   .heading-tabs .tabs { flex: none; }
   .page-heading + .page-line { max-width: 56rem; margin-top: -1rem; padding-bottom: 1.5rem; }
   .news-heading { padding-bottom: 1.25rem; }

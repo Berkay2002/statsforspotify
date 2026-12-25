@@ -17,7 +17,7 @@ import { ListsActions } from "./lists-actions";
 import { PrivacyChoice, type Visibility } from "./privacy-choice";
 import { Setting } from "./setting";
 
-export const metadata: Metadata = { title: `Settings | ${APP_NAME}` };
+export const metadata: Metadata = { title: `Settings, ${APP_NAME}` };
 
 // Our own data says whether Spotify is connected. Whether it also answers is asked while the page already stands.
 const spotifyProblem = () => getCurrentUser().then(() => null, (error: unknown) => (error instanceof SpotifyAPIError ? error.problem : "other"));

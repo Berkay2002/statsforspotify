@@ -58,8 +58,16 @@
   body { background: var(--background); color: var(--foreground); }
 }
 
-html, main { scrollbar-width: none; }
+html { scrollbar-width: none; }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
-html::-webkit-scrollbar, main::-webkit-scrollbar { display: none; }
+html::-webkit-scrollbar { display: none; }
 a, button, summary { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }
+
+/* Without JavaScript the page still comes, but React leaves it hidden after the frame, where it waits to be put in its place. There it is
+   shown as it is, without what only a script can do, unless it says that it needs one, as the settings do. The layer is what wins over Tailwind's [hidden]. */
+@media (scripting: none) {
+  @layer theme { body > [id^="S:"]:has(> .bleed:not(.settings)):not(:has(.needs-script)) { display: block !important; } }
+  body > [id^="S:"] { padding: 0 var(--gutter) 7rem; }
+  body:has(> [id^="S:"] > .bleed:not(.settings)):not(:has(> [id^="S:"] .needs-script)) { & > .frame { min-height: 0; } & .frame > #main { flex: none; } & #main :is(.needs-script, [aria-busy]) { display: none; } }
+}

@@ -13,35 +13,12 @@ import { widthOf } from "@/lib/stats/bands";
 
 const SETTLE_MS = 300;
 
-/** Tells the page how much room the bar takes above the floating bar, or at the bottom of a computer's screen. */
-function takeRoom(player: HTMLElement | null) {
-  if (!player) return;
-  const page = document.documentElement, dock = player.parentElement!, bar = document.getElementById("bottom-nav");
-  const measure = () => {
-    // Both stand in the dock. Beside each other, the player takes no room of its own
-    const above = bar?.offsetHeight ? bar.offsetTop - player.offsetTop : player.offsetHeight;
-    page.style.setProperty("--player", `${Math.max(0, Math.round(above))}px`);
-    page.style.setProperty("--player-room", `${window.innerHeight - (dock.offsetHeight - player.offsetTop - player.offsetHeight)}px`); // on a phone: from the top of the screen to its foot
-    if (player.contains(document.activeElement)) document.activeElement!.scrollIntoView({ block: "nearest" }); // with less room the button in use may have gone out of sight
-  };
-  const observer = new ResizeObserver(measure);
-  observer.observe(player);
-  if (bar) observer.observe(bar);
-  window.addEventListener("resize", measure);
-  return () => {
-    observer.disconnect();
-    window.removeEventListener("resize", measure);
-    page.style.removeProperty("--player");
-    page.style.removeProperty("--player-room");
-  };
-}
-
 /** For the parts that go when Spotify says something new, without a press: a keyboard that was in one goes on at Play, or else in the page. */
 function keepKeyboard(part: HTMLElement | null) {
   return () => {
     if (!part?.contains(document.activeElement)) return;
     const play = document.querySelector<HTMLElement>("button.player-play");
-    (play && !part.contains(play) ? play : document.getElementById("main"))?.focus();
+    (play && !part.contains(play) ? play : document.getElementById("main"))?.focus({ preventScroll: true });
   };
 }
 
@@ -97,7 +74,7 @@ export function FloatingPlayer() {
   );
   const item = isShown ? now?.item : null;
   // The same three around the message as below, so that it stays, and the keyboard in it, when the song comes or goes
-  if (!now || !item) return words && <div ref={takeRoom} className="player-place"><section className="player"><div className="player-parts">{words}</div></section></div>;
+  if (!now || !item) return words && <div className="player-place"><section className="player"><div className="player-parts">{words}</div></section></div>;
 
   const { duration, allowed, volume, deviceName, isOnSpeaker } = now;
   const time = positionOf(now, clock);
@@ -127,7 +104,7 @@ export function FloatingPlayer() {
   );
 
   return (
-    <div ref={takeRoom} className="player-place">
+    <div className="player-place">
       <section className="player" aria-label="Your Spotify" data-open={open || undefined} onKeyDown={(event) => { if (open && event.key === "Escape") showLess(); }}>
         <div className="player-parts">
           {words}

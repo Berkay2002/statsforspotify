@@ -11,6 +11,9 @@ export const SPOTIFY_MESSAGES: Record<SpotifyProblem, string> = {
   other: "Spotify did not answer as expected. Try again in a moment.",
 };
 
+/** For a list that could not be shown because our own database did not answer. It never reads as if nothing was saved. */
+const UNREAD = "Not all of your saved lists can be read right now. Nothing is lost. Try again in a moment.";
+
 const DIGEST = "spotify:";
 
 export class SpotifyAPIError extends Error {
@@ -36,6 +39,9 @@ export function spotifyMessageFromDigest(digest: string | undefined): string | n
   const problem = digest?.startsWith(DIGEST) ? digest.slice(DIGEST.length) : "";
   return Object.hasOwn(SPOTIFY_MESSAGES, problem) ? SPOTIFY_MESSAGES[problem as SpotifyProblem] : null;
 }
+
+/** The sentence for whatever kept a list from being shown. */
+export const whyMissing = (error: unknown) => (error instanceof SpotifyAPIError ? SPOTIFY_MESSAGES[error.problem] : UNREAD);
 
 /** Decides on status and reason only: the message text can change at any time. */
 export async function spotifyErrorFrom(response: Response): Promise<SpotifyAPIError> {

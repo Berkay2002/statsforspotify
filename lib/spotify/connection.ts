@@ -1,7 +1,8 @@
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { SpotifyAPIError } from "./errors";
-import { renewKey, type ConnectionStore } from "./renew";
+import { orGiveUp, renewKey, type ConnectionStore } from "./renew";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -55,8 +56,9 @@ function connectionStore(supabase: SupabaseServerClient): ConnectionStore {
 /**
  * The person's access key for Spotify: the one from sign-in for its first hour, then a renewed one.
  * Renewing needs SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET. Without them the person must connect again.
+ * After `signal` nobody waits for a new key any longer, but it is still received and saved: the old one may no longer work.
  */
-export async function getAccessToken(rejected?: string): Promise<string> {
+export async function getAccessToken(signal: AbortSignal, rejected?: string): Promise<string> {
   const supabase = await createClient();
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new SpotifyAPIError("reconnect", 401);
@@ -67,7 +69,9 @@ export async function getAccessToken(rejected?: string): Promise<string> {
 
   const { SPOTIFY_CLIENT_ID: id, SPOTIFY_CLIENT_SECRET: secret } = process.env;
   if (!id || !secret) throw new SpotifyAPIError("reconnect", 401);
-  return (await renewKey(connectionStore(supabase), { id, secret }, rejected)).value;
+  const renewing = renewKey(connectionStore(supabase), { id, secret }, rejected);
+  after(renewing.catch(() => {})); // the server stays awake for it when the page has long been sent
+  return (await orGiveUp(renewing, signal)).value;
 }
 
 type Outcome = { error: { code: string } | null };

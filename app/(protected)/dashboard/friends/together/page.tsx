@@ -6,6 +6,7 @@ import { Cover } from "@/components/bands/cover";
 import { Still } from "@/components/friends/two-lists";
 import { PageHeading, TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
+import { APP_NAME } from "@/lib/constants";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { isNow, when } from "@/lib/stats/facts";
@@ -14,7 +15,7 @@ import { statsDetailHref } from "@/lib/stats/navigation";
 import { acrossOf } from "@/lib/stats/together";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "All of you" };
+export const metadata: Metadata = { title: `All of you, ${APP_NAME}` };
 
 /** You and your friends side by side: a broad row for every name that more than one of you has, with its rank on each list. */
 export default async function TogetherPage({ searchParams }: { searchParams: Promise<{ type?: string; time_range?: string }> }) {
