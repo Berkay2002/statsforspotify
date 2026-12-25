@@ -140,6 +140,35 @@
 .history-wide { display: none; }
 @container (min-width: 900px) { .history-narrow { display: none; } .history-wide { display: block; } .history-rank { font-size: 4rem; } .history-month { font-size: 1.0625rem; } }
 
+/* Time running down the page: one column for each rank, the date beside each stop ------------------------------------- */
+/* Phones have room for a short month beside the bands */
+.bands-down { --stop: clamp(22rem, 78svh, 40rem); }
+.pan-down { --beside: calc(var(--gutter) + 2.75rem); --across: calc(100cqw - var(--beside)); position: relative; margin: calc(var(--cross) * var(--stop) * -1) 0 0 var(--beside); height: calc(var(--n) * var(--stop)); }
+.pan-down .pan-bands { top: 0; height: 100%; }
+.stop { position: absolute; inset: calc((var(--i) + var(--cross)) * var(--stop)) 0 auto; height: calc((1 - var(--cross)) * var(--stop)); }
+.stop-date { position: absolute; top: 0.75rem; right: 100%; width: var(--beside); padding: 0 0.5rem 0 var(--gutter); font: 400 1.375rem/1 var(--font-poster); }
+.post { --lane: calc(var(--share) * var(--across)); position: absolute; left: calc(var(--top) * 100%); top: 0; bottom: 0; width: calc(var(--share) * 100% - 0.4%); display: flex; flex-direction: column; align-items: center; padding-top: 0.75rem; color: var(--on-ink); text-align: center; }
+.post-rank { font: 400 min(calc(var(--lane) * 0.62), 2.5rem)/1 var(--font-poster); font-variant-numeric: lining-nums; }
+.post-broad .post-rank { font-size: min(calc(var(--lane) * 0.62), 7rem); }
+.post-name { background: var(--ink); max-width: calc(var(--lane) - 0.5rem); margin-top: 0.375rem; overflow-wrap: anywhere; font: 400 min(calc(var(--lane) * 0.4), max(0.875rem, calc((var(--lane) - 0.5rem) / var(--half) / 0.43)), 3.5rem)/1.1 var(--font-poster); }
+.post .cover { width: 100%; height: auto; margin-top: auto; border-radius: 0; }
+@container (max-width: 999.9px) { .post:not(.post-broad) .post-name { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
+@container (min-width: 1000px) { .pan-down { --beside: calc(var(--gutter) + 7rem); } .stop-date { font-size: 2.25rem; } }
+
+/* Ink up to a hard edge that stands still on the screen: a clip of 1 px for each px of scroll. The page needs at least the rest of the screen below the picture, or its end is never printed. */
+.printed { --edge: 75%; position: relative; }
+.printed-under { display: none; }
+.printed-ink { background: var(--background); }
+@supports (animation-timeline: view()) and (animation-range: cover) {
+  @media (prefers-reduced-motion: no-preference) {
+    .printed { view-timeline: --printing block; view-timeline-inset: var(--edge) calc(100% - var(--edge)); } /* the timeline is a line across the screen: it starts when the top is there and ends when the foot is */
+    .printed-under { display: block; position: absolute; inset: 0; }
+    .printed-under [class*="ink-"] { --ink: var(--surface); --on-ink: var(--foreground); }
+    .printed-ink { position: relative; animation: printing linear both; animation-timeline: --printing; animation-range: cover; }
+  }
+}
+@keyframes printing { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
 /* Ranked rows below the top ten ------------------------------------------------------------------------------------- */
 .rank-rows { container: rows / inline-size; padding: 0.75rem var(--gutter) 0; }
 .rank-row { --side: 3.25rem; display: flex; align-items: center; gap: 0.75rem; min-height: 4.25rem; break-inside: avoid; }
