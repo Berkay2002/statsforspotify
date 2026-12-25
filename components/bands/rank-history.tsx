@@ -11,9 +11,8 @@ const css = (vars: Record<`--${string}`, number>) => vars as CSSProperties;
 /**
  * One artist, song or album through all its saved lists, oldest first: a broad band from edge to edge with its rank inside, cut where it was off the list.
  * Pointing at it, touching it or the arrow keys tell the rank on any one date. Give it `points` from every saved list, also those without the item.
- * Until then the text below tells its whole life, or `rest`, which may be empty.
  */
-export function RankHistory({ name, points, rest }: { name: string; points: Point[]; rest?: string }) {
+export function RankHistory({ name, points }: { name: string; points: Point[] }) {
   const [chosen, setChosen] = useState<number | null>(null);
   // A phone has room for about seven figures, a computer for twice as many
   const [narrow, wide] = useMemo(() => [[7, 135], [14, 62]].map(([levels, gap]) => ({ ...drawHistory(points, levels), months: monthsOf(points, gap) })), [points]);

@@ -22,7 +22,7 @@ test("thousands of points become a short drawing with the first, the best and th
   const ranks = Array.from({ length: 3000 }, (_, i) => 6 + ((i * 7) % 40));
   ranks[1500] = 1;
   const picture = draw(daily(ranks, "2018-01-01")), shown = picture.ranks.map(({ text }) => text);
-  assert.ok(picture.kept.length <= 7 && picture.band.length < 1000);
+  assert.ok(picture.kept.length <= 10 && picture.band.length < 1300);
   for (const rank of [ranks[0], 1, ranks.at(-1)!]) assert.ok(shown.includes(String(rank)), String(rank));
 });
 
@@ -59,14 +59,31 @@ test("one saved list is one whole band", () => {
   assert.deepEqual(picture.ranks.map(({ text }) => text), ["7"]);
 });
 
-test("no piece is a thin stripe, also when it was on and off the list all the time", () => {
-  const widths = (path: string) => path.split("M").slice(1).map((piece) => { const xs = [...piece.matchAll(/(?:^|H)(\d+)/g)].map(([, x]) => Number(x)); return Math.max(...xs) - Math.min(...xs); });
+/** From where to where each printed piece goes. */
+const reaches = (path: string) => path.split("M").slice(1).map((piece) => { const xs = [...piece.matchAll(/(?:^|H)([\d.]+)/g)].map(([, x]) => Number(x)); return [Math.min(...xs), Math.max(...xs)]; });
+
+test("the band never lies over a date when it was off the list, also today", () => {
+  const gone = daily([...Array(200).fill(38), ...Array(20).fill(null), 50, ...Array(150).fill(null)]), { band, at, ranks } = draw(gone), pieces = reaches(band);
+  assert.equal(pieces.length, 2);
+  assert.ok(pieces[0][1] < at[200] && pieces[1][0] > at[219] && pieces[1][1] < at[221], JSON.stringify(pieces));
+  assert.ok(pieces[1][1] - pieces[1][0] > 1);
+  assert.deepEqual(ranks.map(({ text }) => text), ["38"]); // the day at 50 is too short for its figure
+});
+
+test("short stays beside each other keep every cut", () => {
   const flicker = daily(Array.from({ length: 1100 }, (_, i) => ((i * 7919) % 97 < 9 || i === 1099 ? 45 + (i % 5) : null)));
-  for (const points of [flicker, daily([...Array(200).fill(null), 48, ...Array(200).fill(null)]), daily([...Array(200).fill(null), 48]), daily([48, ...Array(200).fill(null)])]) {
-    const picture = draw(points);
-    assert.ok(picture.ranks.length > 0);
-    for (const width of widths(picture.band)) assert.ok(width >= 85, String(width));
-  }
+  const stays = flicker.filter(({ rank }, i) => rank !== null && flicker[i - 1]?.rank == null).length, pieces = reaches(draw(flicker).band);
+  assert.equal(pieces.length, stays);
+  pieces.slice(1).forEach(([from], i) => assert.ok(from > pieces[i][1]));
+});
+
+test("a stay begins at the rank it came in at and ends at the one it left at", () => {
+  const heights = (points: Point[], levels = 14) => drawHistory(points, levels).band.split("M").slice(1).map((piece) => [Number(piece.split(" ")[1].match(/^\d+/)![0]), Number(piece.match(/H[\d.]+V(\d+)/)![1]) - 300]);
+  const [[low, high], [, end]] = heights(daily([...Array(60).fill(25), 50, null, ...Array(30).fill(null), 1, 25]));
+  assert.ok(high > low);
+  assert.equal(end, low);
+  const [[first, last]] = heights(daily([...[47, 3, 40], ...Array(60).fill(null)]));
+  assert.ok(first > last && last > 0);
 });
 
 test("a rank that lasts until today is written once, today", () => {

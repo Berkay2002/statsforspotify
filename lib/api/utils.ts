@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { SpotifyAPIError, type SpotifyProblemBody } from "@/lib/spotify/errors";
-import { isTimeRange } from "@/lib/spotify/time-range";
 
 async function getAuthContext() {
   const supabase = await createClient();
@@ -71,11 +70,4 @@ export function serverErrorResponse(message: string = "Internal server error") {
  */
 export function validateItemType(type: string | null): type is "artist" | "track" | "album" {
   return type !== null && ["artist", "track", "album"].includes(type);
-}
-
-/**
- * Validates time range
- */
-export function validateTimeRange(timeRange: string | null): timeRange is "short_term" | "medium_term" | "long_term" {
-  return isTimeRange(timeRange);
 }
