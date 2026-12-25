@@ -45,11 +45,13 @@ test("a short absence is a cut too, and every figure is a rank it really had", (
   for (const { text } of picture.ranks) assert.ok(points.some(({ rank }) => rank === Number(text)));
 });
 
-test("months never come too close, a January says its year, and a few days get dates", () => {
-  const xs = monthsOf(daily(Array(700).fill(1)), 130);
-  assert.ok(xs.some(({ text }) => text === "2027"));
-  xs.slice(1).forEach(({ x }, i) => assert.ok(x - xs[i].x >= 130));
-  assert.deepEqual(monthsOf(daily([1, 1, 2]), 130).map(({ text }) => text), ["10 Jan", "12 Jan"]);
+test("the months are evenly spaced with every January as its year, and a few days get dates", () => {
+  for (const days of [100, 200, 300, 430, 700, 1100, 2500, 6000]) for (const gap of [62, 110, 135]) for (const from of ["2024-02-23", "2023-11-02", "2024-07-30"]) {
+    const names = monthsOf(daily(Array(days).fill(1), from), gap), steps = names.slice(1).map(({ x }, i) => ((x - names[i].x) * (days - 1)) / 1000 / 30.4);
+    assert.ok(names.length && steps.every((step) => Math.abs(step - Math.round(steps[0])) < 0.12 && step * 30.4 * 1000 / (days - 1) >= gap * 0.93), `${days} ${gap} ${JSON.stringify(names)}`);
+    if (days >= 700) assert.ok(names.some(({ text }) => /^20\d\d$/.test(text)));
+  }
+  assert.deepEqual(monthsOf(daily([1, 1, 2]), 135).map(({ text }) => text), ["10 Jan", "12 Jan"]);
 });
 
 test("one saved list is one whole band", () => {

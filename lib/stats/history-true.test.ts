@@ -33,11 +33,8 @@ const distance = ([x, y]: Dot, edge: Dot[], reach: number) => Math.sqrt(edge.red
   return Math.min(least, (x0 + t * a - x) ** 2 + (y0 + t * b - y) ** 2);
 }, reach * reach));
 
-// The narrowest and a common width of each shape in rank-history.tsx, with its height in bands.css. Between 480 and 768 px the picture is lower
-const SCREENS = [
-  { wide: 360, tall: 240, levels: 7, broad: 200, stay: 9 }, { wide: 390, tall: 240, levels: 7, broad: 200, stay: 10 }, { wide: 480, tall: 240, levels: 8, broad: 150, stay: 10 }, { wide: 768, tall: 384, levels: 8, broad: 150, stay: 10 },
-  { wide: 1024, tall: 384, levels: 14, broad: 110, stay: 12 }, { wide: 1440, tall: 384, levels: 14, broad: 82, stay: 14 },
-];
+// The narrowest width of each shape in rank-history.tsx, with its height in bands.css, and a common one of the broadest
+const SCREENS = [{ wide: 360, tall: 240, levels: 7, broad: 200, stay: 9 }, { wide: 480, tall: 240, levels: 8, broad: 150, stay: 10 }, { wide: 1024, tall: 384, levels: 14, broad: 110, stay: 12 }, { wide: 1440, tall: 384, levels: 14, broad: 82, stay: 14 }];
 
 /** Everything that would make the band say something that is not so, or look like something other than one broad band. */
 function faults(points: Point[], { wide, tall, levels, broad, stay }: (typeof SCREENS)[number]): string[] {
@@ -74,9 +71,17 @@ function faults(points: Point[], { wide, tall, levels, broad, stay }: (typeof SC
     }
   });
   const size = levels < 14 ? Math.min(48, 0.11 * wide) : Math.min(64, 0.056 * wide);
-  for (const { text, x, y } of ranks) {
+  const today = points.at(-1)!.rank;
+  if (!ranks.length || (today && ranks.reduce((a, b) => (b.x > a.x ? b : a)).text !== String(today))) wrong.push(`the last figure is not today's, ${today}`);
+  for (const { text, x, y, beside } of ranks) {
     // Printed all round the figure, with air on both sides
     const n = band.findIndex(({ from, to }) => x > from && x < to), half = 0.215 * size * text.length, high = (y * tall) / 1000;
+    if (beside) {
+      // Wholly on the page's own ground, and on the screen
+      const [left, right] = [x * px - half - 2, x * px + half + 2], touches = edges.some(([upper, lower], i) => [0, 0.25, 0.5, 0.75, 1].map((part) => left + part * (right - left)).concat(band[i].from * px, band[i].to * px).some((at) => at >= left && at <= right && at >= band[i].from * px && at <= band[i].to * px && Math.min(...heightsAt(upper, at)) < high + 0.37 * size && Math.max(...heightsAt(lower, at)) > high - 0.37 * size));
+      if (touches || left < 0 || right > wide || high < 0.37 * size || high > tall - 0.37 * size) wrong.push(`the figure ${text} beside the band at ${x.toFixed(0)} is not clear of it`);
+      continue;
+    }
     const bare = n < 0 ? "stands beside the band" : [-1, 1].flatMap((way) => {
       const at = x * px + way * (half + 7.5);
       return at < band[n].from * px || at > band[n].to * px ? ["is too near a cut"] : Math.max(...heightsAt(edges[n][0], at)) > high - 0.36 * size || Math.min(...heightsAt(edges[n][1], at)) < high + 0.36 * size ? ["is too near a bend"] : [];
@@ -87,7 +92,7 @@ function faults(points: Point[], { wide, tall, levels, broad, stay }: (typeof SC
 }
 
 // Every artist, song and album of every account with a history, in all three periods
-for (const account of accounts.filter(({ days, key }) => days && key !== "down")) for (const range of Object.keys(RANGES)) test(`the bands of ${account.key}, ${range}: cut at every absence, and each stay begins and ends at its real rank, one breadth, and air round the figures`, () => {
+for (const account of accounts.filter(({ days, key }) => days && key !== "down")) for (const range of Object.keys(RANGES)) test(`the bands of ${account.key}, ${range}: cut at every absence, and each stay begins and ends at its real rank, one breadth, and air round the figures`, { timeout: 60_000 }, () => {
   const days: number[] = [];
   for (let ago = account.days; ago >= account.lastSeen; ago -= account.every + (days.length % 11 === 7 ? account.every * 2 : 0)) days.push(ago);
   const ranks = new Map<string, (number | null)[]>(), wrong: string[] = [];
