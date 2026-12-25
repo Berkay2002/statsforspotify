@@ -910,7 +910,7 @@ const flows = {
     const button = (name) => page.getByRole("button", { name }), between = (a, b) => sql(`select status from friendships where user_id='${idOf(a)}' and friend_id='${idOf(b)}'`);
     await page.goto(`${base}/dashboard/friends`);
     const focused = () => page.evaluate(() => document.activeElement.textContent), said = page.locator("#friend-said");
-    await expect(page.getByText("Friends see all your saved lists")).toBeVisible();
+    await expect(page.locator("#main").getByText("Friends see all your saved lists")).toBeVisible();
     await button("Accept: Elif Demir").press("Enter");
     await expect(button("Accept: Elif Demir")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Elif Demir" })).toBeVisible();
