@@ -9,7 +9,7 @@ export function Cover({ src, sizes = "110px", eager }: { src: string | null; siz
   if (!src || failed === src) return <span className="cover cover-none" />;
   return (
     <Image
-      className="cover" src={src} alt="" width={300} height={300} sizes={sizes} loading={eager ? "eager" : "lazy"}
+      className="cover" src={src} alt="" width={300} height={300} sizes={sizes} loading={eager ? "eager" : "lazy"} fetchPriority="low" // the words and their fonts come first
       onError={() => setFailed(src)}
       ref={(image) => { if (image?.complete && !image.naturalWidth) setFailed(src); }} // it may have failed before React was there
     />

@@ -8,8 +8,9 @@ import { AnalyticsWrapper } from "@/components/analytics-wrapper"
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants"
 import { SpotifyPlayerProvider } from "@/lib/spotify/player-context"
 
-const text = Special_Gothic({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-text", display: "swap" });
-const condensed = Special_Gothic_Condensed_One({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-condensed", display: "swap" });
+// Only the subsets named here are fetched in advance. The others are still there for the names that need them.
+const text = Special_Gothic({ subsets: ["latin"], axes: ["wdth"], variable: "--font-text", display: "swap" });
+const condensed = Special_Gothic_Condensed_One({ subsets: ["latin"], weight: "400", variable: "--font-condensed", display: "swap" });
 
 export const metadata: Metadata = {
   title: APP_NAME,
