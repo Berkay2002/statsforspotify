@@ -74,7 +74,7 @@ export function BandPicture({ dates, items, depth = 10, open, covers = "all", ea
                         <span className="lane-note">
                           {item.explicit && <Explicit />}
                           {item.by && <span className="lane-by" dir="auto">{item.by}</span>}
-                          {item.note && <span className="lane-move">{item.note.short}<span className={item.by ? "lane-rest" : undefined}>{item.note.rest}</span></span>}
+                          {item.note && <span className="lane-move">{item.note.short}<span className="lane-rest">{item.note.rest}</span></span>}
                         </span>
                       )}
                     </LaneText>

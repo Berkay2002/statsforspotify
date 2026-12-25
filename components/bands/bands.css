@@ -67,7 +67,7 @@
 .pan { height: calc(var(--date-row) + var(--h) + var(--story, 0px)); }
 .col-date {
   position: absolute; left: calc(var(--cross) * 100% - 0.75rem); right: 0.75rem; height: var(--date-row);
-  display: flex; align-items: center; font: 400 1.75rem/1 var(--font-poster); white-space: nowrap;
+  display: flex; align-items: center; font: 400 min(1.75rem, 7.2cqw)/1 var(--font-poster); white-space: nowrap; /* large text must not push two dates into each other */
 }
 .col-list { position: absolute; inset: var(--date-row) 0 auto; height: var(--h); }
 .lane {
@@ -100,11 +100,12 @@
 /* A long name on a tall lane takes two lines */
 .lane-long .lane-name { padding-bottom: 0.04em; margin-bottom: 0; } /* a cut name must not show the top of its next line */
 .lane-two .lane-name { -webkit-line-clamp: 2; line-height: 1; font-size: max(min(0.9375rem, 4.1cqw), min(calc(var(--lane) * 0.27), calc(var(--room) / var(--len) / 0.24))); }
-.lane-note { display: flex; align-items: baseline; gap: 0.35em; min-width: 0; font-size: 0.8125rem; line-height: 1.15; }
+.lane-note { display: flex; align-items: baseline; gap: 0.35em; min-width: 0; font-size: min(0.8125rem, 4.1cqw); line-height: 1.15; }
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.lane-by + .lane-move { font-weight: 600; }
+.lane-by + .lane-move { flex: none; font-weight: 600; }
 .lane-by + .lane-move .lane-rest { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-.lane-move { flex: none; }
+.lane-move { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@container (max-width: 22rem) { .lane-rest { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } } /* "Up 3" is enough on the smallest phones and with large text */
 .lane-picture { flex: none; width: calc(var(--side) + 0.25rem); height: var(--side); padding: 0.25rem 0.25rem calc(0.25rem + var(--h) * 0.006); display: flex; justify-content: flex-end; }
 .cover { display: block; height: 100%; width: auto; aspect-ratio: 1; border-radius: 4px; }
 .cover-none { background: linear-gradient(currentColor, currentColor) 0 62% / 100% 24% no-repeat, color-mix(in srgb, currentColor 22%, transparent); }
@@ -140,10 +141,10 @@
   .since-view .pan-bands { overflow: visible; width: calc(var(--n) * 52.5cqw); left: calc(var(--pitch) + 19.5cqw - (var(--n) - 1) * 52.5cqw); }
   .since-view .col:not(:last-child) :is(.lane, .col-date) { left: var(--gutter); right: auto; width: calc(25cqw - var(--gutter)); }
   .since-view .col:not(:last-child) .lane { padding: 0 1.75cqw 0 0; }
-  .since-view .col:not(:last-child) .lane-name { -webkit-line-clamp: 2; line-height: 1.05; font-size: max(0.6875rem, min(1.1875rem, calc((23.25cqw - var(--gutter)) / var(--half) / 0.485))); }
+  .since-view .col:not(:last-child) .lane-name { -webkit-line-clamp: 2; line-height: 1.05; font-size: max(min(0.6875rem, 3.5cqw), min(1.1875rem, calc((23.25cqw - var(--gutter)) / var(--half) / 0.485))); }
   .since-view .col:not(:last-child) .lane:nth-child(-n + 6) .lane-name { -webkit-line-clamp: 3; }
-  .since-view .col:not(:last-child) .col-date { font-size: 1.1875rem; }
-  .since-view .col:not(:last-child) .lane-long .lane-name.lane-name { -webkit-line-clamp: 3; line-height: 1; font-size: 0.84375rem; }
+  .since-view .col:not(:last-child) .col-date { font-size: min(1.1875rem, 4.9cqw); }
+  .since-view .col:not(:last-child) .lane-long .lane-name.lane-name { -webkit-line-clamp: 3; line-height: 1; font-size: min(0.84375rem, 4.2cqw); }
   .first-visit .since-view .col { left: 0; }
   .first-visit .since-view .pan-bands { left: 0; width: 100%; }
 }
@@ -158,7 +159,7 @@
 .reel { position: relative; }
 .reel .band-stage { --story: 4.5rem; --h: clamp(24rem, min(100svh - var(--bar) - var(--date-row) - var(--story) - 4.25rem, 150cqw), 56rem); }
 .reel [data-following] .col-story { visibility: hidden; }
-.col-story { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(var(--date-row) + var(--h) + 0.875rem); font: 400 1.75rem/1.05 var(--font-poster); text-wrap: balance; }
+.col-story { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(var(--date-row) + var(--h) + 0.875rem); font: 400 min(1.75rem, 7.2cqw)/1.05 var(--font-poster); text-wrap: balance; }
 .reel-covers { display: none; }
 
 @media (min-height: 560px) and (prefers-reduced-motion: no-preference) {
@@ -169,7 +170,7 @@
     .reel .reel-view { overflow: visible; }
     .reel .reel-buttons { display: none; }
     /* The sentence about the one you follow takes the place of the sentence about the date */
-    .reel .reel-story { position: absolute; left: 0; top: calc(var(--date-row) + var(--h) + 0.875rem); min-height: 0; font-size: 1.5rem; }
+    .reel .reel-story { position: absolute; left: 0; top: calc(var(--date-row) + var(--h) + 0.875rem); min-height: 0; font-size: min(1.5rem, 6.2cqw); }
     .reel .pan { animation: pan-back 1ms linear both; animation-timeline: --reel; animation-range: contain 0% contain 100%; }
     .reel .reel-view .lane-picture { visibility: hidden; }
     .reel .reel-covers .lane-picture { padding-right: 0; }
@@ -217,7 +218,6 @@
 @container (max-width: 699.9px) { .periods .pan { --cross: 0.47; } .periods .col-date { white-space: normal; font-size: min(1.25rem, 5cqw); } }
 
 .part-visit .since-view-stage { margin: 1rem calc(var(--gutter) * -1) 0; --h: 26rem; }
-.since-view .col-date { font-size: 1.75rem; }
 
 .facts { margin: 2.25rem calc(var(--gutter) * -1) 0; display: grid; gap: 2rem; }
 .facts dt { position: relative; height: 4.5rem; display: flex; align-items: center; padding-left: var(--gutter); font: 400 2.25rem/1 var(--font-poster); color: var(--on-ink); }
@@ -270,7 +270,7 @@
 .list-tab[aria-current] { color: var(--foreground); font-weight: 600; }
 .dash-bar nav:first-child .list-tab { padding: 0 0.625rem; font-size: 1.125rem; }
 .dash-bar nav:first-child .list-tab::before { inset-inline: 0.625rem; }
-@media (max-width: 359px) { .example-note { font-size: 0.75rem; } .first-band { flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.25rem; } .row { gap: 0.5rem; } .row-rank { width: 1.5rem; } .row-move { width: 3.25rem; } .dash-bar .list-tab.list-tab { padding-inline: 0.3rem; } .dash-bar .list-tab.list-tab::before { inset-inline: 0.3rem; } .dash-bar { justify-content: flex-start; column-gap: 0.5rem; } }
+@media (max-width: 359px) { .example-note { font-size: 0.75rem; } .first-band { flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.25rem; } .row { column-gap: 0.5rem; } .row-rank { width: 1.5rem; } .row-move { width: 3.25rem; } .dash-bar .list-tab.list-tab { padding-inline: 0.3rem; } .dash-bar .list-tab.list-tab::before { inset-inline: 0.3rem; } .dash-bar { justify-content: flex-start; column-gap: 0.5rem; } }
 .tab-label { transition: opacity 160ms ease; }
 .tab-label[data-pending] { opacity: 0.5; }
 .dash-head { padding: 0.75rem var(--gutter) 1rem; }
@@ -285,7 +285,7 @@
 .credit { position: absolute; z-index: 1; top: 0; right: var(--gutter); height: var(--date-row); display: flex; align-items: center; gap: 0.75rem; font-size: 0; }
 .credit a { flex: none; display: flex; align-items: center; min-height: 2.75rem; color: #000; }
 .dark .credit a { color: #fff; }
-.credit svg { width: 5.25rem; height: auto; }
+.credit svg { width: min(5.25rem, 26.25cqw); height: auto; }
 .dash-part { padding-top: 3.5rem; }
 .dash-subtitle { padding: 0 var(--gutter); font: 400 2.25rem/1 var(--font-poster); text-wrap: balance; }
 
@@ -293,21 +293,22 @@
 .move { position: relative; display: flex; align-items: center; height: 4rem; padding: 0.25rem 0.375rem 0.25rem 30%; overflow: clip; color: var(--on-ink); }
 .move > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--ink); }
 .move-text { position: relative; flex: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-right: 0.5rem; }
-.move-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; font: 400 1.625rem/1.12 var(--font-poster); }
-.move-note { display: flex; align-items: baseline; gap: 0.5em; font-size: 0.875rem; line-height: 1.2; }
-.move-note strong { font-weight: 500; }
+.move-name { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; font: 400 min(1.625rem, 6.7vw)/1.12 var(--font-poster); }
+.move-note { display: flex; align-items: baseline; gap: 0.5em; font-size: min(0.875rem, 4.1vw); line-height: 1.2; }
+.move-note strong { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.move-note .truncate + strong { flex: none; }
 @media (max-width: 767.9px) { .move-rest { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
-.move-picture { position: relative; flex: none; display: flex; align-items: center; gap: 0.375rem; height: 100%; padding: 0.25rem 0; }
+.move-picture { position: relative; flex: none; display: flex; align-items: center; gap: 0.375rem; height: 100%; max-height: 17.5vw; padding: 0.25rem 0; }
 .move-left { padding-right: 14%; padding-left: var(--gutter); }
 .move-left > svg { width: 88%; }
 
 .rows { margin-top: 1rem; padding: 0 var(--gutter); }
-.row { display: flex; align-items: center; gap: 0.75rem; min-height: 4rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; min-height: 4rem; }
 .row-rank { flex: none; width: min(2rem, 9vw); font: 400 1.625rem/1 var(--font-poster); }
 .row-picture { flex: none; display: flex; align-items: center; gap: 0.5rem; height: min(3.5rem, 15vw); padding: 0.125rem 0; }
 .row .spotify-icon { color: #000; }
 .dark .row .spotify-icon { color: #fff; }
-.row-name { flex: 1; min-width: 0; min-height: 3rem; display: flex; flex-direction: column; justify-content: center; font-weight: 600; font-size: 1.0625rem; line-height: 1.2; overflow-wrap: anywhere; }
+.row-name { flex: 1 1 5em; min-width: 0; min-height: 3rem; display: flex; flex-direction: column; justify-content: center; font-weight: 600; font-size: 1.0625rem; line-height: 1.2; overflow-wrap: anywhere; }
 .row-by { font-weight: 400; font-size: 0.9375rem; color: var(--muted-foreground); }
 .row-by .explicit { --ink-behind: var(--background); }
 .row-move { flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.125rem; width: min(3.75rem, 16vw); font-size: min(0.875rem, 3.8vw); font-weight: 500; }
