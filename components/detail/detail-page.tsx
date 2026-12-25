@@ -15,21 +15,16 @@ import { Notice } from "@/components/ui/notice";
 import { getAlbumDetails, getArtistDetails, getTrackDetails } from "@/lib/spotify/api";
 import { SpotifyAPIError } from "@/lib/spotify/errors";
 import { isSpotifyId } from "@/lib/spotify/ids";
-import { parseTimeRange } from "@/lib/spotify/time-range";
+import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { authorizeStatsOwner, StatsAccessError } from "@/lib/stats/access";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { fetchFriendsWithIt, fetchHistory, fetchSavedItem, fetchSongs, type DetailItem } from "@/lib/stats/detail";
 import { placeOf, when } from "@/lib/stats/facts";
+import { inkMoves } from "@/lib/stats/moves";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { createStatsAccessStore } from "@/lib/stats/server";
 import { createClient } from "@/lib/supabase/server";
-
-const PERIODS: { value: TimeRange; short: string; long: string }[] = [
-  { value: "short_term", short: "4 weeks", long: "About 4 weeks" },
-  { value: "medium_term", short: "6 months", long: "About 6 months" },
-  { value: "long_term", short: "Year", long: "About a year" },
-];
 
 export interface DetailProps { params: Promise<{ id: string }>; searchParams: Promise<{ time_range?: string; user_id?: string; view?: string }> }
 
@@ -99,6 +94,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   const item = answer, { points, latest, move, elsewhere, ever } = history;
   const songs = latest ? await fetchSongs(supabase, ownerId, range, latest.id, type === "artist" ? { artist: id } : { album: type === "album" ? id : item.album?.id ?? "" }) : [];
   const more = type === "track" ? songs.filter((song) => song.id !== id) : songs;
+  const inks = inkMoves(more, new Map([[id, 1]])); // the band above has the first ink
   const whose = own ? "your" : `${friend.displayName}’s`, spotifyUrl = `https://open.spotify.com/${type}/${id}`;
   const place = placeOf(points), rank = place && "rank" in place ? place.rank : null, best = Math.min(...points.map((point) => point.rank ?? Infinity));
   const moved = points.some((point) => point.rank !== points[0].rank);
@@ -148,7 +144,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
           <h2 id="songs-title" className="page-subtitle">
             {item.album ? <Link href={href("album", item.album.id)} className="text-link" dir="auto" translate="no">{item.album.name}</Link> : `${more.length} ${more.length === 1 ? "song" : "songs"} in ${whose} top 50`}
           </h2>
-          <ol className="rank-rows">{more.map((song) => <RankRow key={song.id} item={song} href={href("track", song.id)} />)}</ol>
+          <ol className="rank-rows">{more.map((song) => <RankRow key={song.id} item={song} href={href("track", song.id)} ink={inks.get(song.id)} />)}</ol>
         </section>
       )}
 

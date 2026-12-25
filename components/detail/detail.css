@@ -27,16 +27,14 @@
 .detail-spotify svg { width: max(70px, 5.75rem); height: auto; }
 .detail-problem { flex-basis: 100%; max-width: 38rem; line-height: 1.4; }
 
-/* The day that is touched stands where the months are, so that nothing below has to wait for it */
-.detail-band { padding-top: 1.5rem; }
-.detail-band .history { container-type: inline-size; }
-.detail-band .history-text { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; min-height: 0; height: var(--months); max-width: none; padding-block: 0; font: 400 1.5rem/1 var(--font-poster); white-space: pre; pointer-events: none; }
+/* The day that is touched stands in the space above the band, where neither the finger nor the floating bar covers it */
+.detail-band { padding-top: 2.5rem; }
+.detail-band .history-text { position: absolute; inset: auto 0 100%; min-height: 0; max-width: none; padding-block: 0 0.625rem; font: 400 1.5rem/1 var(--font-poster); pointer-events: none; }
 .detail-band .history-text b { font-weight: 400; }
-.detail-band .history:has(.history-line) .history-month { visibility: hidden; }
 
 .friend-ranks { padding: 0.75rem var(--gutter) 0; }
-.friend-ranks a { display: flex; align-items: center; gap: 0.875rem; min-height: 3.5rem; font: 400 1.75rem/1.05 var(--font-poster); overflow-wrap: anywhere; }
-.friend-ranks b { flex: none; width: 2.5rem; font-size: 3rem; font-weight: 400; line-height: 1; text-align: right; }
+.friend-ranks a { display: flex; align-items: center; gap: 0.625rem; min-height: 3.75rem; font: 400 1.6875rem/1.05 var(--font-poster); overflow-wrap: anywhere; }
+.friend-ranks b { flex: none; width: 2.625rem; font-size: 3rem; font-weight: 400; line-height: 1; text-align: right; white-space: nowrap; }
 
 /* Text twice as large on a phone: no room beside the picture */
 @container (max-width: 16rem) {
@@ -58,11 +56,11 @@
   .detail-rank b { font-size: inherit; }
   .detail-facts { padding-top: 0.75rem; }
   .detail-actions { align-self: start; padding-top: 1.5rem; }
-  .detail-band { padding-top: 2.5rem; }
+  .detail-band { padding-top: 3.25rem; }
   .detail-band .history-text { font-size: 2rem; }
-  .friend-ranks { columns: 2; column-gap: 4rem; }
-  .friend-ranks a { min-height: 4rem; font-size: 2.25rem; break-inside: avoid; }
-  .friend-ranks b { width: 3rem; font-size: 3.5rem; }
+  .friend-ranks { columns: 2 30rem; column-gap: 3.5rem; }
+  .friend-ranks a { gap: 1rem; min-height: 4.6875rem; font-size: 2.5rem; break-inside: avoid; }
+  .friend-ranks b { width: 3.5rem; font-size: 4rem; }
 }
 
 /* While it loads: unprinted where the name, the picture and the band will be */
