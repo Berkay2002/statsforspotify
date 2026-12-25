@@ -36,9 +36,9 @@ const link = (type: StatsItemType, id: string) => `https://open.spotify.com/${ty
 
 /**
  * The signed-in user's list right now, and what has changed on it since last time: see since.ts.
- * `meanwhile` gets the names that the picture of the top ten draws, today's and then those who were in it, as soon as they are known.
+ * `drawing` gets the names that the picture of the top ten draws, today's and then those who were in it, as soon as they are known. What it starts comes back as `drawn`.
  */
-export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange, meanwhile?: (drawn: Known[]) => void): Promise<ChangedList> {
+export async function fetchChangedList<T = never>(type: StatsItemType, timeRange: TimeRange, drawing?: (names: Known[]) => T): Promise<ChangedList & { drawn?: T }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const [now, compared] = await Promise.all([
@@ -46,9 +46,10 @@ export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange
     user && listBefore(supabase, user.id, timeRange),
   ]);
 
-  const { before, items } = await changesSince(supabase, user?.id ?? "", type, timeRange, now as (typeof now)[number][], compared, undefined, meanwhile && ((before) => {
+  let drawn: T | undefined;
+  const { before, items } = await changesSince(supabase, user?.id ?? "", type, timeRange, now as (typeof now)[number][], compared, undefined, drawing && ((before) => {
     const ten = new Set([...now, ...before].filter(({ rank }) => rank <= 10).map(({ id }) => id));
-    meanwhile([...alone(type, now), ...before.filter(({ id }) => !now.some((item) => item.id === id))].filter(({ id }) => ten.has(id)));
+    drawn = drawing([...alone(type, now), ...before.filter(({ id }) => !now.some((item) => item.id === id))].filter(({ id }) => ten.has(id)));
   }));
 
   const present = new Set(now.map((item) => item.id));
@@ -58,7 +59,7 @@ export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange
       spotifyUrl: link(type, item.id), explicit: "explicit" in item && item.explicit, rank: item.rank, previousRank: item.previousRank, movement: item.movement,
     })),
     left: before.filter((row) => !present.has(row.id)).map((row) => ({ id: row.id, name: row.name, imageUrl: row.imageUrl, artistId: row.artistId ?? null, previousRank: row.rank, spotifyUrl: link(type, row.id) })),
-    comparedWith: before.length ? compared!.created_at : null,
+    comparedWith: before.length ? compared!.created_at : null, drawn,
   };
 }
 
