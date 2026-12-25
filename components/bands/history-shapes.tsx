@@ -14,13 +14,14 @@ const css = (vars: Record<`--${string}`, number>) => vars as CSSProperties;
 /** A band through time with its ranks and months, once for each shape of the screen. */
 export function HistoryShapes({ pictures }: { pictures: ReturnType<typeof picturesOf> }) {
   return pictures.map((picture, shape) => (
-    <div key={shape} className="history-shape" aria-hidden>
-      <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
-        {[...picture.guessed, ...picture.band].map(({ from, to, path }, n) => (
-          <svg key={path} className={n < picture.guessed.length ? "history-guessed" : undefined} x={from} width={Math.max(0, to - from)} height={1000} viewBox={`${from} 0 ${Math.max(0.1, to - from)} 1000`} preserveAspectRatio="none"><path d={path} /></svg>
+    <div key={shape} className="history-shape" style={css({ "--high": picture.high })} aria-hidden>
+      <svg viewBox={`0 ${picture.top} 1000 ${picture.high}`} preserveAspectRatio="none">
+        {[...picture.guessed, ...picture.off, ...picture.band].map(({ from, to, path }, n) => (
+          <svg key={path} className={n < picture.guessed.length + picture.off.length ? "history-unprinted" : undefined} x={from} width={Math.max(0, to - from)} height={1000} viewBox={`${from} 0 ${Math.max(0.1, to - from)} 1000`} preserveAspectRatio="none"><path d={path} /></svg>
         ))}
       </svg>
-      {picture.ranks.map(({ x, y, text, beside }) => <span key={`${x} ${y}`} className="history-rank" data-beside={beside} style={css({ "--x": x, "--y": y })}>{text}</span>)}
+      {picture.offAt && <span className="history-off" style={css({ "--x": picture.offAt.x, "--y": picture.offAt.y - picture.top })}>Not on the list</span>}
+      {picture.ranks.map(({ x, y, text }) => <span key={`${x} ${y}`} className="history-rank" style={css({ "--x": x, "--y": y - picture.top })}>{text}</span>)}
       {picture.months.map(({ x, text }) => <span key={x} className="history-month" data-edge={x === 0 ? "start" : x === 1000 ? "end" : undefined} style={css({ "--x": x })}>{text}</span>)}
     </div>
   ));

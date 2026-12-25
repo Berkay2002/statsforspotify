@@ -179,20 +179,21 @@
 
 /* One band through all its saved lists ------------------------------------------------------------------------------- */
 .history { --tall: 15rem; --months: 2.25rem; container-type: inline-size; position: relative; padding-top: 2.75rem; }
-.history-band { position: relative; height: calc(var(--tall) + var(--months)); color: var(--on-ink); touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
-.history-shape > svg { display: block; width: 100%; height: var(--tall); fill: var(--ink); }
-.history-band .history-guessed { fill: var(--surface); }
+.history-band { position: relative; color: var(--on-ink); touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.history-shape { position: relative; padding-bottom: var(--months); }
+.history-shape > svg { display: block; width: 100%; height: calc(var(--high) * var(--tall) / 1000); fill: var(--ink); } /* no empty room above or under the band */
+.history-band .history-unprinted { fill: var(--surface); }
 /* The SCREENS of history-shapes.tsx, and the two shapes of each */
 .history-band:nth-child(2), .history-shape:nth-child(2) { display: none; }
 @container (min-width: 480px) { .history-band:nth-child(1) .history-shape:nth-child(1) { display: none; } .history-band:nth-child(1) .history-shape:nth-child(2) { display: block; } }
 @container (min-width: 900px) { .history-band:nth-child(1) { display: none; } .history-band:nth-child(2) { display: block; } }
 @container (min-width: 1280px) { .history-band:nth-child(2) .history-shape:nth-child(1) { display: none; } .history-band:nth-child(2) .history-shape:nth-child(2) { display: block; } }
 .history-rank { position: absolute; z-index: 1; left: calc(var(--x) * 0.1%); top: calc(var(--y) * var(--tall) / 1000); transform: translate(-50%, -50%); font: 400 min(3rem, 11cqw, 0.23 * var(--tall))/1 var(--font-poster); }
-.history-rank[data-beside] { --ink: var(--background); color: var(--foreground); }
+.history-off { position: absolute; left: calc(var(--x) * 0.1%); top: calc(var(--y) * var(--tall) / 1000); transform: translate(-50%, -50%); font: 400 min(1.25rem, 5.6cqw, 0.12 * var(--tall))/1 var(--font-poster); white-space: nowrap; color: var(--foreground); }
 .history-month { position: absolute; left: calc(var(--x) * 0.1%); bottom: 0; transform: translateX(-50%); font-size: min(0.9375rem, 3.8cqw); font-weight: 500; white-space: nowrap; color: var(--foreground); }
 .history-month[data-edge="start"] { left: var(--gutter); transform: none; }
 .history-month[data-edge="end"] { left: auto; right: var(--gutter); transform: none; }
-.history-line { position: absolute; left: calc(var(--x) * 0.1%); top: -0.5rem; height: calc(var(--tall) + 1rem); width: 2px; margin-left: -1px; background: var(--foreground); outline: 1px solid var(--background); }
+.history-line { position: absolute; left: calc(var(--x) * 0.1%); top: -0.5rem; bottom: calc(var(--months) - 0.5rem); width: 2px; margin-left: -1px; background: var(--foreground); outline: 1px solid var(--background); }
 /* The line stops around a figure, which stays whole */
 .history-band:has(.history-line) .history-rank { background: linear-gradient(var(--ink) 0 0) center / 100% 0.76em no-repeat; }
 .history-band input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
@@ -200,7 +201,7 @@
 .history-band:has(input:focus-visible)::after { content: ""; position: absolute; inset: -0.5rem 0 calc(var(--months) - 0.25rem); border: 3px solid var(--foreground); pointer-events: none; }
 /* The date and rank at the line, in the room above the band */
 .history-point { position: absolute; z-index: 1; left: calc(var(--x) * 0.1%); top: -2.5rem; transform: translateX(calc(var(--x) * -0.1%)); padding: 0 var(--gutter); font: 400 min(1.375rem, 6.4cqw)/2.25rem var(--font-poster); white-space: nowrap; color: var(--foreground); }
-@container (min-width: 900px) { .history-rank { font-size: min(4rem, 5.6cqw, 0.23 * var(--tall)); } .history-month { font-size: 1.0625rem; } }
+@container (min-width: 900px) { .history-rank { font-size: min(4rem, 5.6cqw, 0.23 * var(--tall)); } .history-off { font-size: min(1.75rem, 2.2cqw, 0.12 * var(--tall)); } .history-month { font-size: 1.0625rem; } }
 
 /* Ranked rows ------------------------------------------------------------------------------------------------------- */
 /* Picture, figure, name and what moved, from the edge of the screen. Two columns as soon as both are wide enough, read downwards */

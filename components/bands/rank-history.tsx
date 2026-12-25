@@ -10,7 +10,7 @@ const placed = ({ rank }: Point) => (rank ? `Number ${rank}` : "Not on the list"
 const css = (vars: Record<`--${string}`, number>) => vars as CSSProperties;
 
 /**
- * One artist, song or album through its saved lists, oldest first: a broad band from edge to edge with its rank inside, cut where it was off the list.
+ * One artist, song or album through its saved lists, oldest first: a broad band from edge to edge with its rank inside, unprinted where it was off the list.
  * Give it `points` from every saved list, also those without the item: what is older than the drawing is in the spoken text.
  */
 export function RankHistory({ name, points }: { name: string; points: Point[] }) {

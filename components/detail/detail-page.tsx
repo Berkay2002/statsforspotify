@@ -14,13 +14,13 @@ import { Notice } from "@/components/ui/notice";
 import { getAlbumDetails, getArtistDetails, getTrackDetails } from "@/lib/spotify/api";
 import { SpotifyAPIError } from "@/lib/spotify/errors";
 import { isSpotifyId } from "@/lib/spotify/ids";
-import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
+import { isTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { authorizeStatsOwner, StatsAccessError } from "@/lib/stats/access";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { movementText, moveWord } from "@/lib/stats/changes";
-import { fetchFriendsWithIt, fetchHistory, fetchSavedItem, fetchSongs, type DetailItem } from "@/lib/stats/detail";
-import { placeOf, when } from "@/lib/stats/facts";
+import { fetchFriendsWithIt, fetchHistories, fetchOnList, fetchSavedItem, fetchSongs, type DetailItem } from "@/lib/stats/detail";
+import { briefBest, openingOf, placeOf, when } from "@/lib/stats/facts";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { createStatsAccessStore } from "@/lib/stats/server";
 import { createClient } from "@/lib/supabase/server";
@@ -47,7 +47,6 @@ async function askSpotify(type: StatsItemType, id: string): Promise<DetailItem> 
 export async function DetailPage({ type, params, searchParams }: DetailProps & { type: StatsItemType }) {
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!isSpotifyId(id)) notFound();
-  const range = parseTimeRange(search.time_range, "short_term");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
@@ -67,10 +66,12 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   );
   const own = !friend || search.view === "me", ownerId = own ? user.id : friend.userId;
 
-  const [saved, history, friends] = await Promise.all([
+  const read = fetchHistories(supabase, ownerId, type, id), chosen = isTimeRange(search.time_range) ? search.time_range : null;
+  const [saved, histories, range, friends] = await Promise.all([
     fetchSavedItem(supabase, type, id, friend ? [user.id, friend.userId] : [user.id]),
-    fetchHistory(supabase, ownerId, type, id, range),
-    fetchFriendsWithIt(supabase, user.id, type, id, range).then((all) => (own ? all : all.filter(({ userId }) => userId !== ownerId))),
+    read,
+    chosen ?? read.then(openingOf),
+    Promise.resolve(chosen ?? read.then(openingOf)).then((range) => fetchFriendsWithIt(supabase, user.id, type, id, range)).then((all) => (own ? all : all.filter(({ userId }) => userId !== ownerId))),
   ]);
   const answer = saved ?? await askSpotify(type, id).catch((error: unknown) => {
     if (!(error instanceof SpotifyAPIError)) throw error;
@@ -79,12 +80,13 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
     return error;
   });
 
-  const href = (to: StatsItemType, toId: string, next: { range?: TimeRange; own?: boolean } = {}) => statsDetailHref(to, toId, next.range ?? range, friend?.userId, next.own ?? own);
-  const here = href(type, id);
+  const href = (to: StatsItemType, toId: string, next: { range?: TimeRange | null; own?: boolean } = {}) => statsDetailHref(to, toId, next.range === null ? undefined : next.range ?? range, friend?.userId, next.own ?? own);
+  const here = href(type, id), { points, latest, ever } = histories.find((one) => one.range === range)!;
   const tabs = (
     <>
       {friend && <TabLinks label="Whose list" tabs={[{ href: href(type, id, { own: false }), title: friend.displayName, current: !own }, { href: href(type, id, { own: true }), title: "You", current: own }]} />}
-      <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: href(type, id, { range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
+      <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: href(type, id, { range: period.value }), title: period.short, spoken: period.long, current: period.value === range,
+        none: ever && !histories.find((one) => one.range === period.value)!.points.some(({ rank }) => rank) ? `never on ${own ? "your" : "this"} list` : undefined }))} />
     </>
   );
   if (answer instanceof SpotifyAPIError) return (
@@ -94,11 +96,18 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
     </div>
   );
 
-  const item = answer, { points, latest, ever } = history;
-  const songs = latest ? await fetchSongs(supabase, ownerId, range, latest.id, type === "artist" ? { artist: id } : { album: type === "album" ? id : item.album?.id ?? "" }) : [];
-  const more = type === "track" ? songs.filter((song) => song.id !== id) : songs;
+  const item = answer, place = placeOf(points), rank = place && "rank" in place ? place.rank : null, best = briefBest(points), drawn = place && best === null;
+  // The links to its artist and album stay in this period where those are on its list, and else open the period where they are
+  const [songs, on] = latest ? await Promise.all([
+    fetchSongs(supabase, ownerId, range, latest.id, type === "artist" ? { artist: id } : { album: type === "album" ? id : item.album?.id ?? "" }),
+    fetchOnList(supabase, latest.id, item.artist?.id, item.album?.id),
+  ]) : [[], { artist: false, album: false }];
+  const mates = type === "track" ? songs.filter((song) => song.id !== id) : songs;
+  // Under a song without a drawing, and without others of its album, stand those of its artist
+  const others = latest && type === "track" && !drawn && !mates.length && item.artist ? (await fetchSongs(supabase, ownerId, range, latest.id, { artist: item.artist.id })).filter((song) => song.id !== id) : [];
+  const more = mates.length ? mates : others;
+  const artistHref = item.artist && href("artist", item.artist.id, { range: on.artist ? range : null }), albumHref = item.album && href("album", item.album.id, { range: on.album ? range : null });
   const whose = own ? "your" : `${friend.displayName}’s`, spotifyUrl = `https://open.spotify.com/${type}/${id}`;
-  const place = placeOf(points), rank = place && "rank" in place ? place.rank : null;
   const moved = points.some((point) => point.rank !== points[0].rank);
 
   // Side by side on a computer the shorter group grows as tall as the longer one, unless that would be more than four times
@@ -113,18 +122,18 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
       <header className="detail-head">
         <div className="detail-name" data-long={halfOf(item.name) > 10.5 || undefined} style={{ "--len": widthOf(item.name), "--half": halfOf(item.name) } as CSSProperties}>
           <h1 dir="auto" translate="no">{item.name}</h1>
-          {item.artist && <Link href={href("artist", item.artist.id)} className="detail-artist" dir="auto" translate="no">{item.artist.name}</Link>}
+          {item.artist && <Link href={artistHref!} className="detail-artist" dir="auto" translate="no">{item.artist.name}</Link>}
         </div>
         <p className={`detail-rank ${rank ? "" : "detail-why "}${moved && rank ? "ink-1" : "detail-still"}`}>
           {rank && place && "rank" in place
             ? <>Number <b>{rank}</b> {place.on ? `on ${whole(place.on)}` : own ? "now" : `for ${friend.displayName}`}</>
-            : place && "left" in place ? `Off ${whose} list since ${whole(place.left)}` : ever ? "Not on this list" : points.length ? `Never on ${whose} lists` : "No list saved yet"}
+            : place && "left" in place ? <>Off {whose} list since {whole(place.left)}{best && <span>Best number <b>{best}</b></span>}</> : ever ? "Not on this list" : points.length ? `Never on ${whose} lists` : "No list saved yet"}
         </p>
         <div className="detail-picture">
           <Cover src={item.imageUrl} eager sizes="(min-width: 768px) 640px, 52vw" />
           {/* Lists keep a smaller picture of a record. The large one is laid over it when Spotify has answered. */}
           {saved && type !== "artist" && <Suspense><LargePicture type={type} id={id} /></Suspense>}
-          {item.album && <Link href={href("album", item.album.id)} aria-label={`Album: ${item.album.name}`} />}
+          {item.album && <Link href={albumHref!} aria-label={`Album: ${item.album.name}`} />}
         </div>
         {own && points.length === 0 && <Link href="/dashboard" className="detail-first">Save the first on your overview</Link>}
         <div className="detail-actions">
@@ -135,13 +144,14 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
         <div className="page-tabs detail-tabs">{tabs}</div>
       </header>
 
-      {place && <section aria-label="Every saved list" className="detail-band"><RankHistory key={`${ownerId}${range}`} name={item.name} points={points} /></section>}
+      {drawn && <section aria-label="Every saved list" className="detail-band"><RankHistory key={`${ownerId}${range}`} name={item.name} points={points} /></section>}
 
       <div className={`detail-groups ${moved ? "ink-1" : "detail-still"}`} data-beside={beside || undefined}>
         {more.length > 0 && (
           <section className="detail-songs" aria-labelledby="songs-title">
             <h2 id="songs-title">
-              {item.album ? <Link href={href("album", item.album.id)} className="text-link" dir="auto" translate="no">{item.album.name}</Link> : `${more.length} ${more.length === 1 ? "song" : "songs"} in ${whose} top 50`}
+              {others.length ? <Link href={artistHref!} className="text-link" dir="auto" translate="no">{item.artist!.name}</Link>
+                : item.album ? <Link href={albumHref!} className="text-link" dir="auto" translate="no">{item.album.name}</Link> : `${more.length} ${more.length === 1 ? "song" : "songs"} in ${whose} top 50`}
             </h2>
             <ol {...group(more.length)}>
               {more.map((song) => {

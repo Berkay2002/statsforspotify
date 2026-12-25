@@ -29,7 +29,7 @@ Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, a produ
 
 ## The design: bands
 
-Every artist is a band of printed ink through time at the height of its rank. It crosses the others when it climbs, breaks when it is gone, and ends today with its cover.
+Every artist is a band of printed ink through time at the height of its rank. It crosses the others when it climbs, goes on unprinted while it is off the list, and ends today with its cover.
 
 1. Ink means moved or followed. All else is unprinted (`--surface`): what stood still, a first visit.
 2. At most four inks in a view, for the largest moves. Bands are solid: nothing mixes where they cross. `chooseInks` does it.
@@ -65,7 +65,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | The start page's picture | `ExamplePicture` in `components/bands/example-picture.tsx`, its measures in `app/(public)/start.css` |
 | The same picture with time running down the page, a stop for each date | `BandsDown` in `components/bands/bands-down.tsx` |
 | Ink that follows the scroll up to a straight edge | `Printed` in `components/bands/printed.tsx`, round any picture nobody has to press |
-| One band through the saved lists: the last year on a phone, two on a computer | `RankHistory` in `components/bands/rank-history.tsx`, only its drawing `HistoryShapes` beside it, data from `fetchTimeline` in `lib/stats/timeline.ts`, or `fetchHistory` in `lib/stats/detail.ts` for any artist, song or album |
+| One band through the saved lists: the last year on a phone, two on a computer | `RankHistory` in `components/bands/rank-history.tsx`; off the list it goes on unprinted, a few weeks off are no break, the best four weeks and today's rank are always there, and it takes no more height than its band; only its drawing `HistoryShapes` beside it, data from `fetchTimeline` in `lib/stats/timeline.ts`, or `fetchHistory` in `lib/stats/detail.ts` for any artist, song or album |
 | Two people's top tens side by side on any saved day | `AnyDay` in `components/friends/any-day.tsx`, its days from `fetchDays` in `lib/stats/friends-time.ts`; who had something first `TwoBands`, a named band for each, and nothing at all when a pause in the lists hides the answer (`whoFirst`); all of you `acrossOf` in `lib/stats/together.ts`, rows in `app/(protected)/dashboard/friends/together/page.tsx` |
 | Whose lists a person may see, and what can be done between two people | `maySee` and `relationOf` in `lib/stats/friends.ts`, `FriendAction` in `components/friends/friend-action.tsx`; the flows prove for every address that closed lists leave no trace |
 | Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest; inks from `inkMoves` |
