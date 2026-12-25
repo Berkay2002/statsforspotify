@@ -30,6 +30,7 @@ up)
   sql -d seeded <"$here/prelude.sql" 2>/dev/null
   # The production schema as it is, without the extensions that only Supabase has.
   grep -vE 'EXTENSION .*"(pg_cron|pg_net|supabase_vault|pg_stat_statements)"' "$here/../../supabase/schema/schema.sql" | sql -d seeded >/dev/null
+  sql -d seeded <"$here/live-fixes.sql" >/dev/null
   node "$here/seed.mjs" | sql -d seeded >/dev/null
   fresh
   docker run -d --name "$name-rest" --network "container:$name-db" -e PGRST_DB_URI=postgres://authenticator:stand-in@127.0.0.1:5432/app -e PGRST_DB_SCHEMAS=public \

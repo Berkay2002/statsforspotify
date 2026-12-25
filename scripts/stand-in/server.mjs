@@ -159,7 +159,8 @@ async function spotify(req, res, url, path, json) {
 const follows = new Map();
 const following = (account) => follows.get(account.key) ?? follows.set(account.key, new Set()).get(account.key);
 
-/** Runs in the browser in place of https://sdk.scdn.co/spotify-player.js. It makes no sound. window.__standInPlayer.emit("autoplay_failed") plays a fault. */
+/** Runs in the browser in place of https://sdk.scdn.co/spotify-player.js. It makes no sound, and like a phone it refuses
+ * music unless activateElement() was called in the click itself. window.__standInPlayer.emit("autoplay_failed") plays a fault. */
 function playerScript(base) {
   const report = (now) => ({
     paused: !now.is_playing, position: now.progress_ms, duration: now.item.duration_ms, disallows: now.actions.disallows,
@@ -180,6 +181,7 @@ function playerScript(base) {
     async tell() {
       const state = await this.getCurrentState(), key = state && `${state.track_window.current_track.id}${state.paused}`;
       if (key === this.last || !this.timer) return;
+      if (state && !state.paused && !this.activated) { await this.call("PUT", "/me/player/pause"); return this.emit("autoplay_failed"); }
       this.last = key; this.emit("player_state_changed", state);
     }
     async connect() {
@@ -196,7 +198,7 @@ function playerScript(base) {
     async togglePlay() { return (await this.getCurrentState())?.paused ? this.resume() : this.pause(); }
     nextTrack() { return this.act("POST", "/next"); } previousTrack() { return this.act("POST", "/previous"); }
     seek(ms) { return this.act("PUT", `/seek?position_ms=${Math.round(ms)}`); }
-    async setVolume(v) { this.volume = v; } async getVolume() { return this.volume; } async activateElement() {}
+    async setVolume(v) { this.volume = v; } async getVolume() { return this.volume; } async activateElement() { if (window.event?.isTrusted) this.activated = true; } // after any wait there is no event left
   }
   window.Spotify = { Player }; window.onSpotifyWebPlaybackSDKReady?.();
 }
