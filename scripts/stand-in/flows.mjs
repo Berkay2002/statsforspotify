@@ -380,6 +380,16 @@ const flows = {
     assert.equal(between("maja", "noah"), "");
     assert.deepEqual(page.faults, []);
   },
+  async "who sees whose lists"() {
+    // What the database itself lets a person read: lists of the owner, how many profiles, and whether the summaries open.
+    const sees = (viewer, owner) => sql(`begin; set local request.jwt.claims = '${JSON.stringify(viewer ? { sub: idOf(viewer) } : {})}'; set local role ${viewer ? "authenticated" : "anon"};
+      select (select count(*) > 0 from snapshots where user_id='${idOf(owner)}') || ' ' || (select count(*) > 0 from artist_rankings where user_id='${idOf(owner)}') || ' ' || can_view_user_stats('${idOf(owner)}') || ' ' || (select count(*) > 0 from user_profiles); rollback`);
+    assert.equal(sees("empty", "iris"), "true true true true", "Everyone is everyone who is signed in");
+    assert.equal(sees(null, "iris"), "false false false false", "and nobody else");
+    assert.equal(sees("empty", "maja"), "false false false true", "Only friends");
+    assert.equal(sees("empty", "tomas"), "false false false true", "Only me");
+    assert.equal(sees("tomas", "tomas"), "true true true true", "your own");
+  },
   async "less data in the Personal tier"() {
     const empty = await signIn("empty");
     for (const path of ["/dashboard", "/dashboard/genres", "/profile"]) await empty.goto(base + path);
