@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="public/icon.svg" alt="Stats for Spotify" width="120">
+<img src="public/icon.svg" alt="Upstage" width="120">
 
-# Stats for Spotify
+# Upstage
 
 **See how your top artists move.**
 
@@ -21,7 +21,7 @@ It saves your Spotify top lists every day, and shows who climbed, who fell and w
 
 ---
 
-Spotify only has your top lists as they are now. **Stats for Spotify** saves them once a day, so that you can see them change: every artist is a band that climbs, falls and crosses the others. The first list is there when you sign in, and the movement shows from the next day on.
+Spotify only has your top lists as they are now. **Upstage** saves them once a day, so that you can see them change: every artist is a band that climbs, falls and crosses the others. The first list is there when you sign in, and the movement shows from the next day on.
 
 Sign-in is by invitation for now, because Spotify lets a personal app have five users besides its owner. You can run your own copy, as described below.
 
@@ -31,7 +31,7 @@ Sign-in is by invitation for now, because Spotify lets a personal app have five 
 
 ### Your lists
 - **Top artists, songs, albums and genres** for about 4 weeks, about 6 months and about a year. Spotify only sends genres to some apps.
-- **What moved** since the last saved list, drawn as bands from then to now
+- **What moved** since the last saved list, drawn as bands from then to now. Press a band to follow that artist.
 - **One artist, song or album through time**, over every list that was saved
 
 ### Friends
@@ -62,7 +62,7 @@ The artists, songs and pictures are made up.
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) (recommended) or Node.js 18+
+- [Bun](https://bun.sh) (recommended) or Node.js 20.9+
 - A [Supabase](https://supabase.com) project
 - A [Spotify Developer](https://developer.spotify.com/dashboard) app
 
@@ -109,7 +109,7 @@ Open <http://localhost:3000>.
 
 1. **Connect** — Spotify OAuth through Supabase starts the session.
 2. **Read** — your top items, albums, genres, and profile load from the Spotify Web API.
-3. **Snapshot** — ranking positions are written to Postgres, at most once every 24 hours.
+3. **Snapshot** — ranking positions are written to Postgres, once per day (UTC).
 4. **Compare** — the bands, the lists and the friends' pages show how the saved lists differ.
 
 Snapshots are triggered automatically when you open the dashboard. For a server-side schedule, the Supabase Edge Function in [`supabase/functions/collect-snapshots`](supabase/functions/collect-snapshots) can run on `pg_cron`, or any external cron can call `/api/snapshot`.
@@ -124,7 +124,7 @@ Snapshots are triggered automatically when you open the dashboard. For a server-
 | Charts     | Recharts v3                                                 |
 | State      | TanStack Query v5                                           |
 | Animation  | Framer Motion                                               |
-| Runtime    | Bun (or Node.js 18+), deployed on Vercel                    |
+| Runtime    | Bun (or Node.js 20.9+), deployed on Vercel                    |
 
 ## Project structure
 
@@ -165,4 +165,4 @@ proxy.ts        Auth middleware for protected routes
 
 ## Deploying
 
-Deploy to [Vercel](https://vercel.com/new), set the two `NEXT_PUBLIC_SUPABASE_*` variables in the project settings, then add your production domain to both the Spotify app's redirect URIs and Supabase's allowed redirect URLs.
+Deploy to [Vercel](https://vercel.com/new), set the two `NEXT_PUBLIC_SUPABASE_*` variables, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in the project settings, then add your production domain to both the Spotify app's redirect URIs and Supabase's allowed redirect URLs.

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { drawHistory, monthsOf, type Point } from "./history";
+import { drawHistory, monthsOf, withToday, type Point } from "./history";
 
 const daily = (ranks: (number | null)[], from = "2026-01-10"): Point[] => ranks.map((rank, i) => ({ at: new Date(Date.parse(from) + i * 86_400_000).toISOString(), rank }));
 const draw = (points: Point[]) => drawHistory(points, 7);
@@ -24,6 +24,20 @@ test("thousands of points become a short drawing with the first, the best and th
   const picture = draw(daily(ranks, "2018-01-01")), shown = picture.ranks.map(({ text }) => text);
   assert.ok(picture.kept.length <= 7 && picture.band.length < 1000);
   for (const rank of [ranks[0], 1, ranks.at(-1)!]) assert.ok(shown.includes(String(rank)), String(rank));
+});
+
+test("the first, the best and the last rank all show when they lie close together", () => {
+  const shown = (...ranks: number[]) => { const { ranks: figures } = draw(daily(ranks)); figures.slice(1).forEach(({ x }, i) => assert.ok(x - figures[i].x >= 90, `${ranks[0]}: ${figures.map((one) => one.x)}`)); return figures.map(({ text }) => text); };
+  const first = shown(20, 14, 1, 3, ...Array(400).fill(5), 6);
+  assert.deepEqual([first[0], first[1], first.at(-1)], ["20", "1", "6"]);
+  assert.deepEqual(shown(...Array(400).fill(9), 4, 1, 2, 7).slice(-2), ["1", "7"]);
+  assert.deepEqual(shown(20, 1, 8), ["20", "1", "8"]);
+});
+
+test("the history ends with the list on the page, also while today's is being saved", () => {
+  const saved = daily([4, 6]), now = "2026-01-11T18:00:00.000Z";
+  assert.deepEqual(withToday(saved, 2, now).map(({ rank }) => rank), [4, 2]);
+  assert.deepEqual(withToday(saved, 2, "2026-01-12T00:10:00.000Z").map(({ rank }) => rank), [4, 6, 2]);
 });
 
 test("a short absence is a cut too, and every figure is a rank it really had", () => {

@@ -9,7 +9,7 @@ import { getTopTracks } from "@/lib/spotify/api";
 import { SPOTIFY_MESSAGES, SpotifyAPIError } from "@/lib/spotify/errors";
 import { parseTimeRange } from "@/lib/spotify/time-range";
 import { day } from "@/lib/stats/bands";
-import { fetchChangedList, fetchSavedList, type ListItem } from "@/lib/stats/lists";
+import { fetchChangedList, fetchLastSaved, type ListItem } from "@/lib/stats/lists";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { dayWithYear, fetchNumberOnes, reignsOf } from "@/lib/stats/number-ones";
 import { createClient } from "@/lib/supabase/server";
@@ -54,12 +54,12 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   );
 
   if ("problem" in live) {
-    const saved = await fetchSavedList(kind, range).catch((error: unknown) => { console.error("[lists] Could not get the saved list:", error); return null; });
+    const saved = await fetchLastSaved(supabase, user.id, kind, range);
     const again = <a href={`${path}?time_range=${range}`} className="band-button band-button-start">Try again</a>;
     return (
       <div className="bleed list-page">
         {top}
-        <Notice action={again}>{live.problem}{saved?.items.length ? ` This is your list from ${dayWithYear(saved.savedAt, now)}.` : ""}</Notice>
+        <Notice action={again}>{live.problem}{saved?.items.length ? ` This is your list from ${dayWithYear(saved.at, now)}.` : ""}</Notice>
         {saved?.items.length ? <Places items={saved.items} href={href} /> : null}
       </div>
     );

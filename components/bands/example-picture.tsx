@@ -1,27 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { BandPicture } from "./band-picture";
-import { Field, Select } from "@/components/ui/field";
+import { useState, type CSSProperties, type FocusEvent } from "react";
+import { BandColumns, BandShapes, inkOf } from "./band-picture";
 import { exampleTimeline } from "@/lib/example";
-import { day, lifeOf } from "@/lib/stats/bands";
+import { bandPath, CROSSING, day, lanes, lifeOf } from "@/lib/stats/bands";
 
-const { dates, items } = exampleTimeline;
+const { dates, items } = exampleTimeline, last = dates.length - 1;
 const bands = items.map(({ ranks, ...item }) => ({ ...item, places: ranks }));
 const columns = dates.map((iso) => ({ key: iso.slice(0, 10), label: <time dateTime={iso.slice(0, 10)}>{day(iso)}</time> }));
 
-/** The invented person's five lists. The page's scroll moves them forward in time; anyone in them can be the one that is followed. */
+/** Tabbing to a name on the last date brings that date into view first. */
+const show = ({ target }: FocusEvent) => { if (target.matches(":focus-visible") && target.getBoundingClientRect().left >= innerWidth) target.closest(".reel")?.scrollIntoView({ block: "end" }); };
+
+/**
+ * The invented person's lists. It starts with the first date beside the last, one crossing between them. Scrolling stretches that
+ * crossing until the months in between show, and then goes through them: `--opening` in app/(public)/start.css. Any band can be pressed.
+ */
 export function ExamplePicture() {
   const [followed, setFollowed] = useState("marta");
   const { name, ranks } = items.find(({ id }) => id === followed)!;
+  const inks = inkOf(bands, followed), lanesAt = dates.map((_, i) => lanes(10, ranks[i])), ends = [lanesAt[0], lanesAt[last]];
   return (
-    <div className="reel-stage">
-      <div className="reel-head">
-        <p>An example, with made-up artists</p>
-        <Field label="Follow" inline><Select value={followed} onChange={(event) => setFollowed(event.target.value)}>{items.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</Select></Field>
+    <div className="bands" style={{ "--n": dates.length } as CSSProperties} onFocus={show}>
+      <div className="pan">
+        <BandShapes className="reel-first" inks={inks} dates={1} shape={({ places }) => bandPath([places[0]], ends)} />
+        <BandShapes className="reel-between" inks={inks} from={1} dates={last - 1 + CROSSING} shape={({ places }) => bandPath(places, lanesAt)} />
+        <BandShapes className="reel-between reel-straight" inks={inks} from={1} dates={CROSSING} shape={({ places }) => bandPath([places[0], places[last]], ends)} />
+        <BandShapes className="reel-last" inks={inks} from={CROSSING} dates={1 - CROSSING} shape={({ places }) => bandPath([places[last]], [ends[1]])} />
+        <BandColumns eager dates={columns} items={bands} inks={inks} lanesAt={lanesAt} onFollow={setFollowed} />
       </div>
-      <BandPicture dates={columns} items={bands} followed={followed} eager label="The example list on five dates" />
-      <ol className="life" aria-hidden>{ranks.map((rank, i) => <li key={dates[i]}><b>{rank ?? "Off"}</b>{day(dates[i], "short")}</li>)}</ol>
       <p className="sr-only" role="status">{lifeOf(name, dates.map((at, i) => ({ at, rank: ranks[i] })))}</p>
     </div>
   );
