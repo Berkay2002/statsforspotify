@@ -6,8 +6,8 @@ const print = (line) => process.stdout.write(line + "\n");
 print("begin;");
 for (const a of accounts) {
   print(`insert into auth.users(id,email,raw_user_meta_data) values (${q(a.id)},${q(a.key + "@example.test")},${q(JSON.stringify({ name: a.name, full_name: a.name }))});`);
-  // Production keeps the profile's id equal to the user's id: the update policy checks "id".
-  print(`insert into public.user_profiles(id,user_id,spotify_user_id,spotify_user_name,display_name,discriminator,avatar_url,stats_visibility) values (${q(a.id)},${q(a.id)},${q("standin" + a.key)},${q(a.key)},${q(a.name)},${q(a.tag)},${q(a.avatar ? `https://i.scdn.co/image/${a.avatar}-640` : null)},${q(a.visibility)}) on conflict (user_id) do nothing;`);
+  // The profile gets an id of its own, as every row in production has. A rule that compares "id" with the signed-in user would let nobody through.
+  print(`insert into public.user_profiles(user_id,spotify_user_id,spotify_user_name,display_name,discriminator,avatar_url,stats_visibility) values (${q(a.id)},${q("standin" + a.key)},${q(a.key)},${q(a.name)},${q(a.tag)},${q(a.avatar ? `https://i.scdn.co/image/${a.avatar}-640` : null)},${q(a.visibility)}) on conflict (user_id) do nothing;`);
 }
 const friend = (from, to, status, ago) => print(`insert into public.friendships(user_id,friend_id,status,created_at) values (${q(accounts.find((a) => a.key === from).id)},${q(accounts.find((a) => a.key === to).id)},${q(status)},now()-interval '${ago} days');`);
 friend("maja", "noah", "accepted", 120); friend("iris", "maja", "accepted", 64); friend("maja", "tomas", "accepted", 30); friend("elif", "maja", "pending", 1); friend("long", "maja", "accepted", 200); friend("worst", "maja", "accepted", 12);

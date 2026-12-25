@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { AlertCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AnimatedSection } from "@/components/animated-section";
@@ -11,9 +10,9 @@ import {
 import { LoginDialog } from "@/components/login-dialog";
 import { PublicLayout } from "@/components/public-layout";
 import { SpotifyLogo } from "@/components/spotify-stats-logo";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { signInMessage } from "@/lib/auth/messages";
 
 const signals = [
   {
@@ -64,28 +63,20 @@ const method = [
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ reauth?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const params = await searchParams;
-  const needsReauth = params.reauth === "spotify";
+  const signInError = signInMessage((await searchParams).error);
 
   return (
     <PublicLayout showLandingNav>
-      <AuthRedirect />
+      {!signInError && <AuthRedirect />}
 
       <main className="overflow-hidden bg-background">
         <section className="relative border-b border-white/[0.08]">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[0.82fr_1.18fr] lg:items-stretch lg:px-8">
             <div className="flex flex-col justify-center">
-              {needsReauth && (
-                <Alert variant="destructive" className="mb-8 max-w-xl">
-                  <AlertCircle />
-                  <AlertTitle>Spotify connection required</AlertTitle>
-                  <AlertDescription>
-                    Your Spotify session has expired. Please reconnect your
-                    account to continue.
-                  </AlertDescription>
-                </Alert>
+              {signInError && (
+                <p role="alert" className="mb-8 max-w-xl">{signInError}</p>
               )}
 
               <AnimatedSection>

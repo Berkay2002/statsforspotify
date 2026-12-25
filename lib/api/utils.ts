@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import type { User } from "@supabase/supabase-js";
-import { SpotifyAPIError } from "@/lib/spotify/api";
+import { SpotifyAPIError, type SpotifyProblemBody } from "@/lib/spotify/errors";
 import { isTimeRange } from "@/lib/spotify/time-range";
 
 async function getAuthContext() {
@@ -28,27 +27,6 @@ export async function validateAuth() {
 }
 
 /**
- * Higher-order function that wraps an API handler with authentication and error handling
- * @param handler - The API handler function that receives the authenticated user
- * @returns A wrapped handler with automatic auth checking and error handling
- */
-export function withAuthHandler<T extends Record<string, unknown> = Record<string, unknown>>(
-  handler: (user: User, request: Request, context: T) => Promise<Response>
-) {
-  return async (request: Request, context: T) => {
-    try {
-      const user = await validateAuth();
-      if (!user) {
-        return unauthorizedResponse();
-      }
-      return await handler(user, request, context);
-    } catch (error) {
-      return handleAPIError(error);
-    }
-  };
-}
-
-/**
  * Gets the authenticated user and Supabase client
  * @returns Object with user and supabase client, or null if not authenticated
  */
@@ -56,45 +34,24 @@ export async function authenticateUser() {
   return getAuthContext();
 }
 
-export async function getAuthenticatedUser() {
-  return authenticateUser();
-}
-
 /**
- * Handles API errors and returns appropriate responses
- * @param error - The error to handle
- * @returns NextResponse with appropriate status and message
+ * The answer for anything a route caught: which problem Spotify had, or a general error.
+ * The text of other errors stays in the log.
  */
 export function handleAPIError(error: unknown): NextResponse {
-  console.error("API Error:", error);
-
-  // Handle Spotify API errors specifically
   if (error instanceof SpotifyAPIError) {
-    if (error.shouldRefresh) {
-      return NextResponse.json(
-        {
-          error: error.message,
-          requiresReauth: true,
-          spotifyError: true,
-        },
-        { status: error.status }
-      );
-    }
-    return NextResponse.json(
-      {
-        error: error.message,
-        spotifyError: true,
-      },
-      { status: error.status }
-    );
+    if (error.problem !== "reconnect") console.error("[Spotify]", error.problem, error.status, error.reason ?? "");
+    const body: SpotifyProblemBody = {
+      error: error.message,
+      problem: error.problem,
+      reason: error.reason,
+      retryAfterSeconds: error.retryAfterSeconds,
+    };
+    // Spotify's own faults are a 502 from us, so that they can be told from faults of this app.
+    return NextResponse.json(body, { status: error.problem === "down" || (error.problem === "other" && error.status !== 404) ? 502 : error.status });
   }
-
-  // Handle generic errors
-  if (error instanceof Error) {
-    return serverErrorResponse(error.message);
-  }
-
-  return serverErrorResponse("An unexpected error occurred");
+  console.error("API Error:", error);
+  return serverErrorResponse();
 }
 
 /**

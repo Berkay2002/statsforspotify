@@ -123,7 +123,7 @@ export function FriendDashboard({ profile, friendshipStatus, artists, tracks, al
           {section === "Overview" ? (
             <div className={`grid gap-4 ${styles.overviewGrid}`}>
               {artist ? (
-                <HeroBanner artist={{ ...artist, popularity: 0, previous_rank: artist.previous_rank ?? null }}
+                <HeroBanner artist={{ ...artist, previous_rank: artist.previous_rank ?? null }}
                   timeRange={timeRange} userId={profile.userId} label="Their #1 Artist" compact
                   onViewAll={() => { selectSection("Artists"); document.getElementById(`${id}-Artists`)?.focus(); }} />
               ) : <EmptyRanking label="artists" />}

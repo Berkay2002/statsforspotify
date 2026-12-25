@@ -4,6 +4,7 @@ import { Component, type ReactNode, type ErrorInfo } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { spotifyMessageFromDigest } from "@/lib/spotify/errors";
 
 interface Props {
   children: ReactNode;
@@ -12,7 +13,7 @@ interface Props {
 
 interface State {
   hasError: boolean;
-  error: Error | null;
+  error: (Error & { digest?: string }) | null;
 }
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -41,7 +42,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Something went wrong</AlertTitle>
             <AlertDescription className="mt-2 space-y-4">
-              <p>{this.state.error?.message || "An unexpected error occurred"}</p>
+              <p>{spotifyMessageFromDigest(this.state.error?.digest) ?? this.state.error?.message ?? "An unexpected error occurred"}</p>
               <Button
                 onClick={() => this.setState({ hasError: false, error: null })}
                 variant="outline"

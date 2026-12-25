@@ -1,6 +1,7 @@
 import { getTopArtists, getTopTracks, extractAlbumsFromTracks } from "@/lib/spotify/api";
 import { NextResponse } from "next/server";
-import { authenticateUser, unauthorizedResponse, serverErrorResponse } from "@/lib/api/utils";
+import { deleteSavedLists, isDisconnected } from "@/lib/spotify/connection";
+import { authenticateUser, unauthorizedResponse, handleAPIError } from "@/lib/api/utils";
 import type { TimeRange, RankedArtist, RankedTrack, RankedAlbum } from "@/lib/spotify/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
@@ -20,7 +21,6 @@ interface RankingsWithPrevious {
     artist_name: string;
     artist_image_url: string | null;
     genres: string[];
-    popularity: number | null;
     rank: number;
     previous_rank: number | null;
   }>;
@@ -35,7 +35,6 @@ interface RankingsWithPrevious {
     album_id: string;
     album_name: string;
     duration_ms: number;
-    popularity: number;
     rank: number;
     previous_rank: number | null;
   }>;
@@ -85,7 +84,6 @@ async function calculatePreviousRanks(
         artist_name: artist.name,
         artist_image_url: artist.imageUrl,
         genres: artist.genres,
-        popularity: artist.popularity,
         rank: artist.rank,
         previous_rank: null,
       })),
@@ -100,7 +98,6 @@ async function calculatePreviousRanks(
         album_id: track.albumId,
         album_name: track.albumName,
         duration_ms: track.durationMs,
-        popularity: track.popularity,
         rank: track.rank,
         previous_rank: null,
       })),
@@ -150,7 +147,6 @@ async function calculatePreviousRanks(
       artist_name: artist.name,
       artist_image_url: artist.imageUrl,
       genres: artist.genres,
-      popularity: artist.popularity,
       rank: artist.rank,
       previous_rank: artistRankMap.get(artist.id) ?? null,
     })),
@@ -165,7 +161,6 @@ async function calculatePreviousRanks(
       album_id: track.albumId,
       album_name: track.albumName,
       duration_ms: track.durationMs,
-      popularity: track.popularity,
       rank: track.rank,
       previous_rank: trackRankMap.get(track.id) ?? null,
     })),
@@ -265,6 +260,11 @@ export async function POST() {
 
     const { user, supabase } = authResult;
 
+    // A tab on another device can still hold a key for up to an hour after the person disconnected.
+    if (await isDisconnected(supabase, user.id)) {
+      return NextResponse.json({ success: false, skipped: true, message: "Spotify is disconnected, so nothing is saved" });
+    }
+
     // ============================================================================
     // Check which time ranges already have snapshots TODAY
     // ============================================================================
@@ -338,6 +338,8 @@ export async function POST() {
         console.error(`Failed to create ${timeRange} snapshot:`, result.error);
         // Continue with other time ranges
       }
+
+      if (await isDisconnected(supabase, user.id)) break;
       
       // Delay between time ranges (skip after last)
       if (timeRange !== TIME_RANGES[TIME_RANGES.length - 1]) {
@@ -352,6 +354,13 @@ export async function POST() {
       if (statsError) {
         console.error("Failed to update artist stats:", statsError);
       }
+    }
+
+    // Disconnecting removes the connection before the lists. So a list saved too late for that deletion is always noticed here.
+    if (await isDisconnected(supabase, user.id)) {
+      const { error } = await deleteSavedLists(supabase, user.id);
+      if (error) console.error("[Snapshot] Deleting lists saved during a disconnect failed:", error.code);
+      return NextResponse.json({ success: false, skipped: true, message: "Spotify was disconnected, so nothing is saved" });
     }
 
     return NextResponse.json(
@@ -371,7 +380,6 @@ export async function POST() {
       { status: 200 }
     );
   } catch (error) {
-    console.error("Snapshot error:", error);
-    return serverErrorResponse("Failed to collect snapshot");
+    return handleAPIError(error);
   }
 }

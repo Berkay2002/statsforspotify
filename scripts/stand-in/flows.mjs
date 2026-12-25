@@ -1,0 +1,433 @@
+// Goes through the app's own flows in a real browser: signing in, key renewal, the player, following, export and everything that deletes.
+// It changes and deletes data, so it needs a copy of the stand-in for itself, freshly started or reset, and a production build:
+//   export STAND_IN=2; scripts/stand-in/run.sh up; scripts/stand-in/run.sh with bunx next build
+//   SPOTIFY_CLIENT_ID=stand-in-id SPOTIFY_CLIENT_SECRET=stand-in-secret scripts/stand-in/run.sh with bunx next start -p 3614
+//   node --experimental-transform-types scripts/stand-in/flows.mjs --base http://localhost:3614 [--norenew] [--only player] [--out /tmp/shots]
+// --norenew: the app was started without the two SPOTIFY_ values, so an expired key must end in a request to connect again.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdir, readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { chromium, expect } from "@playwright/test";
+import { accounts } from "./history.mjs";
+import { SIGN_IN_MESSAGES } from "../../lib/auth/messages.ts";
+import { SPOTIFY_MESSAGES } from "../../lib/spotify/errors.ts";
+
+const option = (name) => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? undefined : process.argv[at + 1] ?? ""; };
+const base = option("base") ?? "http://localhost:3614", out = option("out"), copy = Number(process.env.STAND_IN ?? 1);
+if (copy === 1) throw new Error("This deletes data. Start your own copy of the stand-in and set STAND_IN=2, or higher.");
+const standIn = `http://localhost:${4600 + copy * 10}`;
+if (out) await mkdir(out, { recursive: true });
+
+const sql = (query) => execFileSync(fileURLToPath(new URL("run.sh", import.meta.url)), ["sql", "-qAt", "-c", query], { encoding: "utf8" }).trim();
+const idOf = (key) => accounts.find((a) => a.key === key).id;
+const connection = (key) => sql(`select status || ' ' || refresh_token from spotify_connections where user_id='${idOf(key)}'`);
+const lists = (key) => Number(sql(`select count(*) from snapshots where user_id='${idOf(key)}'`));
+const behave = async (account, wish) => (await fetch(`${standIn}/stand-in/behave${wish ? "" : `?account=${account}`}`, wish && { method: "POST", body: JSON.stringify({ account, ...wish }) })).json();
+const track = (n) => `/dashboard/tracks/TRK${String(n).padStart(3, "0")}StandIn000000000`;
+const ARTIST = "ART001StandIn000000000";
+
+const browser = await chromium.launch();
+const outside = new Set();
+async function visitor(viewport = { width: 1280, height: 900 }) {
+  const context = await browser.newContext({ viewport, serviceWorkers: "block", isMobile: viewport.width < 700, hasTouch: viewport.width < 700, acceptDownloads: true });
+  await context.route((url) => !["localhost", "127.0.0.1"].includes(url.hostname) && url.protocol.startsWith("http"), async (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "i.scdn.co") return route.fulfill({ response: await context.request.get(standIn + url.pathname) });
+    outside.add(url.origin + url.pathname); return route.abort();
+  });
+  await context.addInitScript(() => localStorage.setItem("cookie-consent", "declined")); // the question covers buttons
+  const page = await context.newPage();
+  page.faults = [];
+  page.on("pageerror", (error) => page.faults.push(String(error).slice(0, 200)));
+  return page;
+}
+async function signIn(key, viewport) {
+  const page = await visitor(viewport);
+  await page.goto(`${base}/auth/callback?action=login`);
+  await page.click(`[data-account="${key}"]`);
+  await page.waitForURL(`${base}/**`, { waitUntil: "commit" }); // signed in; the overview's recaps can take many seconds more
+  return page;
+}
+const shot = (page, name) => out && page.screenshot({ path: `${out}/${name}.png` });
+const alertSays = (page, text) => expect(page.getByRole("alert").filter({ hasText: text }).first()).toBeVisible({ timeout: 25_000 });
+const endsAtStart = async (page, code) => { await page.waitForURL(`${base}/?error=${code}`); await alertSays(page, SIGN_IN_MESSAGES[code]); };
+
+const flows = {
+  async "sign-in"() {
+    const page = await signIn("maja");
+    assert.equal(new URL(page.url()).pathname, "/dashboard");
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    // Nothing a script can read may hold a Spotify key. Supabase's cookies are base64url in pieces.
+    const cookies = await page.context().cookies();
+    const key = cookies.find((c) => c.name === "spotify-key");
+    assert(key.httpOnly && key.sameSite === "Lax" && key.value.startsWith("stand-in-maja~"));
+    const readable = cookies.filter((c) => !c.httpOnly).sort((a, b) => a.name.localeCompare(b.name)).map((c) => c.value).join("").replaceAll("base64-", "");
+    const everything = readable + Buffer.from(readable, "base64url").toString() + await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])) + await page.content();
+    assert(!/stand-in-(refresh-)?maja~|provider_(refresh_)?token/.test(everything), "a Spotify key is readable in the page");
+    assert.equal(await page.locator("script[src*='spotify-player']").count(), 0, "the player script loads before anybody plays");
+    assert.match(connection("maja"), /^connected stand-in-refresh-maja~/);
+    await page.goto(`${base}/profile`);
+    await page.getByRole("button", { name: "Sign Out" }).last().click();
+    await page.waitForURL(`${base}/`);
+    assert.deepEqual((await page.context().cookies()).filter((c) => /spotify-key|auth-token/.test(c.name)), []);
+    await page.goto(`${base}/dashboard`);
+    assert.equal(new URL(page.url()).pathname, "/");
+  },
+  async "refused sign-in"() {
+    for (const [choice, code] of [["cancel", "denied"], ["not-invited", "not_invited"]]) {
+      const page = await signIn(choice);
+      await endsAtStart(page, code);
+      await shot(page, `sign-in-${code}`);
+    }
+    const page = await visitor();
+    await page.goto(`${base}/auth/callback?code=made-up`);
+    await endsAtStart(page, "failed");
+    await page.goto(`${base}/?error=<b>hello`);
+    assert.equal(await page.locator("main [role=alert], p[role=alert]").count(), 0);
+  },
+  async "expired key"() {
+    const page = await signIn("iris");
+    if (option("norenew") !== undefined) {
+      await behave("iris", { expire: true });
+      await page.goto(base + track(21));
+      await endsAtStart(page, "session_ended");
+      assert.match(connection("iris"), /^connected /, "the nightly job may go on");
+      return;
+    }
+    await behave("iris", { expire: true, rotate: true });
+    const before = await behave("iris");
+    // Many requests at once may use the refresh token only one time, because it changes with each use.
+    const answers = await page.evaluate((id) => Promise.all(Array.from({ length: 8 }, () => fetch(`/api/artists/${id}/follow`).then((r) => r.status))), ARTIST);
+    assert.deepEqual(answers, Array(8).fill(200));
+    const after = await behave("iris");
+    assert.equal(after.renewals - before.renewals, 1);
+    assert.notEqual(after.refreshToken, before.refreshToken);
+    assert.equal(connection("iris"), `connected ${after.refreshToken}`);
+    await page.goto(`${base}/dashboard`);
+    assert.equal(new URL(page.url()).pathname, "/dashboard");
+
+    await page.context().clearCookies({ name: "spotify-key" }); // the first hour is over
+    await behave("iris", { expire: true, token: { status: 429, retryAfter: 30, message: "slow" } });
+    await page.goto(base + track(20)); // lists come from the page's cache of one minute, a new song does not
+    await expect(page.getByText(SPOTIFY_MESSAGES.slow_down)).toBeVisible();
+    assert.match(connection("iris"), /^connected /, "a busy Spotify is no reason to end the connection");
+    await shot(page, "slow-down");
+
+    await behave("iris", { token: { status: 400, message: "invalid_grant" } });
+    await page.goto(base + track(21));
+    await endsAtStart(page, "session_ended");
+    assert.match(connection("iris"), /^revoked /);
+    await shot(page, "session-ended");
+    await page.goto(`${base}/profile`); // where a person deletes their data, so it has to open without Spotify
+    await expect(page.getByRole("link", { name: "Connect Spotify again" })).toBeVisible();
+    await behave("iris", { token: null });
+    await page.getByRole("link", { name: "Connect Spotify again" }).click();
+    await page.click('[data-account="iris"]');
+    await page.waitForURL(`${base}/dashboard`);
+    assert.match(connection("iris"), /^connected stand-in-refresh-iris~/);
+
+    const age = () => sql(`select now() - connected_at < interval '1 minute' from spotify_connections where user_id='${idOf("iris")}'`);
+    sql(`update spotify_connections set connected_at = now() - interval '5 months 10 days' where user_id='${idOf("iris")}'`);
+    assert.equal(age(), "f");
+    await page.goto(`${base}/profile`);
+    await shot(page, "connect-before");
+    await page.getByRole("link", { name: /^Connect again before \d+ [A-Z]/ }).click();
+    await page.click('[data-account="iris"]');
+    await page.waitForURL(`${base}/dashboard`);
+    assert.equal(age(), "t", "a new sign-in starts the six months again");
+  },
+  async "Spotify down"() {
+    const dead = await signIn("expired");
+    await endsAtStart(dead, "session_ended");
+    const page = await signIn("down");
+    await alertSays(page, SPOTIFY_MESSAGES.down);
+    await shot(page, "spotify-down");
+    await page.goto(`${base}/dashboard/artists`);
+    await alertSays(page, SPOTIFY_MESSAGES.down);
+    await page.goto(`${base}${track(3)}`);
+    await expect(page.getByText(SPOTIFY_MESSAGES.down)).toBeVisible();
+    await page.goto(`${base}/profile`);
+    await expect(page.getByText("Spotify is not answering").first()).toBeVisible();
+  },
+  async "over quota"() {
+    const page = await signIn("maja"), call = `GET ${track(4).replace("/dashboard", "")}`;
+    const { [call]: before = 0 } = (await behave("maja")).calls;
+    await behave("maja", { api: { path: "/tracks", status: 429, reason: "QUOTA_EXCEEDED", retryAfter: 1 } });
+    await page.goto(`${base}${track(4)}`);
+    await expect(page.getByText(SPOTIFY_MESSAGES.quota)).toBeVisible();
+    assert.equal((await behave("maja")).calls[call], before + 1, "no second try once the quota is used up");
+    await behave("maja", { api: { path: "/tracks", status: 429, retryAfter: 1, times: 1 } }); // a short pause is waited out
+    await page.goto(`${base}${track(5)}`);
+    await expect(page.getByRole("button", { name: /^Play / }).first()).toBeVisible();
+    await behave("maja", { api: null });
+    for (const id of ["short", "..%2F..%2Fme"]) assert.equal(await page.evaluate((x) => fetch(`/api/spotify/tracks/${x}`).then((r) => r.status), id), 404);
+  },
+  async player() {
+    const page = await signIn("stranger");
+    const player = page.getByRole("region", { name: "Now playing player" });
+    const button = (name) => player.getByRole("button", { name, exact: true });
+    const emit = (name, value) => page.evaluate(([n, v]) => window.__standInPlayer.emit(n, v), [name, value]);
+    await page.goto(base + track(3));
+    const start = page.getByRole("button", { name: /^Play / }).first();
+    await page.waitForFunction(() => window.__standInPlayer); // it waits for the press, but is no device yet
+    assert.equal(await page.evaluate(() => window.__standInPlayer.id), undefined);
+    await start.click();
+    await expect(button("Pause")).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(1200);
+    await expect(player.getByRole("alert")).toHaveCount(0); // the first press sounds, also on a phone
+    assert.equal(await page.locator("script[src*='spotify-player']").count(), 1);
+    await shot(page, "playing");
+    await button("Pause").click();
+    await expect(button("Play")).toBeVisible();
+    await page.waitForTimeout(700); // the buttons rest a moment after a press
+    await button("Play").click();
+    await expect(button("Pause")).toBeVisible();
+    await page.waitForTimeout(700);
+    const song = await player.innerText();
+    await button("Next track").click();
+    await expect.poll(async () => (await player.innerText()).split("\n").slice(0, 4).join()).not.toBe(song.split("\n").slice(0, 4).join());
+
+    await behave("stranger", { disallows: { skipping_next: true } });
+    await page.waitForTimeout(700);
+    await button("Pause").click();
+    await expect(button("Next track")).toBeDisabled();
+    await behave("stranger", { disallows: null });
+
+    await emit("autoplay_failed");
+    await alertSays(page, "Tap play once more");
+    await shot(page, "blocked");
+    await page.waitForTimeout(700);
+    await button("Play").click();
+    await expect(button("Pause")).toBeVisible();
+    await expect(player.getByRole("alert")).toHaveCount(0);
+
+    if (option("norenew") === undefined) { // the player gets a new key by itself, and the next song plays
+      const { renewals } = await behave("stranger");
+      await behave("stranger", { expire: true });
+      await expect.poll(async () => (await behave("stranger")).renewals, { timeout: 10_000 }).toBeGreaterThan(renewals);
+      await page.waitForTimeout(700);
+      const name = (await start.getAttribute("aria-label")).slice(5);
+      await start.click();
+      await expect(player).toContainText(name, { timeout: 10_000 });
+      await expect(button("Pause")).toBeVisible({ timeout: 10_000 });
+      await expect(player.getByRole("alert")).toHaveCount(0);
+    }
+
+    await behave("stranger", { elsewhere: true });
+    await expect(player).toContainText("Playing on Kitchen", { timeout: 15_000 });
+    await expect(button("Pause")).toHaveCount(0);
+    await shot(page, "elsewhere");
+    await button("Play here").click();
+    await expect(button("Pause")).toBeVisible({ timeout: 10_000 }); // only once the music has arrived
+
+    const playing = () => page.evaluate(async (address) => { const p = window.__standInPlayer; return p?.key ? (await (await fetch(`${address}/v1/me/player`, { headers: { Authorization: `Bearer ${p.key}` } })).json()).is_playing : false; }, standIn);
+    assert.equal(await playing(), true);
+    await page.evaluate(() => window.next.router.push("/privacy")); // no player there, so no music either
+    await page.waitForURL(`${base}/privacy`);
+    await expect.poll(playing).toBe(false);
+    await page.waitForFunction(() => window.__standInPlayer.timer === null); // no longer a device
+    assert.deepEqual(page.faults, []);
+  },
+  async "leaving while the player loads"() {
+    const page = await signIn("tomas");
+    let letGo;
+    await page.route("**/spotify-player.js", async (route) => { await new Promise((done) => { letGo = done; }); await route.continue(); });
+    await page.goto(base + track(3));
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await page.evaluate(() => window.next.router.push("/privacy"));
+    await page.waitForURL(`${base}/privacy`);
+    letGo();
+    await page.waitForFunction(() => window.Spotify);
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => window.__standInPlayer), undefined, "a player started on a page that does not show it");
+  },
+  async "player without Premium"() {
+    const page = await signIn("noah");
+    await page.goto(base + track(3));
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await alertSays(page, "Playing music here needs Spotify Premium");
+    await expect(page.getByRole("link", { name: "Open Spotify" })).toHaveAttribute("href", `https://open.spotify.com${track(3).replace("/dashboard/tracks", "/track")}`);
+    await shot(page, "no-premium");
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(page.getByText("needs Spotify Premium")).toHaveCount(0);
+    const other = await signIn("first");
+    await behave("first", { api: { path: "/me/player/play", status: 403 } }); // Spotify does not always say why
+    await other.goto(base + track(6));
+    await other.getByRole("button", { name: /^Play / }).first().click();
+    await alertSays(other, "Spotify refused to play here");
+    await shot(other, "play-refused");
+    await behave("first", { api: null });
+  },
+  async "player script blocked, and a phone"() {
+    const page = await signIn("tomas", { width: 390, height: 844 });
+    await page.route("**/spotify-player.js", (route) => route.abort());
+    await behave("tomas", { elsewhere: true });
+    await page.goto(base + track(3));
+    const player = page.getByRole("region", { name: "Now playing player" });
+    await expect(player).toContainText("Playing on Kitchen");
+    await shot(page, "phone-elsewhere");
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await alertSays(page, "did not load");
+  },
+  async "follow an artist"() {
+    const page = await signIn("worst");
+    await page.goto(`${base}/dashboard/artists/${ARTIST}`);
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    await button("Follow").click();
+    await expect(button("Following")).toBeVisible();
+    assert.deepEqual((await behave("worst")).follows, [`spotify:artist:${ARTIST}`]);
+    await page.reload();
+    await button("Following").click();
+    await expect(button("Follow")).toBeVisible();
+    assert.deepEqual((await behave("worst")).follows, []);
+    await behave("worst", { api: { path: "/me/library", status: 403 } });
+    await button("Follow").click();
+    await expect(page.getByText(SPOTIFY_MESSAGES.not_allowed)).toBeVisible();
+    await expect(button("Follow")).toBeVisible();
+    await shot(page, "not-allowed");
+    await behave("worst", { api: null });
+    assert.deepEqual(await Promise.all(["/me/following?type=artist&ids=x", "/me/following/contains?ids=x"].map(async (path) => (await fetch(`${standIn}/v1${path}`, { method: path.includes("contains") ? "GET" : "PUT", headers: { Authorization: "Bearer stand-in-worst~999999" } })).status)), [404, 404]);
+  },
+  async friends() {
+    const [from, to] = await Promise.all([signIn("stranger"), signIn("noah")]);
+    const send = (page, address, friendUserId) => page.evaluate(([a, b]) => fetch(`/api/friends/${a}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.status), [address, { friendUserId }]);
+    const state = () => sql(`select status from friendships where user_id='${idOf("stranger")}' and friend_id='${idOf("noah")}'`);
+    assert.equal(await send(from, "follow", idOf("noah")), 200);
+    assert.equal(state(), "pending");
+    assert.equal(await send(from, "follow", "not-an-id"), 400);
+    await send(from, "accept", idOf("noah")); // nobody accepts their own request
+    assert.equal(state(), "pending");
+    assert.equal(await send(to, "accept", idOf("stranger")), 200);
+    assert.equal(state(), "accepted");
+  },
+  async "less data in the Personal tier"() {
+    const empty = await signIn("empty");
+    for (const path of ["/dashboard", "/dashboard/genres", "/profile"]) await empty.goto(base + path);
+    const page = await signIn("worst");
+    for (const path of ["/dashboard", "/dashboard/artists", "/dashboard/tracks", "/dashboard/albums", "/dashboard/genres", `/dashboard/artists/${ARTIST}`, track(7), "/dashboard/albums/ALB002StandIn000000000", "/profile"]) {
+      await page.goto(base + path, { waitUntil: "load" });
+      await page.waitForTimeout(1000);
+      const text = await page.locator("main").last().innerText();
+      assert(!/undefined|NaN|Something went wrong|popularity/i.test(text), `${path}: ${text.slice(0, 300)}`);
+    }
+    await page.goto(`${base}/dashboard/genres`);
+    await page.waitForTimeout(1000);
+    const without = (await page.locator("main").last().innerText()).length;
+    await shot(page, "genres-personal");
+    await behave("worst", { business: true });
+    const again = await signIn("worst"); // a new key, so that no answer comes from the page's cache of one minute
+    await again.goto(`${base}/dashboard/genres`);
+    await again.waitForTimeout(1000);
+    assert((await again.locator("main").last().innerText()).length > without + 100, "the Business tier has genres to show");
+    await shot(again, "genres-business");
+    await behave("worst", { business: false });
+    assert.deepEqual([...empty.faults, ...page.faults, ...again.faults], []);
+  },
+  async "export, privacy and delete data"() {
+    const page = await signIn("tomas");
+    await page.goto(`${base}/profile`);
+    for (const format of ["JSON", "CSV"]) {
+      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: `Export as ${format}` }).click()]);
+      const text = await readFile(await download.path(), "utf8");
+      assert(text.length > 10_000 && !/popularity|genres|refresh_token|stand-in-/.test(text), `${format} holds what it should not`);
+      if (format === "JSON") assert(JSON.parse(text));
+    }
+
+    const visibility = () => sql(`select stats_visibility from user_profiles where user_id='${idOf("tomas")}'`);
+    const choosePublic = async () => { await page.getByRole("radio", { name: /^Public/ }).click(); await page.getByRole("button", { name: "Save Changes" }).click(); };
+    const policy = (column) => sql(`alter policy "Users can update their own profile" on public.user_profiles using (${column} = (select auth.uid())) with check (${column} = (select auth.uid()))`);
+    policy("id"); // the rule as it once was: the row is not the person's by it, and nothing is saved
+    await choosePublic();
+    await alertSays(page, "Your privacy setting was not changed");
+    assert.equal(visibility(), "private");
+    await shot(page, "privacy-not-saved");
+    policy("user_id");
+    await page.reload();
+    await choosePublic();
+    await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
+    assert.equal(visibility(), "public");
+
+    assert(lists("tomas") > 0);
+    await page.getByRole("button", { name: "Delete Data" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText("new lists are saved every morning");
+    await page.getByPlaceholder("DELETE").fill("DELETE");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete Data" }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0, { timeout: 20_000 });
+    assert.equal(lists("tomas"), 0);
+    assert.match(connection("tomas"), /^connected stand-in-refresh/);
+  },
+  async "disconnect with a long history"() {
+    const page = await signIn("long");
+    const before = lists("long"), took = [];
+    assert(before > 500);
+    page.on("requestfinished", (request) => { if (request.url().endsWith("/api/user/disconnect")) took.push(request.timing().responseEnd); });
+    await page.goto(`${base}/profile`);
+    await page.getByRole("button", { name: "Disconnect Spotify" }).click();
+    const from = Date.now();
+    await page.getByRole("button", { name: "Disconnect and Delete" }).click();
+    await expect.poll(() => connection("long")).toBe(""); // the key goes first, so nothing is collected meanwhile
+    await expect(page.getByRole("button", { name: "Disconnecting." })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeDisabled(); // it is too late for that
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await expect.poll(() => lists("long")).toBeLessThan(before);
+    await page.reload(); // stopped half-way
+    assert(lists("long") > 0);
+    await page.getByRole("button", { name: "Disconnect Spotify" }).click();
+    await page.getByRole("button", { name: "Disconnect and Delete" }).click();
+    await page.waitForURL(`${base}/`, { timeout: 120_000 });
+    assert.equal(lists("long"), 0);
+    console.log(`     ${before} snapshots in ${Math.round((Date.now() - from) / 1000)} s, slowest request ${Math.round(Math.max(...took))} ms`);
+  },
+  async disconnect() {
+    const page = await signIn("elif");
+    await expect.poll(() => lists("elif"), { timeout: 20_000 }).toBeGreaterThan(0);
+    await page.goto(`${base}/profile`);
+    await page.getByRole("button", { name: "Disconnect Spotify" }).click();
+    await shot(page, "disconnect");
+    await page.getByRole("button", { name: "Disconnect and Delete" }).click();
+    await page.waitForURL(`${base}/`);
+    assert.equal(connection("elif"), "");
+    assert.equal(lists("elif"), 0);
+    assert.equal(sql(`select count(*) from artist_listening_stats where user_id='${idOf("elif")}'`), "0");
+    assert.deepEqual((await page.context().cookies()).filter((c) => /spotify-key|auth-token/.test(c.name)), []);
+
+    const late = await signIn("elif"); // one tab saves today's three lists while another disconnects
+    const saved = late.waitForResponse((response) => response.url().endsWith("/api/snapshot"), { timeout: 30_000 });
+    await expect.poll(() => lists("elif"), { timeout: 20_000, intervals: [50] }).toBeGreaterThan(0);
+    assert(lists("elif") < 3, "all lists were saved before the disconnect could begin");
+    assert.deepEqual(await late.evaluate(() => fetch("/api/user/disconnect", { method: "POST" }).then((response) => response.json())), { done: true });
+    await saved;
+    assert.equal(lists("elif"), 0);
+    assert.equal(sql(`select count(*) from artist_listening_stats where user_id='${idOf("elif")}'`), "0");
+
+    const back = await signIn("elif");
+    assert.equal(new URL(back.url()).pathname, "/dashboard");
+    assert.match(connection("elif"), /^connected stand-in-refresh/);
+
+    await back.goto(`${base}/profile`); // and the account itself
+    await back.getByRole("button", { name: "Delete Account" }).click();
+    await back.getByPlaceholder("DELETE MY ACCOUNT").fill("DELETE MY ACCOUNT");
+    await back.getByRole("button", { name: "Delete My Account" }).click();
+    await back.waitForURL(`${base}/`);
+    assert.equal(sql(`select (select count(*) from auth.users where id='${idOf("elif")}') + (select count(*) from spotify_connections where user_id='${idOf("elif")}') + (select count(*) from snapshots where user_id='${idOf("elif")}')`), "0");
+    assert.deepEqual((await back.context().cookies()).filter((c) => /spotify-key|auth-token/.test(c.name)), []);
+  },
+};
+
+for (const { key } of accounts) await behave(key, { token: null, api: null, disallows: null, elsewhere: false }); // left over from a run that failed
+const only = option("only");
+const chosen = Object.entries(flows).filter(([name]) => !only || name.includes(only));
+let failed = 0;
+// Three at a time: each flow has an account of its own, and one browser shares the processor.
+await Promise.all(Array.from({ length: 3 }, async () => {
+  for (let next; (next = chosen.shift()); ) {
+    const [name, flow] = next, from = Date.now();
+    try { await flow(); console.log(`PASS ${name} (${((Date.now() - from) / 1000).toFixed(1)} s)`); }
+    catch (error) { failed++; console.log(`FAIL ${name}\n  ${error.stack.split("\n").filter((l) => !l.includes("node_modules")).slice(0, 12).join("\n  ")}`); }
+  }
+}));
+await browser.close();
+console.log(outside.size ? `STOPPED OUTSIDE REQUESTS:\n  ${[...outside].join("\n  ")}` : "No request left this computer.");
+process.exitCode = failed || outside.size ? 1 : 0;
