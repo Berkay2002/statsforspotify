@@ -23,7 +23,7 @@ const newRefreshToken = (a) => { const token = `stand-in-refresh-${a.key}~${++nu
 const accountOf = (token, start) => accounts.find((a) => a.key === token?.replace(start, "").split("~")[0]);
 /**
  * Lets a test change how Spotify treats one account: POST /stand-in/behave {"account":"maja", ...}, with
- * expire: refuse every key given so far;  rotate: give a new refresh token with each renewal;  business: true or false, the tier for this account only;
+ * expire: refuse every key given so far;  rotate: give a new refresh token with each renewal;  business: true or false, the tier for this account only;  few: how many names a list has at the most;
  * token / api: {path, status, retryAfter, message, reason, times} fails the token call, or Web API calls whose path starts so;
  * elsewhere: true or false, music on a speaker in the kitchen;  disallows: what the player may not do.  GET ?account=maja counts the calls so far.
  */
@@ -48,7 +48,7 @@ async function handle(req, res) {
     const account = accounts.find((a) => a.key === wish.account), now = behaves(account);
     if (wish.expire) now.expiredUpTo = number;
     if ("elsewhere" in wish) players.set(account.key, wish.elsewhere ? { is_playing: true, item: [...byId.track.values()][3], progress_ms: 1000, at: Date.now(), device: "kitchen" } : { is_playing: false, item: null, progress_ms: 0, at: Date.now() });
-    for (const key of ["rotate", "business", "token", "api", "disallows"]) if (key in wish) now[key] = wish[key];
+    for (const key of ["rotate", "business", "token", "api", "disallows", "few"]) if (key in wish) now[key] = wish[key];
     return json(200, { renewals: now.renewals, calls: now.calls, refreshToken: refreshTokens.get(account.key), follows: [...following(account)] });
   }
   if (path === "/api/token") { // stands in for accounts.spotify.com
@@ -119,7 +119,7 @@ async function spotify(req, res, url, path, json) {
   const one = path.match(/^\/(artist|album|track)s\/([^/]+)$/);
   if (path === "/me") return json(200, { id: `standin${account.key}`, account_id: `account${account.key}`, type: "user", uri: `spotify:user:standin${account.key}`, display_name: account.name, email: `${account.key}@example.test`, country: "SE", product: account.key === "noah" ? "free" : "premium", images: account.avatar ? [{ url: `https://i.scdn.co/image/${account.avatar}-640`, width: 640, height: 640 }] : [], external_urls: { spotify: `https://open.spotify.com/user/standin${account.key}` } });
   if (path === "/me/top/artists" || path === "/me/top/tracks") {
-    const items = topItems(account, url.searchParams.get("time_range") ?? "medium_term")[path.slice(8)].slice(0, Number(url.searchParams.get("limit") ?? 20));
+    const items = topItems(account, url.searchParams.get("time_range") ?? "medium_term")[path.slice(8)].slice(0, Math.min(now.few ?? 50, Number(url.searchParams.get("limit") ?? 20)));
     return json(200, { items, total: items.length, limit: 50, offset: 0, href: url.href, next: null, previous: null });
   }
   if (one) { const item = byId[one[1]].get(one[2]); return item ? json(200, item) : fail(404, "Non existing id"); }
