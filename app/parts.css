@@ -1,7 +1,7 @@
 /* The parts every page is made of: frame, headings, controls, sheets and states. Pictures of ranks are in components/bands/bands.css. */
 
 /* Frame ------------------------------------------------------------------------------------------------------------ */
-.page { padding: 0 var(--gutter) calc(6.5rem + env(safe-area-inset-bottom, 0px)); } /* room for the floating bar */
+.page { padding: 0 var(--gutter) calc(6.5rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); } /* room for the floating bar and the player on it */
 .bleed { margin-inline: calc(var(--gutter) * -1); } /* out to both edges of the screen */
 .cut.skip { position: fixed; z-index: 100; top: 0; left: 0; padding: 0 1.25rem; background: var(--background); transform: translateY(-110%); }
 .cut.skip:focus-visible { transform: none; }
@@ -36,7 +36,7 @@
 .nav-link:has([data-waiting])::before { transform: none; opacity: 1; }
 @media (scripting: none) { .theme-switch { display: none; } }
 /* What the keyboard reaches never lies under the floating bar */
-#main:has(> .page) { scroll-padding-block: 1rem calc(7rem + env(safe-area-inset-bottom, 0px)); }
+#main:has(> .page) { scroll-padding-block: 1rem calc(7rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); }
 
 /* Headings --------------------------------------------------------------------------------------------------------- */
 .page-heading { padding: 0 var(--gutter) 0.875rem; }
@@ -129,7 +129,7 @@ select option { background: var(--background); color: var(--foreground); }
 .toast-text { flex: 1; min-width: 0; }
 .toast-close { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; }
 .toast:not(.toast-passing) { position: fixed; z-index: 45; inset: auto var(--gutter) calc(6rem + env(safe-area-inset-bottom, 0px)); width: auto; }
-.toast-passing { padding-right: 1rem; min-height: 3.5rem; }
+.toast-passing { padding-right: 1rem; min-height: 3.5rem; font-family: var(--font-sans); }
 .alert { padding: 0.75rem 0; font-weight: 500; }
 
 /* States ----------------------------------------------------------------------------------------------------------- */

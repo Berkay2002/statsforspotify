@@ -101,6 +101,13 @@
   .lane:not(.lane-broad) .cover { display: none; }
   .lane:not(.lane-broad) .lane-link { justify-content: center; width: 44px; }
 }
+/* A song has two lines and the narrowest phones no room for them beside a cover */
+@container (max-width: 21.5rem) {
+  .bands:has(.lane-by) .lane:not(.lane-broad) { --side: 0rem; --icon: 44px; }
+  .bands:has(.lane-by) .lane:not(.lane-broad) .cover { display: none; }
+  .bands:has(.lane-by) .lane:not(.lane-broad) .lane-link { justify-content: center; width: 44px; }
+}
+@container (max-width: 599.9px) { .lane:not(.lane-broad) .lane-by { font-size: min(1rem, 3.5cqw); } }
 @container (min-width: 600px) and (max-width: 999.9px) {
   .lane-broad { --side: calc(var(--lane) - 0.004 * var(--tall)); padding-bottom: 0; }
   .lane-broad .lane-picture { grid-area: 1 / 2 / 3 / 3; }
