@@ -1169,7 +1169,7 @@ const flows = {
       const cut = [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane")].filter((lane) => { const { top, bottom } = lane.getBoundingClientRect(); return top < strip - 3 && bottom > strip + 3; }).length;
       return { clear, cut };
     });
-    const scrollBy = (page, top) => page.evaluate((top) => [document.scrollingElement, document.querySelector("main")].forEach((it) => it.scrollBy({ top, behavior: "instant" })), top); // whichever of the two scrolls
+    const scrollBy = (page, top) => page.evaluate((top) => window.scrollBy({ top, behavior: "instant" }), top);
     const pages = await Promise.all(["Noah%20Berg/1930", "Majken%20Strand/2201"].map(async (person) => ({ person, page: await signIn("maja", { width: 390, height: 844 }) })));
     try {
       for (const plays of [null, 3]) {
@@ -1178,8 +1178,12 @@ const flows = {
           await page.setViewportSize({ width: 390, height: 844 });
           await page.goto(`${base}/dashboard/friends/${person}`);
           await page.locator(".two-lane").first().waitFor();
-          for (const state of plays === null ? ["absent"] : ["closed", "opened"]) {
+          for (const state of plays === null ? ["absent", "absent, with a notice"] : ["closed", "closed, with a notice", "opened"]) {
             if (plays !== null) await page.locator(".player").waitFor();
+            if (state.endsWith("a notice")) {
+              await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => {} })));
+              await expect(page.locator(".dock > .toast")).toBeVisible();
+            }
             if (state === "opened") await page.locator(".player-expand").click();
             for (const [width, height] of [[390, 844], [320, 640], [430, 932], [768, 1024], [1440, 900], [1920, 1080]]) {
               const at = `${person}, player ${state}, ${width} x ${height}`;

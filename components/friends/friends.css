@@ -296,7 +296,7 @@
 
   .friend-still > p, .friend-none { min-height: max(14rem, 38vh); font-size: min(7rem, 8vw); }
   .friend-still .button-main { min-width: 48%; min-height: 8rem; font-size: 3rem; }
-  :is(.friend-answer, .friend-asks) .button-main { min-width: 13rem; min-height: 4.25rem; font-size: 2rem; }
+  :is(.friend-answer, .friend-asks) .button-main { min-width: min(13rem, 38vw); min-height: 4.25rem; font-size: 2rem; }
   .friend-word { font-size: 2rem; }
   .friend-nobody h1 { font-size: 8rem; }
 
@@ -306,7 +306,7 @@
   .friend-search input { height: 4.5rem; font-size: min(2.5rem, 4.2vw); }
   .friend-search button { width: 3.5rem; height: 4.5rem; }
   .friend-search svg { width: 2.25rem; height: 2.25rem; }
-  .friend-asks { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 2rem; padding-top: 3.5rem; }
+  .friend-asks { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); align-items: center; gap: 0.25rem 2rem; padding-top: 3.5rem; }
   .friend-asks h2 { font-size: 2.75rem; }
   .friend-asks > p { grid-area: 1 / 2 / span 2; margin: 0; }
   .friend-opens { flex: none; font-size: 1.75rem; }
