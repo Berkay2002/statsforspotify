@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     }
 
     if (!data || typeof data !== "object" || Array.isArray(data)) {
-      console.error("Export user data returned unexpected shape:", data);
+      console.error("Export user data returned unexpected shape:", typeof data);
       return serverErrorResponse("Failed to export data");
     }
 
