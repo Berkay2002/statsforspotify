@@ -43,7 +43,7 @@ Sign-in is by invitation for now, because Spotify lets a personal app have five 
 - **Follow artists** on Spotify
 
 ### Your data
-- **Export** everything as JSON or CSV, any time
+- **Export** your saved lists as JSON or CSV, any time
 - **Delete** your saved lists or your whole account, or disconnect Spotify
 - **Dark and light**, made for the phone first, and it can be installed as an app
 
