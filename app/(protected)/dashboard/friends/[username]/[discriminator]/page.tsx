@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { FriendAction, Unfriend } from "@/components/friends/friend-action";
-import { Apart, FurtherDown, TwoLists } from "@/components/friends/two-lists";
-import { PageHeading, TabLinks } from "@/components/page-heading";
+import { FriendHead, FurtherDown, Still, TwoLists } from "@/components/friends/two-lists";
+import { TabLinks } from "@/components/page-heading";
+import { SpotifyCredit } from "@/components/spotify-logo";
 import { parseTimeRange } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
-import { latestLists, maySee, publicArtists, relationOf, sharedOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
+import { latestLists, maySee, publicArtists, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -47,9 +48,9 @@ export default async function FriendPage({ params, searchParams }: Props) {
   const relation = relationOf(user.id, friendships, friendId), friends = relation === "friends", closed = person.stats_visibility === "private";
   const full = person.display_name, name = full.split(" ")[0];
   const answer = <Answer relation={relation} main={!closed} userId={friendId} name={full} />, quiet = closed || relation === "asked";
-  const page = (title: string, children: ReactNode, tabs?: ReactNode) => (
+  const page = (children: ReactNode, tabs?: ReactNode, same?: SavedItem) => (
     <div className="bleed">
-      <PageHeading title={title} tabs={tabs} />
+      <FriendHead name={full} kind={kind} same={same} tabs={tabs} />
       {children}
       <nav className="friend-end" aria-label={full}>
         <Link href="/dashboard/friends" className="friend-word">All friends</Link>
@@ -58,8 +59,8 @@ export default async function FriendPage({ params, searchParams }: Props) {
       </nav>
     </div>
   );
-  if (closed) return page(`${full} keeps their lists private`, <Apart />);
-  if (!maySee(person.stats_visibility, relation)) return page({ none: `Only friends see ${full}’s lists`, asked: `${full} hasn’t answered yet`, asks: `${full} wants to be friends`, friends: "" }[relation], <Apart action={!quiet && answer} />);
+  if (closed) return page(<Still>Keeps the lists private</Still>);
+  if (!maySee(person.stats_visibility, relation)) return page(<Still action={!quiet && answer}>{{ none: "Only friends see the lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]}</Still>);
 
   // Everything below comes from saved lists, so nobody waits for Spotify.
   const [saved, open] = await Promise.all([latestLists(supabase, friends ? [user.id, friendId] : [user.id], kind, range), !friends && kind === "artist" ? publicArtists(supabase, friendId, range) : null]);
@@ -71,17 +72,18 @@ export default async function FriendPage({ params, searchParams }: Props) {
       <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
     </>
   );
-  if (!friends && kind === "track") return page(`${full}’s songs are for friends`, <Apart action={!quiet && answer} />, tabs);
-  if (!theirs.length) return page(`${full} has no saved ${kind === "artist" ? "artists" : "songs"} yet`, <Apart action={!friends && !quiet && answer} />, tabs);
+  if (!friends && kind === "track") return page(<Still action={!quiet && answer}>Songs are for friends</Still>, tabs);
+  if (!theirs.length) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
 
   const theirHref = (id: string) => statsDetailHref(kind, id, range, friends ? friendId : undefined);
-  return page(newsOf(name, theirs, yours), (
+  return page((
     <>
       {!friends && !quiet && <div className="friend-answer">{answer}</div>}
-      <TwoLists kind={kind} name={full} theirs={theirs} yours={yours} theirHref={theirHref} yourHref={(id) => statsDetailHref(kind, id, range)} />
-      <FurtherDown kind={kind} name={full} theirs={theirs} yours={yours} theirHref={theirHref} />
+      <TwoLists kind={kind} name={name} theirs={theirs} yours={yours} theirHref={theirHref} yourHref={(id) => statsDetailHref(kind, id, range)} />
+      <FurtherDown kind={kind} name={name} theirs={theirs} yours={yours} theirHref={theirHref} />
+      <SpotifyCredit />
     </>
-  ), tabs);
+  ), tabs, theirs[0].id === yours[0]?.id ? theirs[0] : undefined);
 }
 
 function Answer({ relation, main, ...person }: { relation: Relation; main: boolean; userId: string; name: string }) {
@@ -89,12 +91,4 @@ function Answer({ relation, main, ...person }: { relation: Relation; main: boole
   if (relation === "asked") return <FriendAction to="unfollow" {...person}>Take back your request</FriendAction>;
   if (relation === "asks") return <><FriendAction to="accept" main={main} {...person}>Accept as friend</FriendAction><FriendAction to="reject" {...person}>Decline</FriendAction></>;
   return null;
-}
-
-/** The one thing to tell about the two of you, as the title. */
-function newsOf(name: string, theirs: SavedItem[], yours: SavedItem[]) {
-  if (!yours.length) return `${name}’s top ten`;
-  if (theirs[0].id === yours[0].id) return `You and ${name} have the same number\u00a01`;
-  const many = sharedOf(theirs.slice(0, 10), yours.slice(0, 10)).length;
-  return `You and ${name} share ${many || "nothing"} ${many ? "of your" : "in the"} top\u00a0ten`;
 }

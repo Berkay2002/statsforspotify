@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
 import { FriendAction } from "@/components/friends/friend-action";
-import { Apart } from "@/components/friends/two-lists";
+import "@/components/friends/friends.css";
 import { PageHeading } from "@/components/page-heading";
 import { SpotifyCredit, SpotifyIcon } from "@/components/spotify-logo";
-import { widthOf } from "@/lib/stats/bands";
+import { halfOf, widthOf } from "@/lib/stats/bands";
 import { latestLists, maySee, parseSearch, relationOf, type Relation, type SavedList } from "@/lib/stats/friends";
 import { createClient } from "@/lib/supabase/server";
 
@@ -39,8 +39,8 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const open = friends.filter((person) => maySee(person.stats_visibility, "friends"));
   const field = (
     <Form action="/dashboard/friends" role="search" className="friend-search" scroll={false}>
-      <input key={search} type="search" name="q" defaultValue={search} aria-label="Find a friend by name or number" placeholder="Find a friend by name or #" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" maxLength={100} />
       <button aria-label="Search"><Search aria-hidden /></button>
+      <input key={search} type="search" name="q" defaultValue={search} aria-label="Find a friend by name or number" placeholder="Find a friend by name or #" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" maxLength={100} />
     </Form>
   );
 
@@ -48,8 +48,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
     const found = await find(supabase, user.id, search);
     return (
       <div className="bleed">
-        <PageHeading title={!found ? "The search didn’t work" : found.length ? "Friends" : "Nobody goes by that"} />
-        {field}
+        <div className="friend-top"><PageHeading title={!found ? "The search didn’t work" : found.length ? "Friends" : "Nobody goes by that"} />{field}</div>
         <p role="status" className="sr-only">{found?.length ?? 0} found</p>
         {!!found?.length && (
           <ul className="friend-rows">
@@ -71,34 +70,29 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const ones = await (open.length ? latestLists(supabase, open.map((person) => person.user_id), "artist", "short_term", 1) : new Map<string, SavedList>());
   return (
     <div className="bleed">
-      <div className="friend-top"><PageHeading title={known.length ? "Friends" : "No friends yet"} />{ones.size > 0 && <SpotifyCredit />}</div>
-      {field}
+      <div className="friend-top"><PageHeading title="Friends" />{field}</div>
       {those("asks").map((person, i) => (
         <section key={person.user_id} className="friend-asks">
           <h2><Link href={hrefOf(person)} dir="auto" translate="no">{person.display_name}</Link> wants to be friends</h2>
           <p><FriendAction to="accept" userId={person.user_id} name={person.display_name} main={!i}>Accept</FriendAction><FriendAction to="reject" userId={person.user_id} name={person.display_name}>Decline</FriendAction></p>
         </section>
       ))}
-      {friends.length + asked.length > 0 && (
+      {friends.length + asked.length === 0 ? <p className="friend-rows friend-none">No friends yet</p> : (
         <ul className="friend-rows">
           {friends.map((person) => {
             const one = ones.get(person.user_id)?.items[0];
             return (
-              <Row key={person.user_id} person={person}>
-                {one ? (
-                  <>
-                    <span aria-hidden className="friend-figure">1</span>
-                    <a href={`https://open.spotify.com/artist/${one.id}`} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${one.name}`}><Cover src={one.imageUrl} eager sizes="120px" /><SpotifyIcon /></a>
-                    <p><span className="sr-only">Number one: </span><span dir="auto" translate="no">{one.name}</span></p>
-                  </>
-                ) : <p>{open.includes(person) ? "Nothing saved yet" : "Private"}</p>}
+              <Row key={person.user_id} person={person} picture={one && <Cover src={one.imageUrl} eager sizes="200px" />}>
+                {one
+                  ? <a href={`https://open.spotify.com/artist/${one.id}`} target="_blank" rel="noreferrer"><SpotifyIcon /><span>Number 1: <span dir="auto" translate="no">{one.name}</span></span><span className="sr-only">. Open Spotify</span></a>
+                  : <p>{open.includes(person) ? "Nothing saved yet" : "Keeps the lists private"}</p>}
               </Row>
             );
           })}
           {asked.map((person) => <Row key={person.user_id} person={person}><p>Asked</p><FriendAction to="unfollow" userId={person.user_id} name={person.display_name}>Take back</FriendAction></Row>)}
         </ul>
       )}
-      {!known.length && <Apart />}
+      {ones.size > 0 && <SpotifyCredit />}
       {me && <p className="friend-me">Friends find you as <b translate="no">{me.display_name} #{me.discriminator}</b></p>}
     </div>
   );
@@ -113,13 +107,16 @@ async function find(supabase: Awaited<ReturnType<typeof createClient>>, userId: 
   return data;
 }
 
-function Row({ person, numbered, children }: { person: Person; numbered?: boolean; children: ReactNode }) {
+function Row({ person, picture, numbered, children }: { person: Person; picture?: ReactNode; numbered?: boolean; children: ReactNode }) {
+  const name = person.display_name, number = numbered ? ` #${person.discriminator}` : "";
   return (
-    <li className="friend-row">
-      <Link href={hrefOf(person)} className="friend-name" style={{ "--len": widthOf(person.display_name) } as CSSProperties}>
-        <span dir="auto" translate="no">{person.display_name}</span>{numbered && ` #${person.discriminator}`}
-      </Link>
-      <div className="friend-one">{children}</div>
+    <li className={picture ? "friend-row friend-pictured" : "friend-row"}>
+      {picture}
+      <div>
+        <Link href={hrefOf(person)} className="friend-name" style={{ "--len": widthOf(name + number), "--half": halfOf(name + number) } as CSSProperties}><span dir="auto" translate="no">{name}</span>{number}</Link>
+        <div className="friend-one">{children}</div>
+      </div>
+      <ArrowRight className="friend-go" aria-hidden />
     </li>
   );
 }
