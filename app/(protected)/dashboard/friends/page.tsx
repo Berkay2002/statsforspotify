@@ -48,8 +48,8 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
     const found = await find(supabase, user.id, search);
     return (
       <div className="bleed">
-        <div className="friend-top"><PageHeading title={!found ? "The search didn’t work" : found.length ? "Friends" : "Nobody goes by that"} />{field}</div>
-        <p role="status" className="sr-only">{found?.length ?? 0} found</p>
+        <div className="friend-top"><PageHeading title="Friends" />{field}</div>
+        <p role="status" className={found?.length ? "sr-only" : "friend-rows friend-none"}>{!found ? "The search didn’t work" : found.length ? `${found.length} found` : "Nobody goes by that"}</p>
         {!!found?.length && (
           <ul className="friend-rows">
             {found.map((person) => {
@@ -73,18 +73,18 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
       <div className="friend-top"><PageHeading title="Friends" />{field}</div>
       {those("asks").map((person, i) => (
         <section key={person.user_id} className="friend-asks">
-          <h2><Link href={hrefOf(person)} dir="auto" translate="no">{person.display_name}</Link> wants to be friends</h2>
+          <h2><Link href={hrefOf(person)} ><span dir="auto" translate="no">{person.display_name}</span> #{person.discriminator}</Link> wants to be friends</h2>
           <p><FriendAction to="accept" userId={person.user_id} name={person.display_name} main={!i}>Accept</FriendAction><FriendAction to="reject" userId={person.user_id} name={person.display_name}>Decline</FriendAction></p>
         </section>
       ))}
-      {friends.length + asked.length === 0 ? <p className="friend-rows friend-none">No friends yet</p> : (
+      {friends.length + asked.length === 0 ? <p className="friend-rows friend-none">No friends here yet</p> : (
         <ul className="friend-rows">
           {friends.map((person) => {
             const one = ones.get(person.user_id)?.[0];
             return (
-              <Row key={person.user_id} person={person} picture={one && <Cover src={one.imageUrl} eager sizes="200px" />}>
+              <Row key={person.user_id} person={person} picture={one && <Cover src={one.imageUrl} eager sizes="(min-width: 768px) 416px, 200px" />}>
                 {one
-                  ? <a href={`https://open.spotify.com/artist/${one.id}`} target="_blank" rel="noreferrer"><SpotifyIcon /><span>Number 1: <span dir="auto" translate="no">{one.name}</span></span><span className="sr-only">. Open Spotify</span></a>
+                  ? <a href={`https://open.spotify.com/artist/${one.id}`} target="_blank" rel="noreferrer"><SpotifyIcon /><span>Number one: <span dir="auto" translate="no">{one.name}</span></span><span className="sr-only">. Open Spotify</span></a>
                   : <p>{open.includes(person) ? "Nothing saved yet" : "Keeps the lists private"}</p>}
               </Row>
             );
@@ -92,8 +92,10 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
           {asked.map((person) => <Row key={person.user_id} person={person}><p>Asked</p><FriendAction to="unfollow" userId={person.user_id} name={person.display_name}>Take back</FriendAction></Row>)}
         </ul>
       )}
-      {ones.size > 0 && <SpotifyCredit />}
-      {me && <p className="friend-me">Friends find you as <b translate="no">{me.display_name} #{me.discriminator}</b></p>}
+      <div className="friend-foot">
+        {me && <p>Friends find you as <b translate="no">{me.display_name} #{me.discriminator}</b></p>}
+        {ones.size > 0 && <SpotifyCredit />}
+      </div>
     </div>
   );
 }
@@ -116,7 +118,7 @@ function Row({ person, picture, numbered, children }: { person: Person; picture?
         <Link href={hrefOf(person)} className="friend-name" style={{ "--len": widthOf(name + number), "--half": halfOf(name + number) } as CSSProperties}><span dir="auto" translate="no">{name}</span>{number}</Link>
         <div className="friend-one">{children}</div>
       </div>
-      <ArrowRight className="friend-go" aria-hidden />
+      {picture && <ArrowRight className="friend-go" aria-hidden />}
     </li>
   );
 }
