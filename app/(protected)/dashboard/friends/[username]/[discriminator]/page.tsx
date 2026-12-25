@@ -129,6 +129,6 @@ export default async function FriendPage({ params, searchParams }: Props) {
 function Answer({ relation, main, opens, ...person }: { relation: Relation; main: boolean; opens: boolean; userId: string; name: string }) {
   if (relation === "none") return <FriendAction to="follow" main={main} {...person}>Ask to be friends</FriendAction>;
   if (relation === "asked") return <FriendAction to="unfollow" {...person}>Take back your request</FriendAction>;
-  if (relation === "asks") return <><FriendAction to="accept" main={main} {...person}>Accept as friend</FriendAction><FriendAction to="reject" {...person}>Decline</FriendAction>{opens && <OpensLists />}</>;
+  if (relation === "asks") return <><FriendAction to="accept" main={main} {...person}>Accept</FriendAction><FriendAction to="reject" {...person}>Decline</FriendAction>{opens && <OpensLists />}</>;
   return null;
 }

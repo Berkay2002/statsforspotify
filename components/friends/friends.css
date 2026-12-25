@@ -15,12 +15,14 @@
 /* Ten lanes fill the picture; fewer are taller, with larger names. */
 .two { --h: min(38rem, 6rem + var(--depth) * 5rem); --lane: calc(var(--h) / var(--depth)); --flat: 38.75cqw; --bend: 5cqw; --edge: min(0.625rem, 3cqw); container-type: inline-size; overflow: clip; }
 .two-heads { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.25rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.2 var(--font-poster); white-space: nowrap; }
-.two-heads p { display: flex; min-width: 0; }
-.two-heads p > :first-child { overflow: hidden; text-overflow: ellipsis; }
-.two-heads p > :last-child:not(:first-child) { flex: none; }
-.two-heads > :last-child:not(:first-child) { flex: none; max-width: 50%; } /* a long name to the left gives way */
+.two-whose { display: flex; flex-direction: column; min-width: 0; } /* an old list's date stands under the name, on a computer after it */
+.two-whose > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.two-date { font-size: 1.125rem; line-height: 1.1; }
+.two-heads > :last-child:not(:first-child) { flex: none; max-width: 70%; } /* a long name to the left gives way */
 .two-choice { display: flex; align-items: center; min-width: 0; min-height: 3rem; cursor: pointer; }
-.two-choice > span:first-child { overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.two-choice .two-whose > :first-child { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.two-choice .two-whose { align-items: flex-end; }
+.two-heads:has(.two-date) { padding-bottom: 0.5rem; }
 .two-choice svg { flex: none; width: 0.8em; height: 0.8em; margin-left: 0.2em; }
 .two-lanes { position: relative; height: var(--h); overflow: clip; }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
@@ -67,7 +69,7 @@
 .day-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .day-track:has(input:focus-visible) { outline: 3px solid var(--foreground); outline-offset: 0.5rem; }
 .day-jumps { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.375rem var(--gutter) 0; }
-.day-jumps [aria-current] { text-decoration-color: transparent; }
+.day-jumps:empty { display: none; }
 /* A month under the grip says nothing: the date stands above it */
 @media (max-width: 767.9px) { .day-field:is([data-narrow][data-odd], [data-near]) { font-size: 0; } }
 @media (min-width: 768px) { .day-field[data-under] { font-size: 0; } }
@@ -113,29 +115,25 @@
 .first-name { max-width: 60%; padding-left: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(1.5rem, 7cqw); line-height: 1.15; color: var(--ink); }
 .first-wide { display: none; }
 
-/* All of you: a column for each, lanes from edge to edge, and bands from one to the next. The bends lie where no name stands (acrossPath in lib/stats/together.ts). */
+/* All of you: a broad row for each name that you share, its rank under the one whose list it stands on, and its picture at the edge. It is unprinted where somebody doesn't have it. */
 .all-title { padding: 1.25rem var(--gutter) 0.75rem; font: 400 clamp(2.25rem, calc((100vw - 2 * var(--gutter)) / var(--half) / 0.47), 3.5rem)/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
-.all-scroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
-.all-scroll:focus-visible { outline-offset: -3px; }
-/* A phone shows three, and the beginning of the fourth */
-.all { --lane: 4.5rem; --head: 3.5rem; --wide: max(100vw / 3.2, 6rem); position: relative; display: grid; grid-template-columns: repeat(var(--n), var(--wide)); width: max-content; }
-.all:not(:has(> :nth-child(5))) { --wide: max(100vw / var(--n), 6rem); }
-.all section { min-width: 0; scroll-snap-align: start; }
-.all h2 { height: var(--head); font: 400 min(1.5rem, 6.4vw)/1.1 var(--font-poster); }
-.all h2 > * { display: block; height: 100%; padding: 0.25rem 0 0 calc(0.1 * var(--wide)); overflow: hidden; }
-.all h2 span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.3; }
-.all h2 a span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
-.all h2 small { display: block; font-size: 1rem; white-space: nowrap; }
-.all-lanes { position: absolute; inset: var(--head) 0 auto; height: calc(var(--depth) * var(--lane)); background: repeating-linear-gradient(transparent 0 calc(var(--lane) - 3px), var(--background) 0 var(--lane)), repeating-linear-gradient(90deg, var(--surface) 0 calc(var(--wide) - 3px), var(--background) 0 var(--wide)); }
-.all-lanes svg { display: block; width: 100%; height: 100%; }
-.all-lanes path { fill: var(--ink); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.all li { position: relative; height: var(--lane); color: var(--on-ink); }
-.all li b { position: absolute; left: calc(0.1 * var(--wide)); top: 0.5rem; font: 400 1rem/1 var(--font-poster); }
-.all li a { --room: calc(0.56 * var(--wide)); position: absolute; inset: 0 0 3px; display: flex; padding: 1.5rem 0 0 calc(0.1 * var(--wide)); font: 400 clamp(0.75rem, calc(var(--room) / var(--half) / 0.47), 1.125rem)/1.05 var(--font-poster); }
-.all li a > span:first-child { width: var(--room); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; align-self: flex-start; }
-.all li a:focus-visible { outline-color: var(--on-ink); outline-offset: -5px; }
-.all-waiting { display: grid; gap: 3px; padding-top: 15rem; }
-.all-waiting span { height: calc(4.5rem - 3px); background: var(--surface); }
+.all { --cell: 3.25rem; --pic: max(min(4.75rem, 20vw), min(7rem, 28vw, (100svh - 22rem) / var(--rows) - var(--cell))); }
+.all-heads, .all li { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.all-heads { position: sticky; z-index: 1; top: 0; padding-bottom: 0.25rem; background: var(--background); font: 400 min(1.25rem, 5.4vw)/1.2 var(--font-poster); text-align: center; }
+.all-heads > * { display: flex; flex-direction: column; min-height: 3rem; min-width: 0; padding: 0.5rem 0.125rem 0; }
+.all-heads span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.all-heads a span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
+.all-heads small { font-size: min(1rem, 4.4vw); line-height: 1.05; }
+.all ol { display: grid; gap: 0.375rem; }
+.all li { position: relative; background: var(--ink); color: var(--on-ink); }
+.all-name { grid-column: 1 / -1; display: flex; flex-direction: column; justify-content: center; min-height: var(--pic); padding: 0.5rem calc(var(--pic) + 0.75rem) 0.25rem var(--gutter); font: 400 min(1.75rem, 8.4vw)/1.02 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.all-name:focus-visible { outline-color: var(--on-ink); outline-offset: -5px; }
+.all-by { font-size: 1.125rem; line-height: 1.15; }
+.all-rank { display: grid; place-items: center; min-height: var(--cell); font: 400 2rem/1 var(--font-poster); font-variant-numeric: lining-nums; }
+.all-rank:not([data-on]) { background: var(--surface); }
+.all .cover { --side: var(--pic); position: absolute; top: 0; right: 0; }
+.all-waiting { display: grid; gap: 0.375rem; padding-top: 14.5rem; }
+.all-waiting span { height: 8rem; background: var(--surface); }
 
 /* New to you: covers that share the width of the screen */
 .fresh { padding-top: 2.5rem; }
@@ -170,9 +168,9 @@
 .friend-word[aria-disabled], .button[aria-disabled] { opacity: 0.5; cursor: default; }
 .friend-search input { transition: opacity 160ms ease; }
 .friend-search:has([data-waiting]) input { opacity: 0.5; }
-.friend-opens { width: 0; min-width: 100%; line-height: 1.4; }
+.friend-opens { flex: 1 1 6.5rem; max-width: 9rem; font-size: 0.9375rem; line-height: 1.25; }
 .friend-sees { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; font: 400 1.5rem/1.2 var(--font-poster); }
-.friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; padding: 0 var(--gutter) 0.75rem; }
+.friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; }
 :is(.friend-answer, .friend-asks) .button-main { min-width: min(8.5rem, 100%); font: 400 1.5rem/1 var(--font-poster); }
 .friend-end { display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 2.5rem var(--gutter) 0; }
 .friend-foot > .friend-end { padding: 0; }
@@ -233,6 +231,10 @@
   .two-lane { --figure: min(var(--lane) * 0.6, 3.25rem); --most: calc(var(--lane) * 0.5); --two: calc(var(--lane) * 0.36); }
   .two-lanes > svg { left: -25%; width: 150%; }
   .two-heads { min-height: 4.5rem; font-size: 2.75rem; }
+  .two-heads:has(.two-date) { padding-bottom: 0; }
+  .two-whose { flex-direction: row; }
+  .two-date { flex: none; font-size: 1em; line-height: inherit; }
+  .two-date::before { content: ", "; white-space: pre; }
   .two-by { font-size: 1rem; }
   .two-lane:has(.two-by) .two-name { --most: calc(var(--lane) * 0.44); --two: calc(var(--lane) * 0.3); }
   .day { --grip: 5.5rem; --tall: 4.25rem; --under: 1.75rem; }
@@ -261,16 +263,17 @@
   .two-waiting i { width: 33%; }
 
   .all-title { padding: 1.75rem var(--gutter) 1rem; font-size: clamp(3rem, calc((100vw - 2 * var(--gutter)) / var(--half) / 0.94), 7rem); line-height: 0.98; }
-  .all, .all:not(:has(> :nth-child(5))) { --lane: 4.25rem; --head: 4.5rem; --wide: max(100cqw / var(--n), 12.5rem); }
-  .all-scroll { container-type: inline-size; }
-  .all h2 { font-size: 2.25rem; }
-  .all h2 > * { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.75rem 0.5rem 0 calc(0.06 * var(--wide)); }
-  .all h2 small { flex: none; font-size: 1.25rem; }
-  .all li b { left: calc(0.06 * var(--wide)); top: calc(50% - 1.5px); transform: translateY(-50%); font-size: 1.875rem; }
-  .all li a { --room: calc(0.58 * var(--wide) - 2.5rem); align-items: center; padding: 0 0 0 calc(0.06 * var(--wide) + 2.5rem); font-size: clamp(1.0625rem, max(calc(var(--room) / var(--len) / 0.47), min(1.5rem, calc(var(--room) / var(--half) / 0.47))), 2rem); }
-  .all li a > span:first-child { align-self: center; -webkit-line-clamp: 2; }
-  .all-waiting { padding-top: 19rem; }
-  .all-waiting span { height: calc(4.25rem - 3px); }
+  .all { --pic: clamp(6rem, (100svh - 24rem) / var(--rows), 13rem); }
+  .all-heads, .all li { grid-template-columns: minmax(0, 2.4fr) repeat(var(--n), minmax(0, 1fr)) var(--pic); }
+  .all-heads { padding-bottom: 0.75rem; font-size: min(2.25rem, 3.6vw); }
+  .all-heads > :first-child { grid-column: 2; }
+  .all-heads small { font-size: 1.25rem; }
+  .all-name { grid-column: 1; min-height: var(--pic); padding: 0.5rem 1rem 0.5rem var(--gutter); font-size: min(3rem, 4vw); }
+  .all-by { font-size: 1.375rem; }
+  .all-rank { min-height: 0; font-size: min(4.5rem, 6vw); }
+  .all .cover { position: static; align-self: stretch; height: 100%; }
+  .all-waiting { padding-top: 18.75rem; }
+  .all-waiting span { height: 6rem; }
 
   .friend-still > p, .friend-none { min-height: max(14rem, 38vh); font-size: min(7rem, 8vw); }
   .friend-still .button-main { min-width: 48%; min-height: 8rem; font-size: 3rem; }
@@ -288,6 +291,8 @@
   .friend-asks { display: grid; grid-template-columns: minmax(0, 9fr) minmax(max-content, 4fr); align-items: center; gap: 2rem; padding-top: 3.5rem; }
   .friend-asks h2 { font-size: 2.75rem; }
   .friend-asks p { margin: 0; }
+  .friend-opens { max-width: none; }
+  .friend-asks .friend-opens { flex: none; width: 0; min-width: 100%; }
   .friend-rows { margin-top: 4.5rem; }
   /* One friend or two fill the screen as well as many do. */
   .friend-rows { --side: 11.25rem; --name: 5.125rem; }

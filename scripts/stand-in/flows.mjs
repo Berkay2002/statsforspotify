@@ -378,7 +378,7 @@ const flows = {
     await closed(stranger, "noah", "answered yet"); // asking opens nothing
     for (const query of asked.slice(0, 5)) assert(traces(await sent(stranger, address("iris") + query)).length > 20, "Everyone is everyone who is signed in");
     const waiting = await sent(maja, address("elif"));
-    assert(waiting.includes("Accept as friend") && traces(waiting).length > 20, "somebody public who has asked");
+    assert(waiting.includes("Accept: Elif Demir") && traces(waiting).length > 20, "somebody public who has asked");
 
     // The list of friends: the number ones of those who show them, and nothing about Tomas
     const first = (key) => sql(`select r.artist_id from snapshots s join artist_rankings r on r.snapshot_id=s.id and r.rank=1 where s.user_id='${idOf(key)}' and s.time_range='short_term' order by s.created_at desc limit 1`).slice(0, 13);
@@ -402,6 +402,7 @@ const flows = {
     for (const gone of ["Tomas", idOf("tomas"), "Elif", idOf("elif"), "Majken"]) assert(!all.includes(gone), `${gone} is in the picture of all`);
     assert(all.includes("of your five top"), "five lists, and nobody counted who isn’t there");
     assert.deepEqual(traces(await sent(stranger, together)), [], "without friends there is nothing");
+    assert((await sent(await signIn("empty"), together)).includes("It takes two friends"), "and neither is there for somebody without a list");
     // A guess at somebody's number does not give the name away
     const guess = await sent(stranger, "/dashboard/friends/Guess/0058");
     assert(!guess.includes("Tomas"));
@@ -424,7 +425,7 @@ const flows = {
     const button = (name) => page.getByRole("button", { name }), between = (a, b) => sql(`select status from friendships where user_id='${idOf(a)}' and friend_id='${idOf(b)}'`);
     await page.goto(`${base}/dashboard/friends`);
     const focused = () => page.evaluate(() => document.activeElement.textContent), said = page.locator("#friend-said");
-    await expect(page.getByText("Friends see your lists, older ones too")).toBeVisible();
+    await expect(page.getByText("Friends see all your saved lists")).toBeVisible();
     await button("Accept: Elif Demir").press("Enter");
     await expect(button("Accept: Elif Demir")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Elif Demir" })).toBeVisible();
