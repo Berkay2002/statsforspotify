@@ -28,7 +28,8 @@ if (process.argv.includes("--bundle")) {
     }],
   });
   if (!bundle.success) throw new Error(bundle.logs.join("\n"));
-  process.stdout.write(await bundle.outputs[0].text());
+  const text = await bundle.outputs[0].text();
+  await new Promise((written) => process.stdout.write(text, written)); // leaving earlier cuts the script off at 64 KB
   process.exit(0);
 }
 console.log("Bundling the player browser fixture...");
@@ -202,9 +203,32 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(handle).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Desktop player options" })).toHaveCount(0);
-  await expect.poll(async () => (await box()).width).toBe(390);
+  await expect.poll(async () => (await box()).x).toBe(12); // the same gap on both sides
+  assert.equal((await box()).width, await page.evaluate(() => document.body.getBoundingClientRect().width) - 24);
+  const report = (detail) => page.evaluate((value) => window.dispatchEvent(new CustomEvent("test-player", { detail: value })), detail);
+  const everything = { play: true, pause: true, next: true, previous: true, seek: true, volume: true };
+  await report({ allowed: { ...everything, next: false, volume: false } });
+  const expand = page.getByRole("button", { name: "Expand player", exact: true });
+  if (await expand.count()) await expand.click();
+  await expect(page.getByRole("button", { name: "Next track", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Previous track", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Mute", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open Spotify" })).toHaveAttribute("href", "https://open.spotify.com/track/test");
+  await report({ allowed: everything, status: "elsewhere", deviceName: "Kitchen", isPlaying: true });
+  await expect(player).toContainText("Playing on Kitchen");
+  await expect(page.getByRole("button", { name: "Play here", exact: true })).toBeVisible();
+  for (const name of ["Play", "Pause", "Next track", "Previous track"]) await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
+  await report({ status: "blocked", isPlaying: false, message: "Tap play once more." });
+  await expect(page.getByRole("alert")).toHaveText("Tap play once more.");
+  console.log("PASS blocked buttons, music on another device and messages");
+  // Hiding the player also stops the music, because Spotify forbids music without its cover and names.
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("player-visibility-change", { detail: { visible: false } })));
   await expect(player).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await report({ status: "failed", message: "This did not work." });
+  await expect(page.getByRole("alert")).toHaveText("This did not work.");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   console.log("PASS stale saved positions and mobile layout/visibility");
   assert.deepEqual(errors, []);
   console.log("All floating-player browser checks passed without runtime errors.");

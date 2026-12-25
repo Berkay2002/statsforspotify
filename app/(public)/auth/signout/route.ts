@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { endSession } from "@/lib/spotify/connection";
 
 export async function POST() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/");
+  await endSession(await createClient());
+  // 303 makes the browser open the start page with GET. A plain redirect() would send the form there once more.
+  return new Response(null, { status: 303, headers: { Location: "/" } });
 }

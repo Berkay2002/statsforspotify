@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authenticateUser, badRequestResponse, serverErrorResponse, unauthorizedResponse } from "@/lib/api/utils";
+import { isUuid } from "@/lib/stats/access";
 
 /**
  * POST /api/friends/follow - Send a friend request
@@ -15,8 +16,9 @@ export async function POST(request: Request) {
     const { user, supabase } = authResult;
     const { friendUserId } = await request.json();
     
-    if (!friendUserId) {
-      return badRequestResponse("friendUserId is required");
+    // It goes into the text of an .or() filter below, so it may be nothing but a UUID.
+    if (!isUuid(friendUserId)) {
+      return badRequestResponse("friendUserId must be a user id");
     }
     
     // Don't allow self-friending

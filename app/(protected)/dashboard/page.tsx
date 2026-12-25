@@ -11,7 +11,7 @@ import { BandGlyph, MoveRow, type Move, type Shape } from "@/components/dashboar
 import { SpotifyLogo } from "@/components/spotify-stats-logo";
 import { parseTimeRange } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
-import { SpotifyAPIError } from "@/lib/spotify/api";
+import { SpotifyAPIError } from "@/lib/spotify/errors";
 import { assignInks, day, headlineOf, INKS, lifeOf, storyOf, widthOf } from "@/lib/stats/bands";
 import { movementParts, movementText } from "@/lib/stats/changes";
 import { fetchChangedList, type ChangedList, type ListItem } from "@/lib/stats/lists";
@@ -50,7 +50,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const [list, timeline] = await Promise.all([
     fetchChangedList(kind, range).catch((error: unknown) => {
-      if (error instanceof SpotifyAPIError && error.shouldRefresh) redirect("/?reauth=spotify");
+      if (error instanceof SpotifyAPIError && error.problem === "reconnect") redirect("/?error=session_ended");
       console.error("[dashboard] Could not get the list:", error);
       return null;
     }),

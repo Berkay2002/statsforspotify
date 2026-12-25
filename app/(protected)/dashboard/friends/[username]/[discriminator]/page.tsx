@@ -234,7 +234,6 @@ export default async function FriendProfilePage({ params }: Props) {
       albumId: trackRanking.album_id,
       albumName: trackRanking.album_name,
       durationMs: trackRanking.duration_ms || 0,
-      popularity: trackRanking.popularity || 0,
     }));
   
   const transformAlbums = (data: AlbumRanking[] | null) =>

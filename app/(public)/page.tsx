@@ -4,6 +4,7 @@ import { Cover } from "@/components/bands/cover";
 import { Reel } from "@/components/bands/reel";
 import { SinceView } from "@/components/bands/since-view";
 import { CONNECT, PublicLayout } from "@/components/public-layout";
+import { signInMessage } from "@/lib/auth/messages";
 import { OPEN_TO_EVERYONE } from "@/lib/constants";
 import { exampleTimeline, exampleTracks } from "@/lib/example";
 import { day, lanes, lifeOf, storyOf } from "@/lib/stats/bands";
@@ -57,17 +58,17 @@ function StandingCovers() {
   });
 }
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ reauth?: string; error?: string }> }) {
-  const { reauth, error } = await searchParams;
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const signInError = signInMessage((await searchParams).error);
   const today = day(new Date());
 
   return (
     <PublicLayout>
-      {(reauth || error) && (
+      {signInError && (
         <div role="alert" className="mb-6">
           <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className="broken-band" aria-hidden><path d="M0 0H560L520 0V60H0ZM600 0H1000V60H640V0Z" /></svg>
           <p className="max-w-2xl px-(--gutter) pt-4 text-xl leading-snug font-medium">
-            {reauth ? "The connection to Spotify has ended. Connect again and everything goes on where it stopped." : "Spotify didn't let you in. Try once more. If it happens again, this app may not be open to your Spotify account yet."}
+            {signInError}
           </p>
         </div>
       )}

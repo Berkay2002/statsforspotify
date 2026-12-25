@@ -11,10 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RankingHistoryLoader } from "@/components/charts/ranking-history-loader";
 import { TopTracksSection } from "@/components/detail/top-tracks-section";
 import { TimeRangeQueryTabs } from "@/components/time-range-query-tabs";
-import { useSpotifyPlayer } from "@/lib/spotify/player-context";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { PlaybackPreferenceDialog } from "@/components/playback-preference-dialog";
-import { Play } from "lucide-react";
+import { PlayButton } from "@/components/play-button";
+import { readProblem } from "@/lib/spotify/errors";
 
 function formatDuration(durationMilliseconds: number): string {
   const minutes = Math.floor(durationMilliseconds / 60000);
@@ -32,28 +30,26 @@ function TrackDetailPageContent() {
   const searchParameters = useSearchParams();
   const trackId = params?.id as string;
   const timeRange = parseTimeRange(searchParameters.get("time_range"), "medium_term");
-  const { play, playerState, isPWA, playbackPreference, openInSpotifyApp } = useSpotifyPlayer();
-  const isMobile = useIsMobile();
 
-  const [track, setTrack] = useState<{ id: string; name: string; album: { id: string; name: string; images: { url: string }[] }; artists: { name: string; id: string }[]; duration_ms: number } | null>(null);
-  const [relatedTracks, setRelatedTracks] = useState<{ rank: number; id: string; name: string; imageUrl: string; subtitle: string; durationMs: number; popularity: number }[]>([]);
+  const [track, setTrack] = useState<{ id: string; name: string; album: { id: string; name: string; images: { url: string }[] }; artists: { name: string; id: string }[]; duration_ms: number; external_urls: { spotify: string } } | null>(null);
+  const [relatedTracks, setRelatedTracks] = useState<{ rank: number; id: string; name: string; imageUrl: string; subtitle: string; durationMs: number }[]>([]);
   const [tracksError, setTracksError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showPreferenceDialog, setShowPreferenceDialog] = useState(false);
-  const [pendingPlayAction, setPendingPlayAction] = useState<(() => void) | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadTrackData() {
       try {
         setLoading(true);
         setTracksError(null);
+        setError(null);
         const [trackResponse, tracksResponse] = await Promise.all([
           fetch(`/api/spotify/tracks/${trackId}`),
           fetch(`/api/rankings/tracks?user_id=${userId}&time_range=${timeRange}`),
         ]);
 
         if (!trackResponse.ok) {
-          notFound();
+          if (trackResponse.status !== 404) setError(await readProblem(trackResponse));
           return;
         }
 
@@ -67,14 +63,13 @@ function TrackDetailPageContent() {
           const tracksData = await tracksResponse.json();
           const related = tracksData
             .filter((t: { albumId: string; id: string }) => t.albumId === trackData.album.id && t.id !== trackData.id)
-            .map((t: { rank: number; id: string; name: string; imageUrl: string; artistName: string; durationMs: number; popularity: number }) => ({
+            .map((t: { rank: number; id: string; name: string; imageUrl: string; artistName: string; durationMs: number }) => ({
               rank: t.rank,
               id: t.id,
               name: t.name,
               imageUrl: t.imageUrl,
               subtitle: t.artistName,
               durationMs: t.durationMs,
-              popularity: t.popularity,
             }));
           setRelatedTracks(related);
         }
@@ -99,6 +94,10 @@ function TrackDetailPageContent() {
     );
   }
 
+  if (error) {
+    return <p role="alert" className="py-24 text-center text-muted-foreground">{error}</p>;
+  }
+
   if (!track) {
     notFound();
     return null;
@@ -107,26 +106,6 @@ function TrackDetailPageContent() {
   const imageUrl = track.album.images[1]?.url ?? track.album.images[0]?.url ?? null;
   const artistName = track.artists.map((artist) => artist.name).join(", ");
   const primaryArtistId = track.artists[0]?.id ?? "";
-
-  const handlePlayTrack = () => {
-    if (!playerState.isReady) return;
-
-    const executePlay = () => {
-      play(`spotify:track:${track.id}`);
-    };
-
-    // Check if we should show the preference dialog
-    if (isPWA && isMobile && playbackPreference === null) {
-      setPendingPlayAction(() => executePlay);
-      setShowPreferenceDialog(true);
-    } else if (playbackPreference === 'spotify-app') {
-      // User prefers Spotify app - open the track
-      openInSpotifyApp(`spotify:track:${track.id}`);
-    } else {
-      // Play in-app (default behavior)
-      executePlay();
-    }
-  };
 
   return (
     <div className="space-y-0 -mt-4 md:-mt-6 -mx-4 md:-mx-6 pb-6">
@@ -175,15 +154,11 @@ function TrackDetailPageContent() {
 
       <div className="px-4 md:px-6 pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <Button
-            size="lg"
-            className="rounded-full h-14 w-14 p-0"
-            onClick={handlePlayTrack}
-            disabled={!playerState.isReady}
-            aria-label="Play Track"
-          >
-            <Play className="h-6 w-6 fill-current" />
-          </Button>
+          <PlayButton
+            what={`spotify:track:${track.id}`}
+            name={track.name}
+            url={track.external_urls.spotify}
+          />
           <Button
             variant="outline"
             size="lg"
@@ -216,18 +191,6 @@ function TrackDetailPageContent() {
           ownerLabel={isOwn ? "Your" : `${displayName}'s`}
         />
       </div>
-
-      {/* Playback Preference Dialog */}
-      <PlaybackPreferenceDialog
-        open={showPreferenceDialog}
-        onClose={() => setShowPreferenceDialog(false)}
-        trackUri={`spotify:track:${track.id}`}
-        onPlayInApp={() => {
-          if (pendingPlayAction) {
-            pendingPlayAction();
-          }
-        }}
-      />
     </div>
   );
 }

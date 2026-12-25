@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { deleteUntilDone } from "@/lib/api/delete-until-done";
 import { Input } from "@/components/ui/input";
 import { UserX, Loader2 } from "lucide-react";
 
@@ -27,13 +28,7 @@ export function DeleteAccountDialog() {
 
     setIsDeleting(true);
     try {
-      const response = await fetch("/api/user/delete-account", {
-        method: "POST",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to delete account");
-      }
+      await deleteUntilDone("/api/user/delete-account");
 
       // Redirect to home page after successful deletion
       router.push("/");
@@ -53,7 +48,8 @@ export function DeleteAccountDialog() {
           Delete Account
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      {/* What is under way cannot be cancelled, so the dialog stays until it is done. */}
+      <AlertDialogContent onEscapeKeyDown={(event) => { if (isDeleting) event.preventDefault(); }}>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Your Account?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -81,7 +77,7 @@ export function DeleteAccountDialog() {
           />
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setConfirmText("")}>
+          <AlertDialogCancel disabled={isDeleting} onClick={() => setConfirmText("")}>
             Cancel
           </AlertDialogCancel>
           <Button
@@ -92,7 +88,7 @@ export function DeleteAccountDialog() {
             {isDeleting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Deleting...
+                Deleting. A long history takes a minute.
               </>
             ) : (
               <>

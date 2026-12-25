@@ -28,6 +28,10 @@ export class StatsAccessError extends Error {
   }
 }
 
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
 export function acceptedFriendIds(viewerId: string, friendships: StatsFriendship[]): string[] {
   return [...new Set(friendships.flatMap((friendship) => {
     if (friendship.status !== "accepted") return [];
@@ -51,7 +55,7 @@ export async function authorizeStatsOwner(
   store: StatsAccessStore,
 ): Promise<StatsProfile> {
   const ownerId = (requestedUserId ?? viewerId).toLowerCase();
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ownerId)) {
+  if (!isUuid(ownerId)) {
     throw new StatsAccessError(400, "Invalid user_id");
   }
   const profile = await store.getProfile(ownerId);

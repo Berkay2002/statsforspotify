@@ -87,15 +87,12 @@ streaming  user-modify-playback-state  user-read-playback-state
 
 ### 3. Configure environment
 
-Create `.env.local` in the project root:
+Copy `.env.example` to `.env.local` and fill it in. The file says where to find each value.
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
+The two Supabase values are required. The two Spotify values let the server renew a person's Spotify key after its first hour; without them everybody has to connect Spotify again each hour.
 
 > [!WARNING]
-> `.env*` is gitignored. Never commit real keys — the anon key is public by design, but anything else belongs in your host's secret store.
+> `.env*` is gitignored, except the example. Never commit real keys — the anon key is public by design, but anything else belongs in your host's secret store.
 
 ### 4. Run it
 

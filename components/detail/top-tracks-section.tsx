@@ -4,7 +4,6 @@ import Image from "next/image";
 import type { StatsItemType } from "@/lib/stats/navigation";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +14,6 @@ export interface TopTracksSectionTrack {
   imageUrl: string | null;
   subtitle: string;
   durationMs: number;
-  popularity: number;
 }
 
 interface TopTracksSectionProps {
@@ -91,13 +89,6 @@ export function TopTracksSection({
                     {track.subtitle}
                   </p>
                 </div>
-
-                <Badge
-                  variant="secondary"
-                  className="hidden sm:inline-flex text-sm px-3 py-1"
-                >
-                  {track.popularity}% popularity
-                </Badge>
 
                 <div className="text-base text-muted-foreground tabular-nums">
                   {formatDuration(track.durationMs)}

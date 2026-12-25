@@ -20,8 +20,9 @@ export const accounts = [
 ];
 
 const spotifyArtist = (a) => ({ id: a.id, name: a.name, genres: a.genres, popularity: a.popularity, images: a.images, followers: { total: 1000 * a.popularity + a.index }, external_urls: { spotify: `https://open.spotify.com/artist/${a.id}` }, uri: `spotify:artist:${a.id}`, type: "artist" });
-const spotifyAlbum = (a) => ({ id: a.id, name: a.name, images: a.images, release_date: a.release_date, total_tracks: a.total_tracks, album_type: a.album_type, artists: [{ id: a.artist.id, name: a.artist.name }], external_urls: { spotify: `https://open.spotify.com/album/${a.id}` }, uri: `spotify:album:${a.id}`, type: "album" });
-const spotifyTrack = (t) => ({ id: t.id, name: t.name, duration_ms: t.duration_ms, popularity: t.popularity, preview_url: null, track_number: t.track_number, explicit: t.explicit, album: spotifyAlbum(t.album), artists: [{ id: t.artist.id, name: t.artist.name }], external_urls: { spotify: `https://open.spotify.com/track/${t.id}` }, uri: `spotify:track:${t.id}`, type: "track" });
+const named = ({ id, name }) => ({ id, name, uri: `spotify:artist:${id}` });
+const spotifyAlbum = (a) => ({ id: a.id, name: a.name, images: a.images, release_date: a.release_date, total_tracks: a.total_tracks, album_type: a.album_type, artists: [named(a.artist)], external_urls: { spotify: `https://open.spotify.com/album/${a.id}` }, uri: `spotify:album:${a.id}`, type: "album" });
+const spotifyTrack = (t) => ({ id: t.id, name: t.name, duration_ms: t.duration_ms, popularity: t.popularity, preview_url: null, track_number: t.track_number, explicit: t.explicit, album: spotifyAlbum(t.album), artists: [named(t.artist)], external_urls: { spotify: `https://open.spotify.com/track/${t.id}` }, uri: `spotify:track:${t.id}`, type: "track" });
 
 const cache = new Map();
 /** The account's song plays as running totals per day, and its own version of the catalogue. */
@@ -69,7 +70,7 @@ function breakNames(topArtists, topTracks) {
   const names = new Map(artists.map((a) => [a.id, worst.artists[a.index % worst.artists.length] + (a.index >= worst.artists.length ? ` ${a.index}` : "")]));
   return {
     topArtists: topArtists.map((a, i) => ({ ...a, name: names.get(a.id), images: i % 3 === 1 ? [] : a.images, genres: i % 4 === 0 ? [] : a.genres })),
-    topTracks: topTracks.map((t, i) => ({ ...t, name: worst.tracks[Number(t.id.slice(3, 6)) % worst.tracks.length], artists: [0, 1, 2].slice(0, 1 + (i % 3)).map((k) => ({ id: k ? artists[(i + k) % 60].id : t.artists[0].id, name: names.get(k ? artists[(i + k) % 60].id : t.artists[0].id) })), album: { ...t.album, name: worst.tracks[(i + 3) % worst.tracks.length], images: i % 5 === 1 ? [] : t.album.images } })),
+    topTracks: topTracks.map((t, i) => ({ ...t, name: worst.tracks[Number(t.id.slice(3, 6)) % worst.tracks.length], artists: [0, 1, 2].slice(0, 1 + (i % 3)).map((k) => named({ id: k ? artists[(i + k) % 60].id : t.artists[0].id, name: names.get(k ? artists[(i + k) % 60].id : t.artists[0].id) })), album: { ...t.album, name: worst.tracks[(i + 3) % worst.tracks.length], images: i % 5 === 1 ? [] : t.album.images } })),
   };
 }
 export const byId = {

@@ -112,7 +112,7 @@ export function PlaybackSettings() {
         <div className="flex-1 space-y-1">
           <Label htmlFor="spotify-app" className="cursor-pointer font-medium flex items-center gap-2">
             <Smartphone className="h-4 w-4 text-green-500" />
-            Open in Spotify App
+            Open Spotify
             {localPreference === 'spotify-app' && (
               <Check className="h-4 w-4 text-primary ml-auto" />
             )}

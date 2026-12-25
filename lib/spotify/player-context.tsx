@@ -2,59 +2,48 @@
 
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { SPOTIFY_API_BASE, SPOTIFY_PLAYER_SCRIPT } from "./config";
-import type { Session } from "@supabase/supabase-js";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { SPOTIFY_PLAYER_SCRIPT } from "./config";
+import { SPOTIFY_MESSAGES, type SpotifyProblemBody } from "./errors";
+import { spotifyUriType, spotifyUrl } from "./ids";
+import {
+  INITIAL_STATE, NOTHING_ALLOWED, PLAYER_MESSAGES, playingElsewhere, playingHere, START_VOLUME,
+  type PlayerState, type PlayerStatus,
+} from "./player-state";
 
-interface Track {
-  id: string | null;
-  name: string;
-  artists: { name: string }[];
-  album: {
-    name: string;
-    images: { url: string }[];
-  };
-  duration_ms: number;
-  uri: string;
-}
+export type { PlayerAllowed, PlayerItem, PlayerState, PlayerStatus } from "./player-state";
 
-interface PlayerState {
-  isPlaying: boolean;
-  isPaused: boolean;
-  position: number;
-  duration: number;
-  track: Track | null;
-  volume: number;
-  deviceId: string | null;
-  isActive: boolean;
-  isReady: boolean;
-  error: string | null;
-}
+type PlaybackPreference = "in-app" | "spotify-app";
 
-interface SpotifyPlayerContextType {
-  player: Spotify.PlayerInstance | null;
-  playerState: PlayerState;
-  isLoading: boolean;
-  isPremium: boolean;
-  isPWA: boolean;
-  playbackPreference: 'in-app' | 'spotify-app' | null;
-
-  // Actions
-  initializePlayer: () => Promise<void>;
-  play: (uri?: string, contextUri?: string, uris?: string[]) => Promise<void>;
+interface SpotifyPlayerContextType extends PlayerState {
+  /**
+   * Loads Spotify's script and gets a player ready, without appearing as a device. Call it when a page with a play button
+   * opens: phones only allow sound from a player that already exists when the button is pressed.
+   */
+  prepare: () => Promise<void>;
+  /**
+   * Starts songs (one URI or a list), or an album, artist or playlist (one URI). Without an argument it goes on after a
+   * pause. Call it straight from the click: browsers stop sound that starts later.
+   */
+  play: (what?: string | string[]) => Promise<void>;
   pause: () => Promise<void>;
   togglePlay: () => Promise<void>;
   nextTrack: () => Promise<void>;
   previousTrack: () => Promise<void>;
+  /** Milliseconds. */
   seek: (position: number) => Promise<void>;
+  /** 0 to 1. Only where allowed.volume is true. */
   setVolume: (volume: number) => Promise<void>;
-  transferPlayback: (deviceId: string) => Promise<void>;
-  getDevices: () => Promise<Spotify.Device[]>;
-  addToQueue: (uri: string) => Promise<void>;
-  setPlaybackPreference: (preference: 'in-app' | 'spotify-app') => void;
-  openInSpotifyApp: (uri: string) => void;
-  getCurrentPlayback: () => Promise<void>;
+  /** Moves the music from the other device to this page. */
+  playHere: () => Promise<void>;
+  /** Pauses, leaves Spotify's list of devices and empties the player. Spotify forbids music behind a hidden player. */
+  stopAndHide: () => Promise<void>;
+  /** Asks once what the account plays on other devices. While something does, the answer is kept fresh. */
+  checkElsewhere: () => Promise<void>;
+
+  isPWA: boolean;
+  playbackPreference: PlaybackPreference | null;
+  setPlaybackPreference: (preference: PlaybackPreference) => void;
 }
 
 const SpotifyPlayerContext = createContext<SpotifyPlayerContextType | undefined>(undefined);
@@ -67,538 +56,326 @@ export const useSpotifyPlayer = () => {
   return context;
 };
 
-interface SpotifyPlayerProviderProps {
-  children: React.ReactNode;
+const DEVICE_NAME = "My stats in the browser"; // shown in Spotify's list of devices, where our name may not contain "Spotify"
+const LOAD_LIMIT_MS = 10_000;
+const START_LIMIT_MS = 8_000;
+const ELSEWHERE_EVERY_MS = 10_000;
+const RENEW_AGAIN_AFTER_MS = 10 * 60_000;
+const EVENTS = [
+  "ready", "not_ready", "player_state_changed", "autoplay_failed",
+  "initialization_error", "authentication_error", "account_error", "playback_error",
+];
+
+let script: Promise<void> | null = null;
+
+/** Loads Spotify's script once. After a failure the next call tries again. */
+function loadScript(): Promise<void> {
+  if (window.Spotify) return Promise.resolve();
+  return (script ??= new Promise<void>((resolve, reject) => {
+    const element = document.createElement("script");
+    const giveUp = () => {
+      clearTimeout(timer);
+      element.remove();
+      script = null;
+      reject(new Error("Spotify's player script did not load"));
+    };
+    const timer = setTimeout(giveUp, LOAD_LIMIT_MS);
+    window.onSpotifyWebPlaybackSDKReady = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    element.src = SPOTIFY_PLAYER_SCRIPT;
+    element.async = true;
+    element.onerror = giveUp;
+    document.body.appendChild(element);
+  }));
 }
 
-export const SpotifyPlayerProvider: React.FC<SpotifyPlayerProviderProps> = ({ children }) => {
-  const supabase = createClient();
-  const [session, setSession] = useState<Session | null>(null);
-  const [player, setPlayer] = useState<Spotify.PlayerInstance | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isPremium, setIsPremium] = useState(true);
+/** Which state and sentence belong to an answer of ours that was not ok. No answer at all counts as "other". */
+async function readFailure(response: Response | null): Promise<{ status: PlayerStatus; message: string; body: Partial<SpotifyProblemBody> | null }> {
+  const body: Partial<SpotifyProblemBody> | null = await response?.json().catch(() => null) ?? null;
+  if (body?.reason === "PREMIUM_REQUIRED") return { status: "not_premium", message: PLAYER_MESSAGES.not_premium, body };
+  if (body?.problem === "reconnect") return { status: "reconnect", message: SPOTIFY_MESSAGES.reconnect, body };
+  if (body?.problem === "not_allowed") return { status: "failed", message: PLAYER_MESSAGES.not_allowed, body };
+  if (response?.status === 404) return { status: "failed", message: PLAYER_MESSAGES.not_ready, body };
+  return { status: "failed", message: body?.error ?? SPOTIFY_MESSAGES.other, body };
+}
+
+export const SpotifyPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<PlayerState>(INITIAL_STATE);
   const [isPWA, setIsPWA] = useState(false);
-  const [playbackPreference, setPlaybackPreferenceState] = useState<'in-app' | 'spotify-app' | null>(null);
-  const [playerState, setPlayerState] = useState<PlayerState>({
-    isPlaying: false,
-    isPaused: true,
-    position: 0,
-    duration: 0,
-    track: null,
-    volume: 0.5,
-    deviceId: null,
-    isActive: false,
-    isReady: false,
-    error: null,
-  });
+  const [playbackPreference, setPlaybackPreferenceState] = useState<PlaybackPreference | null>(null);
+
+  const playerRef = useRef<Spotify.PlayerInstance | null>(null);
+  const deviceIdRef = useRef<Promise<string | null> | null>(null);
+  const settleRef = useRef<((deviceId: string | null) => void) | null>(null); // answers whoever waits for the device
+  const roundRef = useRef(0); // goes up with every disconnect, so that a start from before it can tell that it is over
+  const renewNextRef = useRef(false);
+  const startTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const playsHereRef = useRef(false);
+  const volumeSettableRef = useRef(false);
+  const renewedAtRef = useRef(0);
+  const askAgainAtRef = useRef(0);
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-    });
+    setIsPWA(window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as { standalone?: boolean }).standalone === true);
+    const saved = localStorage.getItem("spotify-playback-preference");
+    if (saved === "in-app" || saved === "spotify-app") setPlaybackPreferenceState(saved);
+  }, []);
 
-    // Detect PWA mode
-    const checkPWA = () => {
-      const isPWAMode = window.matchMedia('(display-mode: standalone)').matches ||
-        (window.navigator as { standalone?: boolean }).standalone === true;
-      setIsPWA(isPWAMode);
-    };
-    checkPWA();
+  const disconnect = useCallback(() => {
+    const player = playerRef.current;
+    playerRef.current = null;
+    deviceIdRef.current = null;
+    playsHereRef.current = false;
+    renewNextRef.current = false;
+    roundRef.current++;
+    clearTimeout(startTimerRef.current);
+    settleRef.current?.(null);
+    if (!player) return;
+    for (const event of EVENTS) player.removeListener(event);
+    player.disconnect();
+  }, []);
 
-    // Load playback preference from localStorage
-    const savedPreference = localStorage.getItem('spotify-playback-preference') as 'in-app' | 'spotify-app' | null;
-    if (savedPreference) {
-      setPlaybackPreferenceState(savedPreference);
+  useEffect(() => disconnect, [disconnect]);
+
+  /** Our player cannot go on: say why, and leave Spotify's list of devices. */
+  const endWith = useCallback((status: PlayerStatus, message: string) => {
+    disconnect();
+    setState((before) => ({ ...before, status, message, isPlaying: false, allowed: NOTHING_ALLOWED }));
+  }, [disconnect]);
+
+  const checkElsewhere = useCallback(async () => {
+    if (playsHereRef.current || document.hidden || Date.now() < askAgainAtRef.current) return;
+    const response = await fetch("/api/spotify/player/now").catch(() => null);
+    if (playsHereRef.current) return; // music started here in the meantime
+    if (!response?.ok) {
+      // Nobody asked for this, so it fails in silence. The quota is shared by everybody who uses the app: once it is used up, stop.
+      const { body } = await readFailure(response);
+      askAgainAtRef.current = body?.problem === "quota" ? Infinity : Date.now() + (body?.retryAfterSeconds ?? 0) * 1000;
+      return;
     }
+    const now = await response.json();
+    setState((before) => playingElsewhere(before, now, playerRef.current !== null));
+  }, []);
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
+  /** Needs Spotify's script. The player only becomes a device once it connects. */
+  const createPlayer = useCallback((): Spotify.PlayerInstance => {
+    const player = new window.Spotify.Player({
+      name: DEVICE_NAME,
+      volume: START_VOLUME,
+      enableMediaSession: true,
+      // Spotify's script asks for a key when it connects and each time the last one has run out.
+      getOAuthToken: async (give) => {
+        const response = await fetch(`/api/spotify/player/token${renewNextRef.current ? "?renew=1" : ""}`).catch(() => null);
+        if (player !== playerRef.current) return;
+        renewNextRef.current = false;
+        if (response?.ok) return give((await response.json()).token);
+        const { status, message } = await readFailure(response);
+        endWith(status, message);
+      },
     });
+    playerRef.current = player;
 
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [supabase]);
+    player.addListener("ready", ({ device_id }) => {
+      settleRef.current?.(device_id);
+      deviceIdRef.current = Promise.resolve(device_id);
+      // iPhones always read as 1, whatever was asked for.
+      void player.getVolume().then((volume) => { volumeSettableRef.current = volume !== 1; });
+      setState((before) => before.status === "failed" ? { ...before, status: before.item ? "paused" : "ready", message: null } : before);
+    });
+    player.addListener("not_ready", () => {
+      setState((before) => ({ ...before, status: "failed", message: PLAYER_MESSAGES.offline, isPlaying: false }));
+    });
+    player.addListener("player_state_changed", (report) => {
+      if (!report) { // the music moved to another device, or stopped there
+        if (!playsHereRef.current) return;
+        playsHereRef.current = false;
+        setState((before) => ({ ...before, status: "elsewhere", message: null, isPlaying: false, deviceName: null, allowed: NOTHING_ALLOWED }));
+        void checkElsewhere();
+        return;
+      }
+      playsHereRef.current = true;
+      if (!report.paused) clearTimeout(startTimerRef.current);
+      setState((before) => playingHere(before, report, volumeSettableRef.current));
+    });
+    player.addListener("autoplay_failed", () => {
+      clearTimeout(startTimerRef.current);
+      setState((before) => ({ ...before, status: "blocked", message: PLAYER_MESSAGES.blocked, isPlaying: false }));
+    });
+    player.addListener("playback_error", () => {
+      clearTimeout(startTimerRef.current);
+      setState((before) => ({ ...before, status: "failed", message: PLAYER_MESSAGES.song, isPlaying: false }));
+    });
+    player.addListener("account_error", () => endWith("not_premium", PLAYER_MESSAGES.not_premium));
+    player.addListener("initialization_error", () => endWith("failed", PLAYER_MESSAGES.unsupported));
+    player.addListener("authentication_error", () => {
+      // The key was refused. That says nothing about Premium: try once more with a new key.
+      if (Date.now() - renewedAtRef.current < RENEW_AGAIN_AFTER_MS) return endWith("reconnect", SPOTIFY_MESSAGES.reconnect);
+      renewedAtRef.current = Date.now();
+      renewNextRef.current = true;
+      player.disconnect();
+      void player.connect();
+    });
+    return player;
+  }, [checkElsewhere, endWith]);
 
-  const deviceIdRef = useRef<string | null>(null);
-  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const prepare = useCallback(async () => {
+    const round = roundRef.current;
+    // Nobody pressed play yet, so a script that does not load is reported by the press that needs it.
+    const loaded = await loadScript().then(() => true, () => false);
+    if (loaded && round === roundRef.current && !playerRef.current) createPlayer();
+  }, [createPlayer]);
 
-  // Load Spotify SDK script
-  useEffect(() => {
-    if (!session?.provider_token || window.Spotify) return;
-
-    window.onSpotifyWebPlaybackSDKReady = () => {};
-
-    const existingScript = document.querySelector<HTMLScriptElement>(
-      `script[src="${SPOTIFY_PLAYER_SCRIPT}"]`,
-    );
-    if (existingScript) return;
-
-    const script = document.createElement("script");
-    script.src = SPOTIFY_PLAYER_SCRIPT;
-    script.async = true;
-    document.body.appendChild(script);
-
-    return () => {
-      script.remove();
-    };
-  }, [session?.provider_token]);
-
-  // Initialize player when window.Spotify is available
-  const initializePlayer = useCallback(async () => {
-    if (!session?.provider_token || player) return;
-
-    setIsLoading(true);
-
-    try {
-      // Wait for Spotify to be available
-      while (!window.Spotify) {
-        await new Promise(resolve => setTimeout(resolve, 100));
+  /** The id of this page as a Spotify device, or null when it could not become one. The reason is in the state by then. */
+  const connect = useCallback((): Promise<string | null> => {
+    return (deviceIdRef.current ??= (async () => {
+      const round = roundRef.current;
+      const loaded = await loadScript().then(() => true, () => false);
+      if (round !== roundRef.current) return null; // the person left while the script was loading
+      if (!loaded) {
+        endWith("failed", PLAYER_MESSAGES.no_script);
+        return null;
       }
 
-      const player = new window.Spotify.Player({
-        name: "Stats for Spotify Player",
-        getOAuthToken: async (cb: (token: string) => void) => {
-          // Fetch fresh token from Supabase session
-          const { data: { session: freshSession } } = await supabase.auth.getSession();
-          if (freshSession?.provider_token) {
-            cb(freshSession.provider_token);
-          } else {
-            console.error("No provider token available");
-          }
-        },
-        volume: 0.5,
+      const player = playerRef.current ?? createPlayer();
+      return new Promise<string | null>((resolve) => {
+        const timer = setTimeout(() => endWith("failed", PLAYER_MESSAGES.not_ready), LOAD_LIMIT_MS);
+        settleRef.current = (deviceId) => {
+          clearTimeout(timer);
+          resolve(deviceId);
+        };
+        void player.connect().then((connected) => {
+          if (!connected && player === playerRef.current && !renewNextRef.current) endWith("failed", PLAYER_MESSAGES.not_ready);
+        });
       });
+    })());
+  }, [createPlayer, endWith]);
 
-      // Error handling
-      player.addListener("initialization_error", ({ message }: { message: string }) => {
-        console.error("Failed to initialize:", message);
-        setPlayerState(prev => ({ ...prev, error: message }));
-      });
+  /** Sends one start command for this device. What played before goes on when the command fails. */
+  const start = useCallback(async (action: "play" | "transfer", what: object, url: string | null) => {
+    // Browsers only allow sound that begins in the click itself, so this comes before anything that waits.
+    if (window.Spotify && !playerRef.current) createPlayer();
+    void playerRef.current?.activateElement();
+    let earlier: PlayerState = INITIAL_STATE;
+    setState((before) => {
+      earlier = before;
+      return { ...before, status: "loading", message: null, isPlaying: before.isPlaying && playsHereRef.current, spotifyUrl: url ?? before.spotifyUrl };
+    });
 
-      player.addListener("authentication_error", ({ message }: { message: string }) => {
-        // Log as warning since player may still work despite scope warnings
-        console.warn("Player authentication warning:", message);
-        // Only set isPremium to false, don't show error to user if player works
-        setIsPremium(false);
-      });
-
-      player.addListener("account_error", ({ message }: { message: string }) => {
-        console.error("Failed to validate account:", message);
-        setIsPremium(false);
-      });
-
-      player.addListener("playback_error", ({ message }: { message: string }) => {
-        console.error("Failed to perform playback:", message);
-        setPlayerState(prev => ({ ...prev, error: message }));
-      });
-
-      // Ready
-      player.addListener("ready", ({ device_id }: { device_id: string }) => {
-        console.log("Ready with Device ID", device_id);
-        deviceIdRef.current = device_id;
-        
-        // Give Spotify servers a moment to register the device before marking ready
-        setTimeout(() => {
-          setPlayerState(prev => ({
-            ...prev,
-            deviceId: device_id,
-            isReady: true,
-            error: null
-          }));
-        }, 1000);
-      });
-
-      // Not Ready
-      player.addListener("not_ready", ({ device_id }: { device_id: string }) => {
-        console.log("Device ID has gone offline", device_id);
-        setPlayerState(prev => ({
-          ...prev,
-          isReady: false,
-          error: "Device offline"
-        }));
-      });
-
-      // Player state changed
-      player.addListener("player_state_changed", (state: Spotify.PlaybackState | null) => {
-        if (!state) return;
-
-        setPlayerState(prev => ({
-          ...prev,
-          isPlaying: !state.paused,
-          isPaused: state.paused,
-          position: state.position,
-          duration: state.duration,
-          track: state.track_window.current_track,
-          volume: prev.volume,
-          isActive: state.position !== 0 || state.duration !== 0,
-          error: null,
-        }));
-      });
-
-      // Connect the player
-      await player.connect();
-      setPlayer(player);
-    } catch (error) {
-      console.error("Failed to initialize player:", error);
-      setPlayerState(prev => ({
-        ...prev,
-        error: error instanceof Error ? error.message : "Unknown error"
-      }));
-    } finally {
-      setIsLoading(false);
+    const deviceId = await connect();
+    if (!deviceId) return;
+    const round = roundRef.current;
+    const send = () => fetch(`/api/spotify/player/${action}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ device_id: deviceId, ...what }),
+    }).catch(() => null);
+    let response = await send();
+    if (response?.status === 404) { // Spotify's servers can need a moment before they know a new device
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      response = await send();
     }
-  }, [session?.provider_token, player, supabase]);
-
-  // Player control functions - Define transferPlayback first to avoid circular dependency
-  const transferPlayback = useCallback(async (deviceId: string) => {
-    try {
-      const response = await fetch(`${SPOTIFY_API_BASE}/me/player`, {
-        method: "PUT",
-        headers: {
-          "Authorization": `Bearer ${session?.provider_token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          device_ids: [deviceId],
-          play: true,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to transfer playback: ${response.statusText}`);
-      }
-    } catch (error) {
-      console.error("Transfer error:", error);
-      setPlayerState(prev => ({
-        ...prev,
-        error: error instanceof Error ? error.message : "Failed to transfer playback"
-      }));
-    }
-  }, [session?.provider_token]);
-
-  const play = useCallback(async (uri?: string, contextUri?: string, uris?: string[]) => {
-    if (!player || !deviceIdRef.current) {
-      console.error("Player or device not ready", { player: !!player, deviceId: deviceIdRef.current });
+    if (!response?.ok) {
+      const { status, message } = await readFailure(response);
+      if (round !== roundRef.current) return;
+      const goesOn = playsHereRef.current && (earlier.status === "playing" || earlier.status === "paused");
+      setState((before) => ({ ...before, status: goesOn ? earlier.status : status, message }));
       return;
     }
 
-    try {
-      const body = {
-        device_id: deviceIdRef.current,
-        ...(uri && { uris: [uri] }),
-        ...(contextUri && { context_uri: contextUri }),
-        ...(uris && { uris }),
-      };
-
-      console.log("Playing with body:", body);
-
-      const response = await fetch(`${SPOTIFY_API_BASE}/me/player/play`, {
-        method: "PUT",
-        headers: {
-          "Authorization": `Bearer ${session?.provider_token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
+    if (round !== roundRef.current) return;
+    clearTimeout(startTimerRef.current);
+    startTimerRef.current = setTimeout(() => {
+      setState((before) => {
+        if (before.status !== "loading") return before;
+        // The song is there but silent: the browser holds it back without saying so.
+        return playsHereRef.current
+          ? { ...before, status: "blocked", message: PLAYER_MESSAGES.blocked }
+          : { ...before, status: "failed", message: PLAYER_MESSAGES.not_ready };
       });
+    }, START_LIMIT_MS);
+  }, [connect, createPlayer]);
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        
-        // If device not found, try to transfer playback first (this is normal on first play)
-        if (response.status === 404) {
-          console.log("Device not active, transferring playback...");
-          try {
-            await transferPlayback(deviceIdRef.current);
-            
-            // Wait a moment for device to activate
-            await new Promise(resolve => setTimeout(resolve, 500));
-            
-            // Retry play after transfer
-            const retryResponse = await fetch(`${SPOTIFY_API_BASE}/me/player/play`, {
-              method: "PUT",
-              headers: {
-                "Authorization": `Bearer ${session?.provider_token}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify(body),
-            });
-            
-            if (!retryResponse.ok) {
-              const retryError = await retryResponse.text();
-              console.warn("Retry failed:", retryResponse.status, retryError);
-              // Don't throw - just log and set a user-friendly error
-              setPlayerState(prev => ({
-                ...prev,
-                error: "Player not ready yet. Please try again in a moment."
-              }));
-              return;
-            }
-          } catch (transferError) {
-            console.warn("Transfer/retry failed:", transferError);
-            setPlayerState(prev => ({
-              ...prev,
-              error: "Player not ready yet. Please try again in a moment."
-            }));
-            return;
-          }
-        } else {
-          // Log other errors (not 404) as actual errors
-          console.error("Play failed:", response.status, errorText);
-          throw new Error(`Failed to play: ${response.status} ${errorText}`);
-        }
-      }
-    } catch (error) {
-      console.error("Play error:", error);
-      setPlayerState(prev => ({
-        ...prev,
-        error: error instanceof Error ? error.message : "Failed to play"
-      }));
+  /** For the buttons of our own player. Without one, or when it refuses, they do nothing worse than report it. */
+  const control = useCallback(async (command: (player: Spotify.PlayerInstance) => Promise<void>) => {
+    const player = playerRef.current;
+    if (!player || !playsHereRef.current) return;
+    await command(player).catch(() => {
+      setState((before) => ({ ...before, message: PLAYER_MESSAGES.not_ready }));
+    });
+  }, []);
+
+  const play = useCallback(async (what?: string | string[]) => {
+    if (what === undefined || what.length === 0) {
+      return control((player) => {
+        void player.activateElement();
+        return player.resume();
+      });
     }
-  }, [player, session?.provider_token, transferPlayback]);
+    const isSong = typeof what === "string" && ["track", "episode"].includes(spotifyUriType(what) ?? "");
+    const uris = isSong ? [what] : what;
+    await start("play", typeof uris === "string" ? { context_uri: uris } : { uris }, spotifyUrl(typeof uris === "string" ? uris : uris[0]));
+  }, [control, start]);
 
-  const pause = useCallback(async () => {
-    if (!player) return;
-    await player.pause();
-  }, [player]);
-
-  const togglePlay = useCallback(async () => {
-    if (!player) return;
-    await player.togglePlay();
-  }, [player]);
-
-  const nextTrack = useCallback(async () => {
-    if (!player) return;
-    await player.nextTrack();
-  }, [player]);
-
-  const previousTrack = useCallback(async () => {
-    if (!player) return;
-    await player.previousTrack();
-  }, [player]);
-
-  const seek = useCallback(async (position: number) => {
-    if (!player) return;
-    await player.seek(position);
-  }, [player]);
+  const playHere = useCallback(() => start("transfer", {}, null), [start]);
+  const pause = useCallback(() => control((player) => player.pause()), [control]);
+  const nextTrack = useCallback(() => control((player) => player.nextTrack()), [control]);
+  const previousTrack = useCallback(() => control((player) => player.previousTrack()), [control]);
+  const seek = useCallback((position: number) => control((player) => player.seek(position)), [control]);
+  const isPlaying = state.isPlaying;
+  const togglePlay = useCallback(() => (isPlaying ? pause() : play()), [isPlaying, pause, play]);
 
   const setVolume = useCallback(async (volume: number) => {
-    if (!player) return;
-    await player.setVolume(Math.max(0, Math.min(1, volume)));
-    setPlayerState(prev => ({ ...prev, volume }));
-  }, [player]);
+    if (!volumeSettableRef.current) return;
+    const wanted = Math.max(0, Math.min(1, volume));
+    await control((player) => player.setVolume(wanted));
+    setState((before) => ({ ...before, volume: wanted }));
+  }, [control]);
 
-  const getDevices = useCallback(async (): Promise<Spotify.Device[]> => {
-    try {
-      const response = await fetch(`${SPOTIFY_API_BASE}/me/player/devices`, {
-        headers: {
-          "Authorization": `Bearer ${session?.provider_token}`,
-        },
-      });
+  const stopAndHide = useCallback(async () => {
+    if (playsHereRef.current) await playerRef.current?.pause().catch(() => {});
+    disconnect();
+    setState(INITIAL_STATE);
+  }, [disconnect]);
 
-      if (!response.ok) {
-        throw new Error(`Failed to get devices: ${response.statusText}`);
-      }
+  const elsewhere = state.status === "elsewhere";
+  useEffect(() => {
+    if (!elsewhere) return;
+    const ask = () => void checkElsewhere();
+    const timer = isPlaying ? setInterval(ask, ELSEWHERE_EVERY_MS) : undefined;
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ask);
+    };
+  }, [elsewhere, isPlaying, checkElsewhere]);
 
-      const data = await response.json() as { devices: Spotify.Device[] };
-      return data.devices || [];
-    } catch (error) {
-      console.error("Get devices error:", error);
-      return [];
-    }
-  }, [session?.provider_token]);
+  // Spotify's player leaves out whether a song is explicit, which has to be shown. Look it up once for each song.
+  const unknownSong = state.item?.type === "track" && state.item.explicit === null ? state.item.id : null;
+  useEffect(() => {
+    if (!unknownSong) return;
+    let left = false;
+    void fetch(`/api/spotify/tracks/${unknownSong}`).then((response) => response.ok ? response.json() : null, () => null).then((track) => {
+      if (left || !track) return;
+      setState((before) => before.item?.id === unknownSong ? { ...before, item: { ...before.item, explicit: track.explicit === true } } : before);
+    });
+    return () => { left = true; };
+  }, [unknownSong]);
 
-  const addToQueue = useCallback(async (uri: string) => {
-    try {
-      const response = await fetch(`${SPOTIFY_API_BASE}/me/player/queue?uri=${encodeURIComponent(uri)}`, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${session?.provider_token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to add to queue: ${response.statusText}`);
-      }
-    } catch (error) {
-      console.error("Add to queue error:", error);
-      setPlayerState(prev => ({
-        ...prev,
-        error: error instanceof Error ? error.message : "Failed to add to queue"
-      }));
-    }
-  }, [session?.provider_token]);
-
-  const setPlaybackPreference = useCallback((preference: 'in-app' | 'spotify-app') => {
+  const setPlaybackPreference = useCallback((preference: PlaybackPreference) => {
     setPlaybackPreferenceState(preference);
-    localStorage.setItem('spotify-playback-preference', preference);
+    localStorage.setItem("spotify-playback-preference", preference);
   }, []);
-
-  const openInSpotifyApp = useCallback((uri: string) => {
-    // Try to open in Spotify app using deep link
-    // Format: spotify:track:ID or spotify:album:ID or spotify:artist:ID
-    const spotifyDeepLink = uri.startsWith('spotify:') ? uri : uri.replace('https://open.spotify.com/', 'spotify:').replace(/\//g, ':');
-    
-    // Create a hidden link and click it
-    const link = document.createElement('a');
-    link.href = spotifyDeepLink;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    // Fallback to web player after a delay if app doesn't open
-    setTimeout(() => {
-      const webUrl = uri.startsWith('spotify:') 
-        ? `https://open.spotify.com/${uri.split(':').slice(1).join('/')}`
-        : uri;
-      window.open(webUrl, '_blank');
-    }, 1500);
-  }, []);
-
-  // Get current playback state from Spotify API (for syncing with external playback)
-  const getCurrentPlayback = useCallback(async () => {
-    if (!session?.provider_token) return;
-
-    try {
-      const response = await fetch('/api/spotify/player/currently-playing');
-      
-      if (!response.ok) {
-        console.warn('Failed to get current playback:', response.statusText);
-        return;
-      }
-
-      const data = await response.json();
-
-      // If nothing is playing, clear the track
-      if (!data.is_playing || !data.item) {
-        setPlayerState(prev => ({
-          ...prev,
-          track: null,
-          isPlaying: false,
-          isPaused: true,
-        }));
-        return;
-      }
-
-      // Update player state with external playback info
-      const track: Track = {
-        id: data.item.id,
-        name: data.item.name,
-        artists: data.item.artists,
-        album: {
-          name: data.item.album.name,
-          images: data.item.album.images,
-        },
-        duration_ms: data.item.duration_ms,
-        uri: data.item.uri,
-      };
-
-      setPlayerState(prev => ({
-        ...prev,
-        track,
-        isPlaying: data.is_playing,
-        isPaused: !data.is_playing,
-        position: data.progress_ms || 0,
-        duration: data.item.duration_ms,
-      }));
-    } catch (error) {
-      console.error('Error fetching current playback:', error);
-    }
-  }, [session?.provider_token]);
-
-  // Auto-initialize player on mount
-  useEffect(() => {
-    if (session?.provider_token && !player) {
-      initializePlayer();
-    }
-  }, [session?.provider_token, player, initializePlayer]);
-
-  // Poll for external playback state on mobile/PWA with adaptive intervals
-  useEffect(() => {
-    // Only poll for mobile and PWA users to sync with external Spotify playback
-    const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    const shouldPoll = (isMobileDevice || isPWA) && session?.provider_token;
-
-    if (!shouldPoll) return;
-
-    // Initial fetch
-    getCurrentPlayback();
-
-    // Adaptive polling based on playback state
-    const getPollingInterval = () => {
-      if (playerState.isPlaying) {
-        return 2000; // 2s when actively playing for tighter sync
-      } else if (playerState.track) {
-        return 5000; // 5s when paused but track exists
-      } else {
-        return 10000; // 10s when idle/no track
-      }
-    };
-
-    const startPolling = () => {
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-      }
-
-      pollingIntervalRef.current = setInterval(() => {
-        getCurrentPlayback();
-        
-        // Restart polling with new interval based on current state
-        startPolling();
-      }, getPollingInterval());
-    };
-
-    startPolling();
-
-    return () => {
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-        pollingIntervalRef.current = null;
-      }
-    };
-  }, [isPWA, session?.provider_token, getCurrentPlayback, playerState.isPlaying, playerState.track]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (player) {
-        player.disconnect();
-      }
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-        pollingIntervalRef.current = null;
-      }
-    };
-  }, [player]);
-
-  const value: SpotifyPlayerContextType = {
-    player,
-    playerState,
-    isLoading,
-    isPremium,
-    isPWA,
-    playbackPreference,
-    initializePlayer,
-    play,
-    pause,
-    togglePlay,
-    nextTrack,
-    previousTrack,
-    seek,
-    setVolume,
-    transferPlayback,
-    getDevices,
-    addToQueue,
-    setPlaybackPreference,
-    openInSpotifyApp,
-    getCurrentPlayback,
-  };
 
   return (
-    <SpotifyPlayerContext.Provider value={value}>
+    <SpotifyPlayerContext.Provider
+      value={{
+        ...state, prepare, play, pause, togglePlay, nextTrack, previousTrack, seek, setVolume, playHere, stopAndHide, checkElsewhere,
+        isPWA, playbackPreference, setPlaybackPreference,
+      }}
+    >
       {children}
     </SpotifyPlayerContext.Provider>
   );

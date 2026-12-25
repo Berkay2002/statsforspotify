@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     if (snapshotError) throw snapshotError;
     if (!snapshot) return NextResponse.json([], { headers: { "Cache-Control": "private, no-store" } });
     const { data, error } = await supabase.from("track_rankings")
-      .select("rank, track_id, track_name, track_image_url, artist_id, artist_name, album_id, album_name, duration_ms, popularity")
+      .select("rank, track_id, track_name, track_image_url, artist_id, artist_name, album_id, album_name, duration_ms")
       .eq("snapshot_id", snapshot.id).eq("user_id", owner.userId).order("rank", { ascending: true });
     if (error) throw error;
     return NextResponse.json((data ?? []).map((track) => ({
@@ -31,7 +31,6 @@ export async function GET(request: NextRequest) {
       albumId: track.album_id,
       albumName: track.album_name,
       durationMs: track.duration_ms ?? 0,
-      popularity: track.popularity ?? 0,
     })), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return statsErrorResponse(error);
