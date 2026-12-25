@@ -13,7 +13,7 @@ export function LegalPage({ title, updated, short, numbered, children }: { title
   const parts = Children.map(children, ({ props }) => props);
   return (
     <PublicLayout showBackButton>
-      <article>
+      <article className="legal">
         <PageHeading title={title} />
         <div className="legal-top">
           <section aria-label="In short">{short.map((sentence) => <p key={sentence}>{sentence}</p>)}</section>
