@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { useId, type CSSProperties, type ReactNode } from "react";
+import { LinkPending } from "@/components/link-pending";
 import { Cover } from "./cover";
-import { SpotifyIcon } from "@/components/spotify-logo";
 import { bandPath, BROAD, BROAD_STILL, calm, chooseInks, halfOf, lanes, LOWER, RESTLESS, restless, rowsOf, widthOf, wordOf, type Lane, type Placed } from "@/lib/stats/bands";
 
 /** With one place per date, oldest first. */
 export interface BandItem extends Placed {
   name: string;
   imageUrl: string | null;
-  spotifyUrl?: string;
-  /** The rest is only shown on the last date. */
+  /** Its own page, which the whole band leads to on every date. The rest is only shown on the last one. */
   href?: string;
   by?: string | null;
   explicit?: boolean;
@@ -64,7 +63,7 @@ type Rows = ReturnType<typeof lanesOf>;
 
 interface Columns { dates: BandDate[]; items: BandItem[]; inks: Inks; rows: Pick<Rows, "laneOf" | "rowOf">; depth: number; calm?: boolean; eager?: boolean; onFollow?: (id: string) => void }
 
-/** The words and covers on the bands, one list for each date. With `onFollow` every band that is on the last date can be pressed, and its name there is the button. */
+/** The words and covers on the bands, one list for each date. A band with an `href` leads to its own page. With `onFollow` every band that is on the last date can be pressed: that follows it, and only the next press on it opens the page. */
 export function BandColumns({ dates, items, inks, rows, depth, calm, eager, onFollow }: Columns) {
   const last = dates.length - 1, id = useId(), fresh = items.filter(({ places }) => places[0] == null).length;
   return dates.map((date, i) => (
@@ -72,7 +71,7 @@ export function BandColumns({ dates, items, inks, rows, depth, calm, eager, onFo
       <p className="col-date" id={id + date.key}>{date.label}</p>
       <ol className="col-list" aria-labelledby={id + date.key}>
         {items.filter((item) => rows.rowOf(item)[i] !== undefined).sort((a, b) => rows.rowOf(a)[i]! - rows.rowOf(b)[i]!).map((item) => {
-          const rank = item.places[i], lane = rows.laneOf(item)[i]!, now = i === last, main = item === inks.main && (now || !calm), lower = rows.rowOf(item)[i]! >= depth;
+          const rank = item.places[i], lane = rows.laneOf(item)[i]!, now = i === last, followed = item === inks.main, main = followed && (now || !calm), lower = rows.rowOf(item)[i]! >= depth;
           // Whoever has no band to come from says why, but not one after the other
           const arrived = !item.by && (calm ? item.places[0] == null && fresh <= 3 : rows.rowOf(item)[0] === undefined), press = onFollow && rows.rowOf(item)[last] !== undefined ? () => onFollow(item.id) : undefined;
           const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(item.name), "--half": halfOf(item.name), "--word": wordOf(item.name) } as CSSProperties;
@@ -85,15 +84,11 @@ export function BandColumns({ dates, items, inks, rows, depth, calm, eager, onFo
             </>
           );
           return (
-            <li key={item.id} value={rank ?? undefined} className={`lane ${inks.ink(item)}${main ? " lane-broad" : ""}${lower ? " lane-lower" : ""}${rank === null ? " lane-out" : rank! > 9 ? " lane-tens" : ""}${press ? " lane-press" : ""}${widthOf(item.name) > 32 ? " lane-long" : ""}`} style={style} onClick={now ? undefined : press}>
+            <li key={item.id} value={rank ?? undefined} className={`lane ${inks.ink(item)}${main ? " lane-broad" : ""}${lower ? " lane-lower" : ""}${rank === null ? " lane-out" : rank! > 9 ? " lane-tens" : ""}${press || item.href ? " lane-press" : ""}${widthOf(item.name) > 32 ? " lane-long" : ""}`} style={style} onClick={now || item.href ? undefined : press}>
               <span className="lane-rank" aria-hidden>{rank ?? "Out"}</span>
-              {now && press ? <button type="button" className="lane-text" aria-pressed={main} onClick={press}>{text}</button>
-                : now && item.href ? <Link href={item.href} className="lane-text">{text}</Link> : <span className="lane-text">{text}</span>}
-              {(i > 0 || !last) && (
-                now && item.spotifyUrl
-                  ? <a className="lane-picture lane-link" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${item.name}`}><SpotifyIcon />{cover}</a>
-                  : <span className="lane-picture">{cover}</span>
-              )}
+              {item.href ? <Link href={item.href} className="lane-text" tabIndex={now ? undefined : -1} aria-expanded={now && press ? followed : undefined} onClick={press && !followed ? (event) => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); press(); } : undefined}>{text}<LinkPending /></Link>
+                : now && press ? <button type="button" className="lane-text" aria-pressed={main} onClick={press}>{text}</button> : <span className="lane-text">{text}</span>}
+              {(i > 0 || !last) && <span className="lane-picture">{cover}</span>}
               {!now && <span className="lane-was" aria-hidden>{rank}</span>}
             </li>
           );

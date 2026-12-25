@@ -48,7 +48,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
   let both = "for you both";
   const page = (children: ReactNode, tabs?: ReactNode, credit?: boolean, same?: SavedItem) => (
     <div className="bleed">
-      <FriendHead name={full} both={both} kind={kind} same={same} tabs={tabs} />
+      <FriendHead name={full} both={both} same={same && { ...same, href: statsDetailHref(kind, same.id, range) }} tabs={tabs} />
       <Said />
       {sees}
       {children}

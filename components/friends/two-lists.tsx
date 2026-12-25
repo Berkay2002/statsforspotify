@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
 import { MoreRows, RankRow } from "@/components/bands/rank-row";
@@ -7,17 +8,16 @@ import type { Kind, SavedItem } from "@/lib/stats/friends";
 import "./friends.css";
 
 const DEPTH = 10;
-const open = (kind: Kind, id: string) => `https://open.spotify.com/${kind}/${id}`;
 
 const lengthOf = (name: string) => ({ "--len": widthOf(name), "--half": halfOf(name) }) as CSSProperties;
 
 /** Whose page it is. When you two have the same number one, its picture stands beside the name, with its own name under it. */
-export function FriendHead({ name, both, kind, same, tabs }: { name: string; both: string; kind: Kind; same?: SavedItem; tabs?: ReactNode }) {
+export function FriendHead({ name, both, same, tabs }: { name: string; both: string; same?: SavedItem & { href: string }; tabs?: ReactNode }) {
   return (
     <header className="friend-head">
       <div className={same ? "friend-who friend-same" : "friend-who"}>
         <h1 style={lengthOf(name)} dir="auto" translate="no">{name}</h1>
-        {same && <a href={open(kind, same.id)} target="_blank" rel="noreferrer"><Cover src={same.imageUrl} eager sizes="256px" /><span><span dir="auto" translate="no">{same.name}</span><span className="sr-only">, number one {both}. Open Spotify</span></span></a>}
+        {same && <Link href={same.href}><Cover src={same.imageUrl} eager sizes="256px" /><span><span dir="auto" translate="no">{same.name}</span><span className="sr-only">, number one {both}</span></span></Link>}
       </div>
       {tabs && <div className="friend-tabs">{tabs}</div>}
     </header>
@@ -38,7 +38,7 @@ export function FurtherDown({ kind, name: owner, at, theirs, yours, other, hrefO
         const own = mine.get(item.id);
         return (
           <RankRow
-            key={item.id} item={{ ...item, spotifyUrl: open(kind, item.id), previousRank: null, movement: null }} href={hrefOf(item.id)}
+            key={item.id} item={{ ...item, previousRank: null, movement: null }} href={hrefOf(item.id)}
             note={own && <>{other ?? (kind === "artist" ? "Yours" : "yours")} {own}{proven.includes(item.id) && <span className="sr-only">. Who had it first</span>}</>}
           />
         );

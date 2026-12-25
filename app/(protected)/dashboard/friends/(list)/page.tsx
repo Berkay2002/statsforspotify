@@ -9,11 +9,12 @@ import { FriendAction, OpensLists, Said, SearchInput, SearchPending } from "@/co
 import "@/components/friends/friends.css";
 import { ShareLink } from "@/components/friends/share-link";
 import { PageHeading } from "@/components/page-heading";
-import { SpotifyCredit, SpotifyIcon } from "@/components/spotify-logo";
+import { SpotifyCredit } from "@/components/spotify-logo";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
 import { maySee, parseSearch, relationOf, type Relation } from "@/lib/stats/friends";
 import { fetchNumberOnes } from "@/lib/stats/friends-time";
+import { statsDetailHref } from "@/lib/stats/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Friends" };
@@ -100,7 +101,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
             return (
               <Row key={person.user_id} person={person} picture={one && <Cover src={one.imageUrl} eager sizes="(min-width: 768px) 416px, 200px" />}>
                 {one
-                  ? <a href={`https://open.spotify.com/artist/${one.id}`} target="_blank" rel="noreferrer"><SpotifyIcon /><span>{one.since ? "New number one" : isNow(one.at) ? "Number one" : `Number one, ${when(one.at).replaceAll(" ", "\u00a0")}`}: <span dir="auto" translate="no">{one.name}</span></span><span className="sr-only">. Open Spotify</span></a>
+                  ? <Link href={statsDetailHref("artist", one.id, "short_term", person.user_id)} prefetch={false}><span>{one.since ? "New number one" : isNow(one.at) ? "Number one" : `Number one, ${when(one.at).replaceAll(" ", "\u00a0")}`}: <span dir="auto" translate="no">{one.name}</span></span></Link>
                   : <p>{open.includes(person) ? "Nothing saved yet" : "Keeps the lists private"}</p>}
               </Row>
             );

@@ -22,7 +22,7 @@ export function NumberOne({ item, href, since, alone, imageUrl }: { item: ListIt
           {move && <span className="sr-only">{since ? `${move} since ${since}` : move}</span>}
           <LinkPending />
         </Link>
-        <a className="lead-picture" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${name}`}><Cover src={imageUrl ?? item.imageUrl} eager link sizes={alone ? "100vw" : "(min-width: 1100px) 34vw, (min-width: 768px) 68vw, 60vw"} /></a>
+        <Link className="lead-picture" href={href} prefetch={false} tabIndex={-1} aria-hidden><Cover src={imageUrl ?? item.imageUrl} eager sizes={alone ? "100vw" : "(min-width: 1100px) 34vw, (min-width: 768px) 68vw, 60vw"} /></Link>
       </li>
     </ol>
   );

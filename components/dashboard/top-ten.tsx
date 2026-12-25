@@ -7,7 +7,7 @@ import { RankHistory } from "@/components/bands/rank-history";
 import { LinkPending } from "@/components/link-pending";
 import type { Point } from "@/lib/stats/history";
 
-/** The top ten, and below it everything saved about the one that is followed. Pressing another band follows that one instead, and the name leads to its own page. With only one list saved there is nothing to follow, and each band is the link. */
+/** The top ten, and below it everything saved about the one that is followed. Pressing another band follows that one instead, and pressing the followed one again, or its name below, opens its own page. With only one list saved there is nothing to follow, and each band is the link. */
 export function TopTen({ dates, items, main, histories, credit }: { dates: BandDate[]; items: BandItem[]; main?: string; histories: Record<string, Point[]>; credit: ReactNode }) {
   const [followed, setFollowed] = useState(main);
   const one = items.find(({ id }) => id === followed), points = histories[followed ?? ""] ?? [];

@@ -8,7 +8,7 @@
 
 It saves your Spotify top lists every day, and shows who climbed, who fell and who came back.
 
-[**Open the app →**](https://statsforspotify-chi.vercel.app)
+[**Open the app →**](https://upstage.berkay.se)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)

@@ -23,14 +23,14 @@ export function TabLinks({ label, tabs }: { label: string; tabs: TabLink[] }) {
 }
 
 /** The top of a page: what the list is about and its period if it has any, then the page's news or name, then a line about it. `about` is whom the news is about when no picture of them stands below. */
-export function PageHeading({ title, tabs, about, children }: { title: string; tabs?: ReactNode; about?: { name: string; imageUrl: string | null; spotifyUrl: string; href: string }; children?: ReactNode }) {
+export function PageHeading({ title, tabs, about, children }: { title: string; tabs?: ReactNode; about?: { imageUrl: string | null; href: string }; children?: ReactNode }) {
   const heading = <h1 style={{ "--len": widthOf(title), "--word": Math.max(...title.split(/\s+/).map(widthOf)) } as CSSProperties}>{about ? <Link href={about.href} className="title-link">{title}</Link> : title}</h1>;
   return (
     <header className="page-heading">
       {tabs && <div className="page-tabs">{tabs}</div>}
       {about ? (
         <div className="page-about">
-          <a href={about.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${about.name}`}><Cover key={about.imageUrl} src={about.imageUrl} eager link sizes="160px" /></a>
+          <Link href={about.href} prefetch={false} tabIndex={-1} aria-hidden><Cover key={about.imageUrl} src={about.imageUrl} eager sizes="160px" /></Link>
           {heading}
         </div>
       ) : heading}

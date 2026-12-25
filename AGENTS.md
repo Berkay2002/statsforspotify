@@ -38,7 +38,7 @@ Every artist is a band of printed ink through time at the height of its rank. It
 5. A band means rank over time. None behind headings, none for decoration, and no small bends or bars as signs. Movement below the top ten is a word and a figure ("Up 3", "Down 1", "New", "Back") in the condensed type, as large as belongs to the name, and nothing where nothing moved.
 6. Bands run to the edge of the screen, and none is chopped off by the edge of its picture: it runs from a real row to a real row, below the ten if need be (`rowsOf`), or is cut straight on its own row. The more that has moved, the less is drawn: on a phone, and wherever `restless` says more than `RESTLESS`, today's ten are quiet whole lanes, and at most three bands come from their old rank over them (`calm`). Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
 7. Time runs forwards, left to right and with the scroll, and ends today.
-8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen, and are the link to Spotify: its logo stands once above the picture, not in the rows. No name under one, nothing see-through over one.
+8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen, and lead to the same page in the app as the name. Only the Spotify logo, once above the picture, and Play lead to Spotify. No name under one, nothing see-through over one.
 9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge. Following someone is pressing their band, a real button; there is no select for it. Its name is never smaller than the others, never breaks a word, and gets its room before its cover does: one rule in `bands.css` (`.lane-broad`), to which a layout only gives its measures.
 10. A title is a name and one fact, and stands alone. Under it only what the law, Spotify or safety needs, or why something went wrong. Never say in words what the drawing beside it shows, and at most one fact under a name.
 11. Nothing pins, nothing moves by itself, and nothing fades into another drawing: bands are solid in every frame.
@@ -60,7 +60,7 @@ Use these before you make anything new, and server components and CSS before Jav
 |---|---|
 | Colours, type, spacing | `app/globals.css` |
 | Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
-| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` its bands can be pressed; it draws calmly by itself, and `WholePicture` never does; then and now `since-view.tsx` |
+| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` a press on a band follows it, and the next press opens its page (`href`); it draws calmly by itself, and `WholePicture` never does; then and now `since-view.tsx` |
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
 | The start page's picture | `ExamplePicture` in `components/bands/example-picture.tsx`, its measures in `app/(public)/start.css` |
 | The same picture with time running down the page, a stop for each date | `BandsDown` in `components/bands/bands-down.tsx` |

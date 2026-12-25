@@ -87,7 +87,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 function picture(list: ChangedList, href: (item: { id: string }) => string, today: string) {
   const { items, left, comparedWith } = list, top = items.slice(0, 10), main = headlineOf(list).id;
   const bands = top.map((item) => ({
-    id: item.id, name: item.name, by: item.by, imageUrl: item.imageUrl, explicit: item.explicit, spotifyUrl: item.spotifyUrl, href: href(item),
+    id: item.id, name: item.name, by: item.by, imageUrl: item.imageUrl, explicit: item.explicit, href: href(item),
     places: comparedWith ? [item.previousRank ?? undefined, item.rank] : [item.rank],
     move: item.movement && item.movement !== "same" ? movementParts(item.rank, item.previousRank, item.movement) : undefined,
   }));
@@ -95,7 +95,7 @@ function picture(list: ChangedList, href: (item: { id: string }) => string, toda
     ...items.slice(10).map((item) => ({ ...item, move: movementParts(item.rank, item.previousRank, "down") })),
     ...left.map((item) => ({ ...item, rank: null, move: { short: "Out", rest: `, was number ${item.previousRank}` } })),
   ].filter(({ previousRank }) => comparedWith && previousRank && previousRank <= 10)
-    .map(({ id, name, imageUrl, spotifyUrl, move, previousRank, rank }) => ({ id, name, imageUrl, spotifyUrl, move, href: href({ id }), places: [previousRank, rank] }));
+    .map(({ id, name, imageUrl, move, previousRank, rank }) => ({ id, name, imageUrl, move, href: href({ id }), places: [previousRank, rank] }));
   return {
     main: top.some(({ id }) => id === main) ? main : top[0].id,
     items: [...bands, ...gone],
