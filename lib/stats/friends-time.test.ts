@@ -46,7 +46,7 @@ test("who had it first is only said when the other had a list without it at that
   // They had it before you had any list: from your first list on it is proven, and only from then
   assert.deepEqual(whoFirst(daily("2025-06-01", "3".repeat(300)), daily("2026-01-01", `${long}4`)), { first: "theirs", days: 80 });
   // You had it once, before they had any list: nobody knows
-  assert.deepEqual(whoFirst(daily("2026-01-10", "33333333333333333"), daily("2026-01-01", "44.......................4")), { first: "unknown" });
+  assert.deepEqual(whoFirst(daily("2026-01-10", "33333333333333333"), daily("2026-01-01", "44.......................4")), null);
   assert.deepEqual(whoFirst(daily("2026-01-10", "............3333"), daily("2026-01-01", "44..................4")), { first: "yours", days: 1 });
 });
 
@@ -55,9 +55,28 @@ test("on the first day that both have a list from, in the same week, on one side
   assert.deepEqual(whoFirst(daily("2026-01-01", "...3333333"), daily("2026-01-01", "......4444")), { first: "together" });
   // A few days after a first day on which the other already had it: that may have been for years
   assert.deepEqual(whoFirst(daily("2026-01-01", "3333333333"), daily("2026-01-01", "...4444444")), { first: "theirs", days: 3 });
-  assert.deepEqual(whoFirst(daily("2026-01-01", "33"), daily("2026-01-01", "..")), { only: "theirs" });
-  assert.deepEqual(whoFirst(daily("2026-01-01", "3"), []), { only: "theirs" });
-  assert.equal(whoFirst(daily("2026-01-01", ".."), []), null);
+  assert.equal(whoFirst(daily("2026-01-01", "33"), daily("2026-01-01", "..")), null);
+  assert.equal(whoFirst(daily("2026-01-01", "3"), []), null);
+});
+
+test("a pause in somebody's lists is never taken for a time without the name", () => {
+  const lists = (...some: [string, string][]) => some.flatMap(([from, places]) => daily(from, places)), none = ".".repeat(30), both = (a: Point[], b: Point[]) => [whoFirst(a, b), whoFirst(b, a)];
+  const swapped = (what: First | null) => what && (what.first === "theirs" ? { ...what, first: "yours" as const } : what.first === "yours" ? { ...what, first: "theirs" as const } : what);
+  const check = (a: Point[], b: Point[], what: First | null, name: string) => assert.deepEqual(both(a, b), [what, swapped(what)], name);
+  // Theirs came on 2 March. Without a pause yours came on 11 May, 70 days later
+  const theirs = lists(["2026-01-01", none + none + "3".repeat(140)]);
+  check(theirs, lists(["2026-01-01", none.repeat(4) + ".........." + "4".repeat(70)]), { first: "theirs", days: 70 }, "no pause");
+  check(theirs, lists(["2026-01-01", none], ["2026-05-11", "4".repeat(70)]), null, "the pause of the later one hides the first day");
+  check(theirs, lists(["2026-01-01", none], ["2026-04-10", none + "." + "4".repeat(70)]), null, "a pause while the other got it, with lists without it after that");
+  check(theirs, lists(["2026-01-01", ".........."], ["2026-02-20", none.repeat(2) + none + "4".repeat(50)]), null, "a pause before the other got it");
+  check(theirs, lists(["2026-01-01", none.repeat(3)], ["2026-05-11", "4".repeat(70)]), { first: "theirs", days: 0 }, "a pause after the other got it: the order is certain, the time between is not");
+  check(lists(["2026-01-01", none], ["2026-03-02", "3".repeat(140)]), lists(["2026-01-01", none.repeat(4) + "4".repeat(70)]), { first: "theirs", days: 0 }, "a pause of the first one");
+  check(lists(["2026-01-01", "."], ["2026-06-10", "333"]), lists(["2026-01-01", "."], ["2026-06-12", "4"]), null, "both came back in the same week");
+  // The first day itself: an old list says nothing about it
+  check(lists(["2025-01-01", "."], ["2026-06-12", "3"]), lists(["2026-06-01", "444444444444"]), null, "an old list without it, then a pause");
+  check(lists(["2025-01-01", "3"], ["2026-06-12", "3"]), lists(["2026-06-01", "444444444444"]), null, "an old list with it, then a pause");
+  // A pause when both have had it for long changes nothing
+  check(lists(["2026-01-01", none + "33"], ["2026-06-01", "33"]), lists(["2026-01-01", none.repeat(2) + "44"], ["2026-06-01", "44"]), { first: "theirs", days: 30 }, "a pause afterwards");
 });
 
 test("the headline says what happened, for you and for another friend", () => {
@@ -68,10 +87,6 @@ test("the headline says what happened, for you and for another friend", () => {
   assert.equal(say({ first: "theirs", days: 3 }), "Iris had Ferro Norte before you");
   assert.equal(say({ first: "together" }), "You both got Ferro Norte the same week");
   assert.equal(say({ first: "before", day: "2026-05-10" }), "You both had Ferro Norte by 10 May");
-  assert.equal(say({ first: "unknown" }), "You have both had Ferro Norte");
-  assert.equal(say({ first: "unknown" }, "Noah"), "Iris and Noah both have had Ferro Norte");
-  assert.equal(say({ only: "theirs" }), "Ferro Norte has only been on Iris’s lists");
-  assert.equal(say({ only: "yours" }), "Ferro Norte has only been on your lists");
   assert.deepEqual([3, 7, 27, 28, 45, 46, 700, 740].map(span), [null, "1\u00a0week", "4\u00a0weeks", "1\u00a0month", "1\u00a0month", "2\u00a0months", "23\u00a0months", "2\u00a0years"]);
 });
 

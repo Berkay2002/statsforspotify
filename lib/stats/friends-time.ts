@@ -13,7 +13,7 @@ export interface SavedTen { id: string; at: string; ids: string[] }
 export interface Days { names: { id: string; name: string; by: string | null }[]; days: DayLists[]; /** When the newest list of each was saved. */ newest: [string | null, string | null] }
 export interface DayLists { day: string; left: number[]; right: number[] }
 
-const TEN = 10, WEEK = 7;
+const TEN = 10, WEEK = 7, PAUSE = 21; // days; after a pause a band is drawn as a guess (drawHistory)
 export const dayOf = (iso: string) => iso.slice(0, 10);
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(dayOf(to)) - Date.parse(dayOf(from))) / 86_400_000);
 
@@ -77,35 +77,41 @@ export function dayIndex(days: DayLists[], asked: unknown): number {
 
 /** What the saved lists prove about who had it first. "theirs" and "yours" are the two people. */
 export type First =
+  /** `days` is 0 when only the order is certain. */
   | { first: "theirs" | "yours"; days: number }
   | { first: "together" }
   /** Both had it on the first day that both have a list from. */
-  | { first: "before"; day: string }
-  /** One had it at a time from which the other has no lists. */
-  | { first: "unknown" }
-  | { only: "theirs" | "yours" };
+  | { first: "before"; day: string };
 
 /**
  * Every saved list of both, oldest first. Only the time from which both have lists can say who was first: whoever had it then, while the other
- * had a list without it and never had it before. Null when neither has had it.
+ * had a list without it and never had it before. Nobody knows what stood on a list that was not saved, so a pause can hide the first day:
+ * null when the order can't be known, or when one of them never had it.
  */
 export function whoFirst(theirs: Point[], yours: Point[]): First | null {
-  const had = (points: Point[]) => points.some(({ rank }) => rank !== null);
-  if (!had(theirs) || !had(yours)) return had(theirs) ? { only: "theirs" } : had(yours) ? { only: "yours" } : null;
+  if (!theirs.length || !yours.length) return null;
   const start = [dayOf(theirs[0].at), dayOf(yours[0].at)].sort()[1];
   const look = (points: Point[]) => {
-    const then = points.findLast(({ at }) => dayOf(at) <= start), earlier = points.some(({ at, rank }) => rank !== null && dayOf(at) < start);
-    const came = then?.rank ? start : points.find(({ at, rank }) => rank !== null && dayOf(at) > start)?.at;
-    return { came: came && dayOf(came), earlier };
+    const lists = points.map(({ at, rank }) => ({ day: dayOf(at), on: rank !== null })), then = lists.findLastIndex(({ day }) => day <= start);
+    const at = lists[then].on ? then : lists.findIndex(({ on }, i) => on && i > then);
+    return {
+      came: lists[at] && (at === then ? start : lists[at].day), earlier: lists.some(({ day, on }) => on && day < start),
+      /** The days before the list it came with, about which nobody knows. */
+      gap: at > then ? daysBetween(lists[at - 1].day, lists[at].day) : 0,
+      hadNot: (day: string) => at > 0 && lists[at - 1].day >= day,
+      /** Lists all the time from one day to another, without a pause. */
+      knows: (from: string, to: string) => lists.every(({ day }, i) => !i || day <= from || lists[i - 1].day >= to || daysBetween(lists[i - 1].day, day) <= PAUSE),
+    };
   };
   const [a, b] = [look(theirs), look(yours)];
+  if (!a.came || !b.came || !a.knows(start, start) || !b.knows(start, start)) return null;
   if (a.came === start && b.came === start) return { first: "before", day: start };
-  if (!a.came || !b.came) return { first: "unknown" };
-  const [first, second, name] = a.came <= b.came ? [a, b, "theirs" as const] : [b, a, "yours" as const];
-  if (second.earlier) return { first: "unknown" };
-  const days = daysBetween(first.came!, second.came!);
+  const [first, second, name] = a.came <= b.came ? [a, b, "theirs" as const] : [b, a, "yours" as const], days = daysBetween(first.came!, second.came!);
+  if (second.earlier) return null;
+  const sure = first.gap <= WEEK && second.gap <= WEEK && first.knows(start, first.came!) && second.knows(start, second.came!);
   // Somebody who had it on the first day may have had it long before that
-  return days < WEEK && first.came !== start && !first.earlier ? { first: "together" } : { first: name, days };
+  if (days < WEEK && first.came !== start && !first.earlier && sure) return { first: "together" };
+  return second.knows(start, first.came!) && second.hadNot(first.came!) ? { first: name, days: sure ? days : 0 } : null;
 }
 
 /** "3 months", "2 weeks". Null when it is less than a week. */
@@ -117,10 +123,8 @@ export function span(days: number): string | null {
 /** The headline. `yours` is null for the viewer, or the first name of the friend who stands in the viewer's place. */
 export function firstText(what: First, name: string, theirs: string, yours: string | null): string {
   const both = yours ? `${theirs} and ${yours} both` : "You both";
-  if ("only" in what) return `${name} has only been on ${what.only === "theirs" ? `${theirs}’s` : yours ? `${yours}’s` : "your"} lists`;
   if (what.first === "before") return `${both} had ${name} by ${day(what.day)}`;
   if (what.first === "together") return `${both} got ${name} the same week`;
-  if (what.first === "unknown") return `${both} have had ${name}`.replace(/^You both have/, "You have both");
   const [who, whom] = what.first === "theirs" ? [theirs, yours ?? "you"] : [yours ?? "You", theirs];
   return `${who} had ${name} ${[span(what.days), "before", whom].filter(Boolean).join(" ")}`;
 }
@@ -135,14 +139,6 @@ export function sameMonths(theirs: Point[], yours: Point[]): [Point[], Point[]] 
     return last.at < end ? [...whole, { at: end, rank: daysBetween(last.at, end) <= 2 ? last.rank : null }] : whole;
   };
   return [cut(theirs), cut(yours)];
-}
-
-/** Every saved list of one person with the place of one name on it, oldest first. */
-export async function fetchPlaces(supabase: Client, userId: string, kind: Kind, id: string, range: TimeRange): Promise<Point[]> {
-  const { data, error } = await supabase.from("snapshots").select(`created_at, places:${kind}_rankings(rank)` as "created_at")
-    .eq("user_id", userId).eq("time_range", range).eq(`places.${kind}_id`, id).order("created_at", { ascending: false }).limit(1000);
-  if (error) throw error;
-  return (data as unknown as { created_at: string; places: { rank: number }[] }[]).map(({ created_at, places }) => ({ at: created_at, rank: places[0]?.rank ?? null })).reverse();
 }
 
 /** The first few on their list that have never stood on any list of yours, of any period. */

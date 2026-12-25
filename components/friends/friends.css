@@ -15,9 +15,9 @@
 /* Ten lanes fill the picture; fewer are taller, with larger names. */
 .two { --h: min(38rem, 6rem + var(--depth) * 5rem); --lane: calc(var(--h) / var(--depth)); --flat: 38.75cqw; --bend: 5cqw; --edge: min(0.625rem, 3cqw); container-type: inline-size; overflow: clip; }
 .two-heads { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.25rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.2 var(--font-poster); white-space: nowrap; }
-.two-whose { display: flex; flex-direction: column; min-width: 0; } /* an old list's date stands under the name, on a computer after it */
+.two-whose { display: flex; flex-direction: column; min-width: 0; } /* an old list's date stands under the name */
 .two-whose > :first-child { overflow: hidden; text-overflow: ellipsis; }
-.two-date { font-size: 1.125rem; line-height: 1.1; }
+.two-date { font-size: min(1.125rem, 5cqw); line-height: 1.1; }
 .two-heads > :last-child:not(:first-child) { flex: none; max-width: 70%; } /* a long name to the left gives way */
 .two-choice { display: flex; align-items: center; min-width: 0; min-height: 3rem; cursor: pointer; }
 .two-choice .two-whose > :first-child { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
@@ -90,7 +90,7 @@
 .two-rows .two-by { max-width: 100%; font-size: 1rem; }
 .two-further summary { margin: 0.75rem var(--gutter) 0; padding: 0; }
 
-/* Who had it first: two bands through the same months, theirs on top, with the names where they start */
+/* Who had it first: a band for each through the same months, theirs on top, with the name above it */
 .first-head { --side: 34vw; display: flex; flex-wrap: wrap; align-items: center; padding-right: var(--gutter); }
 .first-head > div:last-child { flex: 1 1 9rem; min-width: 0; padding-left: 1rem; } /* with very large text it stands under the picture */
 .first-head .cover { align-self: flex-start; border-radius: 0 8px 8px 0; }
@@ -102,28 +102,23 @@
 .friend-play .button svg { width: 1.375rem; height: 1.375rem; }
 .fresh .button { padding: 0; background: none !important; color: var(--foreground); } /* three of them are not the one main action */
 .first-head .friend-play { margin-top: 0.5rem; }
-.first { --tall: 24rem; container-type: inline-size; padding: 0.5rem 0 1.5rem; }
-.first > div { position: relative; padding-top: 4rem; }
-.first > div > div { position: relative; height: var(--tall); }
-.first svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.first path { fill: var(--ink); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.first-month { position: absolute; top: 0; left: calc(var(--x) * 0.1%); transform: translateX(-50%); font: 400 1.25rem/1.5 var(--font-poster); white-space: nowrap; }
-.first-month[data-edge="start"] { left: var(--gutter); transform: none; }
-.first-month[data-edge="end"] { left: auto; right: var(--gutter); transform: none; }
-.first-figure, .first-name { position: absolute; left: calc(var(--x) * 0.1%); top: calc(var(--y) * 0.1%); font: 400 min(2rem, 10cqw)/1 var(--font-poster); }
-.first-figure { transform: translate(-50%, -50%); color: var(--on-ink); }
-.first-name { max-width: 60%; padding-left: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(1.5rem, 7cqw); line-height: 1.15; color: var(--ink); }
-.first-wide { display: none; }
+.first { container-type: inline-size; padding: 0.5rem 0 1.5rem; }
+.first .history { padding-top: 0; }
+.first .history-band { cursor: auto; user-select: auto; -webkit-user-select: auto; }
+/* The months stand once, under both */
+.first .history:first-child { --months: 0rem; margin-bottom: 1.5rem; }
+.first .history:first-child .history-month { display: none; }
+.first-name { padding: 0 var(--gutter) 0.375rem; font: 400 min(2rem, 9cqw)/1.1 var(--font-poster); overflow-wrap: anywhere; }
 
 /* All of you: a broad row for each name that you share, its rank under the one whose list it stands on, and its picture at the edge. It is unprinted where somebody doesn't have it. */
 .all-title { padding: 1.25rem var(--gutter) 0.75rem; font: 400 clamp(2.25rem, calc((100vw - 2 * var(--gutter)) / var(--half) / 0.47), 3.5rem)/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .all { --cell: 3.25rem; --pic: max(min(4.75rem, 20vw), min(7rem, 28vw, (100svh - 22rem) / var(--rows) - var(--cell))); }
 .all-heads, .all li { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
-.all-heads { position: sticky; z-index: 1; top: 0; padding-bottom: 0.25rem; background: var(--background); font: 400 min(1.25rem, 5.4vw)/1.2 var(--font-poster); text-align: center; }
+.all-heads { position: sticky; z-index: 1; top: 0; padding-bottom: 0.25rem; background: var(--background); font: 400 min(1.25rem, 5.4vw, 27vw / var(--n))/1.2 var(--font-poster); text-align: center; }
 .all-heads > * { display: flex; flex-direction: column; min-height: 3rem; min-width: 0; padding: 0.5rem 0.125rem 0; }
 .all-heads span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .all-heads a span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
-.all-heads small { font-size: min(1rem, 4.4vw); line-height: 1.05; }
+.all-heads small { font-size: min(1rem, 4.4vw, 22vw / var(--n)); line-height: 1.05; }
 .all ol { display: grid; gap: 0.375rem; }
 .all li { position: relative; background: var(--ink); color: var(--on-ink); }
 .all-name { grid-column: 1 / -1; display: flex; flex-direction: column; justify-content: center; min-height: var(--pic); padding: 0.5rem calc(var(--pic) + 0.75rem) 0.25rem var(--gutter); font: 400 min(1.75rem, 8.4vw)/1.02 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
@@ -220,6 +215,16 @@
 .friend-me p { font: 400 1.5rem/1.15 var(--font-poster); overflow-wrap: anywhere; }
 .friend-me b { display: block; font-weight: 400; font-size: 2.25rem; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; }
 
+/* A short phone gives the room to the lists, so that one sees the bands move */
+@media (max-width: 767.9px) and (max-height: 740px) {
+  .friend-who { --side: min(5rem, 22vw); --most: 3.75rem; --two: 2.5rem; min-height: 7rem; }
+  .friend-tabs { padding-block: 0; }
+  .two { --h: min(29rem, 6rem + var(--depth) * 5rem); }
+  .two-heads { min-height: 3rem; }
+  .day { --tall: 2.75rem; }
+  .day-date { padding-block: 0 0.375rem; font-size: 1.625rem; }
+}
+
 @media (min-width: 768px) {
   .friend-who { --side: min(15rem, 32vw); --least: 3.25rem; --most: 10rem; --two: 6rem; min-height: 17.75rem; gap: 2rem; }
   .friend-same { --room: calc(100vw - var(--gutter) - var(--side) - 2rem); --most: 8rem; --two: 6rem; }
@@ -230,11 +235,8 @@
   .two { --h: min(42rem, 12rem + var(--depth) * 6rem); --flat: 33cqw; --bend: 7cqw; --edge: 0.75rem; }
   .two-lane { --figure: min(var(--lane) * 0.6, 3.25rem); --most: calc(var(--lane) * 0.5); --two: calc(var(--lane) * 0.36); }
   .two-lanes > svg { left: -25%; width: 150%; }
-  .two-heads { min-height: 4.5rem; font-size: 2.75rem; }
-  .two-heads:has(.two-date) { padding-bottom: 0; }
-  .two-whose { flex-direction: row; }
-  .two-date { flex: none; font-size: 1em; line-height: inherit; }
-  .two-date::before { content: ", "; white-space: pre; }
+  .two-heads { min-height: 4.5rem; font-size: min(2.75rem, 5.7cqw); }
+  .two-date { font-size: min(1.75rem, 3.6cqw); }
   .two-by { font-size: 1rem; }
   .two-lane:has(.two-by) .two-name { --most: calc(var(--lane) * 0.44); --two: calc(var(--lane) * 0.3); }
   .day { --grip: 5.5rem; --tall: 4.25rem; --under: 1.75rem; }
@@ -307,13 +309,7 @@
   .friend-me b { font-size: 3rem; }
   .friend-sees { font-size: 2rem; }
 }
-@container (min-width: 900px) {
-  .first-narrow { display: none; }
-  .first-wide { --tall: 36rem; display: block; }
-  .first-figure { font-size: 3.25rem; }
-  .first-name { font-size: 2.5rem; }
-  .first-month { font-size: 1.75rem; }
-}
+@container (min-width: 900px) { .first-name { font-size: 3rem; } }
 @container further (min-width: 43.75rem) {
   .two-rows li { --side: 5rem; gap: 1.25rem; min-height: 5.5rem; }
   :is(.two-rows b, .two-row-name, .two-own) { font-size: 2.25rem; }

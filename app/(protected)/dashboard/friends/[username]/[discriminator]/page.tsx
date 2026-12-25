@@ -2,30 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { AnyDay } from "@/components/friends/any-day";
+import { AnyDay, DayTabs } from "@/components/friends/any-day";
 import { FriendAction, OpensLists, Said, Unfriend } from "@/components/friends/friend-action";
 import { NewToYou } from "@/components/friends/new-to-you";
 import { TwoBands } from "@/components/friends/two-bands";
 import { FriendHead, FurtherDown, Still } from "@/components/friends/two-lists";
-import { TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { isSpotifyId } from "@/lib/spotify/ids";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
-import { fetchSavedItem } from "@/lib/stats/detail";
+import { fetchHistory, fetchSavedItem } from "@/lib/stats/detail";
 import { latestLists, maySee, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
-import { dayIndex, fetchDays, fetchPlaces, firstText, newToYou, sameMonths, whoFirst } from "@/lib/stats/friends-time";
+import { dayIndex, fetchDays, firstText, newToYou, sameMonths, whoFirst } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string; day?: string; item?: string; with?: string }> };
 
+/** The name in the address, or null when somebody has broken the address. */
+function nameIn(part: string): string | null {
+  try { return decodeURIComponent(part); } catch { return null; }
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: decodeURIComponent((await params).username) };
+  return { title: nameIn((await params).username) ?? "Friends" };
 }
 
 export default async function FriendPage({ params, searchParams }: Props) {
-  const { username, discriminator } = await params, search = await searchParams;
+  const { username, discriminator } = await params, search = await searchParams, wanted = nameIn(username);
+  if (wanted === null) notFound();
   const kind: Kind = search.type === "track" ? "track" : "artist", range = parseTimeRange(search.time_range, "short_term");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -34,7 +39,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
   const profiles = supabase.from("user_profiles").select("user_id, display_name, discriminator, stats_visibility").eq("discriminator", discriminator);
   const { data: namesakes, error } = await profiles.limit(1000);
   if (error) throw error;
-  const person = namesakes.find(({ display_name }) => display_name === decodeURIComponent(username));
+  const person = namesakes.find(({ display_name }) => display_name === wanted);
   if (!person) notFound(); // also when the number is somebody's: a guess must not give away the name
   const friendId = person.user_id;
 
@@ -75,38 +80,39 @@ export default async function FriendPage({ params, searchParams }: Props) {
   const rightId = beside?.user_id ?? user.id, other = beside ? beside.display_name.split(" ")[0] : null;
   if (other) both = `for ${name} and ${other}`;
   const url = ({ whose = beside?.user_id, ...next }: { type?: Kind; time_range?: TimeRange; item?: string; whose?: string | null }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next, ...(whose && { with: whose }) })}`;
-  const periods = (item?: string) => <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value, ...(item && { item }) }), title: period.short, spoken: period.long, current: period.value === range }))} />;
+  const periods = (some = PERIODS, item?: string) => <DayTabs label="Period" tabs={some.map((period) => ({ href: url({ time_range: period.value, ...(item && { item }) }), title: period.short, spoken: period.long, current: period.value === range }))} />;
   // The pages of artists and songs show another person's history to friends only (authorizeStatsOwner).
   const theirHref = (id: string) => statsDetailHref(kind, id, range, friends && !own ? friendId : undefined);
 
   if (typeof search.item === "string" && isSpotifyId(search.item)) {
     const id = search.item;
-    const [item, theirs, yours] = await Promise.all([fetchSavedItem(supabase, kind, id, [friendId, rightId]), fetchPlaces(supabase, friendId, kind, id, range), own ? [] : fetchPlaces(supabase, rightId, kind, id, range)]);
-    const first = item && whoFirst(theirs, yours);
-    if (item) {
-      const [a, b] = theirs.length && yours.length ? sameMonths(theirs, yours) : [theirs, yours];
-      return (
-        <article className="bleed">
-          {first
-            ? <TwoBands kind={kind} item={item} headline={firstText(first, item.name, name, other)} tabs={periods(id)} names={[name, other ?? "You"]} theirs={a} yours={b} />
-            : <TwoBands kind={kind} item={item} headline={`${item.name} is on neither list`} tabs={periods(id)} names={[name, other ?? "You"]} theirs={[]} yours={[]} />}
-          <div className="friend-foot">
-            <nav className="friend-end" aria-label="More">
-              <Link href={url({})} className="friend-word">{name}’s list</Link>
-              <Link href={theirHref(id)} className="friend-word" prefetch={false}><span dir="auto" translate="no">{item.name}</span></Link>
-            </nav>
-            <SpotifyCredit />
-          </div>
-        </article>
-      );
-    }
+    const pointsOf = async (userId: string, period: TimeRange) => (await fetchHistory(supabase, userId, kind, id, period)).points;
+    const [item, ...all] = await Promise.all([fetchSavedItem(supabase, kind, id, [friendId, rightId]), ...(own ? [] : PERIODS).map(async (period) => {
+      const [theirs, yours] = await Promise.all([pointsOf(friendId, period.value), pointsOf(rightId, period.value)]), first = whoFirst(theirs, yours);
+      return first && { period, first, points: sameMonths(theirs, yours) };
+    })]);
+    // Only the periods whose lists prove something have a page here
+    const told = all.filter((one) => one !== null), now = told.find(({ period }) => period.value === range);
+    if (!item || !now) redirect(theirHref(id)); // nothing is known about the two of you, but the name has a page of its own
+    return (
+      <article className="bleed">
+        <TwoBands kind={kind} item={item} headline={firstText(now.first, item.name, name, other)} tabs={told.length > 1 && periods(told.map(({ period }) => period), id)} people={[name, other ?? "You"].map((name, i) => ({ name, points: now.points[i] }))} />
+        <div className="friend-foot">
+          <nav className="friend-end" aria-label="More">
+            <Link href={url({})} className="friend-word">{name}’s list</Link>
+            <Link href={theirHref(id)} className="friend-word" prefetch={false}><span dir="auto" translate="no">{item.name}</span></Link>
+          </nav>
+          <SpotifyCredit />
+        </div>
+      </article>
+    );
   }
 
   const [saved, days] = await Promise.all([latestLists(supabase, [rightId, friendId], kind, range), fetchDays(supabase, friendId, own ? null : rightId, kind, range)]);
   const theirs = saved.get(friendId), yours = own ? [] : saved.get(rightId)?.items ?? [];
   const tabs = (
     <>
-      <TabLinks label="List" tabs={(["artist", "track"] as const).map((type) => ({ href: url({ type }), title: type === "artist" ? "Artists" : "Songs", current: type === kind }))} />
+      <DayTabs label="List" tabs={(["artist", "track"] as const).map((type) => ({ href: url({ type }), title: type === "artist" ? "Artists" : "Songs", current: type === kind }))} />
       {periods()}
     </>
   );

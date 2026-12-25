@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "All of you" };
 
-/** You and up to four friends side by side: a broad row for every name that more than one of you has, with its rank on each list. */
+/** You and your friends side by side: a broad row for every name that more than one of you has, with its rank on each list. */
 export default async function TogetherPage({ searchParams }: { searchParams: Promise<{ type?: string; time_range?: string }> }) {
   const search = await searchParams, kind: Kind = search.type === "track" ? "track" : "artist", range = parseTimeRange(search.time_range, "short_term");
   const supabase = await createClient();
@@ -33,10 +33,10 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
 
   // Only the lists of those the viewer may see are asked for, and the database checks the same again
   const lists = await latestLists(supabase, [user.id, ...open.map(({ user_id }) => user_id)], kind, range, 10);
-  const everybody = [{ user_id: user.id, name: "You", href: null }, ...open.map((person) => ({ user_id: person.user_id, name: person.display_name.split(" ")[0], href: `/dashboard/friends/${encodeURIComponent(person.display_name)}/${person.discriminator}` }))]
+  const columns = [{ user_id: user.id, name: "You", href: null }, ...open.map((person) => ({ user_id: person.user_id, name: person.display_name.split(" ")[0], href: `/dashboard/friends/${encodeURIComponent(person.display_name)}/${person.discriminator}` }))]
     .flatMap((person) => { const list = lists.get(person.user_id); return list ? [{ ...person, ...list, id: person.user_id, ids: list.items.map(({ id }) => id) }] : []; });
-  // shortcut: with more than four friends the first four by name stand here. A Personal app has five people in all; let people choose when it has more.
-  const columns = everybody.slice(0, 5), withYou = columns[0]?.user_id === user.id;
+  // shortcut: everybody has a column, and a Personal app has six people in all. Let people choose when it has more.
+  const withYou = columns[0]?.user_id === user.id;
 
   const url = (next: { type?: Kind; time_range?: TimeRange }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next })}`;
   const across = acrossOf(columns), most = across[0], items = new Map(columns.toReversed().flatMap((one) => one.items.map((item) => [item.id, item] as const)));

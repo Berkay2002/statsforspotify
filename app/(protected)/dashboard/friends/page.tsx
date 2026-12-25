@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Search } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
-import { FriendAction, OpensLists, Said, SearchPending } from "@/components/friends/friend-action";
+import { FriendAction, OpensLists, Said, SearchInput, SearchPending } from "@/components/friends/friend-action";
 import "@/components/friends/friends.css";
 import { ShareLink } from "@/components/friends/share-link";
 import { PageHeading } from "@/components/page-heading";
@@ -39,21 +39,27 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const known = others.flatMap((id) => people.find((person) => person.user_id === id) ?? []), me = people.find((person) => person.user_id === user.id);
   const those = (wanted: Relation) => known.filter((person) => relation(person.user_id) === wanted);
   const asked = those("asked"), open = those("friends").filter((person) => maySee(person.stats_visibility, "friends"));
-  const field = (
-    <Form action="/dashboard/friends" role="search" className="friend-search" scroll={false}>
-      <button aria-label="Search"><Search aria-hidden /></button>
-      <input key={search} type="search" name="q" defaultValue={search} aria-label="Find a friend by name or number" placeholder="Find a friend by name or #" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" maxLength={100} />
-      <SearchPending />
-    </Form>
+  // The field and the region that tells what was found are the same on both pages, and stand there from the start
+  const top = (told: ReactNode = null, shown = false) => (
+    <>
+      <div className="friend-top">
+        <PageHeading title="Friends" />
+        <Form action="/dashboard/friends" role="search" className="friend-search" scroll={false}>
+          <button aria-label="Search"><Search aria-hidden /></button>
+          <SearchInput search={search} aria-label="Find a friend by name or number" placeholder="Find a friend by name or #" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" maxLength={100} />
+          <SearchPending />
+        </Form>
+      </div>
+      <Said />
+      <p role="status" className={shown ? "friend-rows friend-none" : "sr-only"}>{told}</p>
+    </>
   );
 
   if (search) {
     const found = await find(supabase, user.id, search);
     return (
       <div className="bleed">
-        <div className="friend-top"><PageHeading title="Friends" />{field}</div>
-        <Said />
-        <p role="status" className={found?.length ? "sr-only" : "friend-rows friend-none"}>{!found ? "The search didn’t work" : found.length ? `${found.length} found` : "Nobody goes by that"}</p>
+        {top(<>{!found ? "The search didn’t work" : found.length ? `${found.length} found` : "Nobody goes by that"}<span className="sr-only">: {search}</span></>, !found?.length)}
         {!!found?.length && (
           <ul className="friend-rows">
             {found.map((person) => {
@@ -77,8 +83,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const friends = those("friends").sort((a, b) => since(b).localeCompare(since(a)) || a.display_name.localeCompare(b.display_name));
   return (
     <div className="bleed">
-      <div className="friend-top"><PageHeading title="Friends" />{field}</div>
-      <Said />
+      {top()}
       {those("asks").map((person, i) => (
         <section key={person.user_id} className="friend-asks">
           <h2><Link href={hrefOf(person)} ><span dir="auto" translate="no">{person.display_name}</span> #{person.discriminator}</Link> wants to be friends</h2>

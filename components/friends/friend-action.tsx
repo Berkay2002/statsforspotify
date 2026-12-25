@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ComponentProps } from "react";
 import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -72,4 +72,14 @@ export function Unfriend({ userId, name }: { userId: string; name: string }) {
 }
 
 /** Inside the search: the words step back until the answer is here, as the tabs do. */
+/** What is searched for. The same field stays when the answer comes, with the focus in it, and follows the address when nobody has typed since. */
+export function SearchInput({ search, ...rest }: { search: string } & ComponentProps<"input">) {
+  const field = useRef<HTMLInputElement>(null), before = useRef(search);
+  useEffect(() => {
+    if (field.current!.value.trim() === before.current) field.current!.value = search;
+    before.current = search;
+  }, [search]);
+  return <input ref={field} type="search" name="q" defaultValue={search} {...rest} />;
+}
+
 export const SearchPending = () => (useFormStatus().pending ? <i data-waiting hidden /> : null);

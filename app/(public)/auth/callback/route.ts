@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/spotify/api";
 import { rememberSignInKey } from "@/lib/spotify/connection";
 import { getProfileAvatarUpdate } from "@/lib/spotify/profile-avatar";
 import { signInProblem, type SignInProblem } from "@/lib/auth/messages";
-import { safeNextPath } from "@/lib/auth/next-path";
+import { isFriendPage, safeNextPath } from "@/lib/auth/next-path";
 import type { Session } from "@supabase/supabase-js";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -72,7 +72,7 @@ export async function GET(request: Request) {
 
   const jar = await cookies(), asked = jar.get("after-sign-in")?.value ?? null;
   if (asked) jar.delete({ name: "after-sign-in", path: "/auth/callback" });
-  return NextResponse.redirect(`${origin}${safeNextPath(searchParams.get("next") ?? asked)}`);
+  return NextResponse.redirect(`${origin}${safeNextPath(searchParams.get("next") ?? (asked && isFriendPage(asked) ? asked : null))}`);
 }
 
 /** The refresh token lets the nightly job collect lists, and lets us renew the access key after its first hour. */

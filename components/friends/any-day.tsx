@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { TabLinks, type TabLink } from "@/components/page-heading";
 import type { TimeRange } from "@/lib/spotify/types";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
@@ -156,13 +158,25 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
   );
 }
 
+/** Another list, period or person keeps the day that has been chosen. AnyDay writes it in the address. */
+function useDay() {
+  const day = useSearchParams().get("day");
+  return (href: string) => (day ? `${href}&day=${encodeURIComponent(day)}` : href);
+}
+
+export function DayTabs({ tabs, label }: { tabs: TabLink[]; label: string }) {
+  const withDay = useDay();
+  return <TabLinks label={label} tabs={tabs.map((tab) => ({ ...tab, href: withDay(tab.href) }))} />;
+}
+
 /** Whose list stands at the right: the words are the button. */
 function Beside({ choice, whose, children }: { choice: { name: string; href: string }[]; whose: string; children: ReactNode }) {
+  const withDay = useDay();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="two-choice" suppressHydrationWarning aria-label={`${whose}. Choose another list`}><span className="two-whose"><span>{whose}</span>{children}</span><ChevronDown aria-hidden /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {choice.map(({ name, href }) => <DropdownMenuItem key={href} asChild><Link href={href} replace scroll={false} prefetch={false}><span dir="auto" translate="no">{name}</span></Link></DropdownMenuItem>)}
+        {choice.map(({ name, href }) => <DropdownMenuItem key={href} asChild><Link href={withDay(href)} replace scroll={false} prefetch={false}><span dir="auto" translate="no">{name}</span></Link></DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   );
