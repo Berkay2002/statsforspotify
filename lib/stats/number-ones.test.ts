@@ -15,7 +15,7 @@ test("the strip is the last year without holes, except where no list was saved f
   assert.deepEqual(parts.map(({ id }) => id), ["B", "C", "C"]); // A ended before this year started
   assert.equal(parts[0].end, parts[1].start);
   assert.ok(parts[1].end < parts[2].start);
-  assert.equal(parts[2].end, 100);
+  assert.equal(Math.round(parts[2].end), 100);
 });
 
 test("a long time without a list ends a reign, also when it lasts up to today", () => {
@@ -24,7 +24,7 @@ test("a long time without a list ends a reign, also when it lasts up to today", 
   const live = [...saved, { id: "A", name: "A", at: now.toISOString() }];
   assert.deepEqual(reignsOf(live, now).map(({ from, until }) => [from.slice(0, 10), until?.slice(0, 10)]), [["2026-09-10", "2026-09-16"], ["2026-12-25", undefined]]);
   const parts = stripOf(reignsOf(live, now), now);
-  assert.ok(parts[0].end < 10 && parts[1].end === 100);
+  assert.ok(parts[0].end < 10 && Math.round(parts[1].end) === 100);
 });
 
 test("everyone on the strip has one ink, and neighbours never the same", () => {
@@ -33,6 +33,21 @@ test("everyone on the strip has one ink, and neighbours never the same", () => {
   assert.equal(inks.get("A"), 1);
   assert.equal(new Set(inks.values()).size, 4);
   parts.slice(1).forEach(({ id }, i) => assert.notEqual(inks.get(id), inks.get(parts[i].id)));
+});
+
+test("teal and purple stand beside each other only when nothing else is left", () => {
+  const pairs = (names: string) => {
+    const parts = stripOf(reignsOf(lists(...[...names].map((name, i): [string, string] => [name, `2026-12-${26 - names.length + i}`])), now), now), inks = inkReigns(parts);
+    return parts.slice(1).map(({ id }, i) => [inks.get(parts[i].id)!, inks.get(id)!].sort().join(""));
+  };
+  assert.ok(!pairs("BCDEFGCHBDA").some((pair) => pair === "34"));
+  assert.ok(pairs("ABCDACBDA").every((pair) => pair[0] !== pair[1])); // all four beside each other
+});
+
+test("a single list between two pauses can still be seen", () => {
+  const parts = stripOf(reignsOf(lists(["A", "2026-01-01"], ["A", "2026-01-02"], ["B", "2026-06-01"], ["C", "2026-12-24"], ["C", "2026-12-25"]), now), now);
+  assert.deepEqual(parts.map(({ start, end }) => Math.round(end - start)), [2, 2, 2]);
+  assert.ok(parts[0].start === 0 && Math.abs(parts[2].end - 100) < 1e-6 && parts[1].start - parts[0].end > 30);
 });
 
 test("the months under a piece, and the year only when it is needed", () => {

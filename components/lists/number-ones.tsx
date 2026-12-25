@@ -1,35 +1,48 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { widthOf } from "@/lib/stats/bands";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { dayWithYear, inkReigns, labelsOf, monthsText, stripOf, type Part, type Reign } from "@/lib/stats/number-ones";
 import type { TimeRange } from "@/lib/spotify/types";
 
-/** How wide a name with its months is on a phone, in per cent of the strip: the sizes of .one-name and .one-months in lists.css. */
-const labelWidth = (part: Part, now: Date) => Math.min(62, Math.max(widthOf(part.name) * 0.47 * 5, monthsText(part, now).length * 0.52 * 3.6));
+/** The strip in every room for words: how many hundredths of its width one unit of type takes at the least. lists.css shows the one that fits the screen and the reader's text size. */
+const ROOMS = [["ones-tight", 2.5], ["ones-small", 1.35], ["ones-phone", 1], ["ones-tablet", 0.52]] as const;
+
+/** How wide a name with its months is, in per cent of the strip: the sizes of .one-name and .one-months in lists.css. */
+const labelWidth = (part: Part, now: Date, unit: number) => Math.min(unit > 2 ? 92 : 62, Math.max(widthOf(part.name) * 0.47 * 5, monthsText(part, now).length * 0.52 * 3.6) * unit);
 
 /** The top of the list through the last year: one strip from edge to edge, everyone in an ink of their own. Pressing it tells all the names and dates. */
 export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; reigns: Reign[]; range: TimeRange; now: Date }) {
-  const parts = stripOf(reigns, now), inks = inkReigns(parts), labels = labelsOf(parts, (part) => labelWidth(part, now));
-  const when = ({ from, to, until }: Reign) => (monthsText({ from, to, until }, now) === "Today" ? "Today" : until === null ? `${dayWithYear(from, now)} to today` : from === to ? dayWithYear(from, now) : `${dayWithYear(from, now)} to ${dayWithYear(to, now)}`);
+  const parts = stripOf(reigns, now), inks = inkReigns(parts), first = (reign: Reign) => dayWithYear(reign.from, now);
+  const when = (reign: Reign) => (reign.until === null ? (monthsText(reign, now) === "Today" ? "Today" : `${first(reign)} to today`) : reign.from === reign.to ? first(reign) : `${first(reign)} to ${dayWithYear(reign.to, now)}`);
+  const strip = (className: string, unit?: number) => {
+    const labels = unit ? labelsOf(parts, (part) => labelWidth(part, now, unit)) : undefined;
+    return (
+      <div key={className} className={`ones-strip ${className}`} style={{ "--least": unit } as CSSProperties}>
+        {parts.map((part, i) => {
+          const label = labels?.get(part), months = monthsText(part, now), pause = part.start - (parts[i - 1]?.end ?? 0);
+          return (
+            <Fragment key={part.from}>
+              {pause > 0.01 && <span style={{ flexGrow: pause }} />}
+              <div className={`one ink-${inks.get(part.id)}`} data-label={label && (label.below ? "below" : "above")}
+                style={{ flexGrow: part.end - part.start, "--off": label && label.at - part.start, "--len": widthOf(part.name), "--long": months.length } as CSSProperties}>
+                {(label || !labels) && <span className="one-label"><span className="one-name" dir="auto">{part.name}</span><span className="one-months">{months}</span></span>}
+              </div>
+            </Fragment>
+          );
+        })}
+        {parts.at(-1)!.end < 99.99 && <span style={{ flexGrow: 100 - parts.at(-1)!.end }} />}
+      </div>
+    );
+  };
   return (
     <section className="ones">
       <details>
         <summary>
           <h2 className="ones-title">Your number ones <ChevronDown aria-hidden /></h2>
-          <div className="ones-strip" aria-hidden>
-            {parts.map((part) => {
-              const label = labels.get(part), months = monthsText(part, now);
-              return (
-                <div key={part.from} className={`one ink-${inks.get(part.id)}`} data-label={label ? (label.below ? "below" : "above") : undefined}
-                  style={{ "--start": part.start, "--end": part.end, "--at": label?.at, "--len": widthOf(part.name), "--long": months.length } as CSSProperties}>
-                  <span className="one-label"><span className="one-name" dir="auto">{part.name}</span><span className="one-months">{months}</span></span>
-                </div>
-              );
-            })}
-          </div>
+          <div aria-hidden>{ROOMS.map(([name, unit]) => strip(name, unit))}{strip("ones-wide")}</div>
         </summary>
         <ol>{parts.map((part) => <li key={part.from}><Link href={statsDetailHref(kind, part.id, range)} dir="auto">{part.name}</Link><span>{when(part)}</span></li>)}</ol>
       </details>
