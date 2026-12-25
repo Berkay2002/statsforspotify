@@ -108,21 +108,33 @@
 @media (min-height: 40em) { @container list (min-width: 68.75rem) { .lead-place { position: sticky; top: 0; } } }
 /* A short list: broad filled rows, as large as there is room for */
 .places[data-few] .rank-rows { columns: 1; }
-.places[data-few] .rank-row { --side: clamp(3.875rem, 20rem / var(--rows), 7rem); --most: clamp(1.75rem, var(--side) * 0.36, 5rem); --figure: calc(var(--most) + 0.75rem); background: var(--surface); }
-.places[data-few] .rank-row-rank { font-size: var(--most); }
+.places[data-few] .rank-row { background: var(--surface); }
+@container list (min-width: 20rem) { /* text twice as large on a phone keeps the ordinary rows */
+  .places[data-few] .rank-row { --side: clamp(3.875rem, 20rem / var(--rows), 7rem); --most: clamp(1.75rem, var(--side) * 0.36, 5rem); --figure: calc(var(--most) + 0.75rem); }
+  .places[data-few] .rank-row-rank { font-size: var(--most); }
+}
 .places[data-few] .rank-row-name { padding-block: 0.12em; }
 @container list (min-width: 68.75rem) {
   /* Together as high as number one, whose picture is the same share of the same width */
   .places[data-few] .rank-row { --side: calc((min(68cqw, 70dvh, 40rem) - (var(--rows) - 1) * 0.3125rem) / var(--rows)); }
-  /* Two names: number two looks like number one, with its words on the other side */
-  .places[data-few] .rank-row:only-child { --figure: -1rem; --most: 2.5rem; }
-  .rank-row:only-child .rank-row-text { grid-template-columns: minmax(0, 1fr); align-content: end; row-gap: 0.5rem; padding: 0 0.75rem 4rem 1.25rem; }
-  .rank-row:only-child .rank-row-text > :not(.sr-only) { grid-area: auto; }
-  .rank-row:only-child .rank-row-rank { font-size: 5rem; text-align: left; }
   .places[data-few] .rank-row-by { font-size: 1.25rem; }
   .places[data-few]:not(:has(.rank-rows)) { display: block; }
   .places[data-few]:not(:has(.rank-rows)) .lead { --side: clamp(20rem, 100dvh - 26rem, 40rem); --most: 9rem; --two: 7rem; }
   .places[data-few]:not(:has(.rank-rows), .ones ~ *) .lead { --side: clamp(20rem, 100dvh - 16.5rem, 40rem); }
+}
+/* Two names: number two looks like number one, with its words on the other side */
+@container list (20rem <= width < 37rem) or (width >= 68.75rem) {
+  .places[data-few] .rank-row:only-child { --figure: -1rem; --most: 2.5rem; }
+  .rank-row:only-child .rank-row-text { grid-template-columns: minmax(0, 1fr); align-content: end; row-gap: 0.5rem; padding: 0 0.75rem 0.75rem 1.25rem; }
+  .rank-row:only-child .rank-row-text > :not(.sr-only) { grid-area: auto; }
+  .rank-row:only-child .rank-row-rank { font-size: 4rem; text-align: left; }
+}
+@container list (20rem <= width < 37rem) {
+  .places[data-few] .rank-row:only-child { --side: 44cqw; }
+}
+@container list (min-width: 68.75rem) {
+  .rank-row:only-child .rank-row-text { padding-bottom: 4rem; }
+  .rank-row:only-child .rank-row-rank { font-size: 5rem; }
 }
 /* One name on a phone: its picture over the whole width */
 @container list (width < 37rem) {
