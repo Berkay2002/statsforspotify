@@ -625,6 +625,47 @@ const flows = {
       }
     }
   },
+  async "friends: a long name chosen, the date, and the keyboard"() {
+    const page = await signIn("maja"), iris = `${base}/dashboard/friends/Iris%20Okafor/7702`;
+    for (const [width, height] of [[320, 844], [390, 844], [768, 1024], [844, 390], [1440, 900]]) {
+      const at = `at ${width} x ${height}`;
+      await page.setViewportSize({ width, height });
+      await page.goto(iris);
+      await page.getByRole("button", { name: /Choose another list/ }).click();
+      await page.getByRole("menuitem", { name: /Wolfeschlegel/ }).click();
+      await expect(page).toHaveURL(/with=/);
+      await expect(page.getByRole("button", { name: /^Wolfeschlegel/ })).toBeVisible();
+      const [left, right] = await page.locator(".two-heads .two-whose > :first-child").evaluateAll((all) => all.map((one) => { const { left, right } = one.getBoundingClientRect(); return { left, right }; }));
+      assert(left.left >= 0 && left.right < right.left && right.right <= width, `the headings ${at}: ${JSON.stringify([left, right])}`);
+      // The date is whole, also its tails, and the line round the track passes under it
+      const date = await page.evaluate(() => {
+        const box = document.querySelector(".day-date"), said = box.firstChild, style = getComputedStyle(said), pen = document.createElement("canvas").getContext("2d");
+        pen.font = `${style.fontSize} ${style.fontFamily}`;
+        const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = pen.measureText("y"), { top, height } = said.getBoundingClientRect();
+        const tail = top + (height + up - down) / 2 + pen.measureText("Sepjy").actualBoundingBoxDescent;
+        return { tail, cut: box.getBoundingClientRect().bottom, track: document.querySelector(".day-track").getBoundingClientRect().top };
+      });
+      assert(date.tail <= date.cut && date.tail <= date.track - (height < 480 ? 11 : 6), `the date ${at}: ${JSON.stringify(date)}`);
+      // Whatever the keyboard reaches is seen whole, forwards and backwards; of a picture that is higher than the room, its middle
+      await page.goto(iris);
+      await page.locator("#main").focus();
+      const reached = [], hidden = [];
+      for (const key of ["Tab", "Shift+Tab"]) for (let n = 0; n < 45; n++) {
+        await page.keyboard.press(key);
+        const now = await page.evaluate(() => {
+          const it = document.activeElement, { left, top, bottom, width } = it.getBoundingClientRect();
+          if (!it.closest("#main") || it.id === "main") return null;
+          const seen = it.matches("input") || (bottom - top < 150 ? [top + 3, (top + bottom) / 2, bottom - 3] : [(top + bottom) / 2]).every((y) => { const there = document.elementFromPoint(left + width / 2, y); return there && (it.contains(there) || there.contains(it) && !there.closest(".day")); });
+          return { name: it.textContent.slice(0, 30), seen, row: !!it.closest(".rank-row"), lane: !!it.closest(".two-lane") };
+        });
+        if (!now) continue;
+        reached.push(now);
+        if (!now.seen) hidden.push(`${key} ${n}: ${now.name}`);
+      }
+      assert(reached.filter(({ lane }) => lane).length >= 20 && reached.some(({ row }) => row), `${reached.length} reached ${at}`);
+      assert.deepEqual(hidden, [], `hidden ${at}`);
+    }
+  },
   async "friends: a link leads where it says"() {
     const page = await signIn("maja"), links = new Map();
     for (const kind of ["artist", "track"]) for (const range of ["short", "medium", "long"]) {

@@ -223,7 +223,7 @@ function DayControl({ days, now, index, closest, here, onDay }: { days: Days["da
       <div className="day" style={{ "--x": at } as CSSProperties} data-held={held !== null || undefined}>
         <p className="day-date" aria-hidden><span>{says(index)}</span></p>
         <div
-          ref={track} className="day-track"
+          ref={track} className="day-track" style={{ "--n": fields.length } as CSSProperties}
           onPointerDown={(event) => { if (event.button) return; event.currentTarget.setPointerCapture(event.pointerId); follow(event); }}
           onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) follow(event); }}
           onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}
