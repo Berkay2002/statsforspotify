@@ -48,15 +48,18 @@ export default async function FriendPage({ params, searchParams }: Props) {
   const relation = relationOf(user.id, friendships, friendId), friends = relation === "friends", closed = person.stats_visibility === "private";
   const full = person.display_name, name = full.split(" ")[0];
   const answer = <Answer relation={relation} main={!closed} userId={friendId} name={full} />, quiet = closed || relation === "asked";
-  const page = (children: ReactNode, tabs?: ReactNode, same?: SavedItem) => (
+  const page = (children: ReactNode, tabs?: ReactNode, credit?: boolean, same?: SavedItem) => (
     <div className="bleed">
       <FriendHead name={full} kind={kind} same={same} tabs={tabs} />
       {children}
-      <nav className="friend-end" aria-label={full}>
-        <Link href="/dashboard/friends" className="friend-word">All friends</Link>
-        {quiet && answer}
-        {friends && <Unfriend userId={friendId} name={name} />}
-      </nav>
+      <div className="friend-foot">
+        <nav className="friend-end" aria-label={full}>
+          <Link href="/dashboard/friends" className="friend-word">All friends</Link>
+          {quiet && answer}
+          {friends && <Unfriend userId={friendId} name={name} />}
+        </nav>
+        {credit && <SpotifyCredit />}
+      </div>
     </div>
   );
   if (closed) return page(<Still>Keeps the lists private</Still>);
@@ -80,9 +83,8 @@ export default async function FriendPage({ params, searchParams }: Props) {
       {!friends && !quiet && <div className="friend-answer">{answer}</div>}
       <TwoLists name={name} theirs={theirs} yours={yours} theirHref={theirHref} yourHref={(id) => statsDetailHref(kind, id, range)} />
       <FurtherDown kind={kind} name={name} theirs={theirs} yours={yours} theirHref={theirHref} />
-      <SpotifyCredit />
     </>
-  ), tabs, theirs[0].id === yours[0]?.id ? theirs[0] : undefined);
+  ), tabs, true, theirs[0].id === yours[0]?.id ? theirs[0] : undefined);
 }
 
 function Answer({ relation, main, ...person }: { relation: Relation; main: boolean; userId: string; name: string }) {

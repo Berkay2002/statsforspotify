@@ -1,8 +1,9 @@
 /* A friend's page: the name, with the picture of a shared number one at the edge ------------------------------------ */
 /* The room is as high without the picture, so that nothing below moves from one period to the next. */
 .friend-who { --side: min(8rem, 33vw); --least: 2rem; --room: calc(100vw - 2 * var(--gutter)); --most: 6.5rem; --two: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 10.75rem; padding-left: var(--gutter); }
-.friend-same { --room: calc(100vw - var(--gutter) - var(--side) - 1rem); --two: 3rem; }
+.friend-same { --room: calc(100vw - var(--gutter) - var(--side) - 1rem); --most: 3.25rem; --two: 3rem; }
 .friend-who h1 { min-width: 0; font: 400 max(var(--least), min(var(--most), calc(var(--room) / var(--len) / 0.47)), min(var(--two), calc(var(--room) / var(--half) / 0.47)))/0.96 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.friend-same h1 { margin-bottom: 2rem; } /* level with the picture, not with the words under it */
 .friend-who > a { flex: none; align-self: flex-start; width: var(--side); }
 .friend-who .cover { border-radius: 8px; }
 .friend-who > a > span { display: flex; align-items: center; gap: 0.375rem; min-height: 2rem; padding: 0.25rem 0.25rem 0 0; font: 400 min(1.25rem, 5.6vw)/1 var(--font-poster); overflow-wrap: anywhere; }
@@ -10,47 +11,46 @@
 
 /* Two people's lists as the two edges of one picture ---------------------------------------------------------------- */
 /* The bend is 22.5 % of the drawing (throughPath in lib/stats/friends.ts). A computer cuts the drawing at both sides, so that it is 34 % there. */
-.two { --h: 38rem; --flat: 38.75cqw; --figure: 1.875rem; container-type: inline-size; overflow: clip; }
-.two-heads { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 6.4cqw)/1.2 var(--font-poster); white-space: nowrap; }
+/* Ten lanes fill the picture; fewer are taller, with larger names. */
+.two { --h: min(38rem, var(--depth) * 6rem); --flat: 38.75cqw; --edge: 0.625rem; container-type: inline-size; overflow: clip; }
+.two-heads { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.25rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.2 var(--font-poster); white-space: nowrap; }
 .two-heads > p:first-child { overflow: hidden; text-overflow: ellipsis; }
-.two-heads > p:last-child:not(:first-child) { text-align: right; }
-.two-alone > .two-heads { display: block; line-height: 3.25rem; }
 .two-lanes { position: relative; height: var(--h); }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .two-lanes g { isolation: isolate; }
 .two-lanes > svg path { fill: var(--ink); }
 .two-lanes g:first-child path { stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .two-lanes g:last-child path { mix-blend-mode: var(--overprint); }
-.two-lane { --lane: calc(var(--share) * var(--h)); position: absolute; left: 0; top: calc(var(--top) * 100%); width: var(--flat); height: calc(var(--share) * 100% - 0.4%); display: flex; align-items: stretch; padding-left: var(--gutter); color: var(--on-ink); }
-.two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--gutter) 0 0; text-align: right; }
-.two-rank { flex: none; align-self: center; width: var(--figure); font: 400 1.75rem/1 var(--font-poster); font-variant-numeric: lining-nums; }
+.two-lane { --lane: calc(var(--share) * var(--h)); --figure: min(var(--lane) * 0.43, 2rem); --most: calc(var(--lane) * 0.36); --two: calc(var(--lane) * 0.3); position: absolute; left: 0; top: calc(var(--top) * 100%); width: var(--flat); height: calc(var(--share) * 100% - 0.4%); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
+.two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--edge) 0 0; text-align: right; }
+.two-rank { flex: none; align-self: center; width: var(--figure); font: 400 var(--most)/1 var(--font-poster); font-variant-numeric: lining-nums; }
 .two-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .two-name {
-  --room: calc(var(--flat) - var(--gutter) - var(--figure)); --most: 1.375rem; --two: 1.125rem;
+  --room: calc(var(--flat) - var(--edge) - var(--figure) - 0.25rem);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance;
   /* One line when that is large enough, otherwise two; see .lane-name in bands.css */
   font: 400 max(min(0.8125rem, 5.6vw), min(var(--most), max(calc(var(--room) / var(--len) / 0.47), min(var(--two), calc(var(--room) / var(--half) / 0.47)))))/1.12 var(--font-poster);
 }
 .two-by { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: min(0.8125rem, 3.8cqw); line-height: 1.2; }
-.two-lane:has(.two-by) .two-name { --two: 1.0625rem; }
+.two-lane:has(.two-by) .two-name { --two: calc(var(--lane) * 0.28); }
 .two-text:focus-visible { outline-offset: -3px; }
 
 /* Nobody to compare with: their bands take the whole width */
 .two-alone > .two-lanes > svg { display: none; }
 .two-alone .two-lane { --flat: 100cqw; background: var(--surface); }
 
-/* Their list goes on: figures to count down by, and your place at the other edge */
+/* Their list goes on: picture, figure and name, and your own place in the same large type */
 .two-further { container: further / inline-size; padding-top: 1.5rem; }
 .two-rows { padding: 0 var(--gutter); }
 .two-rows li { --side: min(4rem, 17cqw); display: flex; align-items: center; gap: min(0.75rem, 3cqw); min-height: 5rem; break-inside: avoid; }
-.two-rows b { flex: none; min-width: 1.05em; font: 400 min(2.5rem, 10.5cqw)/1 var(--font-poster); }
+.two-rows b { flex: none; min-width: 1.1em; text-align: right; }
+:is(.two-rows b, .two-own) { font: 400 min(1.5rem, 6.4cqw)/1 var(--font-poster); }
+.two-own { flex: none; margin-left: auto; }
 .two-rows li > a { display: flex; align-items: center; min-height: 3rem; }
 .two-rows li > a:first-of-type { flex: none; gap: 0.375rem; }
 .two-rows li > a:last-of-type { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; }
 .two-row-name { max-width: 100%; font: 400 min(1.5rem, 6.4cqw)/1.05 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .two-rows .two-by { max-width: 100%; font-size: 1rem; }
-.two-rows li > svg { display: none; }
-.two-rows li > svg + b { text-align: right; }
 .two-further summary { margin: 0.75rem var(--gutter) 0; }
 
 /* Waiting: unprinted, where the lists will stand */
@@ -71,11 +71,12 @@
 .friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; padding: 0 var(--gutter) 0.75rem; }
 :is(.friend-answer, .friend-asks) .button-main { min-width: 8.5rem; font: 400 1.5rem/1 var(--font-poster); }
 .friend-end { display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 2.5rem var(--gutter) 0; }
-.bleed > .spotify-credit { padding: 2.5rem var(--gutter) 0; }
-.bleed > .spotify-credit + .friend-end { padding-top: 1rem; }
+.friend-foot > .friend-end { padding: 0; }
 .friend-nobody h1 { width: 78%; padding-block: 1.5rem; font-size: min(4rem, 17vw); line-height: 1; }
 
 /* Friends ----------------------------------------------------------------------------------------------------------- */
+.friend-top { padding-top: 1rem; }
+.friend-top h1 { font-size: min(4.875rem, 20vw); }
 .friend-search { display: flex; align-items: center; min-height: 3.5rem; margin: 0 var(--gutter); border-bottom: 3px solid var(--foreground); }
 .friend-search:empty { border-color: var(--surface); }
 .friend-search input { flex: 1; min-width: 0; height: 3.5rem; padding: 0; background: none; font: 400 max(16px, min(1.75rem, 7.2vw))/1 var(--font-poster); outline: none; }
@@ -85,16 +86,17 @@
 .friend-search button { flex: none; display: grid; place-items: center start; width: 2.75rem; height: 3.5rem; cursor: pointer; }
 .friend-search svg { width: 1.75rem; height: 1.75rem; }
 .friend-asks { padding: 1.75rem var(--gutter) 0; }
-.friend-asks h2 { font: 400 2.25rem/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.friend-asks h2 { font: 400 min(1.625rem, 6.8vw)/1.05 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.friend-asks a { padding-block: 0.5rem; }
 .friend-asks p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; margin-top: 0.75rem; }
 
 /* One tall band per friend: the picture of their number one at the edge, then the friend's name, then whose picture it is */
-.friend-rows { display: grid; gap: 0.25rem; margin-top: 2.25rem; }
+.friend-rows { display: grid; gap: 0.375rem; margin-top: 3rem; }
 .friend-row { --side: min(10rem, 41vw); position: relative; display: flex; align-items: center; min-height: var(--side); background: var(--surface); }
 .friend-row .cover { align-self: flex-start; border-radius: 8px; }
 .friend-row > div { flex: 1; min-width: 0; padding: 0.75rem var(--gutter); }
 .friend-name {
-  --least: 1.625rem; --room: calc(100vw - 2 * var(--gutter)); --most: 3rem; --two: 2.25rem;
+  --least: 1.625rem; --room: calc(100vw - 2 * var(--gutter)); --most: 2.5rem; --two: 2.25rem;
   display: block; padding-block: 0.25rem; overflow-wrap: anywhere; text-wrap: balance;
   font: 400 max(var(--least), min(var(--most), calc(var(--room) / var(--len) / 0.47)), min(var(--two), calc(var(--room) / var(--half) / 0.47)))/1 var(--font-poster);
 }
@@ -108,58 +110,62 @@
 .friend-one > a > span { min-width: 0; }
 .friend-one > a span span { display: inline-block; } /* the artist stays in one piece when the line breaks */
 .friend-go { display: none; }
-.friend-me { padding: 2.5rem var(--gutter) 0; font: 400 1.5rem/1.15 var(--font-poster); overflow-wrap: anywhere; }
-.friend-me b { display: block; font-weight: 400; font-size: 2.25rem; }
+.friend-none { min-height: 7rem; font-size: min(2.75rem, 11.2vw); }
+.friend-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding: 2.5rem var(--gutter) 0; }
+.friend-foot > p:has(b) { font: 400 1.5rem/1.15 var(--font-poster); overflow-wrap: anywhere; }
+.friend-foot b { display: block; font-weight: 400; font-size: 2.25rem; }
 
 @media (min-width: 768px) {
   .friend-who { --side: min(15rem, 32vw); --least: 3.25rem; --most: 10rem; --two: 6rem; min-height: 17.75rem; gap: 2rem; }
-  .friend-same { --room: calc(100vw - var(--gutter) - var(--side) - 2rem); --two: 6rem; }
+  .friend-same { --room: calc(100vw - var(--gutter) - var(--side) - 2rem); --most: 8rem; --two: 6rem; }
   .friend-who > a > span { min-height: 2.75rem; font-size: 1.75rem; }
   .friend-tabs { padding: 1rem var(--gutter); }
   .friend-answer { padding-block: 0.5rem 1.5rem; }
 
-  .two { --h: 42rem; --flat: 33cqw; --figure: 3.5rem; }
+  .two { --h: min(42rem, var(--depth) * 8.5rem); --flat: 33cqw; --edge: 0.75rem; }
+  .two-lane { --figure: min(var(--lane) * 0.6, 3.25rem); --most: calc(var(--lane) * 0.5); --two: calc(var(--lane) * 0.36); }
   .two-lanes > svg { left: -25%; width: 150%; }
   .two-heads { min-height: 4.5rem; font-size: 2.75rem; }
-  .two-rank { font-size: 2.5rem; }
-  .two-name { --most: 2.125rem; --two: 1.5rem; }
   .two-by { font-size: 1rem; }
-  .two-lane:has(.two-by) .two-name { --most: 1.875rem; --two: 1.25rem; }
+  .two-lane:has(.two-by) .two-name { --most: calc(var(--lane) * 0.44); --two: calc(var(--lane) * 0.3); }
   .two-further { padding-top: 2.5rem; }
   .two-waiting { padding-top: 27.5rem; }
   .two-waiting span { height: 3.95rem; }
   .two-waiting i { width: 33%; }
 
-  .friend-still > p, .friend-none { min-height: 11.25rem; font-size: min(6rem, 8vw); }
+  .friend-still > p, .friend-none { min-height: max(14rem, 38vh); font-size: min(7rem, 8vw); }
   .friend-still .button-main { min-width: 48%; min-height: 8rem; font-size: 3rem; }
   :is(.friend-answer, .friend-asks) .button-main { min-width: 13rem; min-height: 4.25rem; font-size: 2rem; }
   .friend-word { font-size: 2rem; }
   .friend-nobody h1 { font-size: 8rem; }
 
   .friend-top { display: grid; grid-template-columns: fit-content(60%) minmax(0, 1fr); align-items: center; }
-  .friend-top .page-heading { min-width: 38vw; }
+  .friend-top .page-heading { min-width: 42vw; }
+  .friend-top h1 { font-size: min(8.75rem, 13vw); }
   .friend-search { min-height: 4.5rem; margin-left: 0; }
   .friend-search input { height: 4.5rem; font-size: min(2.5rem, 4.2vw); }
   .friend-search button { width: 3.5rem; height: 4.5rem; }
   .friend-search svg { width: 2.25rem; height: 2.25rem; }
-  .friend-asks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 2.5rem; padding-top: 2.5rem; }
-  .friend-asks h2 { font-size: 3.5rem; }
+  .friend-asks { display: grid; grid-template-columns: minmax(0, 9fr) minmax(max-content, 4fr); align-items: center; gap: 2rem; padding-top: 3.5rem; }
+  .friend-asks h2 { font-size: 2.75rem; }
   .friend-asks p { margin: 0; }
-  .friend-rows { margin-top: 3.5rem; }
-  .friend-row { --side: 11.25rem; padding-right: var(--gutter); }
-  .friend-name { --least: 2.5rem; --most: 5.5rem; --two: 3rem; --room: calc(100vw - 9rem - 2 * var(--gutter)); }
+  .friend-rows { margin-top: 4.5rem; }
+  /* One friend or two fill the screen as well as many do. */
+  .friend-rows { --side: 11.25rem; --name: 5.125rem; }
+  .friend-rows:not(:has(> :nth-child(3))) { --side: 17rem; --name: 7rem; }
+  .friend-rows:has(> :only-child) { --side: 24rem; --name: 9rem; }
+  .friend-row { --side: inherit; padding-right: var(--gutter); }
+  .friend-name { --least: 2.5rem; --most: var(--name); --two: 3rem; --room: calc(100vw - 9rem - 2 * var(--gutter)); }
   .friend-pictured .friend-name { --room: calc(100vw - 9rem - 2 * var(--gutter) - var(--side)); }
-  .friend-one { font-size: 1.875rem; }
-  .friend-go { display: block; flex: none; width: 5.5rem; height: 5.5rem; stroke-width: 1.25; }
-  .friend-me { font-size: 1.75rem; }
-  .friend-me b { font-size: 3rem; }
+  .friend-one { font-size: calc(1rem + var(--name) * 0.17); }
+  .friend-go { display: block; flex: none; width: 5.5rem; height: 5.5rem; stroke-width: 1; }
+  .friend-foot > p:has(b) { font-size: 1.75rem; }
+  .friend-foot b { font-size: 3rem; }
 }
 @container further (min-width: 43.75rem) {
-  .two-rows li { --side: 5rem; gap: 1.25rem; min-height: 6rem; }
-  .two-rows b { font-size: 3.5rem; }
-  .two-row-name { font-size: 2.25rem; }
+  .two-rows li { --side: 5rem; gap: 1.25rem; min-height: 5.5rem; }
+  :is(.two-rows b, .two-row-name, .two-own) { font-size: 2.25rem; }
 }
 @container further (min-width: 62.5rem) {
-  .two-rows li > a:last-of-type { flex: 0 0 34cqw; }
-  .two-rows li > svg { display: block; flex: 1; min-width: 0; height: 4.5rem; fill: var(--surface); }
+  .two-rows { columns: 2; column-gap: 5rem; }
 }

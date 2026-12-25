@@ -317,7 +317,7 @@ const flows = {
       for (const text of await Promise.all(asked.map((query) => sent(page, address(key) + query)))) {
         assert(text.includes(says), `${key}: the page says "${says}"`);
         assert.deepEqual(traces(text), [], `${key} leaks`);
-        assert(!/snapshot|savedAt|(\d|None) shared|number one for you both/.test(text), `${key}: a count or date leaks`);
+        assert(!/snapshot|savedAt|number one for you both|on (yours|theirs)/.test(text), `${key}: a count or date leaks`);
       }
       const item = `type=artist&id=${ARTIST}&ids=${ARTIST}&time_range=short_term&user_id=${idOf(key)}`;
       for (const route of ["history", "sparklines", "viewers", "tracks"]) {
