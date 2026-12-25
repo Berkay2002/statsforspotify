@@ -13,20 +13,6 @@ export async function proxy(request: NextRequest) {
       } },
     );
   }
-  // Handle auth callback redirect after successful authentication
-  if (request.nextUrl.pathname === "/auth/callback") {
-    const { user, supabaseResponse } = await updateSession(request);
-
-    // If user is authenticated after callback, redirect to dashboard
-    if (user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
-      return NextResponse.redirect(url);
-    }
-
-    return supabaseResponse;
-  }
-
   const { user, supabaseResponse } = await updateSession(request);
 
   if (request.nextUrl.pathname === "/api/snapshot") {
@@ -42,8 +28,9 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // If user is authenticated and on home page, redirect to dashboard
-  if (request.nextUrl.pathname === "/" && user) {
+  // If user is authenticated and on home page, redirect to dashboard. With an error in the address, somebody who is
+  // signed in must be able to read it, for example to connect Spotify again.
+  if (request.nextUrl.pathname === "/" && user && !request.nextUrl.searchParams.has("error")) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);

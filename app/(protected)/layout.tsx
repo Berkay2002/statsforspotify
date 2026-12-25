@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { getCurrentUser, SpotifyAPIError } from "@/lib/spotify/api";
+import { getCurrentUser } from "@/lib/spotify/api";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { MobileNavigation } from "@/components/mobile-navigation";
 import { FloatingPlayer } from "@/components/ui/floating-player";
@@ -27,15 +27,8 @@ export default async function ProtectedLayout({
   try {
     spotifyProfile = await getCurrentUser();
   } catch (error) {
+    // The layout still renders, without the name and picture from Spotify. The dashboard's own layout asks for a new connection.
     console.error("[Protected Layout] Failed to fetch Spotify profile:", error);
-    
-    // If Spotify auth is required, redirect to home page to re-authenticate
-    if (error instanceof SpotifyAPIError && error.shouldRefresh) {
-      redirect("/?reauth=spotify");
-    }
-    
-    // For other errors, we'll still try to render the layout
-    // but without Spotify profile data
   }
 
   const userInfo = {
