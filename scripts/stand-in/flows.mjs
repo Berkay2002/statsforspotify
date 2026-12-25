@@ -186,6 +186,9 @@ const flows = {
     await page.goto(base + track(3));
     const start = page.getByRole("button", { name: /^Play / }).first(), name = (await start.getAttribute("aria-label")).slice(5);
     await expect(player).toHaveCount(0); // silence shows no bar
+    const fill = () => start.evaluate((button) => getComputedStyle(button).backgroundColor), filled = await fill();
+    await start.hover();
+    assert.equal(await fill(), filled, "the main button loses its colour under the mouse");
     await start.click();
     await expect(player).toContainText(name);
     assert.equal((await state()).device, "phone", "a song may not start on a speaker by itself");
@@ -204,6 +207,13 @@ const flows = {
     await button("Next").click();
     await expect(player).not.toContainText(name);
     await expect.poll(async () => (await state()).item.name).not.toBe(name);
+
+    const skips = async () => (await behave("stranger")).calls["POST /me/player/next"] ?? 0;
+    for (const pause of [250, 400]) {
+      const skipped = await skips();
+      for (let press = 0; press < 4; press++) { await button("Next").click(); await page.waitForTimeout(pause); }
+      await expect.poll(skips, { message: "every press on Next is a song" }).toBe(skipped + 4);
+    }
 
     await expect(player).not.toContainText("On Test phone"); // no news while it is the phone in the hand
     await expect(button("Show more")).toHaveAttribute("aria-expanded", "false");
@@ -243,6 +253,15 @@ const flows = {
     await expect(player).toBeVisible();
     await button("Show more").click();
     await button("Put away").click();
+    await behave("stranger", { plays: null }); // it falls silent meanwhile
+    await page.getByRole("button", { name: "Majken Strand" }).click();
+    await page.getByRole("menuitem", { name: "Show what’s playing" }).click();
+    await expect(page.getByText("Nothing is playing in your Spotify")).toBeVisible();
+    await expect(player).toHaveCount(0);
+    await behave("stranger", { plays: 7 });
+    await look(page);
+    await button("Show more").click();
+    await button("Put away").click();
     await start.click(); // and the next song brings it back
     await expect(player).toContainText(name);
     await page.waitForTimeout(600);
@@ -272,6 +291,50 @@ const flows = {
     assert.deepEqual(await asked(), before, "Spotify is still asked after the page was left");
     assert.equal((await state()).is_playing, true, "leaving the page may not stop anybody's music");
     assert.deepEqual(page.faults, [], "errors in the page");
+  },
+  async "player on small screens"() {
+    await behave("empty", { open: ["kitchen"], plays: 7 });
+    const page = await signIn("empty"), player = barOf(page), button = (name) => player.getByRole("button", { name, exact: true });
+    const boxes = () => page.evaluate(() => {
+      const box = (selector) => { const { top, right, bottom, left } = document.querySelector(selector).getBoundingClientRect(); return { top, right, bottom, left }; };
+      return { player: box(".player"), mark: box(".player-link .spotify-icon"), less: box(".player-less"), close: box(".player-close"), cover: box(".player-link .cover"), top: box(".top-bar"), height: innerHeight };
+    });
+    await page.goto(`${base}/dashboard/tracks`);
+    await expect(player).toBeVisible();
+    for (const [width, height, zoom, fits] of [[390, 844, 100, true], [320, 700, 100, true], [740, 360, 100, true], [667, 375, 100, true], [360, 225, 100, false], [390, 844, 200, false], [844, 390, 200, false], [768, 1024, 200, true], [1440, 900, 100, true]]) {
+      const at = `at ${width}x${height} with ${zoom} % text`;
+      await page.setViewportSize({ width, height });
+      await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, zoom);
+      await button("Show more").press("Enter");
+      await expect(button("Show less")).toBeFocused();
+      const now = await boxes();
+      assert(now.less.top >= Math.max(0, now.player.top) - 1 && now.less.bottom <= Math.min(now.height, now.player.bottom) + 1, `Show less has the keyboard outside the screen ${at}: ${JSON.stringify(now)}`);
+      assert(now.player.top >= 0 && now.player.bottom <= now.height + 1, `the opened player goes outside the screen ${at}: ${JSON.stringify(now)}`);
+      if (fits) {
+        assert(await player.evaluate((element) => element.scrollHeight <= element.clientHeight + 1), `a part of the opened player is cut off ${at}`);
+        assert(now.player.top >= now.top.bottom - 1, `the opened player covers the top bar ${at}`);
+        const free = Math.min(now.player.bottom - now.mark.bottom, now.mark.top - now.player.top, now.cover.left - now.mark.right);
+        assert(free >= 10, `Spotify's mark has ${free} px of free room ${at}`);
+      }
+      await shot(page, `opened-${width}x${height}-${zoom}`);
+      await button("Show less").press("Enter");
+      await expect(button("Show more")).toBeFocused();
+    }
+  },
+  async "closing the notices"() {
+    const page = await signIn("empty", { width: 390, height: 844 });
+    sql(`update spotify_connections set connected_at = now() - interval '5 months 10 days' where user_id='${idOf("empty")}'`); // a sign-in starts them again
+    await page.goto(`${base}/dashboard/tracks`);
+    await expect(page.getByRole("region", { name: "Connection to Spotify" })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => {} })));
+    const install = page.getByRole("region", { name: /^Install / });
+    await expect(page.locator(".dock > .toast")).toHaveCount(2, { timeout: 10_000 });
+    await expect(install).toBeHidden(); // one at a time
+    await page.getByRole("button", { name: "Close", exact: true }).press("Enter");
+    await expect(install.getByRole("button", { name: "Close" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(install).toHaveCount(0);
+    await expect(page.locator("#main")).toBeFocused();
   },
   async "play without a device"() {
     const page = await signIn("tomas", { width: 390, height: 844 }), started = async () => (await behave("tomas")).calls["PUT /me/player/play"], before = await started();
