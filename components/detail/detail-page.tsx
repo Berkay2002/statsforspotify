@@ -115,7 +115,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
           <h1 dir="auto" translate="no">{item.name}</h1>
           {item.artist && <Link href={href("artist", item.artist.id)} className="detail-artist" dir="auto" translate="no">{item.artist.name}</Link>}
         </div>
-        <p className={`detail-rank ${moved && rank ? "ink-1" : "detail-still"}`}>
+        <p className={`detail-rank ${rank ? "" : "detail-why "}${moved && rank ? "ink-1" : "detail-still"}`}>
           {rank && place && "rank" in place
             ? <>Number <b>{rank}</b> {place.on ? `on ${whole(place.on)}` : own ? "now" : `for ${friend.displayName}`}</>
             : place && "left" in place ? `Off ${whose} list since ${whole(place.left)}` : ever ? "Not on this list" : points.length ? `Never on ${whose} lists` : "No list saved yet"}
