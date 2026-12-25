@@ -2,8 +2,8 @@
 export const APP_NAME = "Stats for Spotify";
 export const APP_DESCRIPTION = "Saves your Spotify top lists every day, and shows who climbed, who fell and who came back.";
 
-/** False while Spotify only lets in the people the owner has added. The start page then says so beside the connect button. */
-export const OPEN_TO_EVERYONE = false;
+/** The ground of both themes, --background in app/globals.css, for the browser's own bar. */
+export const BACKGROUND = { light: "#ffc9d3", dark: "#3a0a18" };
 
 // Image blur placeholder data URLs for different sizes
 export const BLUR_DATA_URL = {

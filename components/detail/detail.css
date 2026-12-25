@@ -23,18 +23,12 @@
 .detail-actions .button-icon[aria-label^="Play"]::after { content: "Play" / ""; }
 .detail-actions .button-icon[aria-label^="Pause"]::after { content: "Pause" / ""; }
 .detail-follow { padding-inline: 0.5rem; font-size: 1.125rem; }
-.detail-follow:disabled { opacity: 1; }
-.detail-spotify { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 0.375rem; color: #000; }
-.dark .detail-spotify { color: #fff; }
+.detail-spotify { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 0.375rem; color: light-dark(#000, #fff); }
 .detail-spotify svg { width: max(70px, min(5.75rem, 22vw)); height: auto; }
-.detail-problem { flex-basis: 100%; max-width: 38rem; line-height: 1.4; }
+.detail-problem { order: 1; flex-basis: 100%; max-width: 38rem; line-height: 1.4; }
 .detail-tabs { grid-area: tabs; align-self: end; margin-bottom: 0; padding: 0.75rem var(--gutter) 0; }
 .detail-tabs .tab-label { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
 
-/* The day that is touched stands in the space above the band, where neither the finger nor the floating bar covers it */
-.detail-band { padding-top: 2.5rem; }
-.detail-band .history-text { position: absolute; inset: auto 0 100%; min-height: 0; max-width: none; padding-block: 0 0.625rem; font: 400 1.5rem/1 var(--font-poster); pointer-events: none; }
-.detail-band .history-text b { font-weight: 400; }
 .detail-band .history-month { font: 400 min(1.25rem, 5cqw)/1 var(--font-poster); }
 /* Where it never moved, the band needs no room below it */
 .detail-band .unprinted .history-band { height: calc(0.3 * var(--tall) + var(--months)); }
@@ -83,8 +77,7 @@
   .detail-tabs { gap: 0 2rem; padding: 1.5rem 0 0 var(--gutter); }
   .detail-tabs .tab-label { max-width: 16rem; }
   .detail-band .history-month { font-size: 1.5rem; }
-  .detail-band { padding-top: 3.25rem; }
-  .detail-band .history-text { font-size: 2rem; }
+  .detail-band { padding-top: 0.5rem; }
   .detail-groups { gap: 3rem; padding-top: 3rem; }
   .detail-groups h2 { font-size: clamp(2.5rem, 3.4vw, 3.5rem); }
   .detail-rows { --row: 6.5rem; --figure: 4.5rem; --most: 3.25rem; --least: 2rem; --gap: 1.25rem; }
