@@ -75,6 +75,11 @@ test("only the four who were number one the longest have an ink, each their own"
   assert.deepEqual([...inkReigns(stripOfNames("ABBA")).values()].sort(), [1, 2]);
 });
 
+test("of five who were there equally long the same four have the inks on every visit", () => {
+  const parts = stripOfNames("ABCDE").map((part, i) => ({ ...part, start: 20 * i, end: 20 * i + 20 })), later = parts.map((part, i) => ({ ...part, end: part.end + i * 1e-12 }));
+  assert.deepEqual(inkReigns(later), inkReigns(parts));
+});
+
 test("teal and purple stand beside each other only when nothing else is left", () => {
   const beside = (names: string) => {
     const parts = stripOfNames(names), inks = inkReigns(parts);

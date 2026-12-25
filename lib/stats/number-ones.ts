@@ -69,7 +69,8 @@ export const shortStays = (parts: Part[]) => new Set(parts.length > 12 ? parts.s
 export function inkReigns(parts: Part[]): Map<string, number> {
   const held = new Map<string, number>();
   for (const { id, start, end } of parts) held.set(id, (held.get(id) ?? 0) + end - start);
-  const four = [...held.keys()].sort((a, b) => held.get(b)! - held.get(a)!).slice(0, 4);
+  // Rounded, so that of two who were there equally long the same one has the ink on every visit
+  const four = [...held.keys()].sort((a, b) => Math.round(1e6 * (held.get(b)! - held.get(a)!))).slice(0, 4);
   const beside = (a: string, b: string) => parts.some(({ id }, i) => (id === a && parts[i + 1]?.id === b) || (id === b && parts[i + 1]?.id === a));
   const apart = four.length < 4 ? [] : four.flatMap((a, i) => four.slice(i + 1).filter((b) => !beside(a, b)).map((b) => [a, b])).at(-1) ?? [];
   return new Map([...four.filter((id) => !apart.includes(id)), ...apart].map((id, i) => [id, i + 1]));
@@ -95,7 +96,7 @@ export function monthsText({ from, to, until }: Omit<Reign, "id" | "name">, now:
  */
 export function labelsOf(parts: Part[], width: (part: Part) => number, edge: number): Map<Part, { at: number; below: boolean }> {
   const labels = new Map<Part, { at: number; below: boolean }>(), last = parts.at(-1)!, far = 12;
-  for (const part of parts.toSorted((a, b) => Number(b === last) - Number(a === last) || b.end - b.start - (a.end - a.start))) {
+  for (const part of parts.toSorted((a, b) => Number(b === last) - Number(a === last) || Math.round(1e6 * (b.end - b.start - (a.end - a.start))))) {
     const half = width(part) / 2, at = Math.min(100 - edge - half, Math.max(edge + half, (part.start + part.end) / 2)), odd = parts.indexOf(part) % 2 === 1;
     if (part !== last && Math.abs(at - (part.start + part.end) / 2) > far) continue;
     const below = [odd, !odd].find((row) => [...labels].every(([other, label]) => label.below !== row || Math.abs(label.at - at) >= half + width(other) / 2 + 1.5));
