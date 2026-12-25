@@ -11,6 +11,7 @@ import { parseTimeRange } from "@/lib/spotify/time-range";
 import { day } from "@/lib/stats/bands";
 import { fetchChangedList, fetchLastSaved, type ListItem } from "@/lib/stats/lists";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
+import { beforeToday } from "@/lib/stats/history";
 import { dayWithYear, fetchNumberOnes, reignsOf } from "@/lib/stats/number-ones";
 import { createClient } from "@/lib/supabase/server";
 import { ListHeading, PeriodTabs } from "./list-heading";
@@ -39,11 +40,14 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
-  const [live, firsts] = await Promise.all([
+  const [live, saved] = await Promise.all([
     askSpotify(Promise.all([fetchChangedList(kind, range), kind === "artist" ? [] : getTopTracks(range)])),
     fetchNumberOnes(supabase, user.id, kind, range).catch((error: unknown) => { console.error("[lists] Could not get the number ones:", error); return []; }),
   ]);
   const href = (item: ListItem) => statsDetailHref(kind, item.id, range);
+  // Today's list is on Spotify before we have saved it, so the strip ends with the same number one as the page
+  const today = "answer" in live ? live.answer[0].items[0] : undefined;
+  const firsts = today ? [...beforeToday(saved, now.toISOString()), { id: today.id, name: today.name, at: now.toISOString() }] : saved;
   // The strip needs two dates to have a length. Where it stands, the logo stands on its line.
   const strip = firsts.length > 1;
   const top = (
@@ -54,13 +58,13 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   );
 
   if ("problem" in live) {
-    const saved = await fetchLastSaved(supabase, user.id, kind, range);
+    const last = await fetchLastSaved(supabase, user.id, kind, range);
     const again = <a href={`${path}?time_range=${range}`} className="band-button band-button-start">Try again</a>;
     return (
       <div className="bleed list-page">
         {top}
-        <Notice action={again}>{live.problem}{saved?.items.length ? ` This is your list from ${dayWithYear(saved.at, now)}.` : ""}</Notice>
-        {saved?.items.length ? <Places items={saved.items} href={href} /> : null}
+        <Notice action={again}>{live.problem}{last ? ` This is your list from ${dayWithYear(last.at, now)}.` : ""}</Notice>
+        {last && <Places items={last.items} href={href} />}
       </div>
     );
   }
