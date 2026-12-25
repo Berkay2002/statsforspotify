@@ -1,0 +1,75 @@
+/* One artist, song or album. On a phone its place stands beside the picture, on a computer the picture fills the right side. The band is in components/bands/bands.css. */
+.detail { container-type: inline-size; }
+.detail-head { --side: 62vw; --line: min(1.875rem, 7.7vw); display: grid; grid-template-columns: minmax(0, 1fr) var(--side); grid-template-areas: "tabs tabs" "name name" "rank picture" "facts facts" "actions actions"; column-gap: 0.75rem; padding-left: var(--gutter); }
+.detail-tabs { grid-area: tabs; margin-bottom: 0; padding-right: var(--gutter); }
+.detail-tabs .tabs:first-child:not(:last-child) { min-width: 0; }
+.detail-tabs .tab-label { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
+
+.detail-name { grid-area: name; padding: 0.25rem var(--gutter) 0.875rem 0; }
+.detail-name h1 { --room: calc(100vw - 2 * var(--gutter)); font: 400 clamp(2.25rem, max(min(calc(var(--room) / var(--len) * 2.2), 5rem), min(calc(var(--room) / var(--half) * 2.2), 3.25rem)), 5rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.detail-artist { display: inline-flex; align-items: center; min-height: 2.75rem; margin-bottom: -0.375rem; font: 400 var(--line) / 1.05 var(--font-poster); overflow-wrap: anywhere; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+
+/* The figure is as large as the space beside the picture, in the ink of its band */
+.detail-rank { grid-area: rank; display: flex; flex-direction: column; font: 400 var(--line) / 1.05 var(--font-poster); color: var(--ink); overflow-wrap: anywhere; }
+.detail-rank b { white-space: nowrap; font-size: min(9rem, 34vw); font-weight: 400; line-height: 0.86; }
+.detail-still { --ink: var(--foreground); }
+
+.detail-picture { grid-area: picture; position: relative; align-self: start; }
+.detail-picture .cover + .cover { position: absolute; inset: 0; }
+.detail-picture a { position: absolute; inset: 0; }
+.detail-facts { grid-area: facts; padding: 0.875rem var(--gutter) 0 0; font: 400 var(--line) / 1.2 var(--font-poster); overflow-wrap: anywhere; }
+.detail-facts a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration-thickness: 2px; }
+.detail-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.875rem var(--gutter) 0 0; }
+.detail-follow { padding-inline: 0.75rem; font-size: 1.125rem; }
+.detail-follow:disabled { opacity: 1; }
+.detail-spotify { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 0.75rem; color: #000; }
+.dark .detail-spotify { color: #fff; }
+.detail-spotify svg { width: max(70px, 5.75rem); height: auto; }
+.detail-problem { flex-basis: 100%; max-width: 38rem; line-height: 1.4; }
+
+/* The day that is touched stands where the months are, so that nothing below has to wait for it */
+.detail-band { padding-top: 1.5rem; }
+.detail-band .history { container-type: inline-size; }
+.detail-band .history-text { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; min-height: 0; height: var(--months); max-width: none; padding-block: 0; font: 400 1.5rem/1 var(--font-poster); white-space: pre; pointer-events: none; }
+.detail-band .history-text b { font-weight: 400; }
+.detail-band .history:has(.history-line) .history-month { visibility: hidden; }
+
+.friend-ranks { padding: 0.75rem var(--gutter) 0; }
+.friend-ranks a { display: flex; align-items: center; gap: 0.875rem; min-height: 3.5rem; font: 400 1.75rem/1.05 var(--font-poster); overflow-wrap: anywhere; }
+.friend-ranks b { flex: none; width: 2.5rem; font-size: 3rem; font-weight: 400; line-height: 1; text-align: right; }
+
+/* Text twice as large on a phone: no room beside the picture */
+@container (max-width: 16rem) {
+  .detail-head { --line: 1.75rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "tabs" "name" "rank" "facts" "picture" "actions"; }
+  .detail-rank { display: block; }
+  .detail-rank b { font-size: inherit; }
+  .detail-picture { margin-top: 0.875rem; }
+}
+
+@media (min-width: 768px) {
+  .detail-head { --side: min(40vw, 40rem); --line: clamp(1.875rem, 2.8vw, 2.75rem); grid-template-areas: "tabs picture" "name picture" "rank picture" "facts picture" "actions picture"; grid-template-rows: auto auto auto auto 1fr; column-gap: 2.5rem; }
+  .detail-picture .cover { border-radius: 8px; }
+  .detail-tabs { gap: 0 2rem; }
+  .detail-tabs .tab-label { max-width: 16rem; }
+  .detail-name { padding: 1rem 0 0; }
+  .detail-name h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(3rem, max(min(calc(var(--room) / var(--len) * 2.2), 9rem), min(calc(var(--room) / var(--half) * 2.2), 6rem)), 9rem); }
+  .detail-artist { margin: 0.375rem 0 0; }
+  .detail-rank { display: block; padding-top: 0.875rem; font-size: clamp(2.25rem, 4.6vw, 4.5rem); }
+  .detail-rank b { font-size: inherit; }
+  .detail-facts { padding-top: 0.75rem; }
+  .detail-actions { align-self: start; padding-top: 1.5rem; }
+  .detail-band { padding-top: 2.5rem; }
+  .detail-band .history-text { font-size: 2rem; }
+  .friend-ranks { columns: 2; column-gap: 4rem; }
+  .friend-ranks a { min-height: 4rem; font-size: 2.25rem; break-inside: avoid; }
+  .friend-ranks b { width: 3rem; font-size: 3.5rem; }
+}
+
+/* While it loads: unprinted where the name, the picture and the band will be */
+.detail-loading :is(.detail-name, .detail-picture, .detail-band) > span { display: block; background: var(--surface); }
+.detail-loading .detail-tabs { min-height: 2.75rem; }
+.detail-loading .detail-name > span { width: 70%; height: 4rem; margin-left: calc(var(--gutter) * -1); }
+.detail-loading .detail-picture > span { aspect-ratio: 1; }
+.detail-loading .detail-actions { min-height: 9rem; }
+.detail-loading .detail-band > span { height: 6rem; }
+@media (min-width: 768px) { .detail-loading .detail-name > span { height: 8rem; } .detail-loading .detail-band > span { height: 9rem; } }

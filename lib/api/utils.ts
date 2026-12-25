@@ -18,15 +18,6 @@ async function getAuthContext() {
 }
 
 /**
- * Validates that the user is authenticated
- * @returns User object if authenticated, null otherwise
- */
-export async function validateAuth() {
-  const authContext = await getAuthContext();
-  return authContext?.user ?? null;
-}
-
-/**
  * Gets the authenticated user and Supabase client
  * @returns Object with user and supabase client, or null if not authenticated
  */
@@ -66,13 +57,6 @@ export function unauthorizedResponse() {
  */
 export function badRequestResponse(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });
-}
-
-/**
- * Creates a not found response
- */
-export function notFoundResponse(message: string) {
-  return NextResponse.json({ error: message }, { status: 404 });
 }
 
 /**
