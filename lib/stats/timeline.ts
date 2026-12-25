@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import type { TimeRange } from "@/lib/spotify/types";
+import { movementOf } from "./changes";
 import type { StatsItemType } from "./navigation";
 
 type Client = SupabaseClient<Database>;
@@ -11,14 +12,17 @@ export interface Timeline {
   items: { id: string; ranks: (number | null)[] }[];
 }
 
-/** An artist, song or album. What else says that it is this one is its name with its first artist, or with all of them (`by`). */
-export interface Known { id: string; name?: string; artistId?: string | null; by?: string | null }
+/** An artist, song or album. What else says that it is this one is its name with its first artist. `on` are the saved lists where it stood last, and whose they are. */
+export interface Known { id: string; name?: string; artistId?: string | null; on?: { list: string; range: string; user: string }[] }
 
 /**
- * Now and then Spotify swaps a song or album for another release of the same, under another id. It never left the list then.
- * So whatever is not on a list under its id is looked for by name and artist. Two that are on one list are two things, such as a song on its single and on the album.
+ * What is the same thing? Now and then Spotify swaps a song or album for another release of the same, under another id. It never left the list then.
+ * The id decides first. Whatever is not on a list under its id is looked for by name and first artist. Two that stand on one list are two things, such as a song
+ * on its single and on the album: then only the id says which is which. Two lists are compared by `withIdsOf`, one thing with all lists by `ranksOf`.
  */
-const keyOf = ({ name, artistId, by }: Known) => (name && (artistId || by) ? JSON.stringify([name, artistId || by]) : null);
+const keyOf = ({ name, artistId }: Known) => (name && artistId ? JSON.stringify([name, artistId]) : null);
+/** Whether this is the other under another id, as far as the names can tell. */
+export const isRelease = (one: Known, other: Known) => one.id !== other.id && keyOf(one) !== null && keyOf(one) === keyOf(other);
 /** Without the name where another one here has the same: then only the id says which is which. */
 export const alone = (type: StatsItemType, items: Known[]): Known[] => {
   if (type === "artist") return items;
@@ -38,9 +42,32 @@ export function withIdsOf<T extends Known>(type: StatsItemType, other: T[], thes
   });
 }
 
+/** The same for many lists, the most important first: each thing has one id on all of them, the first it was met under. */
+export function underOneId<T extends Known>(type: StatsItemType, lists: T[][]): T[][] {
+  const all = new Map<string, Known>(), names = new Set<string>();
+  return lists.map((items) => {
+    const named = withIdsOf(type, items, [...all.values()]), fresh = named.filter((item) => !all.has(item.id) && !names.has(keyOf(item) ?? ""));
+    for (const item of fresh) { const key = keyOf(item); all.set(item.id, item); if (key) names.add(key); }
+    return named;
+  });
+}
+
+/** Somebody's places by list: under the id itself, and under the ids of other releases of it. */
+export interface Places { own: Map<string, number>; others: { list: string; rank: number }[] }
+
+/**
+ * The rank of one thing by list. The newest list with its id tells whether the name can stand for it: not where another release stands beside it.
+ * `lists` are those of the period, oldest first; `elsewhere` is a list with it for whoever has none in this period. `apart` says that only the id counted.
+ */
+export function ranksOf(lists: string[], { own, others }: Places, elsewhere?: string): { ranks: Map<string, number>; apart: boolean } {
+  const newest = lists.findLast((list) => own.has(list)) ?? elsewhere, apart = others.some(({ list }) => list === newest), ranks = new Map(own);
+  if (!apart) for (const { list, rank } of others) if (!own.has(list)) ranks.set(list, Math.min(rank, ranks.get(list) ?? rank));
+  return { ranks, apart };
+}
+
 const PAGE = 1000; // the most rows one answer holds
 
-async function everyPage<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+export async function everyPage<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (;;) {
     const { data, error } = await page(rows.length, rows.length + PAGE - 1);
@@ -50,46 +77,60 @@ async function everyPage<T>(page: (from: number, to: number) => PromiseLike<{ da
   }
 }
 
+const tableOf = (type: StatsItemType) => `${type}_rankings` as "artist_rankings"; // the three views differ only in the prefix of their columns
+type Row = Known & { list: string; user: string; rank: number };
+
+/** Every place of other releases of these songs or albums on the lists of these people. Ten names to a question, so that the address stays short. */
+export async function otherReleases(supabase: Client, userIds: string[], type: StatsItemType, items: Known[]): Promise<Row[]> {
+  const named = type === "artist" ? [] : items.filter(keyOf), column = `${type}_id` as "artist_id", title = `${type}_name` as "artist_name";
+  const parts = await Promise.all(Array.from({ length: Math.ceil(named.length / 10) }, (_, i) => {
+    const some = named.slice(i * 10, i * 10 + 10), quoted = [...new Set(some.map(({ name }) => `"${name!.replace(/["\\]/g, "\\$&")}"`))];
+    // The usual places are known already. Only where two of these are releases of one another, each asks for the other
+    const only = some.filter((item) => !named.some((other) => isRelease(item, other))).map(({ id }) => id);
+    return everyPage((from, to) => supabase.from(tableOf(type)).select(`list:snapshot_id, user:user_id, rank, id:${column}, name:${title}, artistId:artist_id` as "*")
+      .in("user_id", userIds).filter(title, "in", `(${quoted})`).not(column, "in", `(${only})`).order("created_at").order("id").range(from, to));
+  }));
+  return parts.flat() as unknown as Row[];
+}
+
 /**
  * Every saved list of a period, oldest first, and for each id its rank by list, also on the lists of the other periods. No list is ever skipped: a short absence would vanish with it.
- * `owners` are the people whose lists may say what the ids are called: a friend's id may stand for a release that is on none of `userId`'s.
+ * What the ids are called may come later (`known`). A friend's id may stand for a release that is on none of this person's lists.
  */
-export async function fetchPlaces(supabase: Client, userId: string, type: StatsItemType, range: TimeRange, ids: string[], owners = [userId]) {
-  const table = `${type}_rankings` as "artist_rankings", column = `${type}_id` as "artist_id", title = `${type}_name` as "artist_name"; // the three views differ only in the prefix of their columns
-  const placesOf = async (id: string) => {
-    const own = everyPage((from, to) => supabase.from(table).select("snapshot_id, rank").eq("user_id", userId).eq(column, id).order("created_at").order("id").range(from, to));
-    if (type === "artist") return { known: { id }, own: await own, others: [] };
-    const { data, error } = await supabase.from(table).select(`name:${type}_name, artistId:artist_id` as "*").in("user_id", owners).eq(column, id).order("created_at", { ascending: false }).limit(1);
-    if (error) throw error;
-    const known: Known = { ...(data[0] as unknown as Known | undefined), id };
-    const others = known.name && known.artistId ? await everyPage((from, to) => supabase.from(table).select(`snapshot_id, rank, id:${column}` as "snapshot_id, rank, id")
-      .eq("user_id", userId).eq(title, known.name!).eq("artist_id", known.artistId!).neq(column, id).order("created_at").order("id").range(from, to)) : [];
-    return { known, own: await own, others };
-  };
-  const [lists, ...places] = await Promise.all([
+export async function fetchPlaces(supabase: Client, userId: string, type: StatsItemType, range: TimeRange, ids: string[], known: Known[] | Promise<Known[]>) {
+  const column = `${type}_id` as "artist_id", title = `${type}_name` as "artist_name";
+  const [lists, items, others, ...own] = await Promise.all([
     everyPage((from, to) => supabase.from("snapshots").select("id, created_at").eq("user_id", userId).eq("time_range", range).order("created_at").range(from, to)),
-    ...ids.map(placesOf),
+    known,
+    Promise.resolve(known).then((items) => otherReleases(supabase, [...new Set([userId, ...items.flatMap(({ on = [] }) => on.map(({ user }) => user))])], type, items)),
+    ...ids.map((id) => everyPage((from, to) => supabase.from(tableOf(type)).select("snapshot_id, rank").eq("user_id", userId).eq(column, id).order("created_at").order("id").range(from, to))),
   ] as const);
-  const rankOf = new Map(places.map(({ known, own, others }) => {
-    const ranks = new Map(own.map((row) => [row.snapshot_id, row.rank])), apart = new Set(others.filter((row) => ranks.has(row.snapshot_id)).map(({ id }) => id));
-    for (const row of others) if (!apart.has(row.id)) ranks.set(row.snapshot_id, Math.min(row.rank, ranks.get(row.snapshot_id) ?? row.rank));
-    return [known.id, ranks];
-  }));
+  const places = ids.map((id, i) => {
+    const item = items.find((one) => one.id === id) ?? { id };
+    return { item, own: new Map(own[i].map((row) => [row.snapshot_id, row.rank])), others: others.filter((row) => isRelease(item, row)) };
+  });
   // A list is saved just before its places are, and all are read at once here. So the newest list is asked again: it is on it after all, it is not, or nothing is there yet
   const newest = lists.at(-1);
-  if (newest && ids.some((id) => !rankOf.get(id)!.has(newest.id))) {
-    const { data, error } = await supabase.from(table).select(`rank, id:${column}${type === "artist" ? "" : `, name:${title}, artistId:artist_id`}` as "rank, id").eq("snapshot_id", newest.id).order("rank");
+  if (newest && places.some(({ own, others }) => !own.has(newest.id) && !others.some(({ list }) => list === newest.id))) {
+    const { data, error } = await supabase.from(tableOf(type)).select(`rank, id:${column}${type === "artist" ? "" : `, name:${title}, artistId:artist_id`}` as "*").eq("snapshot_id", newest.id).order("rank");
     if (error) throw error;
-    for (const row of data) rankOf.get(row.id)?.set(newest.id, row.rank);
+    for (const row of data as unknown as Row[]) for (const { item, own, others } of places) {
+      if (row.id === item.id) own.set(newest.id, row.rank);
+      else if (isRelease(item, row)) others.push({ ...row, list: newest.id, user: userId });
+    }
     if (!data.length) lists.pop();
   }
-  return { lists, rankOf };
+  const inOrder = lists.map(({ id }) => id);
+  return { lists, places: new Map(places.map(({ item, own, others }) => {
+    const elsewhere = item.on?.find((one) => one.range === range)?.list ?? [...own.keys()].at(-1) ?? item.on?.[0]?.list;
+    return [item.id, ranksOf(inOrder, { own, others }, elsewhere)];
+  })) };
 }
 
 /** Which of these (from `alone`) were on a list of this person before, of one period or any. One question each: whoever is saved every day has more rows of a few of them than one answer holds. */
 export async function onOlderList(supabase: Client, userId: string, type: StatsItemType, items: Known[], when: { range?: TimeRange; before?: string } = {}): Promise<Set<string>> {
   const on = async (where: Record<string, string>) => {
-    let question = supabase.from(`${type}_rankings` as "artist_rankings").select((when.range ? "id, snapshots!inner(time_range)" : "id") as "id").eq("user_id", userId).match(where);
+    let question = supabase.from(tableOf(type)).select((when.range ? "id, snapshots!inner(time_range)" : "id") as "id").eq("user_id", userId).match(where);
     if (when.range) question = question.eq("snapshots.time_range" as "id", when.range);
     if (when.before) question = question.lt("created_at", when.before);
     const { data, error } = await question.limit(1);
@@ -97,15 +138,36 @@ export async function onOlderList(supabase: Client, userId: string, type: StatsI
     return data.length > 0;
   };
   const found = await Promise.all(items.map(async (item) => {
-    const same = type !== "artist" && keyOf(item) ? { [`${type}_name`]: item.name!, ...(item.artistId ? { artist_id: item.artistId } : { artist_name: item.by! }) } : null;
+    const same = type !== "artist" && keyOf(item) ? { [`${type}_name`]: item.name!, artist_id: item.artistId! } : null;
     return (await on({ [`${type}_id`]: item.id })) || (same && (await on(same))) ? item.id : null;
   }));
   return new Set(found.filter((id) => id !== null));
 }
 
-export async function fetchTimeline(supabase: Client, userId: string, type: StatsItemType, timeRange: TimeRange, ids: string[]): Promise<Timeline> {
-  if (!ids.length) return { dates: [], items: [] };
-  const { lists, rankOf } = await fetchPlaces(supabase, userId, type, timeRange, ids);
-  const items = ids.map((id) => ({ id, ranks: lists.map((list) => rankOf.get(id)!.get(list.id) ?? null) }));
+/** What has moved on a list since an older one of the same period: the older one under the ids of this one, and the word for each place that is `shown`. Without places on the older one there is nothing to compare with. */
+export async function changesSince<T extends Known & { rank: number }>(
+  supabase: Client, userId: string, type: StatsItemType, range: TimeRange, now: T[], since: { id: string; created_at: string } | null | undefined, shown: (item: T) => boolean = () => true,
+) {
+  const saved = async () => {
+    if (!since) return [];
+    const { data, error } = await supabase.from(tableOf(type)).select(`id:${type}_id, name:${type}_name, imageUrl:${type}_image_url, rank${type === "artist" ? "" : ", artistId:artist_id"}` as "*").eq("snapshot_id", since.id).order("rank");
+    if (error) throw error;
+    return data as unknown as { id: string; name: string; imageUrl: string | null; rank: number; artistId?: string }[];
+  };
+  const before = withIdsOf(type, await saved(), now), compared = before.length > 0;
+  const previousRank = new Map(before.map((row) => [row.id, row.rank])), named = alone(type, now);
+  // "New" is a big word: what was on an older list is back, not new
+  const unseen = compared ? named.filter((item, i) => !previousRank.has(item.id) && shown(now[i])) : [];
+  const earlier = compared ? await onOlderList(supabase, userId, type, unseen, { range, before: since!.created_at }) : new Set<string>();
+  return { before, items: now.filter(shown).map((item) => {
+    const previous = previousRank.get(item.id) ?? null;
+    return { ...item, previousRank: previous, movement: movementOf({ id: item.id, rank: item.rank, previous_rank: previous }, { compared, earlier }) };
+  }) };
+}
+
+export async function fetchTimeline(supabase: Client, userId: string, type: StatsItemType, timeRange: TimeRange, known: Known[]): Promise<Timeline> {
+  if (!known.length) return { dates: [], items: [] };
+  const { lists, places } = await fetchPlaces(supabase, userId, type, timeRange, known.map(({ id }) => id), known);
+  const items = known.map(({ id }) => ({ id, ranks: lists.map((list) => places.get(id)!.ranks.get(list.id) ?? null) }));
   return { dates: lists.map((list) => list.created_at), items: items.filter(({ ranks }) => ranks.some((rank) => rank !== null)) };
 }

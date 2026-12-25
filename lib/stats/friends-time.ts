@@ -4,14 +4,14 @@ import type { TimeRange } from "@/lib/spotify/types";
 import { day } from "./bands";
 import type { Kind, SavedItem } from "./friends";
 import type { Point } from "./history";
-import { alone, onOlderList } from "./timeline";
+import { alone, everyPage, isRelease, onOlderList, otherReleases, ranksOf, underOneId, type Known } from "./timeline";
 
 type Client = SupabaseClient<Database>;
 
 /** One saved list: when, and who stands on its first places, best first. */
 export interface SavedTen { id: string; at: string; ids: string[] }
 /** Two people's top tens on many days, small enough to send whole: every name once, and per day two rows of numbers into `names`, best first. */
-export interface Days { names: { id: string; name: string; by: string | null }[]; days: DayLists[]; /** When the newest list of each was saved. */ newest: [string | null, string | null] }
+export interface Days { names: { id: string; name: string; by: string | null; artistId?: string | null }[]; days: DayLists[]; /** When the newest list of each was saved. */ newest: [string | null, string | null] }
 export interface DayLists { day: string; left: number[]; right: number[] }
 
 const TEN = 10, WEEK = 7, PAUSE = 21; // days; after a pause a band is drawn as a guess (drawHistory)
@@ -37,12 +37,12 @@ async function namesOf(supabase: Client, kind: Kind, lists: SavedTen[], ids: str
   const on = new Map(lists.flatMap((list) => list.ids.map((id) => [id, list.id] as const))), from = [...new Set(ids.map((id) => on.get(id)!))];
   const parts = await Promise.all(Array.from({ length: Math.ceil(from.length / 50) }, async (_, i) => { // fifty tens stay under the 1000 rows of one answer
     const { data, error } = await supabase.from(`${kind}_rankings` as "artist_rankings")
-      .select(`id:${kind}_id, name:${kind}_name${kind === "track" ? ", by:artist_name" : ""}` as "*").in("snapshot_id", from.slice(i * 50, i * 50 + 50)).lte("rank", TEN);
+      .select(`id:${kind}_id, name:${kind}_name${kind === "track" ? ", by:artist_name, artistId:artist_id" : ""}` as "*").in("snapshot_id", from.slice(i * 50, i * 50 + 50)).lte("rank", TEN);
     if (error) throw error;
-    return data as unknown as { id: string; name: string; by?: string }[];
+    return data as unknown as { id: string; name: string; by?: string; artistId?: string }[];
   }));
   const named = new Map(parts.flat().map((row) => [row.id, row]));
-  return ids.map((id) => ({ id, name: named.get(id)?.name ?? "", by: named.get(id)?.by ?? null }));
+  return ids.map((id) => ({ id, name: named.get(id)?.name ?? "", by: named.get(id)?.by ?? null, ...(kind === "track" && { artistId: named.get(id)?.artistId }) }));
 }
 
 /** The days on which both have a saved list, oldest first, and last the newest list of each. With only one person's lists it is that person's days. */
@@ -56,21 +56,23 @@ export function sharedDays(left: SavedTen[], right: SavedTen[]): { day: string; 
 
 export async function fetchDays(supabase: Client, leftId: string, rightId: string | null, kind: Kind, range: TimeRange): Promise<Days> {
   const [left, right] = await Promise.all([topTens(supabase, leftId, kind, range), rightId ? topTens(supabase, rightId, kind, range) : []]);
-  const days = sharedDays(left, right), ids = [...new Set(days.flatMap((one) => [...one.left, ...one.right]))], at = new Map(ids.map((id, i) => [id, i]));
-  const names = await namesOf(supabase, kind, [...left, ...right], ids);
-  if (kind === "track") for (const [id, one] of sameNames(names, days)) at.set(id, at.get(one)!);
+  const ids = [...new Set(sharedDays(left, right).flatMap((one) => [...one.left, ...one.right]))], at = new Map(ids.map((id, i) => [id, i])), names = await namesOf(supabase, kind, [...left, ...right], ids);
+  const more = kind === "track" ? names.filter((one) => names.some((other) => isRelease(one, other))) : [];
+  const days = more.length ? sharedDays(...oneIdEach(more, left, right, await belowTen(supabase, [leftId, rightId ?? leftId], range, more))) : sharedDays(left, right);
   return { names, newest: [left.at(-1)?.at ?? null, right.at(-1)?.at ?? null], days: days.map((one) => ({ day: one.day, left: one.left.map((id) => at.get(id)!), right: one.right.map((id) => at.get(id)!) })) };
 }
 
-/** Songs that are here under more than one id, because they come from different releases: for each such id the newest one, yours before theirs. Two that are on one list are two songs. */
-export function sameNames(names: Days["names"], days: { left: string[]; right: string[] }[]): Map<string, string> {
-  const named = new Map(names.map((one) => [one.id, JSON.stringify([one.name, one.by])])), newest = new Map<string, string[]>(), same = new Map<string, string>();
-  for (const id of new Set(days.toReversed().flatMap(({ left, right }) => [...right, ...left]))) {
-    const ones = newest.get(named.get(id)!);
-    if (!ones) newest.set(named.get(id)!, [id]);
-    else if (!days.some(({ left, right }) => [left, right].some((ids) => ids.includes(id) && ones.some((one) => ids.includes(one))))) { ones.push(id); same.set(id, ones[0]); }
-  }
-  return same;
+type Below = { list: string; id: string };
+/** Where these songs stand below the top tens. Asked for only when some of them are releases of one another. */
+const belowTen = async (supabase: Client, userIds: string[], range: TimeRange, songs: Known[]) => (await everyPage((from, to) => supabase.from("track_rankings").select("list:snapshot_id, id:track_id, snapshots!inner(time_range)")
+  .in("user_id", userIds).eq("snapshots.time_range", range).in("track_id", songs.map(({ id }) => id)).gt("rank", TEN).order("rank").order("id").range(from, to))) as Below[];
+
+/** Songs that are here under more than one id, because they come from different releases, under one id: yours before theirs, so that it is known on your own lists, and the newest first. */
+export function oneIdEach(more: Known[], left: SavedTen[], right: SavedTen[], below: Below[]): [SavedTen[], SavedTen[]] {
+  const known = new Map(more.map((one) => [one.id, one])), lists = [...right.toReversed(), ...left.toReversed()];
+  const songs = lists.map((list) => [...list.ids, ...below.filter((one) => one.list === list.id).map(({ id }) => id)].flatMap((id) => known.get(id) ?? [])), named = underOneId("track", songs);
+  const under = new Map(lists.map((list, i) => [list, { ...list, ids: list.ids.map((id) => named[i][songs[i].findIndex((one) => one.id === id)]?.id ?? id) }]));
+  return [left.map((list) => under.get(list)!), right.map((list) => under.get(list)!)];
 }
 
 export const inCommon = ({ left, right }: DayLists) => left.filter((name) => right.includes(name)).length;
@@ -129,17 +131,25 @@ export function whoFirst(theirs: Point[], yours: Point[]): First | null {
   return second.knows(start, first.came!) && second.hadNot(first.came!) ? { first: name, days: sure ? days : 0 } : null;
 }
 
-/** Of some names, those where the lists of the period prove who had it first. One question per person: every list with its places among these names. */
-export async function fetchProven(supabase: Client, leftId: string, rightId: string, kind: Kind, range: TimeRange, ids: string[]): Promise<string[]> {
-  if (!ids.length || leftId === rightId) return [];
-  const [left, right] = await Promise.all([leftId, rightId].map(async (userId) => {
-    const { data, error } = await supabase.from("snapshots").select(`created_at, places:${kind}_rankings(rank, id:${kind}_id)` as "created_at")
-      .eq("user_id", userId).eq("time_range", range).in(`places.${kind}_id`, ids).order("created_at", { ascending: false }).limit(1000);
+/** Of some names, those where the lists of the period prove who had it first. One question per person for every list with its places among these names, and one for other releases of them. */
+export async function fetchProven(supabase: Client, leftId: string, rightId: string, kind: Kind, range: TimeRange, some: Known[]): Promise<string[]> {
+  const items = [...new Map(some.map((item) => [item.id, item])).values()], people = [leftId, rightId];
+  if (!items.length || leftId === rightId) return [];
+  const [others, ...both] = await Promise.all([otherReleases(supabase, people, kind, items), ...people.map(async (userId) => {
+    const { data, error } = await supabase.from("snapshots").select(`id, created_at, places:${kind}_rankings(rank, id:${kind}_id)` as "id, created_at")
+      .eq("user_id", userId).eq("time_range", range).in(`places.${kind}_id`, items.map(({ id }) => id)).order("created_at", { ascending: false }).limit(1000);
     if (error) throw error;
-    return (data as unknown as { created_at: string; places: { rank: number; id: string }[] }[]).reverse();
-  }));
-  const pointsOf = (lists: typeof left, id: string): Point[] => lists.map(({ created_at, places }) => ({ at: created_at, rank: places.find((one) => one.id === id)?.rank ?? null }));
-  return ids.filter((id) => whoFirst(pointsOf(left, id), pointsOf(right, id)));
+    return (data as unknown as { id: string; created_at: string; places: { rank: number; id: string }[] }[]).reverse();
+  })]);
+  return items.filter((item) => {
+    const releases = others.filter((row) => isRelease(item, row));
+    const own = both.map((lists) => new Map(lists.flatMap(({ id, places }) => places.filter((one) => one.id === item.id).map(({ rank }) => [id, rank] as const))));
+    const [left, right] = both.map((lists, i): Point[] => {
+      const { ranks } = ranksOf(lists.map(({ id }) => id), { own: own[i], others: releases }, [...own[1 - i].keys()].at(-1));
+      return lists.map(({ id, created_at }) => ({ at: created_at, rank: ranks.get(id) ?? null }));
+    });
+    return whoFirst(left, right);
+  }).map(({ id }) => id);
 }
 
 /** "3 months", "2 weeks". Null when it is less than a week. */
@@ -172,10 +182,10 @@ export function sameMonths(theirs: Point[], yours: Point[]): [Point[], Point[]] 
 /** The first few on their list that have never stood on any list of yours, of any period. */
 export async function newToYou(supabase: Client, userId: string, kind: Kind, theirs: SavedItem[], most = 3): Promise<SavedItem[]> {
   const found: SavedItem[] = [];
-  const high = theirs.filter(({ rank }) => rank <= 20);
+  const high = theirs.filter(({ rank }) => rank <= 20), names = alone(kind, theirs);
   for (let i = 0; i < high.length && found.length < most; i += TEN) {
     const some = high.slice(i, i + TEN);
-    const seen = await onOlderList(supabase, userId, kind, alone(kind, some));
+    const seen = await onOlderList(supabase, userId, kind, names.filter(({ id }) => some.some((one) => one.id === id)));
     found.push(...some.filter(({ id }) => !seen.has(id)));
   }
   return found.slice(0, most);

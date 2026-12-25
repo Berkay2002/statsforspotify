@@ -3,9 +3,10 @@ import type { Database } from "@/lib/supabase/types";
 import type { TimeRange } from "@/lib/spotify/types";
 import { day } from "./bands";
 import type { StatsItemType } from "./navigation";
+import { fetchPlaces, isRelease, type Known } from "./timeline";
 
-/** The artist, song or album at the top of one saved list. */
-export interface FirstPlace { id: string; name: string; at: string }
+/** The artist, song or album at the top of one list, and which one when it is saved. */
+export interface FirstPlace extends Known { name: string; at: string; list?: string }
 
 /** One of them at the top without a break: from the first list to the last one that says so. It lasted until the next one's first list, or until `to` when nobody knows what came after it. Null is still. */
 export interface Reign { id: string; name: string; from: string; to: string; until: string | null }
@@ -124,10 +125,19 @@ export function labelsOf(parts: Part[], width: (part: Part) => number): Map<Part
 /** Who was number one on every saved list, oldest first. */
 export async function fetchNumberOnes(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, timeRange: TimeRange): Promise<FirstPlace[]> {
   // shortcut: one answer holds 1000 rows, so a reign older than that starts too late; read more pages after about three years of daily lists
-  const { data, error } = await supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, at:created_at, snapshots!inner(time_range)` as "*")
+  const { data, error } = await supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, at:created_at, list:snapshot_id${type === "artist" ? "" : ", artistId:artist_id"}, snapshots!inner(time_range)` as "*")
     .eq("user_id", userId).eq("rank", 1).eq("snapshots.time_range" as "id", timeRange).order("created_at", { ascending: false }).limit(1000);
   if (error) throw error;
   return (data as unknown as FirstPlace[]).toReversed();
+}
+
+/** One stay for a song or album that got another id in the middle of it: whoever is at the top has the newest id whose own page says number one there. Nothing is asked where no name has two ids. */
+export async function underNewestIds(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, timeRange: TimeRange, oldestFirst: FirstPlace[]): Promise<FirstPlace[]> {
+  const each = new Map(oldestFirst.map((one) => [one.id, one])), newestFirst = [...new Set(oldestFirst.toReversed().map(({ id }) => id))].map((id) => each.get(id)!);
+  const more = newestFirst.filter((one) => newestFirst.some((other) => isRelease(one, other)));
+  if (!more.length) return oldestFirst;
+  const { places } = await fetchPlaces(supabase, userId, type, timeRange, more.map(({ id }) => id), more);
+  return oldestFirst.map((one) => ({ ...one, id: more.find((other) => other.id === one.id || (isRelease(other, one) && places.get(other.id)!.ranks.get(one.list ?? "") === 1))?.id ?? one.id }));
 }
 
 /** The name each of these has on the newest saved list they are on, whatever the rank or the period: whoever left "4 weeks" can still be on "Year". */

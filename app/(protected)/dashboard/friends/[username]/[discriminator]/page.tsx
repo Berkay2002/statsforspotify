@@ -11,7 +11,7 @@ import { SpotifyCredit } from "@/components/spotify-logo";
 import { isSpotifyId } from "@/lib/spotify/ids";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
-import { fetchHistory, fetchSavedItem } from "@/lib/stats/detail";
+import { fetchHistory, fetchSavedItem, knownOf } from "@/lib/stats/detail";
 import { latestLists, maySee, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
 import { dayIndex, fetchDays, fetchProven, firstText, newToYou, sameMonths, whoFirst } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
@@ -80,8 +80,9 @@ export default async function FriendPage({ params, searchParams }: Props) {
 
   if (typeof search.item === "string" && isSpotifyId(search.item)) {
     const id = search.item;
-    const pointsOf = async (userId: string, period: TimeRange) => (await fetchHistory(supabase, userId, kind, id, period, [friendId, rightId])).points;
-    const [item, ...all] = await Promise.all([fetchSavedItem(supabase, kind, id, [friendId, rightId]), ...(own ? [] : PERIODS).map(async (period) => {
+    const saved = fetchSavedItem(supabase, kind, id, [friendId, rightId]), known = saved.then((item) => item && knownOf(item));
+    const pointsOf = async (userId: string, period: TimeRange) => (await fetchHistory(supabase, userId, kind, id, period, known)).points;
+    const [item, ...all] = await Promise.all([saved, ...(own ? [] : PERIODS).map(async (period) => {
       const [theirs, yours] = await Promise.all([pointsOf(friendId, period.value), pointsOf(rightId, period.value)]), first = whoFirst(theirs, yours);
       return first && { period, first, points: sameMonths(theirs, yours) };
     })]);
@@ -113,8 +114,8 @@ export default async function FriendPage({ params, searchParams }: Props) {
   if (!theirs) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
 
   // Every name that both have on a list here: only where the lists prove who had it first does it lead to that page
-  const both10 = days.days.map(({ left, right }) => left.filter((at) => right.includes(at)).map((at) => days.names[at].id));
-  const proven = await fetchProven(supabase, friendId, rightId, kind, range, [...new Set([...both10.flat(), ...theirs.items.filter(({ id }) => yours.some((one) => one.id === id)).map(({ id }) => id)])]);
+  const both10 = days.days.flatMap(({ left, right }) => left.filter((at) => right.includes(at)).map((at) => days.names[at]));
+  const proven = await fetchProven(supabase, friendId, rightId, kind, range, [...both10, ...theirs.items.filter(({ id }) => yours.some((one) => one.id === id))]);
   const unknown = yours.length && !beside ? await newToYou(supabase, user.id, kind, theirs.items) : [];
   return page((
     <>

@@ -14,7 +14,7 @@ import { movementParts } from "@/lib/stats/changes";
 import { withToday } from "@/lib/stats/history";
 import { fetchChangedList, fetchLastSaved, type ChangedList, type ListItem } from "@/lib/stats/lists";
 import { statsDetailHref } from "@/lib/stats/navigation";
-import { fetchTimeline, type Timeline } from "@/lib/stats/timeline";
+import { alone, fetchTimeline, type Timeline } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 
 type Kind = "artist" | "track";
@@ -42,7 +42,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const shown = list?.items.length ? picture(list, href, today) : null;
   // Whoever has a row today can be followed
   const rankOf = new Map(shown?.items.filter(({ places }) => places.at(-1) !== undefined).map(({ id, places }) => [id, places.at(-1) ?? null]));
-  const timeline = await fetchTimeline(supabase, user.id, kind, range, [...rankOf.keys()]).catch((error: unknown) => {
+  const names = list ? [...alone(kind, list.items), ...list.left].filter(({ id }) => rankOf.has(id)) : [];
+  const timeline = await fetchTimeline(supabase, user.id, kind, range, names).catch((error: unknown) => {
     console.error("[dashboard] Could not get the saved lists:", error);
     return { dates: [], items: [] } satisfies Timeline;
   });

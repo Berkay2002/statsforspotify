@@ -4,15 +4,17 @@ import { createClient } from "@/lib/supabase/server";
 import { getTopArtists, getTopTracks, getTopAlbums } from "@/lib/spotify/api";
 import { fetchComparisonSnapshots } from "@/lib/spotify/helpers";
 import type { TimeRange } from "@/lib/spotify/types";
-import { movementOf, type Movement } from "./changes";
+import type { Movement } from "./changes";
 import type { StatsItemType } from "./navigation";
-import { alone, onOlderList, withIdsOf } from "./timeline";
+import { changesSince } from "./timeline";
 
 export interface ListItem {
   id: string;
   name: string;
   /** The artists of a track or album. */
   by: string | null;
+  /** The first of them: with the name it says that another release is the same. */
+  artistId: string | null;
   imageUrl: string | null;
   /** Spotify asks for a link to every artist, album and track we name. */
   spotifyUrl: string;
@@ -26,7 +28,7 @@ export interface ListItem {
 export interface ChangedList {
   items: ListItem[];
   /** On the list it is compared with but not on this one, best first. */
-  left: { id: string; name: string; imageUrl: string | null; previousRank: number; spotifyUrl: string }[];
+  left: { id: string; name: string; artistId: string | null; imageUrl: string | null; previousRank: number; spotifyUrl: string }[];
   /** When the compared list was saved, or null on a first visit. */
   comparedWith: string | null;
 }
@@ -40,32 +42,15 @@ export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange
   const { data: { user } } = await supabase.auth.getUser();
   const compared = user ? (await fetchComparisonSnapshots(supabase, user.id))[timeRange] : undefined;
 
-  const table = `${type}_rankings` as "artist_rankings"; // the three views differ only in the prefix of their columns
-  type Row = { id: string; name: string; image: string | null; rank: number; artistId?: string };
-  let before: Row[] = [];
-  if (compared) {
-    const { data, error } = await supabase.from(table)
-      .select(`id:${type}_id, name:${type}_name, image:${type}_image_url, rank${type === "artist" ? "" : ", artistId:artist_id"}` as "*").eq("snapshot_id", compared.id).order("rank");
-    if (error) throw error;
-    before = withIdsOf(type, data as unknown as Row[], now);
-  }
-  const previousRank = new Map(before.map((row) => [row.id, row.rank]));
-
-  // "New" is a big word: an item that was on an older list is back, not new.
-  const unseen = before.length ? alone(type, now).filter((item) => !previousRank.has(item.id)) : [];
-  const earlier = user && compared ? await onOlderList(supabase, user.id, type, unseen, { range: timeRange, before: compared.created_at }) : new Set<string>();
+  const { before, items } = await changesSince(supabase, user?.id ?? "", type, timeRange, now as (typeof now)[number][], compared);
 
   const present = new Set(now.map((item) => item.id));
   return {
-    items: now.map((item) => {
-      const previous = previousRank.get(item.id) ?? null;
-      return {
-        id: item.id, name: item.name, by: "artistName" in item ? item.artistName : null, imageUrl: item.imageUrl,
-        spotifyUrl: link(type, item.id), explicit: "explicit" in item && item.explicit, rank: item.rank, previousRank: previous,
-        movement: movementOf({ id: item.id, rank: item.rank, previous_rank: previous }, { compared: before.length > 0, earlier }),
-      };
-    }),
-    left: before.filter((row) => !present.has(row.id)).map((row) => ({ id: row.id, name: row.name, imageUrl: row.image, previousRank: row.rank, spotifyUrl: link(type, row.id) })),
+    items: items.map((item) => ({
+      id: item.id, name: item.name, by: "artistName" in item ? item.artistName : null, artistId: "artistId" in item ? item.artistId : null, imageUrl: item.imageUrl,
+      spotifyUrl: link(type, item.id), explicit: "explicit" in item && item.explicit, rank: item.rank, previousRank: item.previousRank, movement: item.movement,
+    })),
+    left: before.filter((row) => !present.has(row.id)).map((row) => ({ id: row.id, name: row.name, imageUrl: row.imageUrl, artistId: row.artistId ?? null, previousRank: row.rank, spotifyUrl: link(type, row.id) })),
     comparedWith: before.length ? compared!.created_at : null,
   };
 }
@@ -76,9 +61,9 @@ export async function fetchLastSaved(supabase: SupabaseClient<Database>, userId:
   if (error) console.error("[lists] Could not look up the last saved list:", error);
   for (const { id, created_at } of snapshots ?? []) { // the newest may still be without its ranks
     const { data } = await supabase.from(`${type}_rankings` as "artist_rankings")
-      .select(`id:${type}_id, name:${type}_name, image:${type}_image_url, rank${type === "artist" ? "" : ", by:artist_name"}` as "*").eq("snapshot_id", id).order("rank");
-    const rows = (data ?? []) as unknown as { id: string; name: string; image: string | null; rank: number; by?: string }[];
-    if (rows.length) return { at: created_at, comparedWith: null, left: [], items: rows.map((row) => ({ id: row.id, name: row.name, by: row.by ?? null, imageUrl: row.image, spotifyUrl: link(type, row.id), explicit: false, rank: row.rank, previousRank: null, movement: null })) };
+      .select(`id:${type}_id, name:${type}_name, image:${type}_image_url, rank${type === "artist" ? "" : ", by:artist_name, artistId:artist_id"}` as "*").eq("snapshot_id", id).order("rank");
+    const rows = (data ?? []) as unknown as { id: string; name: string; image: string | null; rank: number; by?: string; artistId?: string }[];
+    if (rows.length) return { at: created_at, comparedWith: null, left: [], items: rows.map((row) => ({ id: row.id, name: row.name, by: row.by ?? null, artistId: row.artistId ?? null, imageUrl: row.image, spotifyUrl: link(type, row.id), explicit: false, rank: row.rank, previousRank: null, movement: null })) };
   }
   return null;
 }

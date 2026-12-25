@@ -32,9 +32,9 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
   const open = people.filter((person) => maySee(person.stats_visibility, relationOf(user.id, friendships, person.user_id)));
 
   // Only the lists of those the viewer may see are asked for, and the database checks the same again
-  const lists = await latestLists(supabase, [user.id, ...open.map(({ user_id }) => user_id)], kind, range, 10);
+  const lists = await latestLists(supabase, [user.id, ...open.map(({ user_id }) => user_id)], kind, range);
   const columns = [{ user_id: user.id, name: "You", href: null }, ...open.map((person) => ({ user_id: person.user_id, name: person.display_name.split(" ")[0], href: `/dashboard/friends/${encodeURIComponent(person.display_name)}/${person.discriminator}` }))]
-    .flatMap((person) => { const list = lists.get(person.user_id); return list ? [{ ...person, ...list, id: person.user_id, ids: list.items.map(({ id }) => id) }] : []; });
+    .flatMap((person) => { const list = lists.get(person.user_id); return list ? [{ ...person, ...list, id: person.user_id, ids: list.items.slice(0, 10).map(({ id }) => id) }] : []; });
   // shortcut: everybody has a column, and a Personal app has six people in all. Let people choose when it has more.
   const withYou = columns[0]?.user_id === user.id;
 

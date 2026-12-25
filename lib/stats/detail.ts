@@ -5,11 +5,10 @@ import { PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import type { Database } from "@/lib/supabase/types";
 import { acceptedFriendIds, isSharedStatsProfile, type StatsProfile } from "./access";
-import { movementOf } from "./changes";
 import type { Point } from "./history";
 import type { StatsItemType } from "./navigation";
 import { createStatsAccessStore } from "./server";
-import { alone, fetchPlaces, onOlderList, withIdsOf, type Known } from "./timeline";
+import { changesSince, fetchPlaces, isRelease, type Known } from "./timeline";
 
 type Client = SupabaseClient<Database>;
 
@@ -20,7 +19,11 @@ export interface DetailItem {
   imageUrl: string | null;
   artist?: { id: string; name: string };
   album?: { id: string; name: string };
+  /** The saved lists where it stood last. */
+  on?: Known["on"];
 }
+/** What says that it is this one. */
+export const knownOf = ({ id, name, artist, on }: DetailItem): Known => ({ id, name, artistId: artist?.id, on });
 
 export interface History {
   /** Every saved list of the period, oldest first. */
@@ -28,6 +31,8 @@ export interface History {
   /** On any saved list, of any period, at any time. */
   ever: boolean;
   latest: { id: string; created_at: string } | null;
+  /** Another release of it stands beside it on the newest list with it, so only the id says which it is. */
+  apart: boolean;
 }
 
 const table = (type: StatsItemType) => `${type}_rankings` as "artist_rankings"; // the three views differ only in the prefix of their columns
@@ -42,26 +47,28 @@ async function latestList(supabase: Client, userId: string, range: TimeRange) {
 
 /** The newest that any list of these people says about it, or null when it was never on one. */
 export async function fetchSavedItem(supabase: Client, type: StatsItemType, id: string, userIds: string[]): Promise<DetailItem | null> {
-  const { data, error } = await supabase.from(table(type)).select("*").eq(idOf(type), id).in("user_id", userIds)
-    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  // Two people have six lists a day
+  const { data, error } = await supabase.from(table(type)).select("*, of:snapshots!inner(time_range)" as "*").eq(idOf(type), id).in("user_id", userIds)
+    .order("created_at", { ascending: false }).limit(6);
   if (error) throw error;
-  if (!data) return null;
-  const row = data as unknown as Record<string, string | null>;
+  if (!data.length) return null;
+  const rows = data as unknown as (Record<string, string | null> & { of: { time_range: string } })[], row = rows[0];
   return {
     id, name: row[`${type}_name`]!, imageUrl: row[`${type}_image_url`],
     ...(type !== "artist" && row.artist_id && { artist: { id: row.artist_id, name: row.artist_name! } }),
     ...(type === "track" && row.album_id && { album: { id: row.album_id, name: row.album_name! } }),
+    on: rows.map((one) => ({ list: one.snapshot_id!, range: one.of.time_range, user: one.user_id! })),
   };
 }
 
-export async function fetchHistory(supabase: Client, userId: string, type: StatsItemType, id: string, range: TimeRange, owners?: string[]): Promise<History> {
-  const { lists, rankOf } = await fetchPlaces(supabase, userId, type, range, [id], owners), ranks = rankOf.get(id)!;
-  return { points: lists.map((list) => ({ at: list.created_at, rank: ranks.get(list.id) ?? null })), latest: lists.at(-1) ?? null, ever: ranks.size > 0 };
+export async function fetchHistory(supabase: Client, userId: string, type: StatsItemType, id: string, range: TimeRange, known: Promise<Known | null>): Promise<History> {
+  const { lists, places } = await fetchPlaces(supabase, userId, type, range, [id], known.then((item) => (item ? [item] : []))), { ranks, apart } = places.get(id)!;
+  return { points: lists.map((list) => ({ at: list.created_at, rank: ranks.get(list.id) ?? null })), latest: lists.at(-1) ?? null, ever: ranks.size > 0, apart };
 }
 
 /** The same for each period, in the order of the tabs. */
-export const fetchHistories = (supabase: Client, userId: string, type: StatsItemType, id: string, owners?: string[]) =>
-  Promise.all(PERIODS.map(async ({ value }) => ({ range: value, ...(await fetchHistory(supabase, userId, type, id, value, owners)) })));
+export const fetchHistories = (supabase: Client, userId: string, type: StatsItemType, id: string, known: (range: TimeRange) => Promise<Known | null>) =>
+  Promise.all(PERIODS.map(async ({ value }) => ({ range: value, ...(await fetchHistory(supabase, userId, type, id, value, known(value))) })));
 
 /** Whether this artist and this album are on the list that the page is about, so that a link to them can stay in its period. */
 export async function fetchOnList(supabase: Client, listId: string, artist?: string, album?: string) {
@@ -76,31 +83,21 @@ export async function fetchOnList(supabase: Client, listId: string, artist?: str
 }
 
 /** The songs of one artist or album on a saved song list, best first, with what moved since the list a period back. */
-export async function fetchSongs(supabase: Client, userId: string, range: TimeRange, listId: string, of: { artist: string } | { album: string }): Promise<RankRowItem[]> {
-  const [column, value] = "artist" in of ? ["artist_id" as const, of.artist] : ["album_id" as const, of.album];
-  const since = (await fetchComparisonSnapshots(supabase, userId))[range], compared = since && since.id !== listId ? since : null;
-  const songsOn = async (list: string, only: Record<string, string>) => {
-    const { data, error } = await supabase.from("track_rankings").select("rank, id:track_id, name:track_name, artistId:artist_id, imageUrl:track_image_url").eq("snapshot_id", list).match(only).order("rank");
+export async function fetchSongs(supabase: Client, userId: string, range: TimeRange, listId: string, of: { artist: string } | { album: Known }): Promise<RankRowItem[]> {
+  const songs = async () => {
+    const { data, error } = await supabase.from("track_rankings").select("rank, id:track_id, name:track_name, artistId:artist_id, albumId:album_id, album:album_name, imageUrl:track_image_url").eq("snapshot_id", listId).order("rank");
     if (error) throw error;
     return data;
   };
-  // Of the older list every song: this album may have had another id then
-  const [now, before] = await Promise.all([songsOn(listId, { [column]: value }), compared ? songsOn(compared.id, {}) : []]);
-  const previousRank = new Map(withIdsOf("track", before, now).map((row) => [row.id, row.rank]));
-  const unseen = compared ? alone("track", now).filter((row) => !previousRank.has(row.id)) : [];
-  // "New" is a big word: a song that was on an older list is back, not new
-  const earlier = compared ? await onOlderList(supabase, userId, "track", unseen, { range, before: compared.created_at }) : new Set<string>();
-  return now.map((row) => {
-    const previous = previousRank.get(row.id) ?? null;
-    return {
-      ...row, spotifyUrl: `https://open.spotify.com/track/${row.id}`,
-      previousRank: previous, movement: movementOf({ id: row.id, rank: row.rank, previous_rank: previous }, { compared: !!compared, earlier }),
-    };
-  });
+  // The whole list, because another release of a song may stand further down on it
+  const list = songs(), since = (await fetchComparisonSnapshots(supabase, userId))[range], now = await list;
+  const record = "album" in of ? now.find((row) => row.albumId === of.album.id) ?? now.find((row) => isRelease(of.album, { id: row.albumId!, name: row.album!, artistId: row.artistId })) : null;
+  const { items } = await changesSince(supabase, userId, "track", range, now, since?.id !== listId ? since : null, (row) => ("artist" in of ? row.artistId === of.artist : !!record && row.albumId === record.albumId));
+  return items.map((row) => ({ ...row, spotifyUrl: `https://open.spotify.com/track/${row.id}` }));
 }
 
-/** The viewer's friends who share their lists and have it on their latest one, best place first. */
-export async function fetchFriendsWithIt(supabase: Client, viewerId: string, type: StatsItemType, item: Known, range: TimeRange): Promise<(StatsProfile & { rank: number; imageUrl: string | null })[]> {
+/** The viewer's friends who share their lists and have it on their latest one, best place first. `known` has no name when only the id counts. */
+export async function fetchFriendsWithIt(supabase: Client, viewerId: string, type: StatsItemType, id: string, known: () => Promise<Known>, range: TimeRange): Promise<(StatsProfile & { rank: number; imageUrl: string | null })[]> {
   const store = createStatsAccessStore(supabase);
   const friends = await Promise.all(acceptedFriendIds(viewerId, await store.getFriendships(viewerId)).map(async (friendId) => {
     const [profile, list] = await Promise.all([store.getProfile(friendId), latestList(supabase, friendId, range)]);
@@ -108,11 +105,11 @@ export async function fetchFriendsWithIt(supabase: Client, viewerId: string, typ
   }));
   const shared = friends.filter((friend) => friend !== null);
   if (!shared.length) return [];
-  const on = () => supabase.from(table(type)).select("snapshot_id, rank").in("snapshot_id", shared.map(({ list }) => list.id)).order("rank");
+  const item = await known(), on = () => supabase.from(table(type)).select("snapshot_id, rank").in("snapshot_id", shared.map(({ list }) => list.id)).order("rank");
   const [{ data: own, error }, { data: others, error: othersError }, { data: pictures }] = await Promise.all([
-    on().eq(idOf(type), item.id),
+    on().eq(idOf(type), id),
     // Another release of the same counts too
-    type !== "artist" && item.name && item.artistId ? on().eq(`${type}_name` as "artist_name", item.name).eq("artist_id", item.artistId).neq(idOf(type), item.id) : { data: [], error: null },
+    type !== "artist" && item.name && item.artistId ? on().eq(`${type}_name` as "artist_name", item.name).eq("artist_id", item.artistId).neq(idOf(type), id) : { data: [], error: null },
     supabase.from("user_profiles").select("user_id, avatar_url").in("user_id", shared.map(({ profile }) => profile.userId)),
   ]);
   if (error || othersError) throw error ?? othersError;
