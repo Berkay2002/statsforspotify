@@ -79,7 +79,9 @@ async function look(size, who) {
     for (let i = 0; i < (press ? 10 : 1); i++) {
       const where = `${path} ${who} ${size}, ${press ? `number ${i + 1} pressed` : "nothing to press"}`;
       if (press) {
-        const hit = await bands.nth(i).click({ timeout: 4000 }).then(() => true, (error) => { faults.push(`${where}: cannot be pressed, ${error.message.match(/<.*intercepts pointer events/)?.[0] ?? error.message.split("\n")[0]}`); });
+        // On its name: the middle of the band may be the cover, which is the link to Spotify
+        const position = await bands.nth(i).evaluate((band) => { const all = band.getBoundingClientRect(), name = band.querySelector(".lane-name").getBoundingClientRect(); return { x: name.left - all.left + Math.min(name.width, 60) / 2, y: (name.top + name.bottom) / 2 - all.top }; });
+        const hit = await bands.nth(i).click({ timeout: 4000, position }).then(() => true, (error) => { faults.push(`${where}: cannot be pressed, ${error.message.match(/<.*intercepts pointer events/)?.[0] ?? error.message.split("\n")[0]}`); });
         if (!hit) continue;
         await page.waitForFunction((n) => [...document.querySelectorAll(".col[data-last] button.lane-text")].filter((band) => band.getClientRects().length)[n]?.getAttribute("aria-pressed") === "true", i);
         pressed++;
