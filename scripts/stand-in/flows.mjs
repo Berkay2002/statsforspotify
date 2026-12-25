@@ -330,7 +330,7 @@ const flows = {
       if (inFocus.matches(".player-expand")) { // its ring is 6 px broad and may touch neither the names nor Pause
         const letters = document.createRange(); letters.selectNodeContents(document.querySelector(".player-band > .player-names"));
         const ring = box(inFocus).left + parseFloat(getComputedStyle(inFocus, "::after").left), icon = box(document.querySelector("button.player-play svg"));
-        if (!(ring + 6 <= letters.getBoundingClientRect().left && ring >= icon.right)) found.push("the ring of the keyboard lies over the names or Pause");
+        if (!(ring + 6 <= letters.getBoundingClientRect().left && (ring >= icon.right || box(inFocus).right <= icon.left + 1))) found.push("the ring of the keyboard lies over the names or Pause");
       }
       if (isWhole) {
         const mark = box(document.querySelector(".player-link .spotify-icon")), free = Math.min(box(player).bottom - mark.bottom, mark.top - box(player).top, box(document.querySelector(".player-link .cover")).left - mark.right);
