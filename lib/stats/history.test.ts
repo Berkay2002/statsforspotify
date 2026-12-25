@@ -104,6 +104,21 @@ test("a stay without room for bends is level at the rank typical of it", () => {
   assert.deepEqual(shown(daily([...Array(300).fill(null), ...Array(60).fill(40), ...Array(5).fill(3)])), [[false], ["40", "3 beside"]]);
 });
 
+test("a climb of three months is drawn, also in a long history that ends soon after", () => {
+  // A made-up artist's ranks, one a week; the last list was a while before today
+  const weeks = [49, 41, 42, 43, 43, 44, 43, 44, 45, 45, 46, 47, 47, 45, 45, 45, 46, 48, 49, 48, 49, 48, 47, 48, 48, 49, 48, 49, 49, 48, 48, 46, 46, 45, 38, 34, 32, 30, 27, 26, 25, 26, 26, 27, 26, 27, 30, 33, 35, 36, 37, 40, 41, 43, 45, 47, 49, 50];
+  const points = [...weeks.slice(0, 33).flatMap((rank) => [rank, rank, rank]), ...weeks.slice(33), ...Array(14).fill(null)];
+  const { band } = drawHistory(points.map((rank, i) => ({ at: new Date(Date.UTC(2025, 0, 1 + 5 * i)).toISOString(), rank })), 14, 82);
+  assert.ok(Math.min(...[...band[0].path.matchAll(/C\S+ (\S+) /g)].map(([, y]) => Number(y))) < 150, band[0].path);
+});
+
+test("a figure beside the band stands by its end, also after a steep fall", () => {
+  const steps: [number, number][] = [[18, 36], [5, 25], [44, 13], [30, 12], [18, 13], [5, 16], [6, 24], [8, 40], [12, 43], [6, 46], [12, 48]];
+  const today = draw(daily(steps.flatMap(([days, rank]) => Array<number>(2 * days).fill(rank)))).ranks.at(-1)!;
+  assert.deepEqual([today.text, today.beside], ["48", true]);
+  assert.ok(today.x > 1000 - 1000 / 7, String(today.x));
+});
+
 test("a short absence closes only where its pieces and cuts have no room", () => {
   const gaps = (off: number, on: number) => draw(daily([...Array(300).fill(47), ...Array(off).fill(null), ...Array(on).fill(48), ...Array(off).fill(null), ...Array(60).fill(47)])).band;
   assert.equal(gaps(1, 20).length, 3);
