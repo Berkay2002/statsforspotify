@@ -7,15 +7,16 @@ import type { StatsItemType } from "./navigation";
 /** The artist, song or album at the top of one saved list. */
 export interface FirstPlace { id: string; name: string; at: string }
 
-/** One of them at the top without a break: from the first list to the last one that says so. It lasted until the next one's first list, or until `to` when no list was saved for a long time after it. Null is still. */
+/** One of them at the top without a break: from the first list to the last one that says so. It lasted until the next one's first list, or until `to` when nobody knows what came after it. Null is still. */
 export interface Reign { id: string; name: string; from: string; to: string; until: string | null }
 
 const DAY = 86_400_000;
 
-/** Lists in a row with the same one on top, oldest first. After a long time without a list a new reign starts, because nobody knows what was in between. */
-export function reignsOf(oldestFirst: FirstPlace[]): Reign[] {
+/** Lists in a row with the same one on top, oldest first. After a long time without a list a new reign starts, because nobody knows what was in between. Only a list of today says who is number one today. */
+export function reignsOf(oldestFirst: FirstPlace[], now: Date): Reign[] {
   const time = oldestFirst.map(({ at }) => Date.parse(at));
-  const gaps = time.slice(1).map((t, i) => t - time[i]).sort((a, b) => a - b), long = Math.max(21 * DAY, 3 * (gaps[gaps.length >> 1] ?? 0));
+  // The usual time between two lists. With few lists the shorter one counts, or the pause itself would look usual.
+  const gaps = time.slice(1).map((t, i) => t - time[i]).sort((a, b) => a - b), usual = gaps.length > 1 ? gaps[(gaps.length - 1) >> 1] : 0, long = Math.max(21 * DAY, 3 * usual);
   const reigns: Reign[] = [];
   oldestFirst.forEach(({ id, name, at }, i) => {
     const last = reigns.at(-1);
@@ -24,6 +25,8 @@ export function reignsOf(oldestFirst: FirstPlace[]): Reign[] {
     if (last) last.until = missing ? last.to : at;
     reigns.push({ id, name, from: at, to: at, until: null });
   });
+  const last = reigns.at(-1);
+  if (last && last.to.slice(0, 10) < now.toISOString().slice(0, 10)) last.until = last.to;
   return reigns;
 }
 

@@ -53,7 +53,7 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   const top = (
     <>
       <ListHeading title={`Your ${WORDS[kind]}`}><PeriodTabs path={path} range={range} />{!strip && <SpotifyCredit />}</ListHeading>
-      {strip && <NumberOnes kind={kind} reigns={reignsOf(firsts)} range={range} now={now} />}
+      {strip && <NumberOnes kind={kind} reigns={reignsOf(firsts, now)} range={range} now={now} />}
     </>
   );
 
