@@ -6,7 +6,7 @@
 .cut.skip { position: fixed; z-index: 100; top: 0; left: 0; padding: 0 1.25rem; background: var(--background); transform: translateY(-110%); }
 .cut.skip:focus-visible { transform: none; }
 .top-bar { display: flex; flex-wrap: wrap; flex: none; align-items: stretch; justify-content: space-between; gap: min(1rem, 4vw); min-height: var(--bar); padding: env(safe-area-inset-top, 0px) var(--gutter) 0; background: var(--background); }
-.brand { display: inline-flex; align-items: center; gap: min(0.625rem, 2.6vw); min-height: 3rem; font-size: min(1.125rem, 4.8vw); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: min(0.625rem, 2.6vw); min-height: 3rem; font-size: min(1.5rem, 6.2vw); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
 .brand svg { flex: none; max-width: 8vw; }
 .nav-link { position: relative; display: inline-flex; align-items: center; min-height: 3rem; padding: 0 0.625rem; font-weight: 500; }
 .top-bar .nav-link:last-child { margin-right: -0.625rem; }
