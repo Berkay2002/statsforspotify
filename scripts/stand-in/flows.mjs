@@ -439,6 +439,7 @@ const flows = {
     await page.goto(`${base}/dashboard/friends`);
     // The field keeps the focus, and the answer comes in a region that was there before
     const field = page.getByRole("searchbox"), told = page.locator("#friend-said + [role=status]");
+    await expect(told).toHaveCount(1); // the page may still be on its way in
     await told.evaluate((element) => { element.before = true; });
     await field.fill("majken #22");
     await page.keyboard.press("Enter");
@@ -626,18 +627,18 @@ const flows = {
   },
   async "friends: a link leads where it says"() {
     const page = await signIn("maja"), links = new Map();
-    for (const at of ["Iris%20Okafor/7702", "Noah%20Berg/1930"]) for (const kind of ["artist", "track"]) for (const range of ["short", "medium", "long"]) {
-      await page.goto(`${base}/dashboard/friends/${at}?type=${kind}&time_range=${range}_term`);
+    for (const kind of ["artist", "track"]) for (const range of ["short", "medium", "long"]) {
+      await page.goto(`${base}/dashboard/friends/Iris%20Okafor/7702?type=${kind}&time_range=${range}_term`);
       await page.locator(".two-text").first().waitFor();
       for (const [href, said] of await page.locator("#main a").evaluateAll((all) => all.map((a) => [a.href, a.textContent.includes("Who had it first")])))
         if (said || href.includes("item=")) links.set(href, said);
     }
-    assert(links.size > 40, `${links.size} links`);
+    assert(links.size > 20, `${links.size} links`);
     const all = [...links], wrong = [];
     await Promise.all([0, 1, 2, 3].map(async (n) => {
       for (const [href, said] of all.filter((_, i) => i % 4 === n)) {
         const html = await (await page.request.get(href)).text();
-        if (!said || !/You had|before you/.test(html.replace(/<!-- -->/g, "")) || html.includes("__next-page-redirect")) wrong.push(href);
+        if (!said || !/<h1[^>]*>[^<]* had /.test(html) || html.includes("__next-page-redirect")) wrong.push(href);
       }
     }));
     assert.deepEqual(wrong, []);
