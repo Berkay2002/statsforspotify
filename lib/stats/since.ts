@@ -1,3 +1,5 @@
+import type { TimeRange } from "@/lib/spotify/types";
+
 // "Since your last visit": the browser remembers the day of this visit and of the one before it ("2026-12-20.2026-12-25").
 export const VISIT_COOKIE = "visit";
 
@@ -16,8 +18,18 @@ export function nextVisitCookie(cookie: string | undefined, now: Date): string {
   return latest === today ? `${previous ?? ""}.${today}` : `${latest ?? ""}.${today}`;
 }
 
-/** Lists saved before this moment count as "last time": the end of the last visit's day, or else the start of today. */
-export function comparisonCutoff(cookie: string | undefined, now: Date): string {
+/** How many days it takes until a top ten has really moved. From one day to the next most don't change at all, and the longer the period, the slower they are. */
+const DAYS: Record<TimeRange, number> = { short_term: 7, medium_term: 30, long_term: 90 };
+
+/** Lists saved before this moment count as "last time": the end of the last visit's day, but never nearer than a list needs to move. */
+export function comparisonCutoff(cookie: string | undefined, now: Date, range: TimeRange): string {
+  const far = new Date(now);
+  far.setUTCDate(far.getUTCDate() - DAYS[range] + 1);
+  const moved = `${utcDay(far)}T00:00:00.000Z`, visit = visitCutoff(cookie, now);
+  return visit < moved ? visit : moved;
+}
+
+function visitCutoff(cookie: string | undefined, now: Date): string {
   const { previous, latest } = parse(cookie);
   const today = utcDay(now);
   const last = latest && latest !== today ? latest : previous;

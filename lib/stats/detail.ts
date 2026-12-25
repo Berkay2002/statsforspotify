@@ -59,7 +59,7 @@ export async function fetchHistory(supabase: Client, userId: string, type: Stats
   return { points: lists.map((list) => ({ at: list.created_at, rank: ranks.get(list.id) ?? null })), latest: lists.at(-1) ?? null, ever: ranks.size > 0 };
 }
 
-/** The songs of one artist or album on a saved song list, best first, with what moved since the last visit. */
+/** The songs of one artist or album on a saved song list, best first, with what moved since last time. */
 export async function fetchSongs(supabase: Client, userId: string, range: TimeRange, listId: string, of: { artist: string } | { album: string }): Promise<RankRowItem[]> {
   const [column, value] = "artist" in of ? ["artist_id" as const, of.artist] : ["album_id" as const, of.album];
   const since = (await fetchComparisonSnapshots(supabase, userId))[range], compared = since && since.id !== listId ? since : null;

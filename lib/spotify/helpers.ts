@@ -27,18 +27,21 @@ export const fetchComparisonSnapshots = cache(async (
   supabase: SupabaseServerClient,
   userId: string
 ): Promise<Partial<TimeRangeMap<{ id: string; created_at: string }>>> => {
-  const cutoff = comparisonCutoff((await cookies()).get(VISIT_COOKIE)?.value, new Date());
+  const visit = (await cookies()).get(VISIT_COOKIE)?.value, now = new Date();
   const ranges: TimeRange[] = ["short_term", "medium_term", "long_term"];
   const found = await Promise.all(ranges.map(async (timeRange) => {
-    const { data, error } = await supabase
+    const saved = (before: string, ascending: boolean) => supabase
       .from("snapshots")
       .select("id, created_at")
       .eq("user_id", userId)
       .eq("time_range", timeRange)
-      .lt("created_at", cutoff)
-      .order("created_at", { ascending: false })
+      .lt("created_at", before)
+      .order("created_at", { ascending })
       .limit(1)
       .maybeSingle();
+    let { data, error } = await saved(comparisonCutoff(visit, now, timeRange), false);
+    // Whoever has not been here that long compares with the first list
+    if (!data && !error) ({ data, error } = await saved(`${now.toISOString().slice(0, 10)}T00:00:00.000Z`, true));
     if (error) console.error("[helpers] Error fetching the list to compare with:", error);
     return [timeRange, data] as const;
   }));

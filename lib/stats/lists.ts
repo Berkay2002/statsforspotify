@@ -24,7 +24,7 @@ export interface ListItem {
 
 export interface ChangedList {
   items: ListItem[];
-  /** On the last visit's list but not on this one, best first. */
+  /** On the list it is compared with but not on this one, best first. */
   left: { id: string; name: string; imageUrl: string | null; previousRank: number; spotifyUrl: string }[];
   /** When the compared list was saved, or null on a first visit. */
   comparedWith: string | null;
@@ -32,7 +32,7 @@ export interface ChangedList {
 
 const link = (type: StatsItemType, id: string) => `https://open.spotify.com/${type}/${id}`;
 
-/** The signed-in user's list right now, and what has changed on it since the last visit. */
+/** The signed-in user's list right now, and what has changed on it since last time: see since.ts. */
 export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange): Promise<ChangedList> {
   const now = type === "artist" ? await getTopArtists(timeRange) : type === "track" ? await getTopTracks(timeRange) : await getTopAlbums(timeRange);
   const supabase = await createClient();
