@@ -64,6 +64,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx` |
 | Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
 | Button, field, select, switch, radio, tabs, menu, dialog, toast, notice | `components/ui/` |
+| A setting: its answers or actions as large words | `Words` in `components/ui/words.tsx`, on a page `profile/setting.tsx` |
 | Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
 | Icons | `public/icon.svg`, then `node scripts/generate-icons.js` |
 

@@ -68,7 +68,7 @@ const flows = {
     assert.equal(await page.locator("script[src*='spotify-player']").count(), 0, "the player script loads before anybody plays");
     assert.match(connection("maja"), /^connected stand-in-refresh-maja~/);
     await page.goto(`${base}/profile`);
-    await page.getByRole("button", { name: "Sign Out" }).last().click();
+    await page.getByRole("button", { name: "Sign out" }).last().click();
     await page.waitForURL(`${base}/`);
     assert.deepEqual((await page.context().cookies()).filter((c) => /spotify-key|auth-token/.test(c.name)), []);
     await page.goto(`${base}/dashboard`);
@@ -120,9 +120,9 @@ const flows = {
     assert.match(connection("iris"), /^revoked /);
     await shot(page, "session-ended");
     await page.goto(`${base}/profile`); // where a person deletes their data, so it has to open without Spotify
-    await expect(page.getByRole("link", { name: "Connect Spotify again" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Connect again" })).toBeVisible();
     await behave("iris", { token: null });
-    await page.getByRole("link", { name: "Connect Spotify again" }).click();
+    await page.getByRole("link", { name: "Connect again" }).click();
     await page.click('[data-account="iris"]');
     await page.waitForURL(`${base}/dashboard`);
     assert.match(connection("iris"), /^connected stand-in-refresh-iris~/);
@@ -132,7 +132,8 @@ const flows = {
     assert.equal(age(), "f");
     await page.goto(`${base}/profile`);
     await shot(page, "connect-before");
-    await page.getByRole("link", { name: /^Connect again before \d+ [A-Z]/ }).click();
+    await expect(page.getByRole("heading", { name: /^Spotify is connected until \d+ [A-Z]/ })).toBeVisible();
+    await page.getByRole("link", { name: "Connect again" }).click();
     await page.click('[data-account="iris"]');
     await page.waitForURL(`${base}/dashboard`);
     assert.equal(age(), "t", "a new sign-in starts the six months again");
@@ -328,31 +329,30 @@ const flows = {
     const page = await signIn("tomas");
     await page.goto(`${base}/profile`);
     for (const format of ["JSON", "CSV"]) {
-      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: `Export as ${format}` }).click()]);
+      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: `Save ${format}` }).click()]);
       const text = await readFile(await download.path(), "utf8");
       assert(text.length > 10_000 && !/popularity|genres|refresh_token|stand-in-/.test(text), `${format} holds what it should not`);
       if (format === "JSON") assert(JSON.parse(text));
     }
 
     const visibility = () => sql(`select stats_visibility from user_profiles where user_id='${idOf("tomas")}'`);
-    const choosePublic = async () => { await page.getByRole("radio", { name: /^Public/ }).click(); await page.getByRole("button", { name: "Save Changes" }).click(); };
+    const choosePublic = () => page.getByRole("radio", { name: "Everyone" }).click();
     const policy = (column) => sql(`alter policy "Users can update their own profile" on public.user_profiles using (${column} = (select auth.uid())) with check (${column} = (select auth.uid()))`);
     policy("id"); // the rule as it once was: the row is not the person's by it, and nothing is saved
     await choosePublic();
-    await alertSays(page, "Your privacy setting was not changed");
+    await alertSays(page, "Your choice was not saved");
     assert.equal(visibility(), "private");
     await shot(page, "privacy-not-saved");
     policy("user_id");
     await page.reload();
     await choosePublic();
-    await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
-    assert.equal(visibility(), "public");
+    await expect.poll(visibility).toBe("public");
 
     assert(lists("tomas") > 0);
-    await page.getByRole("button", { name: "Delete Data" }).click();
+    await page.getByRole("button", { name: "Delete lists" }).click();
     await expect(page.getByRole("alertdialog")).toContainText("new lists are saved every morning");
-    await page.getByPlaceholder("DELETE").fill("DELETE");
-    await page.getByRole("alertdialog").getByRole("button", { name: "Delete Data" }).click();
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete all lists" }).click();
     await expect(page.getByRole("alertdialog")).toHaveCount(0, { timeout: 20_000 });
     assert.equal(lists("tomas"), 0);
     assert.match(connection("tomas"), /^connected stand-in-refresh/);
@@ -363,20 +363,21 @@ const flows = {
     assert(before > 500);
     page.on("requestfinished", (request) => { if (request.url().endsWith("/api/user/disconnect")) took.push(request.timing().responseEnd); });
     await page.goto(`${base}/profile`);
-    await page.getByRole("button", { name: "Disconnect Spotify" }).click();
+    await page.getByRole("button", { name: "Disconnect", exact: true }).click();
     const from = Date.now();
-    await page.getByRole("button", { name: "Disconnect and Delete" }).click();
+    await page.getByRole("button", { name: "Disconnect and delete" }).click();
     await expect.poll(() => connection("long")).toBe(""); // the key goes first, so nothing is collected meanwhile
-    await expect(page.getByRole("button", { name: "Disconnecting." })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Deleting" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Cancel" })).toBeDisabled(); // it is too late for that
     await page.keyboard.press("Escape");
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await expect.poll(() => lists("long")).toBeLessThan(before);
     await page.reload(); // stopped half-way
     assert(lists("long") > 0);
-    await page.getByRole("button", { name: "Disconnect Spotify" }).click();
-    await page.getByRole("button", { name: "Disconnect and Delete" }).click();
-    await page.waitForURL(`${base}/`, { timeout: 120_000 });
+    await page.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await page.getByRole("button", { name: "Disconnect and delete" }).click();
+    await page.getByRole("button", { name: "To the start page" }).click({ timeout: 120_000 });
+    await page.waitForURL(`${base}/`);
     assert.equal(lists("long"), 0);
     console.log(`     ${before} snapshots in ${Math.round((Date.now() - from) / 1000)} s, slowest request ${Math.round(Math.max(...took))} ms`);
   },
@@ -384,9 +385,10 @@ const flows = {
     const page = await signIn("elif");
     await expect.poll(() => lists("elif"), { timeout: 20_000 }).toBeGreaterThan(0);
     await page.goto(`${base}/profile`);
-    await page.getByRole("button", { name: "Disconnect Spotify" }).click();
+    await page.getByRole("button", { name: "Disconnect", exact: true }).click();
     await shot(page, "disconnect");
-    await page.getByRole("button", { name: "Disconnect and Delete" }).click();
+    await page.getByRole("button", { name: "Disconnect and delete" }).click();
+    await page.getByRole("button", { name: "To the start page" }).click();
     await page.waitForURL(`${base}/`);
     assert.equal(connection("elif"), "");
     assert.equal(lists("elif"), 0);
@@ -407,9 +409,10 @@ const flows = {
     assert.match(connection("elif"), /^connected stand-in-refresh/);
 
     await back.goto(`${base}/profile`); // and the account itself
-    await back.getByRole("button", { name: "Delete Account" }).click();
-    await back.getByPlaceholder("DELETE MY ACCOUNT").fill("DELETE MY ACCOUNT");
-    await back.getByRole("button", { name: "Delete My Account" }).click();
+    await back.getByRole("button", { name: "Delete account" }).click();
+    await back.getByLabel("Type DELETE to confirm").fill("delete");
+    await back.getByRole("button", { name: "Delete my account" }).click();
+    await back.getByRole("button", { name: "To the start page" }).click();
     await back.waitForURL(`${base}/`);
     assert.equal(sql(`select (select count(*) from auth.users where id='${idOf("elif")}') + (select count(*) from spotify_connections where user_id='${idOf("elif")}') + (select count(*) from snapshots where user_id='${idOf("elif")}')`), "0");
     assert.deepEqual((await back.context().cookies()).filter((c) => /spotify-key|auth-token/.test(c.name)), []);
