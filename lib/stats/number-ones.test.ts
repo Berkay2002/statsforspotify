@@ -66,21 +66,22 @@ test("a long time without a list ends a reign, also when it lasts up to today", 
   assert.ok(parts[0].end < 10 && Math.round(parts[1].end) === 100);
 });
 
-test("everyone on the strip has one ink, and neighbours never the same", () => {
-  const names = ["A", "B", "A", "C", "D", "E", "B", "F", "D", "A"];
-  const parts = stripOf(reignsOf(lists(...names.map((name, i): [string, string] => [name, `2026-12-${16 + i}`])), now), now), inks = inkReigns(parts);
-  assert.equal(inks.get("A"), 1);
-  assert.equal(new Set(inks.values()).size, 4);
-  parts.slice(1).forEach(({ id }, i) => assert.notEqual(inks.get(id), inks.get(parts[i].id)));
+const stripOfNames = (names: string) => stripOf(reignsOf(lists(...[...names].map((name, i): [string, string] => [name, `2026-12-${26 - names.length + i}`])), now), now);
+
+test("only the four who were number one the longest have an ink, each their own", () => {
+  const inks = inkReigns(stripOfNames("AAABCCDDDDEEF"));
+  assert.deepEqual([...inks.keys()].sort(), ["A", "C", "D", "E"]);
+  assert.deepEqual([...inks.values()].sort(), [1, 2, 3, 4]);
+  assert.deepEqual([...inkReigns(stripOfNames("ABBA")).values()].sort(), [1, 2]);
 });
 
 test("teal and purple stand beside each other only when nothing else is left", () => {
-  const pairs = (names: string) => {
-    const parts = stripOf(reignsOf(lists(...[...names].map((name, i): [string, string] => [name, `2026-12-${26 - names.length + i}`])), now), now), inks = inkReigns(parts);
-    return parts.slice(1).map(({ id }, i) => [inks.get(parts[i].id)!, inks.get(id)!].sort().join(""));
+  const beside = (names: string) => {
+    const parts = stripOfNames(names), inks = inkReigns(parts);
+    return parts.slice(1).some(({ id }, i) => [inks.get(parts[i].id), inks.get(id)].sort().join("") === "34");
   };
-  assert.ok(!pairs("BCDEFGCHBDA").some((pair) => pair === "34"));
-  assert.ok(pairs("ABCDACBDA").every((pair) => pair[0] !== pair[1])); // all four beside each other
+  for (const names of ["ABCD", "ABACAD", "ABCDAB", "DCBAEBD"]) assert.ok(!beside(names), names);
+  assert.equal(inkReigns(stripOfNames("ABCDACBDA")).size, 4); // all four beside each other
 });
 
 test("a single list between two pauses can still be seen", () => {
@@ -91,14 +92,14 @@ test("a single list between two pauses can still be seen", () => {
 
 test("the months under a piece, and the year only when it is needed", () => {
   const july = new Date("2026-07-10T10:00:00Z"), reigns = reignsOf(lists(["A", "2026-04-20"], ["B", "2026-05-02"], ["B", "2026-05-20"], ["B", "2026-06-05"], ["B", "2026-06-20"], ["C", "2026-07-01"], ["C", "2026-07-10"]), july);
-  assert.deepEqual(reigns.map((reign) => monthsText(reign, july)), ["April", "May to June", "July to today"]);
+  assert.deepEqual(reigns.map((reign) => monthsText(reign, july)), ["Apr", "May to Jun", "Jul to today"]);
   const text = (from: string, to: string | null) => monthsText({ from, to: to ?? now.toISOString(), until: to }, now);
-  assert.deepEqual([text("2025-12-30T06:00:00Z", null), text("2024-06-01T06:00:00Z", "2026-02-01T06:00:00Z"), text("2026-01-02T06:00:00Z", null), text("2026-12-25T06:00:00Z", null)], ["December 2025 to today", "June 2024 to February", "January to today", "Today"]);
+  assert.deepEqual([text("2025-12-30T06:00:00Z", null), text("2024-06-01T06:00:00Z", "2026-02-01T06:00:00Z"), text("2026-01-02T06:00:00Z", null), text("2026-12-25T06:00:00Z", null)], ["Dec 2025 to today", "Jun 2024 to Feb", "Jan to today", "Today"]);
   assert.deepEqual([dayWithYear("2025-12-30T06:00:00Z", now), dayWithYear("2026-01-20T06:00:00Z", now)], ["30 December 2025", "20 January"]);
 });
 
 test("names on a phone never cover each other, and the one of today is always there", () => {
-  const parts = stripOf(reignsOf(lists(...Array.from({ length: 12 }, (_, i): [string, string] => [`N${i}`, `2026-12-${String(i + 10)}`])), now), now), labels = labelsOf(parts, () => 30);
+  const parts = stripOf(reignsOf(lists(...Array.from({ length: 12 }, (_, i): [string, string] => [`N${i}`, `2026-12-${String(i + 10)}`])), now), now), labels = labelsOf(parts, () => 30, 3);
   assert.ok(labels.has(parts.at(-1)!));
   for (const row of [true, false]) {
     const at = [...labels.values()].filter(({ below }) => below === row).map((label) => label.at).sort((a, b) => a - b);
@@ -108,7 +109,7 @@ test("names on a phone never cover each other, and the one of today is always th
 
 test("a name that would stand far from its piece is left out, but never the one of today", () => {
   const parts = stripOf(reignsOf(lists(["A", "2026-12-06"], ["B", "2026-12-08"], ["C", "2026-12-24"], ["C", "2026-12-25"]), now), now);
-  assert.deepEqual([...labelsOf(parts, () => 62).keys()].map(({ id }) => id), ["C", "B"]);
+  assert.deepEqual([...labelsOf(parts, () => 62, 3).keys()].map(({ id }) => id), ["C", "B"]);
 });
 
 test("a number one who was there all along needs no strip, and short stays lose their ink only when there are many", () => {
