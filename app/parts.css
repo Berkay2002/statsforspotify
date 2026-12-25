@@ -1,21 +1,24 @@
 /* The parts every page is made of: frame, headings, controls, sheets and states. Pictures of ranks are in components/bands/bands.css. */
 
 /* Frame ------------------------------------------------------------------------------------------------------------ */
-.page { padding: 0 var(--gutter) calc(6.5rem + env(safe-area-inset-bottom, 0px)); } /* room for the floating bar */
+.page { padding: 0 var(--gutter) calc(6.5rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); } /* room for the floating bar and the player on it */
 .bleed { margin-inline: calc(var(--gutter) * -1); } /* out to both edges of the screen */
 .cut.skip { position: fixed; z-index: 100; top: 0; left: 0; padding: 0 1.25rem; background: var(--background); transform: translateY(-110%); }
 .cut.skip:focus-visible { transform: none; }
 .top-bar { display: flex; flex-wrap: wrap; flex: none; align-items: stretch; justify-content: space-between; gap: min(1rem, 4vw); min-height: var(--bar); padding: env(safe-area-inset-top, 0px) var(--gutter) 0; background: var(--background); }
-.brand { display: inline-flex; align-items: center; gap: min(0.625rem, 2.6vw); min-height: 3rem; font-size: min(1.125rem, 4.8vw); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: min(0.625rem, 2.6vw); min-height: 3rem; font-size: min(1.5rem, 6.2vw); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
 .brand svg { flex: none; max-width: 8vw; }
 .nav-link { position: relative; display: inline-flex; align-items: center; min-height: 3rem; padding: 0 0.625rem; font-weight: 500; }
-.top-bar .nav-link:last-child { margin-right: -0.625rem; }
+.theme-switch { display: grid; place-items: center; width: 2.75rem; min-height: 2.75rem; margin-right: -0.625rem; cursor: pointer; }
+.theme-switch svg { width: 1.5rem; height: 1.5rem; }
 /* Where you are: the end of a band hangs in from the edge */
 .nav-link::before { content: ""; position: absolute; inset: 0 0.625rem auto; height: 0.375rem; background: var(--accent); transform: translateY(-101%); opacity: 0; transition: transform 200ms var(--ease-out), opacity 200ms ease; }
 .nav-link[aria-current]::before { transform: none; opacity: 1; }
 .user-button { display: flex; align-items: center; gap: 0.625rem; min-width: 44px; min-height: 2.75rem; align-self: center; font-weight: 500; user-select: none; -webkit-user-select: none; }
 .user-button > span:first-child { max-width: 10rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 1199.9px) { .top-bar { column-gap: 0.5rem; } .nav-link { padding-inline: 0.5rem; } .nav-link::before { inset-inline: 0.5rem; } .user-button { justify-content: flex-end; } .user-button > span:first-child { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
+/* A low screen, such as a phone on its side: the bar keeps to one row, and its links scroll sideways */
+@media (max-height: 480px) { .top-bar, .top-bar > :not(.brand, .user-button) { flex-wrap: nowrap !important; min-width: 0; overflow-x: auto; scrollbar-width: none; } .top-bar .nav-link, .top-bar .theme-switch, .user-button { flex: none; } }
 
 .floating { position: fixed; z-index: 40; inset: auto 0 0; padding: 0 var(--gutter) calc(0.875rem + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
 .floating-bar { position: relative; display: flex; max-width: 28rem; margin: 0 auto; background: light-dark(#f3a9b9, #5d1d30); outline: 0.375rem solid var(--background); pointer-events: auto; } /* at night a little lighter than the unprinted bands that pass under it */
@@ -26,16 +29,14 @@
 .tab-mark { position: absolute; top: 0; left: 0; pointer-events: none; transition: transform 250ms var(--ease-out); }
 .tab-mark::before { content: ""; display: block; width: 2rem; height: 0.375rem; margin: 0 auto; background: var(--accent); }
 
-/* A tap answers at once: the marker is already where you are going, and the old page steps back */
+/* A tap answers at once: the marker is already where you are going */
 .floating-bar:has([data-waiting]) .tab-mark, .top-bar:has([data-waiting]) .nav-link[aria-current]:not(:has([data-waiting]))::before { opacity: 0; }
 .floating-tab { position: relative; }
 .floating-tab:has([data-waiting])::before { content: ""; position: absolute; top: 0; width: 2rem; height: 0.375rem; background: var(--accent); }
 .nav-link:has([data-waiting])::before { transform: none; opacity: 1; }
-#main > .page { transition: opacity 160ms ease; }
-body:has([data-waiting]) #main > .page { opacity: 0.45; }
 @media (scripting: none) { .theme-switch { display: none; } }
 /* What the keyboard reaches never lies under the floating bar */
-#main:has(> .page) { scroll-padding-block: 1rem calc(7rem + env(safe-area-inset-bottom, 0px)); }
+#main:has(> .page) { scroll-padding-block: 1rem calc(7rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); }
 
 /* Headings --------------------------------------------------------------------------------------------------------- */
 .page-heading { padding: 0 var(--gutter) 0.875rem; }
@@ -43,6 +44,7 @@ body:has([data-waiting]) #main > .page { opacity: 0.45; }
 .page-heading h1 { font: 400 clamp(2.25rem, calc((100vw - 2 * var(--gutter)) / var(--len) * 4.2), 3.5rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .page-line { margin-top: 0.5rem; max-width: 36rem; line-height: 1.4; text-wrap: balance; }
 .page-part { padding-top: 3.5rem; }
+.follow-part { padding-top: 1.25rem; } /* close under the bands: what follows is about one of them */
 .page-subtitle { padding: 0 var(--gutter); font: 400 2.25rem/1 var(--font-poster); text-wrap: balance; }
 .title-link { display: inline-block; min-height: 44px; text-decoration: underline 0.07em; text-underline-offset: 0.14em; }
 @media (hover: hover) and (pointer: fine) { .title-link:hover { text-decoration-thickness: 0.13em; } }
@@ -127,7 +129,7 @@ select option { background: var(--background); color: var(--foreground); }
 .toast-text { flex: 1; min-width: 0; }
 .toast-close { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; }
 .toast:not(.toast-passing) { position: fixed; z-index: 45; inset: auto var(--gutter) calc(6rem + env(safe-area-inset-bottom, 0px)); width: auto; }
-.toast-passing { padding-right: 1rem; min-height: 3.5rem; }
+.toast-passing { padding-right: 1rem; min-height: 3.5rem; font-family: var(--font-sans); }
 .alert { padding: 0.75rem 0; font-weight: 500; }
 
 /* States ----------------------------------------------------------------------------------------------------------- */
@@ -145,6 +147,9 @@ select option { background: var(--background); color: var(--foreground); }
 .empty-bands > div { min-height: 4.5rem; }
 .empty-bands .band-button { align-self: stretch; min-width: 60%; min-height: 4.5rem; padding-left: var(--gutter); }
 .loading-bands { margin: 8.5rem calc(var(--gutter) * -1) 0; }
+/* Without JavaScript a page that is fetched in parts never gets further than its loading bands */
+.needs-script { display: none; padding: 1.25rem 0; font: 400 1.8125rem/1.05 var(--font-poster); text-wrap: balance; }
+@media (scripting: none) { .page:has([aria-busy="true"]) .needs-script { display: block; } .page [aria-busy="true"] { display: none; } }
 
 @media (min-width: 640px) {
   .sheet { inset: 50% auto auto 50%; width: min(32rem, calc(100vw - 3rem)); padding: 2rem 2rem 0; transform: translate(-50%, -50%); }
@@ -158,6 +163,7 @@ select option { background: var(--background); color: var(--foreground); }
   .page-tabs { justify-content: flex-start; gap: 0 3.5rem; margin-bottom: 1rem; }
   .page-heading h1 { font-size: clamp(3.5rem, calc((100vw - 2 * var(--gutter)) / var(--len) * 2.35), 7rem); }
   .page-line { font-size: 1.125rem; }
+  .needs-script { font-size: clamp(2.25rem, 3.5vw, 4rem); }
   .page-part { padding-top: 6rem; }
   .page-subtitle { font-size: clamp(3rem, 4.4vw, 5rem); }
   .tabs { gap: 1.5rem; }
@@ -172,7 +178,7 @@ select option { background: var(--background); color: var(--foreground); }
 
 /* Movement that only answers what a person does, and none of it for those who asked for less */
 @media (prefers-reduced-motion: no-preference) {
-  .public-sheet, .sheet, .menu { opacity: 1; translate: none; transition: translate 220ms var(--ease-out), opacity 160ms ease; @starting-style { opacity: 0; translate: 0 0.75rem; } }
+  .public-sheet, .sheet, .menu { translate: none; transition: translate 220ms var(--ease-out); @starting-style { translate: 0 0.75rem; } }
   .public-sheet, .menu:not(.menu-up) { @starting-style { translate: 0 -0.5rem; } }
 }
-@media (prefers-reduced-motion: reduce) { .pan-bands path, .cut, .cut::after, .button, .button::after, .band-button, .nav-link::before, .tab-mark, .floating-tab span, .switch, .switch span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cut, .cut::after, .button, .button::after, .band-button, .nav-link::before, .tab-mark, .floating-tab span, .switch, .switch span { transition: none; } }

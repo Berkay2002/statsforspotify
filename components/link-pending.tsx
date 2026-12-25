@@ -2,7 +2,7 @@
 
 import { useLinkStatus } from "next/link";
 
-/** Inside a link in a bar: the marker moves there at once, and the old page steps back until the new one is here. The look is in parts.css. */
+/** Inside a link: it answers a tap at once. In a bar the marker moves there, in a list the name gets a thick line. The look is in parts.css, bands.css and lists.css. */
 export function LinkPending() {
   return useLinkStatus().pending ? <i data-waiting hidden /> : null;
 }
