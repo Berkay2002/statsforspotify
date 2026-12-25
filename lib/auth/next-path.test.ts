@@ -10,6 +10,6 @@ test("only a path on this site is accepted after sign-in", () => {
 });
 
 test("only a friend's page is remembered while somebody signs in", () => {
-  assert(isFriendPage("/dashboard/friends/Noah%20Berg/1930"));
-  for (const other of ["/profile", "/dashboard", "/dashboard/friends", "/dashboard/friends/together", "/dashboard/friends/a/1930/x", "/dashboard/friends/a/1930?next=/profile", "/dashboard/friends/a?b/1", "/dashboard/friends/a\\b/1", "//evil.com/dashboard/friends/a/1", "/dashboard/friends/a/1\n"]) assert(!isFriendPage(other), other);
+  for (const page of ["/dashboard/friends/Noah%20Berg/1930", "/dashboard/friends/100%25%20Real/1", "/dashboard/friends/AC%2FDC/1930?type=artist&time_range=short_term&day=2026-09-14"]) assert(isFriendPage(page), page);
+  for (const other of ["/profile", "/dashboard", "/dashboard/friends", "/dashboard/friends/together", "/dashboard/friends/a/1930/x", "/dashboard/friends/a/1930?next=/profile", "/dashboard/friends/a/1930?day=2026-09-14&next=/profile", "/dashboard/friends/a/1930?day=//evil.com", "/dashboard/friends/a/1930?", "/dashboard/friends/a/1930#x", "/dashboard/friends/a?b/1", "/dashboard/friends/a\\b/1", "//evil.com/dashboard/friends/a/1", "/dashboard/friends/a/1\n"]) assert(!isFriendPage(other), other);
 });

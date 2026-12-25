@@ -545,6 +545,103 @@ const flows = {
     await expect(page.getByRole("heading", { name: /Desk Lamp Romance/ }).first()).toBeVisible();
     assert.deepEqual(page.faults, []);
   },
+  async "friends: names with signs in them"() {
+    const name = (now) => sql(`update user_profiles set display_name='${now}' where user_id='${idOf("iris")}'`);
+    const page = await signIn("maja"), guest = await visitor();
+    try {
+      for (const odd of ["100% Real", "50%", "100%ab", "AC/DC", "Ça%2Fé", "🎸🎶", "山田 太郎", "a?b#c", "%41"]) {
+        name(odd);
+        const opened = async (on) => {
+          await on.waitForURL(`${base}/dashboard/friends/${encodeURIComponent(odd)}/7702`, { waitUntil: "commit" });
+          await expect(on.getByRole("heading", { level: 1 })).toHaveText(odd);
+          await expect(on).toHaveTitle(new RegExp(`^${odd.replace(/[?%]/g, "\\$&")}( |$)`));
+        };
+        await page.goto(`${base}/dashboard/friends`);
+        await page.locator('#main a[href$="/7702"]').first().click();
+        await opened(page);
+        await guest.context().clearCookies();
+        await guest.goto(page.url());
+        await guest.goto(`${base}/auth/callback?action=login`);
+        await guest.click('[data-account="maja"]');
+        await opened(guest);
+      }
+      // The longest name in the menu of lists stays on the smallest screen
+      const small = await signIn("maja", { width: 320, height: 640 });
+      await small.goto(`${base}/dashboard/friends/Noah%20Berg/1930`);
+      await small.getByRole("button", { name: /Choose another list/ }).click();
+      const longest = small.getByRole("menuitem", { name: /Wolfeschlegel/ });
+      await longest.scrollIntoViewIfNeeded();
+      for (const part of [small.getByRole("menu"), longest]) {
+        const box = await part.boundingBox();
+        assert(box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 641, JSON.stringify(box));
+      }
+      assert(await longest.evaluate((item) => item.scrollWidth <= item.clientWidth), "the whole name");
+    } finally { name("Iris Okafor"); }
+  },
+  async "friends: months, and a phone on its side"() {
+    const page = await signIn("maja", { width: 1280, height: 844 });
+    /** The months that are printed, and those that touch each other or lie under the grip. */
+    const months = () => page.evaluate(() => {
+      const grip = document.querySelector(".day-grip").getBoundingClientRect(), printed = [], bad = [];
+      for (const el of document.querySelectorAll(".day-name")) {
+        const range = document.createRange(); range.selectNodeContents(el);
+        const word = range.getBoundingClientRect(), box = el.getBoundingClientRect();
+        if (box.width < 1 || word.top > box.top + box.height / 2) continue; // it did not fit, and stands on the line that is cut off
+        if (printed.length && word.left < printed.at(-1).right + 3) bad.push(`${printed.at(-1).text} and ${el.textContent}`);
+        if (word.left < box.left || word.right > box.right) bad.push(`${el.textContent} is cut`);
+        if (word.right > grip.left && word.left < grip.right) bad.push(`${el.textContent} under the grip`);
+        printed.push({ right: word.right, text: el.textContent });
+      }
+      return { bad, printed: printed.length };
+    });
+    for (const at of ["Iris%20Okafor/7702", "Noah%20Berg/1930", "Long%20History/0003"]) {
+      await page.goto(`${base}/dashboard/friends/${at}`);
+      await page.locator(".day-grip").waitFor();
+      for (const size of [100, 200]) for (const width of [320, 390, 768, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, size);
+        for (const key of ["Home", "End"]) {
+          await page.getByRole("slider", { name: "Day" }).press(key);
+          await page.waitForTimeout(250); // the grip glides there
+          const { bad, printed } = await months();
+          assert.deepEqual(bad, [], `${at} at ${width}, ${size} %, ${key}`);
+          if (width >= 1280 && size === 100) assert(printed > 5, `months at ${width}`);
+        }
+      }
+      await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+    }
+    for (const at of ["Iris%20Okafor/7702", "Wolfeschlegelsteinhausenbergerdorff-Montgomery/9999"]) for (const [width, height] of [[844, 390], [932, 430], [740, 360]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${base}/dashboard/friends/${at}`);
+      const seen = () => page.locator(".two-side:not(.two-yours) .two-name").evaluateAll((names) => names.filter((name) => {
+        const { left, width, top, bottom } = name.getBoundingClientRect();
+        return [top + 2, bottom - 2].every((y) => y > 0 && y < innerHeight && document.elementFromPoint(left + width / 2, y)?.closest(".two"));
+      }).length);
+      await expect.poll(seen, `${at} at ${width} x ${height}`).toBeGreaterThanOrEqual(2);
+      for (const top of [80, 120, 160, 200, 240]) {
+        await page.locator("#main").evaluate((main, top) => main.scrollTo({ top, behavior: "instant" }), top);
+        await expect.poll(seen, `${at} at ${width} x ${height}, ${top} down`).toBeGreaterThanOrEqual(4);
+      }
+    }
+  },
+  async "friends: a link leads where it says"() {
+    const page = await signIn("maja"), links = new Map();
+    for (const at of ["Iris%20Okafor/7702", "Noah%20Berg/1930"]) for (const kind of ["artist", "track"]) for (const range of ["short", "medium", "long"]) {
+      await page.goto(`${base}/dashboard/friends/${at}?type=${kind}&time_range=${range}_term`);
+      await page.locator(".two-text").first().waitFor();
+      for (const [href, said] of await page.locator("#main a").evaluateAll((all) => all.map((a) => [a.href, a.textContent.includes("Who had it first")])))
+        if (said || href.includes("item=")) links.set(href, said);
+    }
+    assert(links.size > 40, `${links.size} links`);
+    const all = [...links], wrong = [];
+    await Promise.all([0, 1, 2, 3].map(async (n) => {
+      for (const [href, said] of all.filter((_, i) => i % 4 === n)) {
+        const html = await (await page.request.get(href)).text();
+        if (!said || !/You had|before you/.test(html.replace(/<!-- -->/g, "")) || html.includes("__next-page-redirect")) wrong.push(href);
+      }
+    }));
+    assert.deepEqual(wrong, []);
+  },
   async "friends: without JavaScript, and a broken address"() {
     const page = await signIn("maja", { width: 390, height: 844 });
     await page.waitForLoadState();
@@ -566,6 +663,17 @@ const flows = {
     await plain.goto(`${base}/dashboard/friends/Iris%20Okafor/7702?time_range=medium_term&item=ART007StandIn000000000`);
     await expect(plain.locator(".first .history-shape:first-child path:visible")).not.toHaveCount(0);
     assert.equal(await plain.locator(".first template").count(), 0, "both bands are whole");
+    // Searching, with and without an answer
+    for (const [word, answer] of [["majken", "Majken Strand"], ["zzzz", "Nobody goes by that"]]) {
+      await plain.goto(`${base}/dashboard/friends`);
+      await plain.getByRole("searchbox").fill(word);
+      await plain.getByRole("searchbox").press("Enter");
+      await plain.waitForURL(/q=/);
+      await expect(plain.getByText(answer).first()).toBeVisible();
+      await expect(plain.getByText(/needs JavaScript/).filter({ visible: true })).toHaveCount(0);
+      await expect(plain.locator(".needs-script").filter({ visible: true })).toHaveCount(0);
+      await expect(plain.getByRole("link", { name: "All friends" })).toBeVisible();
+    }
     await plain.context().close();
     for (const broken of ["%E0%A4%A/1", "%/1930"]) {
       const answer = await page.goto(`${base}/dashboard/friends/${broken}`);
@@ -581,6 +689,15 @@ const flows = {
     await page.click('[data-account="stranger"]');
     await page.waitForURL(`${base}${noah}`, { waitUntil: "commit" });
     await expect(page.getByRole("heading", { name: "Noah Berg" })).toBeVisible();
+    // The list and the day of the link stay; a question of any other kind does not
+    for (const [asked, kept] of [["?type=track&day=2026-12-01", "?type=track&day=2026-12-01"], ["?day=2026-12-01&next=//evil.example", ""]]) {
+      await page.context().clearCookies();
+      await page.goto(base + noah + asked);
+      assert.equal(new URL(page.url()).pathname, "/");
+      await page.goto(`${base}/auth/callback?action=login`);
+      await page.click('[data-account="stranger"]');
+      await page.waitForURL(`${base}${noah}${kept}`, { waitUntil: "commit" });
+    }
     // Only that once, and nothing but a friend's page
     await page.context().addCookies([{ name: "after-sign-in", value: "/profile", domain: "localhost", path: "/auth/callback" }]);
     await page.goto(`${base}/auth/callback?action=login`);

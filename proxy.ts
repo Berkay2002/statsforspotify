@@ -29,7 +29,8 @@ export async function proxy(request: NextRequest) {
       url.pathname = "/";
       const start = NextResponse.redirect(url);
       // Somebody with the link to a friend's page comes back to it after signing in (app/(public)/auth/callback)
-      if (isFriendPage(request.nextUrl.pathname)) start.cookies.set("after-sign-in", request.nextUrl.pathname, { httpOnly: true, sameSite: "lax", secure: url.protocol === "https:", path: "/auth/callback", maxAge: 1800 });
+      const { pathname, search } = request.nextUrl, asked = [pathname + search, pathname].find(isFriendPage);
+      if (asked) start.cookies.set("after-sign-in", asked, { httpOnly: true, sameSite: "lax", secure: url.protocol === "https:", path: "/auth/callback", maxAge: 1800 });
       return start;
     }
   }
