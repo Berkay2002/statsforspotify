@@ -92,7 +92,7 @@
   .lane-broad:has(.lane-by) { --under: 4.25rem; }
   /* What happened stands beside the figure, so that the cover can be the largest */
   .lane-broad .lane-note:not(:has(.lane-by)) { position: absolute; top: 0; left: 4.125rem; height: calc(var(--lane) - var(--under)); align-items: flex-end; font-size: min(1.5rem, 6.4cqw); }
-  .lane-broad.lane-long { --under: 5rem; }
+  .lane-broad.lane-long { --under: 4.375rem; }
   .lane-broad .lane-name { --room: calc(var(--flat) - 0.75rem); --most: 2.375rem; --two: 1.25rem; --three: 1.125rem; -webkit-line-clamp: 3; }
   .lane-broad .lane-was { font-size: 3rem; align-self: start; } /* behind the cover while that is shown */
   /* Then and now: last time is only a figure at the edge */
