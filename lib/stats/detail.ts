@@ -8,6 +8,7 @@ import { movementOf } from "./changes";
 import type { Point } from "./history";
 import type { StatsItemType } from "./navigation";
 import { createStatsAccessStore } from "./server";
+import { fetchPlaces } from "./timeline";
 
 type Client = SupabaseClient<Database>;
 
@@ -32,16 +33,6 @@ const PAGE = 1000; // the most rows one answer holds
 const table = (type: StatsItemType) => `${type}_rankings` as "artist_rankings"; // the three views differ only in the prefix of their columns
 const idOf = (type: StatsItemType) => `${type}_id` as "artist_id";
 
-async function everyPage<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
-  const rows: T[] = [];
-  for (;;) {
-    const { data, error } = await page(rows.length, rows.length + PAGE - 1);
-    if (error) throw error;
-    rows.push(...(data ?? []));
-    if ((data?.length ?? 0) < PAGE) return rows;
-  }
-}
-
 async function latestList(supabase: Client, userId: string, range: TimeRange) {
   const { data, error } = await supabase.from("snapshots").select("id, created_at").eq("user_id", userId).eq("time_range", range)
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -64,22 +55,8 @@ export async function fetchSavedItem(supabase: Client, type: StatsItemType, id: 
 }
 
 export async function fetchHistory(supabase: Client, userId: string, type: StatsItemType, id: string, range: TimeRange): Promise<History> {
-  const [lists, places] = await Promise.all([
-    everyPage((from, to) => supabase.from("snapshots").select("id, created_at").eq("user_id", userId).eq("time_range", range).order("created_at").range(from, to)),
-    everyPage((from, to) => supabase.from(table(type)).select("snapshot_id, rank").eq("user_id", userId).eq(idOf(type), id).order("created_at").order("id").range(from, to)),
-  ]);
-  const rankOn = new Map(places.map((row) => [row.snapshot_id, row.rank]));
-  // A list is saved just before its places are, and both are read at once here. So the newest list is asked again: it is on it after all, it is not, or nothing is there yet
-  const newest = lists.at(-1);
-  if (newest && !rankOn.has(newest.id)) {
-    const { data, error } = await supabase.from(table(type)).select(`rank, id:${idOf(type)}` as "rank, id").eq("snapshot_id", newest.id);
-    if (error) throw error;
-    const place = data.find((row) => row.id === id);
-    if (place) { rankOn.set(newest.id, place.rank); places.push({ snapshot_id: newest.id, rank: place.rank }); }
-    if (!data.length) lists.pop();
-  }
-  const points = lists.map((list) => ({ at: list.created_at, rank: rankOn.get(list.id) ?? null }));
-  return { points, latest: lists.at(-1) ?? null, ever: places.length > 0 };
+  const { lists, rankOf } = await fetchPlaces(supabase, userId, type, range, [id]), ranks = rankOf.get(id)!;
+  return { points: lists.map((list) => ({ at: list.created_at, rank: ranks.get(list.id) ?? null })), latest: lists.at(-1) ?? null, ever: ranks.size > 0 };
 }
 
 /** The songs of one artist or album on a saved song list, best first, with what moved since the last visit. */

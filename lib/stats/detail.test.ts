@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fetchHistory } from "./detail";
+import { fetchTimeline } from "./timeline";
 
 type Row = Record<string, unknown>;
 /** A database whose tables change between one question and the next, as while a list is being saved. */
@@ -27,4 +28,14 @@ test("a list whose places are saved while it is read counts with the rank it got
 test("a list without places is left out, and one without this artist says so", async () => {
   assert.deepEqual(await ranks([]), [1]);
   assert.deepEqual(await ranks([{ snapshot_id: "tuesday", artist_id: "b", rank: 1 }]), [1, null]);
+});
+
+test("the overview says the same as the page of an artist, also of one day off the list among hundreds", async () => {
+  const lists = Array.from({ length: 400 }, (_, i) => ({ id: `list ${i}`, created_at: new Date(Date.UTC(2025, 0, 1 + i)).toISOString() }));
+  const places = lists.flatMap(({ id }, i) => (i === 201 ? [{ snapshot_id: id, artist_id: "b", rank: 1 }] : [{ snapshot_id: id, artist_id: "a", rank: 1 + (i % 9) }]));
+  const tables = () => database({ snapshots: [lists], artist_rankings: [places] });
+  const { dates, items } = await fetchTimeline(tables(), "me", "artist", "short_term", ["a", "never"]), { points } = await fetchHistory(tables(), "me", "artist", "a", "short_term");
+  assert.deepEqual(items.map(({ id }) => id), ["a"]);
+  assert.deepEqual(dates.map((at, i) => ({ at, rank: items[0].ranks[i] })), points);
+  assert.equal(points[201].rank, null);
 });
