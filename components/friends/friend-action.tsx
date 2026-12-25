@@ -12,6 +12,9 @@ const FAILED = "That didn’t work, and nothing has changed. Try again in a mome
 const DONE = { follow: "Asked", accept: "You are friends now", reject: "Declined", unfollow: "Done" };
 type To = keyof typeof DONE;
 
+/** What accepting means, said where it is done. */
+export const OpensLists = () => <span className="friend-opens">Friends see your lists, older ones too</span>;
+
 /** Where screen readers hear what a press has done. It has to stand on the page before that. */
 export const Said = () => <p role="status" id="friend-said" className="sr-only" />;
 

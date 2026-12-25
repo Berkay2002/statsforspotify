@@ -5,13 +5,15 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Search } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
-import { FriendAction, Said, SearchPending } from "@/components/friends/friend-action";
+import { FriendAction, OpensLists, Said, SearchPending } from "@/components/friends/friend-action";
 import "@/components/friends/friends.css";
+import { ShareLink } from "@/components/friends/share-link";
 import { PageHeading } from "@/components/page-heading";
 import { SpotifyCredit, SpotifyIcon } from "@/components/spotify-logo";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
-import { latestLists, maySee, parseSearch, relationOf, type Relation, type SavedList } from "@/lib/stats/friends";
+import { maySee, parseSearch, relationOf, type Relation } from "@/lib/stats/friends";
+import { fetchNumberOnes } from "@/lib/stats/friends-time";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Friends" };
@@ -36,8 +38,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const relation = (id: string) => relationOf(user.id, friendships, id);
   const known = others.flatMap((id) => people.find((person) => person.user_id === id) ?? []), me = people.find((person) => person.user_id === user.id);
   const those = (wanted: Relation) => known.filter((person) => relation(person.user_id) === wanted);
-  const friends = those("friends").sort((a, b) => a.display_name.localeCompare(b.display_name)), asked = those("asked");
-  const open = friends.filter((person) => maySee(person.stats_visibility, "friends"));
+  const asked = those("asked"), open = those("friends").filter((person) => maySee(person.stats_visibility, "friends"));
   const field = (
     <Form action="/dashboard/friends" role="search" className="friend-search" scroll={false}>
       <button aria-label="Search"><Search aria-hidden /></button>
@@ -70,7 +71,10 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const ones = await (open.length ? latestLists(supabase, open.map((person) => person.user_id), "artist", "short_term", 1) : new Map<string, SavedList>());
+  const ones = await fetchNumberOnes(supabase, open.map((person) => person.user_id));
+  // Whoever has a new number one stands first, the newest before the others
+  const since = (person: Person) => ones.get(person.user_id)?.since ?? "";
+  const friends = those("friends").sort((a, b) => since(b).localeCompare(since(a)) || a.display_name.localeCompare(b.display_name));
   return (
     <div className="bleed">
       <div className="friend-top"><PageHeading title="Friends" />{field}</div>
@@ -78,17 +82,20 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
       {those("asks").map((person, i) => (
         <section key={person.user_id} className="friend-asks">
           <h2><Link href={hrefOf(person)} ><span dir="auto" translate="no">{person.display_name}</span> #{person.discriminator}</Link> wants to be friends</h2>
-          <p><FriendAction to="accept" userId={person.user_id} name={person.display_name} main={!i}>Accept</FriendAction><FriendAction to="reject" userId={person.user_id} name={person.display_name}>Decline</FriendAction></p>
+          <p><FriendAction to="accept" userId={person.user_id} name={person.display_name} main={!i}>Accept</FriendAction><FriendAction to="reject" userId={person.user_id} name={person.display_name}>Decline</FriendAction>{me?.stats_visibility !== "private" && <OpensLists />}</p>
         </section>
       ))}
       {friends.length + asked.length === 0 ? <p className="friend-rows friend-none">No friends here yet</p> : (
         <ul className="friend-rows">
+          {ones.size > 1 && (
+            <li className="friend-row friend-all"><div><Link href="/dashboard/friends/together" className="friend-name" style={{ "--len": 10, "--half": 6 } as CSSProperties}>All of you</Link></div><ArrowRight className="friend-go" aria-hidden /></li>
+          )}
           {friends.map((person) => {
-            const list = ones.get(person.user_id), one = list?.items[0];
+            const one = ones.get(person.user_id);
             return (
               <Row key={person.user_id} person={person} picture={one && <Cover src={one.imageUrl} eager sizes="(min-width: 768px) 416px, 200px" />}>
                 {one
-                  ? <a href={`https://open.spotify.com/artist/${one.id}`} target="_blank" rel="noreferrer"><SpotifyIcon /><span>Number one{isNow(list!.at) ? "" : `, ${when(list!.at)}`}: <span dir="auto" translate="no">{one.name}</span></span><span className="sr-only">. Open Spotify</span></a>
+                  ? <a href={`https://open.spotify.com/artist/${one.id}`} target="_blank" rel="noreferrer"><SpotifyIcon /><span>{one.since ? "New number one" : isNow(one.at) ? "Number one" : `Number one, ${when(one.at).replaceAll(" ", "\u00a0")}`}: <span dir="auto" translate="no">{one.name}</span></span><span className="sr-only">. Open Spotify</span></a>
                   : <p>{open.includes(person) ? "Nothing saved yet" : "Keeps the lists private"}</p>}
               </Row>
             );
@@ -97,7 +104,12 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
         </ul>
       )}
       <div className="friend-foot">
-        {me && <p>Friends find you as <b translate="no">{me.display_name} #{me.discriminator}</b></p>}
+        {me && (
+          <div className="friend-me">
+            <p>Friends find you as <Link href={hrefOf(me)}><b translate="no">{me.display_name} #{me.discriminator}</b></Link></p>
+            <ShareLink path={hrefOf(me)} name={me.display_name} />
+          </div>
+        )}
         {ones.size > 0 && <SpotifyCredit />}
       </div>
     </div>

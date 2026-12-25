@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { TimeRange } from "@/lib/spotify/types";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
@@ -22,13 +24,15 @@ interface Props {
   leftId?: string; rightId?: string;
   /** The address of this page without a day or an item. */
   here: string;
+  /** Who may stand at the right, when there is a choice. */
+  choice: { name: string; href: string }[] | false;
 }
 
 /**
  * Their top ten down the left edge and yours down the right, on any day on which both have a saved list. What you share runs through as one
  * band, in ink; the rest stops on its own side. The bands glide to their places on the day under the finger, from wherever they are.
  */
-export function AnyDay({ data: { names, days, newest }, start, kind, range, name, other, leftId, rightId, here }: Props) {
+export function AnyDay({ data: { names, days, newest }, start, kind, range, name, other, leftId, rightId, here, choice }: Props) {
   const depth = useMemo(() => Math.max(...days.map(({ left, right }) => Math.max(left.length, right.length))), [days]);
   const closest = useMemo(() => closestDay(days), [days]);
   const look = (index: number, inksBefore?: ReadonlyMap<string, number>) => {
@@ -132,11 +136,12 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
       })}
     </ol>
   );
-  const head = (whose: string, at: string | null) => <p><span>{whose}</span>{index === today && at && !isNow(at) && <span>, {when(at)}</span>}</p>;
+  const date = (at: string | null) => index === today && at && !isNow(at) && <span>, {when(at)}</span>;
+  const head = (whose: string, at: string | null) => <p><span>{whose}</span>{date(at)}</p>;
   return (
     <div className="two-time">
       <div ref={root} className={alone ? "two two-alone" : "two"} style={{ "--depth": depth } as CSSProperties}>
-        <div className="two-heads">{head(`${name}’s list`, newest[0])}{!alone && head(other ? `${other}’s` : "Yours", newest[1])}</div>
+        <div className="two-heads">{head(`${name}’s list`, newest[0])}{choice ? <Beside choice={choice} whose={alone ? "Compare" : other ? `${other}’s` : "Yours"}>{!alone && date(newest[1])}</Beside> : !alone && head("Yours", newest[1])}</div>
         <div className="two-lanes">
           {/* Unprinted first, then ink, the first ink on top. Always solid: a band may move, but never fade or show another through */}
           <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden>
@@ -148,6 +153,18 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
       </div>
       {today > 0 && <DayControl days={days} now={newest.every((at) => !at || isNow(at))} index={index} closest={closest} here={here} onDay={go} />}
     </div>
+  );
+}
+
+/** Whose list stands at the right: the words are the button. */
+function Beside({ choice, whose, children }: { choice: { name: string; href: string }[]; whose: string; children: ReactNode }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="two-choice" suppressHydrationWarning aria-label={`${whose}. Choose another list`}><span>{whose}</span>{children}<ChevronDown aria-hidden /></DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {choice.map(({ name, href }) => <DropdownMenuItem key={href} asChild><Link href={href} replace scroll={false} prefetch={false}><span dir="auto" translate="no">{name}</span></Link></DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

@@ -311,7 +311,7 @@ const flows = {
     /** What a page sends: the first answer and the one for a click inside the app. */
     const sent = async (page, path) => (await Promise.all([{}, { RSC: "1" }].map(async (headers) => (await page.request.get(base + path, { headers })).text()))).join("\n");
     const traces = (text) => [...new Set([...(text.match(/(ART|TRK|ALB)\d{3}StandIn/g) ?? []), ...names.filter((name) => text.includes(name) || text.includes(name.replaceAll("&", "&amp;")))])];
-    const asked = ["", "?type=track", "?time_range=medium_term", "?type=track&time_range=long_term"];
+    const asked = ["", "?type=track", "?time_range=medium_term", "?type=track&time_range=long_term", "?day=2026-01-01", `?item=${ARTIST}`, `?with=${idOf("iris")}`, `?with=${idOf("noah")}&item=${ARTIST}&day=2026-01-01`];
     const closed = async (page, key, says) => {
       for (const text of await Promise.all(asked.map((query) => sent(page, address(key) + query)))) {
         assert(text.includes(says), `${key}: the page says "${says}"`);
@@ -341,8 +341,36 @@ const flows = {
     const shown = [...new Set(["noah", "iris", "long", "worst"].map(first))].sort();
     assert.deepEqual(ids(await sent(maja, "/dashboard/friends")), shown);
     assert.deepEqual(ids(await sent(maja, "/dashboard/friends?q=o")), []);
+
+    // Beside a friend stands only another friend with open lists. Everybody else is as if no one had been asked for.
+    const plain = traces(await sent(maja, address("iris"))).sort();
+    for (const key of ["tomas", "stranger", "elif"]) {
+      const text = await sent(maja, `${address("iris")}?with=${idOf(key)}`), name = accounts.find((a) => a.key === key).name;
+      assert.deepEqual(traces(text).sort(), plain, `with=${key} changes the page`);
+      assert(!text.includes(name) && !text.includes(idOf(key)), `with=${key} gives the name away`);
+    }
+    assert.notDeepEqual(traces(await sent(maja, `${address("iris")}?with=${idOf("noah")}`)).sort(), plain, "a friend with open lists does stand there");
+
+    // All of you: nobody whose lists are closed, not even as a number
+    const together = "/dashboard/friends/together", all = await sent(maja, together);
+    for (const name of ["Noah", "Iris", "Long", "Wolfeschlegelsteinhausenbergerdorff"]) assert(all.includes(name));
+    for (const gone of ["Tomas", idOf("tomas"), "Elif", idOf("elif"), "Majken"]) assert(!all.includes(gone), `${gone} is in the picture of all`);
+    assert(all.includes("of your five top"), "five lists, and nobody counted who isn’t there");
+    assert.deepEqual(traces(await sent(stranger, together)), [], "without friends there is nothing");
+    // A guess at somebody's number does not give the name away
+    const guess = await sent(stranger, "/dashboard/friends/Guess/0058");
+    assert(!guess.includes("Tomas"));
+
+    // Your own page says who sees it, and shows a person with closed lists what others see: nothing
+    assert((await sent(maja, address("maja"))).includes("Only friends see this"));
+    const tomas = await signIn("tomas"), own = await sent(tomas, address("tomas"));
+    assert(own.includes("Only you see your lists") && own.includes("Keeps the lists private"));
+    assert.deepEqual(traces(own), []);
+
     sql(`update user_profiles set stats_visibility='private' where user_id='${idOf("noah")}'`);
     await closed(maja, "noah", "Keeps the lists private"); // changing one's mind works at once
+    assert(!(await sent(maja, together)).includes("Noah"));
+    assert.deepEqual(traces(await sent(maja, `${address("iris")}?with=${idOf("noah")}`)).sort(), plain);
     assert(!ids(await sent(maja, "/dashboard/friends")).includes(first("noah")));
     sql(`update user_profiles set stats_visibility='followers' where user_id='${idOf("noah")}'`);
   },
@@ -350,15 +378,20 @@ const flows = {
     const page = await signIn("maja", { width: 390, height: 844 });
     const button = (name) => page.getByRole("button", { name }), between = (a, b) => sql(`select status from friendships where user_id='${idOf(a)}' and friend_id='${idOf(b)}'`);
     await page.goto(`${base}/dashboard/friends`);
-    await button("Accept: Elif Demir").click();
+    const focused = () => page.evaluate(() => document.activeElement.textContent), said = page.locator("#friend-said");
+    await expect(page.getByText("Friends see your lists, older ones too")).toBeVisible();
+    await button("Accept: Elif Demir").press("Enter");
     await expect(button("Accept: Elif Demir")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Elif Demir" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Elif Demir" })).toBeFocused(); // the keyboard goes on from the new friend
+    await expect(said).toHaveText("You are friends now");
     assert.equal(between("elif", "maja"), "accepted");
     await page.getByRole("searchbox").fill("majken #22");
     await page.keyboard.press("Enter");
     await expect(page.getByText("1 found")).toBeVisible();
-    await button("Ask to be friends: Majken Strand").click();
-    await expect(button("Take back: Majken Strand")).toBeVisible();
+    await button("Ask to be friends: Majken Strand").press("Enter");
+    await expect(button("Take back: Majken Strand")).toBeFocused();
+    await expect(said).toHaveText("Asked");
     assert.equal(between("maja", "stranger"), "pending");
     await button("Take back: Majken Strand").click();
     await expect(button("Ask to be friends: Majken Strand")).toBeVisible();
@@ -376,8 +409,74 @@ const flows = {
     await page.getByRole("alertdialog").getByRole("button", { name: "Unfriend" }).click();
     await expect(page.getByText("Only friends see the lists")).toBeVisible();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect.poll(focused).toBe("Noah Berg");
     assert.equal(between("maja", "noah"), "");
+    // A request that is taken back while the page is open
+    sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("noah")}','${idOf("maja")}','pending')`);
+    await page.goto(`${base}/dashboard/friends`);
+    sql(`delete from friendships where user_id='${idOf("noah")}' and friend_id='${idOf("maja")}'`);
+    await button("Accept: Noah Berg").click();
+    await expect(page.getByText("This request has been taken back")).toBeVisible();
+    await expect(button("Accept: Noah Berg")).toHaveCount(0);
+    sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("noah")}','${idOf("maja")}','accepted')`);
     assert.deepEqual(page.faults, []);
+  },
+  async "friends: any day"() {
+    const page = await signIn("maja", { width: 390, height: 844 }), iris = `${base}/dashboard/friends/Iris%20Okafor/7702`;
+    const day = () => new URL(page.url()).searchParams.get("day"), slider = page.getByRole("slider", { name: "Day" });
+    const list = () => page.getByRole("list", { name: "Iris’s list" }).getByRole("listitem").allInnerTexts();
+    const requests = [];
+    await page.goto(iris);
+    await expect(slider).toHaveAttribute("aria-valuetext", /^(Today|Latest), \d+ in common$/);
+    const today = await list();
+    page.on("request", (request) => { if (/friends|rest|rankings/.test(request.url())) requests.push(request.url()); });
+    const track = page.locator(".day-track");
+    await track.scrollIntoViewIfNeeded();
+    const box = await track.boundingBox(), middle = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.95, middle);
+    await page.mouse.down();
+    for (let x = 0.95; x > 0.3; x -= 0.05) await page.mouse.move(box.x + box.width * x, middle);
+    await page.mouse.up();
+    await expect.poll(day).toMatch(/^\d{4}-\d\d-\d\d$/);
+    const [there, then] = [day(), await list()];
+    assert.notDeepEqual(then, today);
+    assert.deepEqual(requests, [], "the days are already here");
+    await page.reload();
+    assert.equal(day(), there);
+    assert.deepEqual(await list(), then, "the day survives a reload");
+    await page.getByRole("link", { name: /^Closest: / }).click();
+    await expect.poll(day).not.toBe(there);
+    const said = await page.getByRole("link", { name: /^Closest: / }).innerText();
+    assert.equal((await slider.getAttribute("aria-valuetext")), said.replace("Closest: ", ""));
+    await slider.press("End");
+    await expect.poll(day).toBe(null);
+    await slider.press("ArrowLeft");
+    await expect.poll(day).not.toBe(null);
+    await page.goto(`${iris}?day=nonsense&item=nonsense&with=nonsense`);
+    assert.deepEqual(await list(), today);
+    // Who had it first, reached from a row, and the way back
+    await page.goto(`${iris}?time_range=medium_term&item=ART007StandIn000000000`);
+    await expect(page.getByRole("heading", { name: /^You had Ferro Norte 3.months before Iris$/ })).toBeVisible();
+    await page.getByRole("link", { name: "Iris’s list" }).click();
+    await expect(page.getByRole("heading", { name: "Iris Okafor" })).toBeVisible();
+    assert.deepEqual(page.faults, []);
+  },
+  async "friends: a link to your page"() {
+    const page = await visitor(), noah = "/dashboard/friends/Noah%20Berg/1930";
+    await page.goto(base + noah); // signed out: the start page, and after signing in the friend's
+    assert.equal(new URL(page.url()).pathname, "/");
+    await page.goto(`${base}/auth/callback?action=login`);
+    await page.click('[data-account="stranger"]');
+    await page.waitForURL(`${base}${noah}`, { waitUntil: "commit" });
+    await expect(page.getByRole("heading", { name: "Noah Berg" })).toBeVisible();
+    await page.goto(`${base}/auth/callback?action=login`); // only that once
+    await page.click('[data-account="stranger"]');
+    await page.waitForURL(`${base}/dashboard`, { waitUntil: "commit" });
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(`${base}/dashboard/friends`);
+    await page.getByRole("button", { name: "Share your link" }).click();
+    await expect(page.getByText("Link copied")).toBeVisible();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), `${base}/dashboard/friends/Majken%20Strand/2201`);
   },
   async "who sees whose lists"() {
     // What the database itself lets a person read: lists of the owner, how many profiles, and whether the summaries open.

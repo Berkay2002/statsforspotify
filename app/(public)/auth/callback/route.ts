@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/spotify/api";
 import { rememberSignInKey } from "@/lib/spotify/connection";
@@ -69,7 +70,9 @@ export async function GET(request: Request) {
     console.error("[Auth Callback] Failed to finish the sign-in:", syncError);
   }
 
-  return NextResponse.redirect(`${origin}${safeNextPath(searchParams.get("next"))}`);
+  const jar = await cookies(), asked = jar.get("after-sign-in")?.value ?? null;
+  if (asked) jar.delete({ name: "after-sign-in", path: "/auth/callback" });
+  return NextResponse.redirect(`${origin}${safeNextPath(searchParams.get("next") ?? asked)}`);
 }
 
 /** The refresh token lets the nightly job collect lists, and lets us renew the access key after its first hour. */
