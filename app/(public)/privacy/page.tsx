@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const permissions = [
   { why: "Your top artists and songs", names: "user-top-read" },
   { why: "Which artists you follow, and following or unfollowing one when you press the button", names: "user-follow-read, user-follow-modify" },
-  { why: "Playing songs here, which needs Spotify Premium, and showing what plays on your other devices", names: "streaming, user-read-playback-state, user-modify-playback-state" },
+  { why: "What your Spotify plays and on which device, and sending it play, pause, next and the like when you press", names: "user-read-playback-state, user-modify-playback-state" },
   { why: "Your email address, to recognise your account", names: "user-read-email" },
 ];
 
@@ -20,23 +20,24 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy policy" updated="25 December 2026"
       short={[
-        "We read your top artists and songs from Spotify, and save a copy so you can see how they change.",
+        `${APP_NAME} reads your top artists and songs from Spotify, and saves a copy so you can see how they change.`,
         "You decide who sees your lists: everyone, only friends, or nobody.",
         "You can export your lists and delete everything yourself, at any time.",
         "We don’t sell anything about you and show no adverts.",
       ]}
     >
       <LegalPart id="collect" title="What we collect">
-        <p>When you connect Spotify we receive and save:</p>
+        <p>When you connect your Spotify account to {APP_NAME} we receive and save:</p>
         <ul>
           <li>Your Spotify user ID, your name and picture there, and the email address if Spotify sends it.</li>
           <li>Your top artists, songs and albums for three periods, with the date we read them. That happens when you open the app, and once every morning for as long as Spotify is connected. We may also keep totals per artist that are counted from these lists.</li>
           <li>A key from Spotify that lets the app do what you allowed.</li>
           <li>What you do here: your friends in this app and who may see your lists.</li>
         </ul>
+        <p>While the app is open, we ask Spotify what you are playing and on which device, and show it here. Play, pause, next and the other buttons are sent to your Spotify only when you press them. We save none of this.</p>
       </LegalPart>
       <LegalPart id="use" title="What we use it for">
-        <p>To show you your lists and how they have moved. To let friends see them, if you allow it. To play songs when you press play. Nothing else. Our collection and use of your data follows this policy.</p>
+        <p>To show you your lists and how they have moved. To show them to the people you choose. To show what your Spotify plays, and steer it when you press. Nothing else. Our collection and use of your data follows this policy.</p>
       </LegalPart>
       <LegalPart id="permissions" title="What we ask Spotify for">
         <dl>{permissions.map(({ why, names }) => <div key={names}><dt>{why}</dt><dd translate="no">{names}</dd></div>)}</dl>
@@ -45,22 +46,22 @@ export default function PrivacyPage() {
       <LegalPart id="who" title="Who sees your lists">
         <p>You choose <a href="/profile">in your settings</a>:</p>
         <dl>
-          <div><dt>Everyone</dt><dd>Everyone who is signed in here may see them.</dd></div>
-          <div><dt>Only friends</dt><dd>People you are friends with here: one has asked, the other has said yes. New accounts start here.</dd></div>
+          <div><dt>Everyone</dt><dd>Everyone who is signed in here sees your lists, older ones too.</dd></div>
+          <div><dt>Only friends</dt><dd>Your friends here see your lists, older ones too. You are friends when one has asked and the other has said yes. New accounts start here.</dd></div>
           <div><dt>Only me</dt><dd>Nobody but you.</dd></div>
         </dl>
         <p>Whatever you choose, other people can find you by your name here and see your picture.</p>
       </LegalPart>
       <LegalPart id="help" title="Who helps us">
-        <p>Supabase stores the data and handles sign-in. Vercel runs the site. Spotify provides the lists, the pictures and the player. They handle data only to provide the service. We don’t sell your data or pass it on for advertising.</p>
+        <p>Supabase stores the data and handles sign-in. Vercel runs the site. Spotify provides the lists and the pictures. They handle data only to provide the service. We don’t sell your data or pass it on for advertising.</p>
       </LegalPart>
       <LegalPart id="browser" title="Cookies and your browser">
         <dl>
           <div><dt>Needed</dt><dd>The cookies that keep you signed in (Supabase), one that holds Spotify’s key for its first hour, and one that remembers the days of your two latest visits, so we can show what has changed since then.</dd></div>
-          <div><dt>Your choices</dt><dd>Light or dark mode, the player’s settings and place, whether you have closed a message, and your answer about statistics.</dd></div>
+          <div><dt>Your choices</dt><dd>Light or dark mode, whether you see what’s playing, whether you have closed a message, and your answer about statistics.</dd></div>
           <div><dt>Only if you say yes</dt><dd>Vercel Analytics and Speed Insights, which tell us how the site is used and how fast it is.</dd></div>
         </dl>
-        <p>No advertising cookies. When you play a song here, Spotify’s player loads and may store its own.</p>
+        <p>No advertising cookies.</p>
         <p>You can clear everything in your browser’s settings, and change your answer about statistics here.</p>
         <div><h3 id="statistics" className="font-semibold">Measure my visits</h3><StatisticsChoice labelledBy="statistics" /></div>
       </LegalPart>

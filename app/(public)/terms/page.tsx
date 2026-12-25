@@ -12,16 +12,16 @@ export default function TermsPage() {
     <LegalPage
       title="Terms" updated="25 December 2026" numbered
       short={[
-        "The app reads your Spotify lists and remembers them for you.",
+        `${APP_NAME} reads your Spotify lists and remembers them for you.`,
         "It is an independent project, not Spotify’s. It may be wrong, or be down.",
         "Behave decently, and don’t try to get at other people’s data.",
       ]}
     >
       <LegalPart id="agreeing" title="Agreeing">
-        <p>By connecting your Spotify account you agree to these terms and to the <a href="/privacy">privacy policy</a>. If you don’t agree, don’t connect.</p>
+        <p>By connecting your Spotify account to {APP_NAME} you agree to these terms and to the <a href="/privacy">privacy policy</a>. If you don’t agree, don’t connect.</p>
       </LegalPart>
       <LegalPart id="does" title="What the app does">
-        <p>It shows your top artists, songs and albums as Spotify ranks them, saves copies of the lists, and shows how they change. Friends can see your lists if you allow it. With Spotify Premium you can play songs.</p>
+        <p>{APP_NAME} shows your top artists, songs and albums as Spotify ranks them, saves copies of the lists, and shows how they change. You choose who can see yours: everyone who is signed in, only friends, or nobody. Play starts the song in your own Spotify, or opens it there.</p>
       </LegalPart>
       <LegalPart id="account" title="Your Spotify account">
         <p>You need one, and Spotify’s own terms apply to it. Spotify can limit which accounts may use the app.</p>
@@ -44,7 +44,7 @@ export default function TermsPage() {
         <p>We make no warranties or representations on behalf of Spotify, and disclaim all implied warranties for the Spotify Platform, Spotify’s service and Spotify’s content, including merchantability, fitness for a particular purpose and non-infringement.</p>
       </LegalPart>
       <LegalPart id="responsibility" title="Responsibility">
-        <p>We are responsible for this app. Spotify and other third parties are not liable for it. As far as the law allows, we are not liable for indirect losses from using it, or not being able to. Your rights as a consumer are not affected.</p>
+        <p>We are responsible for {APP_NAME}. Spotify and other third parties are not liable for it. As far as the law allows, we are not liable for indirect losses from using it, or not being able to. Your rights as a consumer are not affected.</p>
       </LegalPart>
       <LegalPart id="spotify" title="Spotify’s rights in this agreement">
         <p>Spotify is a third party beneficiary of these terms and may enforce them directly.</p>
