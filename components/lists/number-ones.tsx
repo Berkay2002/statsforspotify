@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { Fragment, type CSSProperties } from "react";
+import { LinkPending } from "@/components/link-pending";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { widthOf } from "@/lib/stats/bands";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
@@ -44,7 +45,7 @@ export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; 
           <h2 className="ones-title">Your number ones <ChevronDown aria-hidden /></h2>
           <div aria-hidden>{ROOMS.map(([name, unit]) => strip(name, unit))}{strip("ones-wide")}</div>
         </summary>
-        <ol>{parts.map((part) => <li key={part.from}><Link href={statsDetailHref(kind, part.id, range)} dir="auto">{part.name}</Link><span>{when(part)}</span></li>)}</ol>
+        <ol>{parts.map((part) => <li key={part.from}><Link href={statsDetailHref(kind, part.id, range)} dir="auto">{part.name}<LinkPending /></Link><span>{when(part)}</span></li>)}</ol>
       </details>
       <SpotifyCredit />
     </section>

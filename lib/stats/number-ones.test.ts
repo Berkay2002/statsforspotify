@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayWithYear, inkReigns, labelsOf, monthsText, reignsOf, stripOf } from "./number-ones";
+import { dayWithYear, inkReigns, labelsOf, monthsText, reignsOf, showsAYear, stripOf } from "./number-ones";
 
 const now = new Date("2026-12-25T10:00:00Z");
 const lists = (...all: [string, string][]) => all.map(([name, date]) => ({ id: name, name, at: `${date}T06:00:00Z` }));
@@ -8,6 +8,19 @@ const lists = (...all: [string, string][]) => all.map(([name, date]) => ({ id: n
 test("lists in a row with the same artist are one reign", () => {
   const reigns = reignsOf(lists(["A", "2026-12-01"], ["A", "2026-12-02"], ["B", "2026-12-03"], ["A", "2026-12-04"]), now);
   assert.deepEqual(reigns.map(({ id, from, to }) => [id, from.slice(8, 10), to.slice(8, 10)]), [["A", "01", "02"], ["B", "03", "03"], ["A", "04", "04"]]);
+});
+
+test("whoever Spotify has renamed has the new name everywhere", () => {
+  const renamed = lists(["A", "2026-12-01"], ["B", "2026-12-02"], ["A", "2026-12-03"], ["A", "2026-12-04"]).map((list, i) => (i === 3 ? { ...list, name: "New A" } : list));
+  assert.deepEqual(reignsOf(renamed, now).map(({ id, name }) => [id, name]), [["A", "New A"], ["B", "B"], ["A", "New A"]]);
+});
+
+test("no strip when nothing is left of the year but the last days", () => {
+  const shows = (...all: [string, string][]) => showsAYear(stripOf(reignsOf(lists(...all), now), now));
+  assert.equal(shows(["A", "2025-10-01"], ["A", "2025-10-02"], ["B", "2026-12-25"]), false);
+  assert.equal(shows(["A", "2025-10-01"], ["A", "2025-10-02"]), false); // Spotify is down after a year away
+  assert.equal(shows(["A", "2025-10-01"], ["A", "2025-10-02"], ["B", "2026-07-01"], ["B", "2026-07-02"], ["C", "2026-12-25"]), true);
+  assert.equal(shows(["A", "2026-12-24"], ["B", "2026-12-25"]), true);
 });
 
 test("the strip is the last year without holes, except where no list was saved for a long time", () => {

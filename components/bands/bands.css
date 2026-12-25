@@ -59,7 +59,7 @@
 .lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.6875rem; /* half the height of the mark is free on each side of it */ height: 100%; }
 .cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; }
 @media (width >= 62.5rem) { .cover { border-radius: 8px; } } /* Spotify's design guidelines: 4 px on small and medium screens, 8 px on large ones */
-.cover-none { background: color-mix(in srgb, currentColor 22%, transparent); }
+.cover-none { display: grid; place-items: center; background: color-mix(in srgb, currentColor 22%, transparent); }
 /* The cover is the link to Spotify, whose logo stands above the picture. Their mark is only there where a cover is not. */
 .spotify-icon { flex: none; width: 21px; height: auto; color: light-dark(#000, #fff); }
 .lane-link:not(:has(.cover-none)) .spotify-icon, .lane-link .cover-none { display: none; }
@@ -214,13 +214,16 @@
 .more-rows[open] summary { display: none; }
 .more-rows .rank-rows { padding-top: 0; }
 @media (hover: hover) and (pointer: fine) { .rank-row-text:hover .rank-row-name, .more-rows summary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; } }
+/* Pressed, and the next page is on its way */
+.rank-row-text:has([data-waiting]) .rank-row-name { text-decoration: underline 0.16em var(--accent); text-underline-offset: 0.12em; }
 @container rows (min-width: 59rem) { .rank-row { --column: calc(50cqi - 1.5rem); } }
 /* Text twice as large on a phone: the move goes under the name */
 @container rows (max-width: 16rem) {
   .rank-row { --side: 2.75rem; --figure: 2rem; }
   .rank-row-text { grid-template-columns: var(--figure) minmax(0, 1fr); column-gap: 0.375rem; }
   .rank-row-move { grid-column: 2; grid-row: 2; }
-  .rank-row-by { grid-row: 3; }
+  .rank-row-text:has(.rank-row-by) .rank-row-rank { grid-row: 1; }
+  .rank-row-text:has(.rank-row-move) .rank-row-by { grid-row: 3; }
   .rank-row-rank { font-size: 1.75rem; }
 }
 

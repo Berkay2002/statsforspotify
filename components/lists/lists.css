@@ -5,17 +5,18 @@
 /* The name and the period ---------------------------------------------------------------------------------------------- */
 .list-heading { display: flex; flex-direction: column; padding: 0.25rem var(--gutter) 0.75rem; }
 .list-heading h1 { font: 400 min(var(--most, 3.75rem), calc((100cqw - 2 * var(--gutter)) / var(--len) / 0.47))/1 var(--font-poster); }
-.list-tabs { display: flex; align-items: center; gap: 0.75rem; }
-.list-tabs .tabs { flex: 1; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0; min-height: 3rem; }
+.list-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.list-tabs .tabs { flex: 1 0 auto; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0 0.75rem; min-height: 3rem; }
 .list-tabs .tab { justify-content: flex-start; min-height: 3rem; font: 400 min(1.5rem, 7cqw)/1 var(--font-poster); }
 .list-tabs .tab::after { inset: auto -0.25rem 0.25rem 0; background: var(--accent); }
 .list-tabs .tab[aria-current] { font-weight: 400; }
 :is(.list-tabs, .ones) .spotify-credit > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
 @container list (min-width: 48rem) {
-  .list-heading { --most: 7rem; flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 2.5rem; padding-block: 0.5rem 2.25rem; }
-  .list-heading h1 { font-size: min(var(--most), 11cqw); line-height: 0.95; }
-  .list-tabs { gap: 3rem; margin-bottom: 0.375rem; }
-  .list-tabs .tabs { gap: 2.75rem; }
+  /* The periods stand at the right of the name, or on a line of their own where they have no room: the name takes all that is over, and an own line is filled by the tabs and the logo */
+  .list-heading { --most: 7rem; flex-flow: row wrap; align-items: flex-end; gap: 0.5rem 2.5rem; padding-block: 0.5rem 2.25rem; }
+  .list-heading h1 { flex: 9999 0 auto; font-size: min(var(--most), 11cqw); line-height: 0.95; white-space: nowrap; }
+  .list-tabs { flex: 1 0 auto; justify-content: space-between; gap: 3rem; margin-bottom: 0.375rem; }
+  .list-tabs .tabs { flex: none; gap: 2.75rem; }
   .list-tabs .tab { font-size: 1.875rem; }
 }
 
@@ -86,7 +87,6 @@
 .lead-by { display: flex; align-items: baseline; gap: 0.35em; line-height: 1.25; }
 .lead-move { font: 400 1.75rem/1.2 var(--font-poster); }
 .lead-picture { position: relative; grid-area: 1 / 2 / 3 / 3; }
-.lead-picture .spotify-icon { position: absolute; top: 0.375rem; right: calc(100% + 0.375rem); }
 @container lead (min-width: 37rem) {
   .lead-name { --room: calc(100cqw - var(--gutter) - var(--side) - 0.625rem); }
   .lead { --side: min(68cqw, 70dvh, 40rem); --most: 5rem; --two: 2.25rem; --least: 2rem; }
@@ -131,18 +131,25 @@
 }
 @container list (20rem <= width < 37rem) {
   .places[data-few] .rank-row:only-child { --side: 44cqw; }
+  /* Without the strip above them both grow */
+  .places[data-few]:has(.rank-row:only-child):not(.ones ~ *) :is(.lead, .rank-row) { --side: clamp(44cqw, (100dvh - 22rem) / 2, 60cqw); }
 }
 @container list (min-width: 68.75rem) {
   .rank-row:only-child .rank-row-text { padding-bottom: 4rem; }
   .rank-row:only-child .rank-row-rank { font-size: 5rem; }
 }
-/* One name on a phone: its picture over the whole width */
+/* One name on a phone or an upright tablet: its picture over the whole width */
 @container list (width < 37rem) {
   .places[data-few]:not(:has(.rank-rows)) .lead { --side: 0rem; grid-template: auto auto auto / minmax(0, 1fr); }
   .places[data-few]:not(:has(.rank-rows)) :is(.lead-text, .lead-picture) { grid-area: auto; }
   .places[data-few]:not(:has(.rank-rows)) .lead-picture .cover { width: 100%; height: auto; }
-  .places[data-few]:not(:has(.rank-rows)) .lead-picture .spotify-icon { inset: auto 0.375rem calc(100% + 0.375rem) auto; }
 }
+@media (orientation: portrait) { @container list (37rem <= width < 68.75rem) {
+  .places[data-few]:not(:has(.rank-rows)) .lead { --side: 0rem; grid-template: auto auto auto / minmax(0, 1fr); }
+  .places[data-few]:not(:has(.rank-rows)) :is(.lead-text, .lead-picture) { grid-area: auto; }
+  .places[data-few]:not(:has(.rank-rows)) .lead-picture .cover { width: 100%; height: auto; }
+  .places[data-few]:not(:has(.rank-rows)) .lead-text { padding-block: 1rem; }
+} }
 /* Text twice as large on a phone: the name gets a line of its own */
 @container lead (max-width: 17rem) {
   .lead { grid-template: auto auto / 1fr auto; }
@@ -165,13 +172,30 @@
   .genre-name { font-size: 3rem; }
   .genre-artists a { width: 6.25rem; }
 }
-@container list (min-width: 68.75rem) {
-  .genre-rows[data-few] { --side: clamp(5rem, (100dvh - 16.5rem) / var(--rows) - 0.3125rem, 16rem); grid-template-columns: minmax(0, 1fr); gap: 0.3125rem; padding: 0; }
-  .genre-rows[data-few] .genre { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-left: var(--gutter); background: var(--surface); }
-  .genre-rows[data-few] .genre-name { font-size: min(var(--side) * 0.4, 6rem); }
+/* Few genres: broad filled rows that share the screen. Text twice as large on a phone keeps the ordinary ones */
+@container list (min-width: 20rem) {
+  .genre-rows[data-few] { --above: 19rem; --side: clamp(5rem, min((100dvh - var(--above)) / var(--rows) - 0.3125rem, 60cqw / var(--artists)), 40rem); grid-template-columns: minmax(0, 1fr); gap: 0.3125rem; padding: 0; }
+  .genre-rows[data-few] .genre { --room: calc(100cqw - var(--gutter) - var(--own) * (var(--side) + 0.3125rem) - 0.75rem); --tall: calc(var(--side) * 0.36); grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-left: var(--gutter); background: var(--surface); }
+  .genre-rows[data-few] .genre:has(a + a) { --tall: calc(var(--side) * 0.28); }
+  .genre-rows[data-few] .genre-name { font-size: clamp(1.25rem, min(var(--tall), var(--room) / var(--word) / 0.465), 6rem); }
   .genre-rows[data-few] .genre-artists { flex-wrap: nowrap; }
   .genre-rows[data-few] .genre-artists a { width: var(--side); }
 }
+@container list (min-width: 37rem) { .genre-rows[data-few] { --above: 16.5rem; } }
+@container list (20rem <= width < 37rem) {
+  .genre-rows[data-few~="phone"] .genre { --room: calc(100cqw - 2 * var(--gutter)); --tall: 3.25rem; grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .genre-rows[data-few~="phone"] .genre-text { padding: 0.75rem var(--gutter) 0; }
+  .genre-rows[data-few~="phone"] .genre-artists a { flex: 1; width: auto; }
+}
+@media (orientation: portrait) { @container list (37rem <= width < 68.75rem) {
+  .genre-rows[data-few~="tablet"] .genre { --room: calc(100cqw - 2 * var(--gutter)); --tall: 4.5rem; grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .genre-rows[data-few~="tablet"] .genre-text { padding: 0.75rem var(--gutter) 0; }
+  .genre-rows[data-few~="tablet"] .genre-artists a { flex: 1; width: auto; }
+} }
+
+/* Pressed, and the next page is on its way */
+.lead-text:has([data-waiting]) .lead-name, .ones li a:has([data-waiting]) { text-decoration: underline 0.16em var(--accent); text-underline-offset: 0.12em; }
+.genre-artists a:has([data-waiting]) { outline: 4px solid var(--accent); }
 
 /* Before Spotify has answered -------------------------------------------------------------------------------------------- */
 .list-loading .cover { background: var(--surface); }
