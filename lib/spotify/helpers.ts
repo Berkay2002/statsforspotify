@@ -1,6 +1,9 @@
 import { getTopArtists, getTopTracks, getTopAlbums } from "./api";
 import type { RankedArtist, RankedTrack, RankedAlbum, TimeRange } from "./types";
+import { cache } from "react";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { comparisonCutoff, VISIT_COOKIE } from "@/lib/stats/since";
 
 /**
  * Common type for items that can be fetched across time ranges
@@ -39,44 +42,28 @@ function addPreviousRank<TItem extends { id: string }>(
   }));
 }
 
-async function fetchLatestSnapshotId(
-  supabase: SupabaseServerClient,
-  userId: string,
-  timeRange: TimeRange
-): Promise<string | null> {
-  const { data: snapshot, error } = await supabase
-    .from("snapshots")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("time_range", timeRange)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    console.error("[helpers] Error fetching latest snapshot:", error);
-    return null;
-  }
-
-  return snapshot?.id ?? null;
-}
-
-async function fetchLatestSnapshotIdsByTimeRange(
+/** The saved list of each range that "last time" means: see lib/stats/since.ts. */
+export const fetchComparisonSnapshots = cache(async (
   supabase: SupabaseServerClient,
   userId: string
-): Promise<Partial<Record<TimeRange, string>>> {
-  const [shortTermId, mediumTermId, longTermId] = await Promise.all([
-    fetchLatestSnapshotId(supabase, userId, "short_term"),
-    fetchLatestSnapshotId(supabase, userId, "medium_term"),
-    fetchLatestSnapshotId(supabase, userId, "long_term"),
-  ]);
-
-  return {
-    ...(shortTermId ? { short_term: shortTermId } : {}),
-    ...(mediumTermId ? { medium_term: mediumTermId } : {}),
-    ...(longTermId ? { long_term: longTermId } : {}),
-  };
-}
+): Promise<Partial<TimeRangeMap<{ id: string; created_at: string }>>> => {
+  const cutoff = comparisonCutoff((await cookies()).get(VISIT_COOKIE)?.value, new Date());
+  const ranges: TimeRange[] = ["short_term", "medium_term", "long_term"];
+  const found = await Promise.all(ranges.map(async (timeRange) => {
+    const { data, error } = await supabase
+      .from("snapshots")
+      .select("id, created_at")
+      .eq("user_id", userId)
+      .eq("time_range", timeRange)
+      .lt("created_at", cutoff)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) console.error("[helpers] Error fetching the list to compare with:", error);
+    return [timeRange, data] as const;
+  }));
+  return Object.fromEntries(found.filter(([, snapshot]) => snapshot));
+});
 
 async function fetchPreviousRankMapsByTimeRange(options: {
   supabase: SupabaseServerClient;
@@ -86,27 +73,17 @@ async function fetchPreviousRankMapsByTimeRange(options: {
 }): Promise<TimeRangeMap<Map<string, number>>> {
   const { supabase, userId, table, idColumn } = options;
 
-  const snapshotIdsByTimeRange = await fetchLatestSnapshotIdsByTimeRange(supabase, userId);
-
+  const comparison = await fetchComparisonSnapshots(supabase, userId);
+  const previousRanks = async (timeRange: TimeRange) => {
+    const snapshot = comparison[timeRange];
+    return snapshot
+      ? supabase.from(table).select(`${idColumn}, rank`).eq("snapshot_id", snapshot.id)
+      : { data: null, error: null };
+  };
   const [previousShort, previousMedium, previousLong] = await Promise.all([
-    snapshotIdsByTimeRange.short_term
-      ? supabase
-          .from(table)
-          .select(`${idColumn}, rank`)
-          .eq("snapshot_id", snapshotIdsByTimeRange.short_term)
-      : Promise.resolve({ data: null, error: null }),
-    snapshotIdsByTimeRange.medium_term
-      ? supabase
-          .from(table)
-          .select(`${idColumn}, rank`)
-          .eq("snapshot_id", snapshotIdsByTimeRange.medium_term)
-      : Promise.resolve({ data: null, error: null }),
-    snapshotIdsByTimeRange.long_term
-      ? supabase
-          .from(table)
-          .select(`${idColumn}, rank`)
-          .eq("snapshot_id", snapshotIdsByTimeRange.long_term)
-      : Promise.resolve({ data: null, error: null }),
+    previousRanks("short_term"),
+    previousRanks("medium_term"),
+    previousRanks("long_term"),
   ]);
 
   if (previousShort.error || previousMedium.error || previousLong.error) {
@@ -154,7 +131,7 @@ async function fetchPreviousRankMapsByTimeRange(options: {
 /**
  * Fetches top artists for all three time ranges with rank change data
  * - Gets live Spotify rankings (current state)
- * - Fetches latest snapshot from database (previous state)
+ * - Fetches the list saved at the last visit (previous state)
  * - Merges to show rank changes
  */
 export async function fetchArtistsByTimeRange(limit: number = 50): Promise<TimeRangeData<RankedArtistWithPrevious>> {
@@ -194,7 +171,7 @@ export async function fetchArtistsByTimeRange(limit: number = 50): Promise<TimeR
 /**
  * Fetches top tracks for all three time ranges with rank change data
  * - Gets live Spotify rankings (current state)
- * - Fetches latest snapshot from database (previous state)
+ * - Fetches the list saved at the last visit (previous state)
  * - Merges to show rank changes
  */
 export async function fetchTracksByTimeRange(limit: number = 50): Promise<TimeRangeData<RankedTrackWithPrevious>> {
@@ -234,7 +211,7 @@ export async function fetchTracksByTimeRange(limit: number = 50): Promise<TimeRa
 /**
  * Fetches top albums for all three time ranges with rank change data
  * - Gets live Spotify rankings (current state)
- * - Fetches latest snapshot from database (previous state)
+ * - Fetches the list saved at the last visit (previous state)
  * - Merges to show rank changes
  */
 export async function fetchAlbumsByTimeRange(limit: number = 50): Promise<TimeRangeData<RankedAlbumWithPrevious>> {

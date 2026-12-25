@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { SPOTIFY_API_BASE } from "@/lib/spotify/config";
 import type { SpotifyUser } from "@/lib/spotify/types";
 import { getProfileAvatarUpdate } from "@/lib/spotify/profile-avatar";
 
@@ -93,7 +94,7 @@ export async function GET(request: Request) {
           let spotifyProfile: SpotifyUser | null = null;
           
           try {
-            const spotifyResponse = await fetch('https://api.spotify.com/v1/me', {
+            const spotifyResponse = await fetch(`${SPOTIFY_API_BASE}/me`, {
               headers: {
                 'Authorization': `Bearer ${session.provider_token}`
               }

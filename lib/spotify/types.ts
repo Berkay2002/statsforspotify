@@ -99,6 +99,7 @@ export interface RankedTrack {
   albumName: string;
   durationMs: number;
   popularity: number;
+  explicit: boolean;
 }
 
 export interface RankedAlbum {

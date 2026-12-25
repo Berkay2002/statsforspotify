@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { SPOTIFY_API_BASE } from "./config";
 import type {
   SpotifyArtist,
   SpotifyAlbum,
@@ -13,7 +14,6 @@ import type {
   RankedGenre,
 } from "./types";
 
-const SPOTIFY_API_BASE = "https://api.spotify.com/v1";
 
 export class SpotifyAPIError extends Error {
   constructor(
@@ -123,8 +123,8 @@ export const getTopArtists = cache(async (
       id: artist.id,
       name: artist.name,
       imageUrl,
-      genres: artist.genres,
-      popularity: artist.popularity,
+      genres: artist.genres ?? [], // apps in Spotify's Personal tier get no genres and no popularity
+      popularity: artist.popularity ?? null,
     };
   });
 });
@@ -151,7 +151,8 @@ export const getTopTracks = cache(async (
       albumId: track.album.id,
       albumName: track.album.name,
       durationMs: track.duration_ms,
-      popularity: track.popularity,
+      popularity: track.popularity ?? null,
+      explicit: track.explicit ?? false,
     };
   });
 });

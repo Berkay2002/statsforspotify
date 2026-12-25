@@ -60,8 +60,8 @@ test("a shared friend dashboard range controls all lists without duplicate range
   }
 });
 
-const overviewArtist = { ...item, id: "artist-one", popularity: 0, previous_rank: null };
-const overviewTrack = { ...item, id: "track-one", artistId: "artist-one", albumId: "album-one", popularity: 0, previous_rank: null };
+const overviewArtist = { ...item, id: "artist-one", popularity: 0, explicit: false, previous_rank: null };
+const overviewTrack = { ...item, id: "track-one", artistId: "artist-one", albumId: "album-one", popularity: 0, explicit: false, previous_rank: null };
 const overviewAlbum = { ...item, id: "album-one", artistId: "artist-one", releaseDate: "2026-01-01", totalTracks: 10, previous_rank: null };
 
 test("the shared hero opens the friend's artist history and uses friend wording", () => {

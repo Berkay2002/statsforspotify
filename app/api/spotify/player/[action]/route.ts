@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAccessToken } from "@/lib/spotify/api";
 import { badRequestResponse, serverErrorResponse } from "@/lib/api/utils";
-
-const SPOTIFY_API_BASE = "https://api.spotify.com/v1";
+import { SPOTIFY_API_BASE } from "@/lib/spotify/config";
 
 export async function GET(
   request: NextRequest,

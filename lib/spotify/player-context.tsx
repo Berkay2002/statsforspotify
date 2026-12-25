@@ -4,6 +4,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { SPOTIFY_API_BASE, SPOTIFY_PLAYER_SCRIPT } from "./config";
 import type { Session } from "@supabase/supabase-js";
 
 interface Track {
@@ -131,12 +132,12 @@ export const SpotifyPlayerProvider: React.FC<SpotifyPlayerProviderProps> = ({ ch
     window.onSpotifyWebPlaybackSDKReady = () => {};
 
     const existingScript = document.querySelector<HTMLScriptElement>(
-      'script[src="https://sdk.scdn.co/spotify-player.js"]',
+      `script[src="${SPOTIFY_PLAYER_SCRIPT}"]`,
     );
     if (existingScript) return;
 
     const script = document.createElement("script");
-    script.src = "https://sdk.scdn.co/spotify-player.js";
+    script.src = SPOTIFY_PLAYER_SCRIPT;
     script.async = true;
     document.body.appendChild(script);
 
@@ -254,7 +255,7 @@ export const SpotifyPlayerProvider: React.FC<SpotifyPlayerProviderProps> = ({ ch
   // Player control functions - Define transferPlayback first to avoid circular dependency
   const transferPlayback = useCallback(async (deviceId: string) => {
     try {
-      const response = await fetch("https://api.spotify.com/v1/me/player", {
+      const response = await fetch(`${SPOTIFY_API_BASE}/me/player`, {
         method: "PUT",
         headers: {
           "Authorization": `Bearer ${session?.provider_token}`,
@@ -294,7 +295,7 @@ export const SpotifyPlayerProvider: React.FC<SpotifyPlayerProviderProps> = ({ ch
 
       console.log("Playing with body:", body);
 
-      const response = await fetch("https://api.spotify.com/v1/me/player/play", {
+      const response = await fetch(`${SPOTIFY_API_BASE}/me/player/play`, {
         method: "PUT",
         headers: {
           "Authorization": `Bearer ${session?.provider_token}`,
@@ -316,7 +317,7 @@ export const SpotifyPlayerProvider: React.FC<SpotifyPlayerProviderProps> = ({ ch
             await new Promise(resolve => setTimeout(resolve, 500));
             
             // Retry play after transfer
-            const retryResponse = await fetch("https://api.spotify.com/v1/me/player/play", {
+            const retryResponse = await fetch(`${SPOTIFY_API_BASE}/me/player/play`, {
               method: "PUT",
               headers: {
                 "Authorization": `Bearer ${session?.provider_token}`,
@@ -391,7 +392,7 @@ export const SpotifyPlayerProvider: React.FC<SpotifyPlayerProviderProps> = ({ ch
 
   const getDevices = useCallback(async (): Promise<Spotify.Device[]> => {
     try {
-      const response = await fetch("https://api.spotify.com/v1/me/player/devices", {
+      const response = await fetch(`${SPOTIFY_API_BASE}/me/player/devices`, {
         headers: {
           "Authorization": `Bearer ${session?.provider_token}`,
         },
@@ -411,7 +412,7 @@ export const SpotifyPlayerProvider: React.FC<SpotifyPlayerProviderProps> = ({ ch
 
   const addToQueue = useCallback(async (uri: string) => {
     try {
-      const response = await fetch(`https://api.spotify.com/v1/me/player/queue?uri=${encodeURIComponent(uri)}`, {
+      const response = await fetch(`${SPOTIFY_API_BASE}/me/player/queue?uri=${encodeURIComponent(uri)}`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${session?.provider_token}`,
