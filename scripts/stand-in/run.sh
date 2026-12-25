@@ -5,6 +5,8 @@
 #   scripts/stand-in/run.sh with <command> run a command, such as "bunx next dev -p 3100", against the stand-in
 #   scripts/stand-in/run.sh sql            open psql, or run the SQL on standard input
 #   scripts/stand-in/run.sh down           stop and remove all of it
+# In front of "with", SPOTIFY_CLIENT_ID=stand-in-id SPOTIFY_CLIENT_SECRET=stand-in-secret lets the app renew Spotify's keys.
+# STAND_IN_TIER=business in front of "up" adds what Spotify's Personal tier leaves out: genres, popularity, followers, email.
 # STAND_IN=2 in front runs a second, separate copy on ports 4620 to 4622.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -39,9 +41,10 @@ reset) fresh; until curl -sf "http://localhost:$STAND_IN_PORT/rest/v1/snapshots?
 with)
   shift
   export NEXT_PUBLIC_SUPABASE_URL=http://localhost:$STAND_IN_PORT NEXT_PUBLIC_SPOTIFY_API_URL=http://localhost:$STAND_IN_PORT/v1 \
-    NEXT_PUBLIC_SPOTIFY_PLAYER_URL=http://localhost:$STAND_IN_PORT/spotify-player.js NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="${NODE_OPTIONS:-} --require=$here/guard.cjs"
+    NEXT_PUBLIC_SPOTIFY_PLAYER_URL=http://localhost:$STAND_IN_PORT/spotify-player.js SPOTIFY_TOKEN_URL=http://localhost:$STAND_IN_PORT/api/token \
+    NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="${NODE_OPTIONS:-} --require=$here/guard.cjs"
   NEXT_PUBLIC_SUPABASE_ANON_KEY=$(NODE_OPTIONS='' node "$here/server.mjs" --anon-key) exec "$@" ;;
 sql) shift; docker exec -i "$name-db" psql -U postgres -d app "$@" ;;
 down) stop_server || true; docker rm -f "$name-rest" "$name-db" >/dev/null 2>&1 || true; echo "Stopped" ;;
-*) sed -n '2,9p' "$0" ;;
+*) sed -n '2,11p' "$0" ;;
 esac
