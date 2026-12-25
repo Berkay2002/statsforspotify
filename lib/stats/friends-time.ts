@@ -131,7 +131,8 @@ export function sameMonths(theirs: Point[], yours: Point[]): [Point[], Point[]] 
   const cut = (points: Point[]) => {
     const before = points.findLast(({ at }) => at <= start || dayOf(at) === dayOf(start))!, inside = points.filter(({ at }) => at > before.at && at > start);
     const whole = [{ at: start, rank: before.rank }, ...inside];
-    return whole.at(-1)!.at < end ? [...whole, { at: end, rank: whole.at(-1)!.rank }] : whole;
+    const last = whole.at(-1)!; // a list from the day before still counts today, but nobody knows what came after an old one
+    return last.at < end ? [...whole, { at: end, rank: daysBetween(last.at, end) <= 2 ? last.rank : null }] : whole;
   };
   return [cut(theirs), cut(yours)];
 }

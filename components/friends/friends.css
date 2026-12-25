@@ -25,7 +25,6 @@
 .two-lane::before { content: ""; position: absolute; z-index: -1; inset: 1.5px var(--bend) 1.5px 0; background: var(--ink); }
 .two-lane { isolation: isolate; }
 .two-lane:not(.unprinted) { z-index: 1; }
-.two-lane:not(.unprinted)::before { inset-block: 0; }
 .two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--edge) 0 0; text-align: right; }
 .two-yours .two-lane::before { right: 0; left: var(--bend); }
 .two-rank { flex: none; align-self: center; width: var(--figure); font: 400 var(--most)/1 var(--font-poster); font-variant-numeric: lining-nums; }
@@ -81,7 +80,47 @@
 .two-rows li > a:last-of-type { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; }
 .two-row-name { max-width: 100%; font: 400 min(1.5rem, 6.4cqw)/1.05 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .two-rows .two-by { max-width: 100%; font-size: 1rem; }
-.two-further summary { margin: 0.75rem var(--gutter) 0; }
+.two-further summary { margin: 0.75rem var(--gutter) 0; padding: 0; }
+
+/* Who had it first: two bands through the same months, theirs on top, with the names where they start */
+.first-head { --side: 34vw; display: flex; align-items: center; gap: 1rem; padding-right: var(--gutter); }
+.first-head .cover { align-self: flex-start; border-radius: 0 8px 8px 0; }
+.first-head h1 { --room: calc(100vw - var(--side) - var(--gutter) - 1rem); font: 400 clamp(1.5rem, calc(var(--room) / var(--half) / 0.47), 2.75rem)/1.02 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.friend-play .button { width: auto; min-width: 0; height: auto; min-height: 2.75rem; padding: 0 1rem; gap: 0.5rem; font: 400 1.5rem/1 var(--font-poster); }
+.friend-play .button::after { position: static; height: auto; background: none; transform: none !important; }
+.friend-play .button[aria-label^="Play"]::after { content: "Play" / ""; }
+.friend-play .button[aria-label^="Pause"]::after { content: "Pause" / ""; }
+.friend-play .button svg { width: 1.375rem; height: 1.375rem; }
+.fresh .button { padding: 0; background: none !important; color: var(--foreground); } /* three of them are not the one main action */
+.first-head .friend-play { margin-top: 0.5rem; }
+.first { --tall: 24rem; container-type: inline-size; padding: 0.5rem 0 1.5rem; }
+.first > div { position: relative; padding-top: 4rem; }
+.first > div > div { position: relative; height: var(--tall); }
+.first svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.first path { fill: var(--ink); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.first-month { position: absolute; top: 0; left: calc(var(--x) * 0.1%); transform: translateX(-50%); font: 400 1.25rem/1.5 var(--font-poster); white-space: nowrap; }
+.first-month[data-edge="start"] { left: var(--gutter); transform: none; }
+.first-month[data-edge="end"] { left: auto; right: var(--gutter); transform: none; }
+.first-figure, .first-name { position: absolute; left: calc(var(--x) * 0.1%); top: calc(var(--y) * 0.1%); font: 400 2rem/1 var(--font-poster); }
+.first-figure { transform: translate(-50%, -50%); color: var(--on-ink); }
+.first-name { max-width: 60%; padding-left: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.5rem; line-height: 1.15; color: var(--ink); }
+.first-wide { display: none; }
+
+/* New to you: covers that share the width of the screen */
+.fresh { padding-top: 2.5rem; }
+.fresh ul { --n: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+.fresh ul[data-n="2"] { --n: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fresh ul[data-n="1"] { --n: 2; display: block; }
+.fresh .cover { --side: 100%; height: auto; }
+.fresh li > div { padding: 0.5rem 0.5rem 0 0.75rem; }
+.fresh li:first-child > div { padding-left: var(--gutter); }
+.fresh-name { --room: calc(100vw / var(--n) - 1.75rem); display: flex; align-items: center; min-height: 3rem; font: 400 clamp(1.125rem, max(calc(var(--room) / var(--len) / 0.47), min(1.5rem, calc(var(--room) / var(--half) / 0.47))), 1.5rem)/1.05 var(--font-poster); overflow-wrap: anywhere; }
+
+/* One alone has its name beside it, and so have two on a computer */
+.fresh [data-n="1"] li { display: flex; align-items: center; }
+.fresh [data-n="1"] .cover { --side: 50%; }
+.fresh [data-n="1"] li > div { flex: 1; min-width: 0; padding-left: 1rem; }
+.fresh [data-n="1"] .fresh-name { font-size: min(2.5rem, calc(var(--room) / var(--half) / 0.47)); }
 
 /* Waiting: unprinted, where the lists will stand */
 .two-waiting { display: grid; gap: 0.25rem; padding-top: 17rem; }
@@ -164,6 +203,20 @@
   .day-date { padding-block: 1.25rem 0.625rem; font-size: 3.25rem; line-height: 1; }
   .day-field { font-size: 1.75rem; }
   .day-jumps { padding-top: 0.75rem; }
+  .first-head { --side: min(18.75rem, 30vw); gap: 2.5rem; }
+  .first-head h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(2.5rem, calc(var(--room) / var(--half) / 0.47), 6.5rem); line-height: 0.98; }
+  .friend-play .button { font-size: 2rem; }
+  .friend-play .button svg { width: 1.875rem; height: 1.875rem; }
+  .fresh { padding-top: 4rem; }
+  .fresh li > div { padding: 1rem 1.5rem 0; }
+  .fresh ul[data-n="1"] { --n: 1.5; }
+  .fresh ul[data-n="2"] { --n: 4; }
+  .fresh [data-n="1"] .cover { --side: 33.3%; }
+  .fresh [data-n="1"] li > div { padding-left: 2.5rem; }
+  .fresh [data-n="2"] li { display: flex; align-items: center; }
+  .fresh [data-n="2"] li > * { flex: 1; min-width: 0; }
+  .fresh [data-n="1"] .fresh-name { font-size: clamp(2.5rem, calc(var(--room) / var(--half) / 0.47), 6.5rem); }
+  .fresh-name { --room: calc(100vw / var(--n) - 4rem); font-size: clamp(1.75rem, max(calc(var(--room) / var(--len) / 0.47), min(2.5rem, calc(var(--room) / var(--half) / 0.47))), 3.5rem); }
   .two-further { padding-top: 4rem; }
   .friend-title { padding-bottom: 1.5rem; font-size: 3.25rem; }
   .two-waiting { padding-top: 27.5rem; }
@@ -198,6 +251,13 @@
   .friend-go { display: block; flex: none; width: 5.5rem; height: 5.5rem; stroke-width: 1; }
   .friend-foot > p:has(b) { font-size: 1.75rem; }
   .friend-foot b { font-size: 3rem; }
+}
+@container (min-width: 900px) {
+  .first-narrow { display: none; }
+  .first-wide { --tall: 36rem; display: block; }
+  .first-figure { font-size: 3.25rem; }
+  .first-name { font-size: 2.5rem; }
+  .first-month { font-size: 1.75rem; }
 }
 @container further (min-width: 43.75rem) {
   .two-rows li { --side: 5rem; gap: 1.25rem; min-height: 5.5rem; }

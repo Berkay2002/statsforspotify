@@ -30,8 +30,8 @@ export function Still({ children, action }: { children: ReactNode; action?: Reac
   return <div className="friend-still"><p>{children}</p>{action && <div>{action}</div>}</div>;
 }
 
-/** Their list below the top ten, with your own place at the end when you have it too. */
-export function FurtherDown({ kind, name: owner, at, theirs, yours, theirHref }: { kind: Kind; name: string; at: string; theirs: SavedItem[]; yours: SavedItem[]; theirHref: (id: string) => string }) {
+/** Their list below the top ten, with your own place at the end when you have it too. Then the name leads to who had it first. */
+export function FurtherDown({ kind, name: owner, at, theirs, yours, theirHref, itemHref }: { kind: Kind; name: string; at: string; theirs: SavedItem[]; yours: SavedItem[]; theirHref: (id: string) => string; itemHref: (id: string) => string }) {
   const items = theirs.slice(DEPTH), mine = new Map(yours.map(({ id, rank }) => [id, rank]));
   const rows = (some: SavedItem[]) => (
     <ol className="two-rows" start={some[0].rank}>
@@ -41,10 +41,10 @@ export function FurtherDown({ kind, name: owner, at, theirs, yours, theirHref }:
           <li key={id} value={rank}>
             <a href={open(kind, id)} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${name}`}><Cover src={imageUrl} sizes="80px" /><SpotifyIcon /></a>
             <b aria-hidden>{rank}</b>
-            <Link prefetch={false} href={theirHref(id)}>
+            <Link prefetch={false} href={own ? itemHref(id) : theirHref(id)}>
               <span className="two-row-name" dir="auto" translate="no">{name}</span>
               {by && <span className="two-by" dir="auto">{by}</span>}
-              {own && <span className="sr-only">, number {own} on yours</span>}
+              {own && <span className="sr-only">, number {own} on yours. Who had it first</span>}
             </Link>
             {own && <span aria-hidden className="two-own">Yours {own}</span>}
           </li>
