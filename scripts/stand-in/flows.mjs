@@ -125,7 +125,7 @@ const flows = {
     await page.context().clearCookies({ name: "spotify-key" }); // the first hour is over
     await behave("iris", { expire: true, token: { status: 429, retryAfter: 30, message: "slow" } });
     await page.goto(base + track(20)); // lists come from the page's cache of one minute, a new song does not
-    await expect(page.getByText(SPOTIFY_MESSAGES.slow_down)).toBeVisible();
+    await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.slow_down)).toBeVisible();
     assert.match(connection("iris"), /^connected /, "a busy Spotify is no reason to end the connection");
     await shot(page, "slow-down");
 
@@ -1324,6 +1324,13 @@ const flows = {
           assert.equal(await y(), from, `${path} stays there`);
           if (opens) await expect(more).toHaveAttribute("open", "");
         }
+        // Next leaves a page alone whose top is on the screen, and the bar would cover it
+        await page.goto(`${base}/dashboard/artists`);
+        await page.locator(".rank-row").first().waitFor();
+        await page.evaluate(() => scrollTo({ top: 40, behavior: "instant" }));
+        await page.getByRole("link", { name: "Songs" }).first().click();
+        await page.waitForURL(`${base}/dashboard/tracks`);
+        await expect.poll(y, "a page opened from a little way down starts at its top").toBe(0);
       }));
     } finally { await apple.close(); }
   },
