@@ -1,12 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { drawHistory, monthsOf, recent, withToday, type Piece, type Point } from "./history";
+import { drawHistory, monthsOf, recent, THICK, withToday, type Point } from "./history";
 
 const daily = (ranks: (number | null)[], from = "2026-01-10"): Point[] => ranks.map((rank, i) => ({ at: new Date(Date.parse(from) + i * 86_400_000).toISOString(), rank }));
 const draw = (points: Point[]) => drawHistory(points, 7, 200);
 
-test("an absence is a cut, and the band is whole where it is on the list", () => {
-  assert.equal(draw(daily([...Array(40).fill(3), ...Array(10).fill(null), ...Array(40).fill(1)])).band.length, 2);
+const figures = (points: Point[]) => draw(points).ranks.map(({ text }) => text);
+
+test("an absence is the same band, unprinted and at the height where it left, and one of a few weeks is no break", () => {
+  const { band, off, offAt } = draw(daily([...Array(90).fill(3), ...Array(300).fill(null), ...Array(90).fill(1)]));
+  assert.equal(band.length, 2);
+  assert.deepEqual(off.map(({ from, to }) => [from, to]), [[band[0].to, band[1].from]]);
+  assert.ok(off[0].path.includes("C") && offAt!.x > off[0].from && offAt!.x < off[0].to && offAt!.y === Number(band[0].path.match(/^M\S+ (\d+)/)![1]) + THICK / 2);
+  assert.equal(draw(daily([...Array(150).fill(3), ...Array(20).fill(null), ...Array(190).fill(3)])).band.length, 1);
   assert.equal(draw(daily(Array(90).fill(4))).band.length, 1);
   assert.deepEqual(draw(daily([null, null])).band, []);
 });
@@ -33,11 +39,11 @@ test("a peak too brief for a level and both its bends is not drawn, but is in th
 });
 
 test("the band ends at today's rank, with its figure in it", () => {
-  const last = (...ranks: number[]) => draw(daily(ranks)).ranks.at(-1)!;
-  assert.deepEqual([last(...Array(200).fill(20), 21).text, last(...Array(200).fill(20), 21).beside], ["21", undefined]); // about the same
-  assert.deepEqual([last(...Array(200).fill(20), ...Array(90).fill(3)).text, last(...Array(200).fill(20), ...Array(90).fill(3)).beside], ["3", undefined]);
+  const last = (...ranks: number[]) => figures(daily(ranks)).at(-1);
+  assert.equal(last(...Array(200).fill(20), 21), "21"); // about the same
+  assert.equal(last(...Array(200).fill(20), ...Array(90).fill(3)), "3");
   const { band, ranks } = draw(daily([...Array(200).fill(20), 3])); // one calm climb at the end
-  assert.deepEqual(ranks.map(({ text, beside }) => text + (beside ? " beside" : "")), ["20", "3"]);
+  assert.deepEqual(ranks.map(({ text }) => text), ["20", "3"]);
   assert.equal((band[0].path.match(/C/g) ?? []).length, 2);
   assert.equal(ranks[1].y, 150);
 });
@@ -48,9 +54,9 @@ test("the history ends with the list on the page, also while today's is being sa
   assert.deepEqual(withToday(saved, 2, "2026-01-12T00:10:00.000Z").map(({ rank }) => rank), [4, 6, 2]);
 });
 
-test("a short absence is a cut too, and every figure is a rank it really had", () => {
+test("a band that comes and goes for a few days at a time is one band, and every figure is a rank it really had", () => {
   const points = daily(Array.from({ length: 400 }, (_, i) => (i % 60 < 2 ? null : 1 + (i % 23)))), picture = draw(points);
-  assert.equal(picture.band.length, 7);
+  assert.equal(picture.band.length, 1);
   for (const { text } of picture.ranks) assert.ok(points.some(({ rank }) => rank === Number(text)));
 });
 
@@ -69,22 +75,42 @@ test("one saved list is one whole band", () => {
   assert.deepEqual(picture.ranks.map(({ text }) => text), ["7"]);
 });
 
-/** From where to where each printed piece goes. */
-const reaches = (band: Piece[]) => band.map(({ from, to }) => [from, to]);
+/** Made-up stays of so many days at a rank, with the days off the list between them. */
+const stays = (...parts: [days: number, rank: number | null][]) => daily(parts.flatMap(([days, rank]) => Array(days).fill(rank)));
+const torn = [
+  stays([6, 38], [50, null], [3, 44], [40, null], [30, 21], [5, null], [22, 27], [70, null], [2, 48], [60, null], [9, 41], [68, null]),
+  stays([20, 17], [9, null], [25, 30], [45, null], [18, 40], [80, null], [4, 33], [8, null], [6, 31], [90, null], [1, 49], [59, null]),
+  stays([2, 46], [160, null], [3, 47], [30, null], [1, 50], [100, null], [2, 20], [67, null]),
+  stays([1, 41], [30, null], [1, 28], [30, null], [1, 39], [30, null], [1, 45], [240, null], [30, 9]),
+  stays([200, 38], [20, null], [1, 50], [150, null]),
+  daily(Array.from({ length: 360 }, (_, i) => (i % 9 < 4 || (i > 180 && i < 220) ? null : 45 + (i % 5)))),
+];
 
-test("the band lies over no date when it was off the list, but for the 6 px that a day needs, also today", () => {
-  const gone = daily([...Array(200).fill(38), ...Array(20).fill(null), 50, ...Array(150).fill(null)]), { band, at, ranks } = draw(gone), pieces = reaches(band);
-  assert.equal(pieces.length, 2);
-  assert.ok(pieces[0][1] < at[200] && pieces[1][0] > at[215] && pieces[1][1] < at[225], JSON.stringify(pieces));
-  assert.ok((pieces[1][1] - pieces[1][0]) * 0.32 > 6);
-  assert.deepEqual(ranks.map(({ text }) => text), ["38"]); // the day at 50 is too short for its figure
+test("a torn history has no lone slivers: every printed piece has room for its figure, and what is between them is unprinted band", () => {
+  for (const points of torn) for (const [levels, broad] of [[7, 200], [8, 150], [14, 110], [14, 82]]) {
+    const { band, off, ranks } = drawHistory(points, levels, broad), parts = [...band, ...off].sort((a, b) => a.from - b.from);
+    assert.ok(band.length && band.length < 8);
+    for (const { from, to } of band) assert.ok(ranks.some(({ x, text }) => x - (163 * text.length) / levels > from && x + (163 * text.length) / levels < to), `${from} to ${to} of ${levels}`);
+    [...parts, { from: 1000 }].forEach(({ from }, n) => assert.ok(Math.abs(from - (parts[n - 1]?.to ?? 0)) < 0.2, `a hole at ${from} of ${levels}`));
+  }
 });
 
-test("a torn band keeps cuts that can be seen, and only the shortest absences close up", () => {
-  const flicker = daily(Array.from({ length: 360 }, (_, i) => (i % 9 < 4 || (i > 180 && i < 220) ? null : 45 + (i % 5)))), pieces = reaches(draw(flicker).band);
-  assert.ok(pieces.length > 5 && pieces.length < 40, String(pieces.length));
-  pieces.forEach(([from, to], i) => assert.ok((to - from) * 0.32 > 5.99 && (!i || (from - pieces[i - 1][1]) * 0.32 > 3)));
-  assert.ok(pieces.some(([from], i) => i && from - pieces[i - 1][1] > 90)); // the long one
+test("a stay too short for its figure is only in the list for screen readers, but for the last one and the best", () => {
+  const shown = stays([2, 46], [150, null], [3, 20], [100, null], [2, 47], [60, null], [2, 41], [60, null]), { kept } = draw(shown);
+  assert.deepEqual(figures(shown), ["20", "41"]);
+  for (const rank of [46, 20, 47, 41]) assert.ok(kept.some((one) => one.rank === rank), String(rank));
+  assert.equal(kept.filter(({ rank }) => rank === null).length, 5); // each time it left, and today
+});
+
+test("the best four weeks are drawn at the rank held then, also between long times at another", () => {
+  assert.deepEqual(figures(stays([170, 24], [35, 2], [100, 24], [60, 31])), ["24", "2", "31"]);
+  assert.deepEqual(figures(stays([250, 13], [40, 1], [15, 12])), ["13", "1", "12"]);
+});
+
+test("a band that is level all along needs only the height of one band", () => {
+  assert.equal(draw(stays([200, 1])).flat, 0);
+  assert.equal(draw(stays([100, 5], [90, null], [100, 5])).flat, 0);
+  assert.equal(draw(stays([100, 5], [90, null], [100, 25])).flat, undefined);
 });
 
 test("each level stands at the rank held then", () => {
@@ -102,10 +128,10 @@ test("a rank that lasts until today is written once, today", () => {
 });
 
 test("a stay without room for bends is level at the rank typical of it", () => {
-  const shown = (points: Point[]) => { const { band, ranks } = draw(points); return [band.map(({ path }) => path.includes("C")), ranks.map(({ text, beside }) => text + (beside ? " beside" : ""))]; };
-  assert.deepEqual(shown(daily([...Array(12).fill(47), ...Array(4).fill(3), ...Array(40).fill(40), ...Array(250).fill(null)])), [[false], ["40"]]);
-  assert.deepEqual(shown(daily([...Array(300).fill(null), ...Array(60).fill(40), ...Array(5).fill(3)])), [[false], ["3"]]); // today's height, also there
-  assert.deepEqual(shown(daily([...Array(300).fill(null), ...Array(12).fill(3)])), [[false], ["3 beside"]]);
+  const shown = (points: Point[]) => [draw(points).band.map(({ path }) => path.includes("C")), figures(points)];
+  assert.deepEqual(shown(stays([12, 47], [4, 3], [40, 40], [250, null])), [[false], ["40"]]);
+  assert.deepEqual(shown(stays([300, null], [60, 40], [5, 3])), [[false], ["3"]]); // today's height, also there
+  assert.deepEqual(shown(stays([300, null], [12, 3])), [[false], ["3"]]);
 });
 
 test("a climb of three months is drawn, also in a long history that ends soon after", () => {
@@ -114,12 +140,6 @@ test("a climb of three months is drawn, also in a long history that ends soon af
   const points = [...weeks.slice(0, 33).flatMap((rank) => [rank, rank, rank]), ...weeks.slice(33), ...Array(14).fill(null)];
   const { band } = drawHistory(points.map((rank, i) => ({ at: new Date(Date.UTC(2025, 0, 1 + 5 * i)).toISOString(), rank })), 14, 82);
   assert.ok(Math.min(...[...band[0].path.matchAll(/C\S+ (\S+) /g)].map(([, y]) => Number(y))) < 150, band[0].path);
-});
-
-test("a short absence closes only where its pieces and cuts have no room", () => {
-  const gaps = (off: number, on: number) => draw(daily([...Array(300).fill(47), ...Array(off).fill(null), ...Array(on).fill(48), ...Array(off).fill(null), ...Array(60).fill(47)])).band;
-  assert.equal(gaps(1, 20).length, 3);
-  gaps(1, 20).slice(1).forEach(({ from }, i) => assert.ok((from - gaps(1, 20)[i].to) * 0.32 >= 3));
 });
 
 test("the drawing holds the last months, or those when it was on the list", () => {

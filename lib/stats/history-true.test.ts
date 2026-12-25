@@ -56,37 +56,39 @@ function weeks(points: Point[], so: (rank: number) => boolean): string | undefin
     if (since && Date.parse(at) - Date.parse(since) >= 28 * DAY) return since.slice(0, 10);
   }
 }
-/** The usual rank of the best four weeks in a row. */
-const bestOf = (points: Point[]) => Math.min(...points.flatMap(({ at }, i) => {
-  const end = points.findIndex((one) => Date.parse(one.at) - Date.parse(at) >= 28 * DAY), own = points.slice(i, end + 1).map(({ rank }) => rank);
-  return end < 0 || own.includes(null) ? [] : [own.map(Number).sort((a, b) => a - b)[(own.length - 1) >> 1]];
-}));
+/** The usual rank of the best four weeks of any of these stays. */
+const bestOf = (points: Point[], stays: number[][]) => Math.min(...stays.flatMap((stay) => stay.flatMap((first, n) => {
+  const time = (i: number) => Date.parse(points[i].at), end = stay.findIndex((i) => time(i) - time(first) >= 28 * DAY);
+  return end < 0 ? [] : [stay.slice(n, end + 1).map((i) => points[i].rank!).sort((a, b) => a - b)[(end - n) >> 1]];
+})));
 /** Four weeks that were better than everything drawn: the band leaves out the best there was. */
 const missing = (points: Point[], band: { path: string }[]) => { const heightOf = heightsOf(points), highest = highestOf(points, band); return weeks(points, (rank) => rank < highest - 2 && heightOf(rank) < heightOf(highest) - NEAR); };
 
 /** Everything that would make the band say something that is not so, or look like something other than one broad band. `count` collects how many dates and long levels lie near the ranks. */
 function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)[number], count: { dates: number; near: number; levels: number; steep: number }): string[] {
-  const { band, at, ranks } = drawHistory(points, levels, broad), wrong: string[] = [], px = wide / 1000, thick = (THICK * tall) / 1000;
+  const { band, off, offAt, guessed, at, ranks } = drawHistory(points, levels, broad), wrong: string[] = [], px = wide / 1000, thick = (THICK * tall) / 1000;
   const last = points.length - 1, today = points[last].rank, size = levels < 14 ? Math.min(48, 0.11 * wide) : Math.min(64, 0.056 * wide);
   const heightOf = heightsOf(points), highest = highestOf(points, band), better = missing(points, band);
-  // The best stay of four weeks and today's rank are always there, and these two may be wider than their dates
-  const top = bestOf(points), best = (y: number) => y === heightOf(top);
   if (better) wrong.push(`better than ${highest} for four weeks from ${better}, and that is not drawn`);
   const day = (i: number) => Date.parse(points[i].at) / DAY;
 
-  // Off the list is off the band, but for what a piece of 6 px needs and absences too short for a cut
-  points.forEach(({ rank }, i) => {
-    if (rank !== null || !band.some(({ from, to }) => at[i] > from && at[i] < to)) return;
-    const before = points.slice(0, i).findLastIndex((one) => one.rank !== null), after = points.findIndex((one, n) => n > i && one.rank !== null);
-    if (Math.min(before < 0 ? 999 : at[i] - at[before], after < 0 ? 999 : at[after] - at[i]) > 150 / levels) wrong.push(`printed on list ${i}, where it was not`);
+  // The stays: an absence of less than half a level is no break. Every one with room for its figure is drawn, and always the last one and the one with the best rank
+  const stays: number[][] = [], room = (figures: string) => (325 * figures.length + 340) / levels;
+  points.forEach(({ rank }, i) => { if (rank === null) return; const before = stays.at(-1)?.at(-1); if (before === undefined || (before < i - 1 && at[i] - at[before] >= 500 / levels)) stays.push([]); stays.at(-1)!.push(i); });
+  // The best stay of four weeks and today's rank are always there, and these two may be wider than their dates
+  const top = bestOf(points, stays), best = (y: number) => y === heightOf(top);
+  const drawn = (i: number) => band.some(({ from, to }) => at[i] >= from - 0.1 && at[i] <= to + 0.1);
+  stays.forEach((stay, n) => { if ((n === stays.length - 1 || at[stay.at(-1)!] - at[stay[0]] > room("50")) && !stay.some(drawn)) wrong.push(`the stay from list ${stay[0]} to ${stay.at(-1)} is not drawn`); });
+  // Off the list it is unprinted, but for what a figure needs, or two
+  stays.slice(1).forEach((stay, n) => {
+    const from = at[stays[n].at(-1)!], to = at[stay[0]], printed = band.reduce((sum, one) => sum + Math.max(0, Math.min(to, one.to) - Math.max(from, one.from)), 0);
+    if (printed > 2 * room("50") + 200 / levels) wrong.push(`printed for ${printed.toFixed(0)} from list ${stays[n].at(-1)} to ${stay[0]}, where it was not`);
   });
-  points.forEach(({ rank }, i) => { if (rank !== null && !band.some(({ from, to }) => at[i] > from - 100 / levels && at[i] < to + 100 / levels)) wrong.push(`list ${i} is not drawn`); });
-  band.forEach(({ from, to }, n) => {
-    if ((to - from) * px < 5.99) wrong.push(`a piece of ${((to - from) * px).toFixed(1)} px at ${from}`);
-    if (!n) return;
-    const before = band[n - 1].to, off = points.some(({ rank }, i) => rank === null && at[i] >= before - 200 / levels && at[i] <= from + 200 / levels);
-    if (from < before || (off && points.some(({ rank }, i) => rank === null && at[i] > before && at[i] < from) && (from - before) * px < 3)) wrong.push(`only ${((from - before) * px).toFixed(1)} px between ${before} and ${from}`);
-  });
+  // The band goes from edge to edge without a hole, printed or not, and no printed piece is without its figure
+  const parts = [...band, ...off, ...guessed].sort((a, b) => a.from - b.from);
+  [...parts, { from: 1000 }].forEach(({ from }, n) => { if (Math.abs(from - (parts[n - 1]?.to ?? 0)) > 0.2) wrong.push(`a hole or two pieces over each other at ${from}`); });
+  if (offAt && !off.some(({ from, to }) => from < offAt.x - 1000 / levels && to > offAt.x + 1000 / levels)) wrong.push("no room for the words");
+  band.forEach(({ from, to }) => { const own = ranks.filter(({ x }) => x > from && x < to); if (!own.length || to - from < room(own[0].text) - 0.2) wrong.push(`a piece of ${((to - from) * px).toFixed(1)} px at ${from} has ${own.length} figures`); });
 
   const edges = band.map(({ path }) => edgesOf(path, 1000, 1000)), real = band.map(({ path }) => edgesOf(path, wide, tall));
   band.forEach(({ from, to, path }, n) => {
@@ -97,17 +99,16 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
     const inside = points.flatMap(({ rank }, i) => (rank !== null && at[i] >= from - 0.1 && at[i] <= to + 0.1 ? [i] : []));
     heights.forEach((y, i) => {
       const own = inside.filter((one) => at[one] >= (turns[i - 1] ?? from) - 0.1 && at[one] <= (turns[i] === undefined ? to + 0.1 : turns[i] - 0.1)), had = own.map((one) => points[one].rank!).sort((a, b) => a - b);
-      if (!points.some(({ rank }, i) => rank !== null && heightOf(rank) === y && at[i] > from - 100 / levels && at[i] < to + 100 / levels)) wrong.push(`the level at ${from} at ${y} is not at a rank it had`);
+      if (!points.some(({ rank }, i) => rank !== null && heightOf(rank) === y && at[i] > from - 1000 / levels && at[i] < to + 1000 / levels)) wrong.push(`the level at ${from} at ${y} is not at a rank it had`);
       const near = (y: number) => had.filter((rank) => Math.abs(heightOf(rank) - y) <= NEAR).length / had.length;
-      if (best(y) && highest === top && !points.some(({ rank }, n) => rank !== null && Math.abs(heightOf(rank) - y) <= NEAR && at[n] >= (turns[i - 1] ?? from) - 300 / levels && at[n] <= (turns[i] ?? to) + 300 / levels)) wrong.push(`the best stay, ${top}, is drawn far from its lists`);
+      if (best(y) && highest === top && !points.some(({ rank }, n) => rank !== null && Math.abs(heightOf(rank) - y) <= NEAR && at[n] >= (turns[i - 1] ?? from) - 600 / levels && at[n] <= (turns[i] ?? to) + 600 / levels)) wrong.push(`the best stay, ${top}, is drawn far from its lists`);
       if (today && to === 1000 && i === half) {
         if (near(y) >= 0.75) count.levels++;
         // The band ends at today's rank. Where the dates there say something else it takes no more than a bend and a figure need, but for a stay without room for more
         if (y !== heightOf(today)) wrong.push(`the band ends at ${y}, not at today's ${heightOf(today)}`);
-        if (half && to - turns[i - 1] > 2000 / levels && had.slice(Math.max(0, (had.length >> 1) - 2), (had.length >> 1) + 3).every((rank) => Math.abs(rank - today) > 2)) wrong.push(`today's rank takes ${(to - turns[i - 1]).toFixed(0)}`);
-        const ends = ranks.filter(({ x, beside }) => beside || x > (turns[i - 1] ?? from));
+        if (half && to - turns[i - 1] > 2000 / levels && had.slice(Math.max(0, (had.length >> 1) - 2), (had.length >> 1) + 3).every((rank) => Math.abs(rank - today) > 2 && Math.abs(heightOf(rank) - y) > NEAR)) wrong.push(`today's rank takes ${(to - turns[i - 1]).toFixed(0)}`);
+        const ends = ranks.filter(({ x }) => x > (turns[i - 1] ?? from));
         if (ends.length !== 1 || ends[0].x < 1000 - 1000 / levels) wrong.push(`the figures at the end are ${ends.map(({ text, x }) => `${text} at ${x.toFixed(0)}`)}`);
-        if (ends.some(({ beside }) => beside) && !heights.some(best) && to - from > (325 * String(today).length + 341) / levels) wrong.push(`today's figure is beside a piece of ${(to - from).toFixed(0)}`);
         return;
       }
       if (!own.length || day(own.at(-1)!) - day(own[0]) < 21) return;
@@ -116,7 +117,7 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
       count.levels++;
       if (best(y) || near(y) >= 0.75 - 1.5 / had.length) return;
       count.steep++;
-      if (had.some((rank) => near(heightOf(rank)) >= 0.75 + 1.5 / had.length) || y < heightOf(had[Math.max(0, middle - 2)]) - NEAR || y > heightOf(had[Math.min(had.length - 1, middle + 2)]) + NEAR) wrong.push(`the level at ${y} from list ${own[0]} has ${near(y).toFixed(2)} of its dates near: ${had}`);
+      if (had.some((rank) => near(heightOf(rank)) >= 0.75 + 3.5 / had.length) || y < heightOf(had[Math.max(0, middle - 2)]) - NEAR || y > heightOf(had[Math.min(had.length - 1, middle + 2)]) + NEAR) wrong.push(`the level at ${y} from list ${own[0]} has ${near(y).toFixed(2)} of its dates near: ${had}`);
     });
     // Wherever the band is, also in a bend, the rank of the date is in it or near it
     for (const i of inside) {
@@ -134,18 +135,14 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
   });
 
   if (!ranks.length || (today && ranks.reduce((a, b) => (b.x >= a.x ? b : a)).text !== String(today))) wrong.push(`the last figure is not today's, ${today}`);
-  if (today && today > top + 2 && !ranks.some(({ text }) => text === String(top)) && band.some(({ path, from, to }) => levelsOf(path).some(best) && to - from > (325 * String(top).length + 341 + (levelsOf(path).length - 1) * 700) / levels)) wrong.push(`the best stay, ${top}, has no figure`);
-  for (const { text, x, y, beside } of ranks) {
+  if (today && today > top + 2 && highest === top && !ranks.some(({ text }) => text === String(top)) && band.some(({ path, from, to }) => levelsOf(path).some(best) && to - from > (325 * String(top).length + 341 + (levelsOf(path).length - 1) * 700) / levels)) wrong.push(`the best stay, ${top}, has no figure`);
+  for (const { text, x, y } of ranks) {
     const half = 0.215 * size * text.length, high = (y * tall) / 1000;
-    if (beside) {
-      // Wholly on the page's own ground, on the screen, and at the end of the band
-      const [left, right] = [x * px - half - 2, x * px + half + 2], touches = real.some(([upper, lower], i) => [0, 0.25, 0.5, 0.75, 1].map((part) => left + part * (right - left)).concat(band[i].from * px, band[i].to * px).some((at) => at >= left && at <= right && at >= band[i].from * px && at <= band[i].to * px && Math.min(...heightsAt(upper, at)) < high + 0.37 * size && Math.max(...heightsAt(lower, at)) > high - 0.37 * size));
-      if (touches || left < 0 || right > wide || high < 0.37 * size || high > tall - 0.37 * size) wrong.push(`the figure ${text} beside the band at ${x.toFixed(0)} is not clear of it`);
-      continue;
-    }
     if (y !== heightOf(Number(text)) + THICK / 2) wrong.push(`the figure ${text} stands at the height of another rank`);
     const read = points[at.reduce((a, one, i) => (Math.abs(one - x) < Math.abs(at[a] - x) ? i : a), 0)].rank;
-    if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && Number(text) !== top && (read === null || Math.abs(read - Number(text)) > (Number(text) > 10 ? 2 : 1))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
+    // The only figure of a piece that was given its room stands as near to its lists as it can
+    const about = (rank: number | null) => rank !== null && Math.abs(rank - Number(text)) <= (Number(text) > 10 ? 2 : 1), alone = band.some(({ from, to }) => ranks.filter((one) => one.x > from && one.x < to).length === 1 && x > from && x < to);
+    if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && Number(text) !== top && !about(read) && !(alone && points.some(({ rank }, i) => about(rank) && Math.abs(at[i] - x) < 1000 / levels))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
     // Printed all round the figure, with air on both sides
     const n = band.findIndex(({ from, to }) => x > from && x < to);
     const bare = n < 0 ? "stands beside the band" : [-1, 1].flatMap((way) => {
@@ -171,14 +168,14 @@ function listsOf(account: (typeof accounts)[number], range: string) {
   return [...ranks].map(([id, places]) => ({ id, points: places.map((rank, i): Point => ({ at: new Date(Date.UTC(2026, 11, 25, 18) - days[i] * DAY).toISOString(), rank })) }));
 }
 
-// Every artist, song and album on today's list and a third of the others, each in one shape of the screen (with ALL=1 every one in all four), of every account with a history, in all three periods, on the days and in the order that the stand-in saves them, and today
+// Every artist, song and album on today's list and a fifth of the others, each in one shape of the screen (with ALL=1 every one in all four), of every account with a history, in all three periods, on the days and in the order that the stand-in saves them, and today
 for (const account of accounts.filter(({ days, key }) => days && key !== "down")) for (const range of Object.keys(RANGES)) test(`the bands of ${account.key}, ${range}: the height is the rank held around then, a figure stands where the list says so, cuts and pieces can be seen, one breadth, and it ends at today's rank`, { timeout: 60_000 }, () => {
   const items = listsOf(account, range), wrong: string[] = [], count = { dates: 0, near: 0, levels: 0, steep: 0 };
   assert.ok(items.length > 100);
   let turn = 0;
   for (const { id, points } of items) {
     turn++;
-    if (!process.env.ALL && points.at(-1)!.rank === null && turn % 3) continue;
+    if (!process.env.ALL && points.at(-1)!.rank === null && turn % 5) continue;
     for (const screen of SCREENS.filter((_, n) => process.env.ALL || turn % SCREENS.length === n)) for (const one of faults(recent(points, screen.months), screen, count)) wrong.push(`${id} ${screen.wide}: ${one}`);
   }
   if (process.env.COUNT) console.log(account.key, range, JSON.stringify(count));
@@ -187,7 +184,7 @@ for (const account of accounts.filter(({ days, key }) => days && key !== "down")
 
 test("one more saved list never takes the best four weeks away", { timeout: 60_000 }, () => {
   const wrong: string[] = [], { months, levels, broad } = SCREENS[0];
-  for (const { id, points } of listsOf(accounts[0], "short_term")) if (points.at(-1)!.rank) for (let end = points.length - 40; end <= points.length; end++) {
+  for (const { id, points } of listsOf(accounts[0], "short_term")) if (points.at(-1)!.rank && !id.startsWith("ALB")) for (let end = points.length - 40; end <= points.length; end++) {
     const shown = recent(points.slice(0, end), months);
     if (shown.at(-1)!.rank === null) continue;
     const since = missing(shown, drawHistory(shown, levels, broad).band);

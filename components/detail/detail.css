@@ -31,8 +31,6 @@
 .detail-tabs .tab-label { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
 
 .detail-band .history-month { font: 400 min(1.25rem, 5cqw)/1 var(--font-poster); }
-/* Where it never moved, the band needs no room below it */
-.detail-band .unprinted .history-band { height: calc(0.3 * var(--tall) + var(--months)); }
 
 /* Songs and friends: broad rows from edge to edge with the picture at the end, as tall as the row */
 .detail-groups { display: grid; gap: 2.25rem; padding-top: 2.25rem; }
