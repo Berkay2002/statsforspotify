@@ -148,8 +148,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
                   <li key={song.id} value={song.rank} style={{ "--name": widthOf(song.name), "--len": widthOf(move ? `${song.name} ${move}` : song.name) } as CSSProperties}>
                     <Link href={href("track", song.id)}>
                       <b aria-hidden>{song.rank}</b>
-                      <bdi translate="no">{song.name}</bdi>
-                      {move && <i aria-hidden>{move}</i>}
+                      <span className="detail-title"><bdi translate="no">{song.name}</bdi>{move && <i aria-hidden>{move}</i>}</span>
                       {song.movement && <span className="sr-only">{movementText(song.rank, song.previousRank, song.movement)}</span>}
                     </Link>
                     <a href={song.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${song.name}`}><Cover src={song.imageUrl} sizes={ROW_PICTURE} /></a>
