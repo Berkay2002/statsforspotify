@@ -166,7 +166,7 @@ select option { background: var(--background); color: var(--foreground); }
   .notice > svg { height: 7rem; }
   .lost h1 { font-size: 14rem; line-height: 0.9; }
   .empty-bands > p { font-size: 4rem; }
-  .empty-bands .band-button { min-width: 26rem; font-size: 2.25rem; }
+  .empty-bands .band-button { min-width: min(100%, 26rem); font-size: 2.25rem; }
 }
 @media (min-width: 1024px) { .nav-link { padding-inline: 1rem; } .nav-link::before { inset-inline: 1rem; } }
 
