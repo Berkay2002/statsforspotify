@@ -165,7 +165,8 @@ select option { background: var(--background); color: var(--foreground); }
   .toast:not(.toast-passing) { inset: auto 1.5rem 1.5rem auto; width: 26rem; }
   .notice > svg { height: 7rem; }
   .lost h1 { font-size: 14rem; line-height: 0.9; }
-  .empty-bands .band-button { min-width: 26rem; }
+  .empty-bands > p { font-size: 4rem; }
+  .empty-bands .band-button { min-width: 26rem; font-size: 2.25rem; }
 }
 @media (min-width: 1024px) { .nav-link { padding-inline: 1rem; } .nav-link::before { inset-inline: 1rem; } }
 
