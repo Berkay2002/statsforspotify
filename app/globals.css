@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "./parts.css" layer(components);
 @import "../components/bands/bands.css" layer(components);
-@import "../components/ui/pip-player.css";
+@import "../components/ui/player.css" layer(components);
 
 @custom-variant dark (&:is(.dark *));
 

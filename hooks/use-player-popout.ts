@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { APP_NAME } from "@/lib/constants";
 
 type PictureInPictureWindow = Window & {
   documentPictureInPicture?: {
@@ -40,22 +41,19 @@ export function usePlayerPopout() {
     }
     if (opening.current) return;
     const api = (window as PictureInPictureWindow).documentPictureInPicture;
-    if (!api || !window.isSecureContext) {
-      setError("Desktop pop-out is unavailable in this browser. Try a browser with Picture-in-Picture support, such as desktop Chrome or Edge. You can still drag the player here.");
-      return;
-    }
+    if (!api) return;
     opening.current = true;
     setError(null);
     let child: Window | null = null;
     try {
       // Called directly by the user's button click, preserving browser activation.
-      child = await api.requestWindow({ width: 420, height: 480 });
+      child = await api.requestWindow({ width: 360, height: 480 });
       if (!mounted.current || child.closed) {
         child.close();
         return;
       }
       const doc = child.document;
-      doc.title = "Now Playing · Stats for Spotify";
+      doc.title = `Now playing, ${APP_NAME}`;
       doc.documentElement.className = document.documentElement.className;
       doc.documentElement.style.cssText = document.documentElement.style.cssText;
       doc.documentElement.lang = document.documentElement.lang;
@@ -64,20 +62,12 @@ export function usePlayerPopout() {
       base.href = document.baseURI;
       doc.head.append(base);
       for (const sheet of Array.from(document.styleSheets)) {
-        try {
-          const style = doc.createElement("style");
-          style.textContent = Array.from(sheet.cssRules, rule => rule.cssText).join("\n");
-          doc.head.append(style);
-        } catch {
-          if (sheet.href) {
-            const link = doc.createElement("link");
-            link.rel = "stylesheet";
-            link.href = sheet.href;
-            doc.head.append(link);
-          }
-        }
+        // A file stays a file: its own address is what the fonts in it are found from
+        const copy = doc.createElement(sheet.href ? "link" : "style");
+        if (sheet.href) Object.assign(copy, { rel: "stylesheet", href: sheet.href });
+        else copy.textContent = Array.from(sheet.cssRules, rule => rule.cssText).join("\n");
+        doc.head.append(copy);
       }
-      doc.body.style.cssText = "margin:0;background:#000;color:white;min-height:100vh;color-scheme:dark;";
       active.current = child;
       child.addEventListener("pagehide", () => {
         if (active.current !== child) return;
@@ -87,11 +77,13 @@ export function usePlayerPopout() {
       setPopout(child);
     } catch {
       child?.close();
-      if (mounted.current) setError("The desktop player could not open. Allow Picture-in-Picture in your browser, then try again.");
+      if (mounted.current) setError("The small window could not open. Allow picture-in-picture in your browser, then try again.");
     } finally {
       opening.current = false;
     }
   }, []);
 
-  return { popout, open, close, error };
+  // Only asked for once something plays, so never on the server
+  const supported = typeof window !== "undefined" && "documentPictureInPicture" in window;
+  return { popout, open, close, error, supported };
 }

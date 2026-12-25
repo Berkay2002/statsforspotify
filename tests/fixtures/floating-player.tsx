@@ -6,7 +6,11 @@ function Fixture() {
   const [mounted, setMounted] = useState(true);
   return <React.StrictMode>
     <button onClick={() => setMounted(false)}>Unmount player</button>
-    {mounted && <FloatingPlayer />}
+    <main style={{ height: "calc(100vh - 11rem)" }} />
+    <div className="dock">
+      {mounted && <FloatingPlayer />}
+      <nav id="bottom-nav" className="floating-bar md:hidden" style={{ height: "4.5rem" }} />
+    </div>
   </React.StrictMode>;
 }
 

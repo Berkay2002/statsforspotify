@@ -185,6 +185,7 @@ const flows = {
     await expect(button("Pause")).toBeVisible();
     await page.waitForTimeout(700);
     const song = await player.innerText();
+    await button("Expand player").click(); // at rest there is only play and pause
     await button("Next track").click();
     await expect.poll(async () => (await player.innerText()).split("\n").slice(0, 4).join()).not.toBe(song.split("\n").slice(0, 4).join());
 

@@ -59,177 +59,158 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 800 
 context.on("page", page => page.on("pageerror", error => errors.push(error.message)));
 const page = await context.newPage();
 const player = page.getByRole("region", { name: "Now playing player" });
-const handle = page.getByRole("button", { name: "Move player", exact: true });
+const button = (name, where = page) => where.getByRole("button", { name, exact: true });
+const slider = (name, where = page) => where.getByRole("slider", { name, exact: true });
 const url = `http://127.0.0.1:${server.address().port}`;
 const screenshotDir = process.env.PLAYER_TEST_SCREENSHOTS;
 if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
-const box = () => player.boundingBox();
-const insideViewport = async () => {
-  const bounds = await box();
-  const viewport = page.viewportSize();
-  assert(bounds.x >= 0 && bounds.y >= 0);
-  assert(bounds.x + bounds.width <= viewport.width + 1);
-  assert(bounds.y + bounds.height <= viewport.height + 1);
-};
-async function openPlayer() {
-  const options = page.getByRole("button", { name: "Desktop player options" });
-  if (await options.getAttribute("aria-expanded") !== "true") await options.click();
-  await page.getByRole("button", { name: "Open desktop player", exact: true }).click();
+const report = (detail) => page.evaluate((value) => window.dispatchEvent(new CustomEvent("test-player", { detail: value })), detail);
+const everything = { play: true, pause: true, next: true, previous: true, seek: true, volume: true };
+const fits = (where) => where.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight);
+const rest = () => page.waitForTimeout(550); // the buttons rest a moment after a press
+async function openWindow() {
+  const created = context.waitForEvent("page");
+  if (await button("Expand player").count()) await button("Expand player").click();
+  await button("Open in a small window").click();
+  return created;
 }
 
 try {
   await page.goto(url);
   await expect(player).toBeVisible();
-  const start = await box();
-  const grip = await handle.boundingBox();
-  await page.mouse.move(grip.x + 20, grip.y + 15);
-  await page.mouse.down();
-  await page.mouse.move(grip.x + 320, grip.y + 215, { steps: 8 });
-  await page.mouse.up();
-  await expect.poll(async () => (await box()).x).toBeGreaterThan(start.x + 250);
-  const moved = await box();
-  await page.reload();
-  await expect.poll(async () => (await box())?.x).toBe(moved.x);
-  await expect.poll(async () => (await box())?.y).toBe(moved.y);
-  console.log("PASS pointer dragging and position persistence");
+  // At rest only the button, the song, the artist, the time and the cover
+  await expect(player.getByRole("button")).toHaveCount(2);
+  await expect(player.getByRole("link", { name: "Play Test track on Spotify" })).toHaveAttribute("href", "https://open.spotify.com/track/test");
+  await button("Play").click();
+  await expect(button("Pause")).toBeVisible();
+  const ink = () => player.locator(".player-band").evaluate((band) => Number(getComputedStyle(band).getPropertyValue("--played")));
+  const before = await ink();
+  await expect.poll(ink, { timeout: 4000 }).toBeGreaterThan(before);
+  console.log("PASS at rest, and the ink runs on while it plays");
 
-  await handle.focus();
-  await handle.press("ArrowRight");
-  await expect.poll(async () => (await box()).x).toBe(moved.x + 10);
-  await handle.press("Home");
-  await expect.poll(async () => (await box()).x).toBe(20);
-  await page.getByRole("button", { name: "Minimize player", exact: true }).click();
-  await handle.focus();
-  for (let i = 0; i < 30; i++) await handle.press("Shift+ArrowDown");
-  await page.getByRole("button", { name: "Expand player", exact: true }).click();
-  await expect.poll(async () => { const b = await box(); return b.y + b.height; }).toBeLessThanOrEqual(792);
-  await page.setViewportSize({ width: 800, height: 400 });
-  await expect.poll(async () => { const b = await box(); return b.y + b.height; }).toBeLessThanOrEqual(400);
-  await insideViewport();
-  console.log("PASS keyboard movement, reset, expansion and viewport bounds");
+  await slider("Seek").focus();
+  await slider("Seek").press("End");
+  await expect.poll(ink).toBe(1);
+  const band = await player.locator(".player-band").boundingBox();
+  await page.mouse.click(band.x + band.width / 4 * 3, band.y + 3);
+  await expect.poll(async () => Math.abs(await ink() - 0.75)).toBeLessThan(0.03);
+  await expect(button("Expand player")).toBeVisible();
+  console.log("PASS seeking by keyboard and by pressing the band");
 
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await handle.press("Home");
-  const beforeControls = await box();
-  await page.getByRole("button", { name: "Play", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
-  assert.equal((await box()).x, beforeControls.x);
-  if (screenshotDir) await player.screenshot({ path: resolve(screenshotDir, "in-page-player.png") });
-  console.log("PASS playback controls do not drag the player");
+  await button("Expand player").focus();
+  await page.keyboard.press("Enter");
+  await expect(button("Next track")).toBeVisible();
+  await expect(slider("Volume")).toHaveValue("0.5");
+  await slider("Volume").fill("0.25");
+  await slider("Volume").fill("0");
+  await button("Unmute").click();
+  await page.waitForTimeout(350); // a slider that has not settled must not undo it
+  await expect(slider("Volume")).toHaveValue("0.25");
+  await rest();
+  await button("Next track").click();
+  await expect(player).toContainText("Next track");
+  await button("Minimize player").click();
+  await expect(button("Next track")).toHaveCount(0);
+  if (screenshotDir) await player.screenshot({ path: resolve(screenshotDir, "strip.png") });
+  console.log("PASS opened: volume, mute and the next song, and closed again");
 
   assert(await page.evaluate(() => "documentPictureInPicture" in window), "Chromium must support native Document PiP");
-  const pipCreated = context.waitForEvent("page");
-  await page.getByRole("button", { name: "Minimize player", exact: true }).click();
-  await openPlayer();
-  const pip = await pipCreated;
-  // Headless Chromium inherits the test viewport instead of the requested native size.
-  await pip.setViewportSize({ width: 420, height: 480 });
+  const pip = await openWindow();
+  await pip.setViewportSize({ width: 360, height: 480 }); // headless Chromium takes over the size of the page instead
   await expect(pip.getByRole("region", { name: "Now playing player" })).toBeVisible();
   await expect(player).toHaveCount(0);
-  await expect(pip.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
-  await expect.poll(() => pip.getByRole("region").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(0, 0, 0)");
-  await expect(pip.getByRole("button", { name: "Expand player", exact: true })).toHaveCount(0);
-  const cover = pip.getByRole("img", { name: "Test album", exact: true });
-  await expect.poll(() => cover.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
-  const overlay = pip.getByRole("group", { name: "Playback controls", exact: true });
-  await pip.mouse.move(-10, -10);
-  await expect(overlay).toHaveCSS("opacity", "0");
-  if (screenshotDir) await pip.screenshot({ path: resolve(screenshotDir, "desktop-player-idle.png") });
-  await pip.bringToFront();
-  await expect(pip.getByRole("button", { name: "Pause", exact: true })).toBeEnabled();
-  await pip.getByRole("button", { name: "Pause", exact: true }).focus();
-  await expect(overlay).toHaveCSS("opacity", "1");
-  await pip.evaluate(() => document.activeElement.blur());
-  await pip.mouse.move(210, 180);
-  await expect(overlay).toHaveCSS("opacity", "1");
-  if (screenshotDir) await pip.screenshot({ path: resolve(screenshotDir, "desktop-player-hover.png") });
-  await pip.getByRole("button", { name: "Pause", exact: true }).click();
-  await expect(pip.getByRole("button", { name: "Play", exact: true })).toBeVisible();
-  await pip.getByRole("slider", { name: "Seek", exact: true }).fill("60000");
-  await expect(pip.getByRole("slider", { name: "Seek", exact: true })).toHaveValue("60000");
-  await pip.getByRole("slider", { name: "Volume", exact: true }).fill("0.25");
-  await expect(pip.getByRole("slider", { name: "Volume", exact: true })).toHaveValue("0.25");
-  await expect(pip.getByRole("button", { name: "Next track", exact: true })).toBeEnabled();
-  await pip.getByRole("slider", { name: "Volume", exact: true }).fill("0");
-  await pip.getByRole("button", { name: "Unmute", exact: true }).click();
-  // Let the slider's debounce expire to catch stale updates undoing unmute.
-  await page.waitForTimeout(350);
-  await expect(pip.getByRole("slider", { name: "Volume", exact: true })).toHaveValue("0.25");
-  console.log("PASS artwork layout, independent minimized state, hover/focus controls, seeking and volume");
-
-  for (const size of [{ width: 800, height: 560 }, { width: 240, height: 260 }, { width: 420, height: 480 }]) {
+  await expect.poll(() => pip.locator(".player-ink").evaluate((el) => getComputedStyle(el).position)).toBe("absolute"); // the styles came along
+  for (const size of [{ width: 700, height: 600 }, { width: 480, height: 300 }, { width: 240, height: 260 }, { width: 360, height: 480 }]) {
     await pip.setViewportSize(size);
-    assert(await pip.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight));
+    await expect.poll(() => fits(pip)).toBe(true);
+    const cover = await pip.locator(".cover").boundingBox();
+    assert(cover.width >= 50 && Math.abs(cover.width - cover.height) < 1 && cover.x >= 0 && cover.y >= 0 && cover.x + cover.width <= size.width && cover.y + cover.height <= size.height, `the cover is not whole at ${size.width}x${size.height}`);
   }
-  await pip.getByRole("button", { name: "Next track", exact: true }).click();
-  await expect(pip.getByText("Next track", { exact: true })).toBeVisible();
-  if (screenshotDir) await pip.screenshot({ path: resolve(screenshotDir, "desktop-player.png") });
-  await pip.getByRole("button", { name: "Return player to website", exact: true }).click();
-  await expect(player).toBeVisible();
-  await expect(page.getByRole("button", { name: "Expand player", exact: true })).toBeVisible();
-  await expect(page.getByText("Next track", { exact: true })).toBeVisible();
+  await expect.poll(() => pip.locator(".cover").evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+  await button("Pause", pip).click();
+  await expect(button("Play", pip)).toBeVisible();
+  await slider("Seek", pip).fill("60000");
+  await expect(slider("Seek", pip)).toHaveValue("60000");
+  await rest();
+  await button("Previous track", pip).click();
+  await expect(pip.getByText("Previous track").first()).toBeVisible();
+  await button("Back to the page", pip).click();
+  await expect(player).toContainText("Previous track");
   assert(pip.isClosed());
-  console.log("PASS native PiP, copied styles, shared playback state and return control");
+  console.log("PASS small window: styles, sizes, whole cover, shared state and the way back");
 
-  const secondCreated = context.waitForEvent("page");
-  await openPlayer();
-  const second = await secondCreated;
-  await second.close();
+  await (await openWindow()).close();
   await expect(player).toBeVisible();
-  const thirdCreated = context.waitForEvent("page");
-  await openPlayer();
-  const third = await thirdCreated;
-  await page.getByRole("button", { name: "Unmount player", exact: true }).click();
-  await expect.poll(() => third.isClosed()).toBe(true);
-  console.log("PASS window close restores player; unmount closes the pop-out");
+  const last = await openWindow();
+  await button("Unmount player").click();
+  await expect.poll(() => last.isClosed()).toBe(true);
+  console.log("PASS closing the window restores the player, and leaving closes the window");
 
+  await page.evaluate(() => sessionStorage.setItem("no-window", "1"));
+  await context.addInitScript(() => { if (sessionStorage.getItem("no-window")) delete window.documentPictureInPicture; });
   await page.reload();
-  await page.evaluate(() => Object.defineProperty(window, "documentPictureInPicture", { value: undefined, configurable: true }));
-  await openPlayer();
-  await expect(page.getByRole("alert")).toContainText("unavailable in this browser");
-  await expect(player).toBeVisible();
+  await button("Expand player").click();
+  await expect(button("Mute")).toBeVisible();
+  await expect(button("Open in a small window")).toHaveCount(0);
+  await page.evaluate(() => sessionStorage.clear());
   await page.reload();
   await page.evaluate(() => Object.defineProperty(window, "documentPictureInPicture", { value: { requestWindow: () => Promise.reject(new DOMException("Denied", "NotAllowedError")) }, configurable: true }));
-  await openPlayer();
+  await button("Expand player").click();
+  await button("Open in a small window").click();
   await expect(page.getByRole("alert")).toContainText("could not open");
   await expect(player).toBeVisible();
-  console.log("PASS unsupported and denied PiP keep the in-page player usable");
+  console.log("PASS no small window: no button for it, or a message and the player stays");
 
-  await page.evaluate(() => localStorage.setItem("floating-player-position", '{"x":999999,"y":999999}'));
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await expect(player).toBeVisible();
-  await expect.poll(async () => { const b = await box(); return b.x + b.width; }).toBeLessThanOrEqual(1280);
-  await insideViewport();
+  const [strip, bar] = [await player.boundingBox(), await page.locator("#bottom-nav").boundingBox()];
+  assert(strip.y + strip.height <= bar.y && strip.x === bar.x && strip.width === bar.width, "the player and the floating bar cover each other");
+  const room = () => page.evaluate(() => parseInt(getComputedStyle(document.documentElement).getPropertyValue("--player")) || 0);
+  await expect.poll(room).toBeGreaterThanOrEqual(Math.floor(strip.height));
+  await page.setViewportSize({ width: 700, height: 375 }); // beside each other, so no room of its own
+  await expect.poll(room).toBeLessThan(20);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(handle).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Desktop player options" })).toHaveCount(0);
-  await expect.poll(async () => (await box()).x).toBe(12); // the same gap on both sides
-  assert.equal((await box()).width, await page.evaluate(() => document.body.getBoundingClientRect().width) - 24);
-  const report = (detail) => page.evaluate((value) => window.dispatchEvent(new CustomEvent("test-player", { detail: value })), detail);
-  const everything = { play: true, pause: true, next: true, previous: true, seek: true, volume: true };
+  await button("Expand player").click();
+  await expect.poll(room).toBeGreaterThan(150);
+  await expect(page.locator(".cover")).toBeInViewport({ ratio: 1 });
+  if (screenshotDir) await page.screenshot({ path: resolve(screenshotDir, "phone-opened.png") });
+  console.log("PASS on a phone it stands on the floating bar and the page is told how much room it takes");
+
   await report({ allowed: { ...everything, next: false, volume: false } });
-  const expand = page.getByRole("button", { name: "Expand player", exact: true });
-  if (await expand.count()) await expand.click();
-  await expect(page.getByRole("button", { name: "Next track", exact: true })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Previous track", exact: true })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Mute", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Open Spotify" })).toHaveAttribute("href", "https://open.spotify.com/track/test");
+  await expect(button("Next track")).toBeDisabled();
+  await expect(button("Next track")).toHaveAttribute("title", "Spotify does not allow skipping this song");
+  await button("Next track").focus(); // it stays reachable, so that it can say why
+  await expect(button("Next track")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(player).toContainText("Test track");
+  await expect(button("Previous track")).toBeEnabled();
+  await expect(button("Mute")).toHaveCount(0);
   await report({ allowed: everything, status: "elsewhere", deviceName: "Kitchen", isPlaying: true });
   await expect(player).toContainText("Playing on Kitchen");
-  await expect(page.getByRole("button", { name: "Play here", exact: true })).toBeVisible();
-  for (const name of ["Play", "Pause", "Next track", "Previous track"]) await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
+  await expect(button("Play here")).toBeVisible();
+  for (const name of ["Play", "Pause", "Next track", "Previous track"]) await expect(button(name)).toHaveCount(0);
   await report({ status: "blocked", isPlaying: false, message: "Tap play once more." });
   await expect(page.getByRole("alert")).toHaveText("Tap play once more.");
-  console.log("PASS blocked buttons, music on another device and messages");
+  await report({ status: "reconnect", message: "It has ended. Connect again to continue." });
+  await expect(page.getByRole("alert")).toHaveText("Your connection to Spotify has ended");
+  await expect(page.getByRole("link", { name: "Connect again" })).toBeVisible();
+  await report({ status: "loading", message: null, item: null });
+  await expect(player).toContainText("Starting");
+  await expect(player.getByRole("button")).toHaveCount(0);
+  console.log("PASS blocked buttons, music on another device, messages and starting");
+
   // Hiding the player also stops the music, because Spotify forbids music without its cover and names.
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("player-visibility-change", { detail: { visible: false } })));
   await expect(player).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect.poll(room).toBe(0);
   await report({ status: "failed", message: "This did not work." });
   await expect(page.getByRole("alert")).toHaveText("This did not work.");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Open Spotify" })).toHaveAttribute("href", "https://open.spotify.com/track/test");
+  await button("Close").click();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  console.log("PASS stale saved positions and mobile layout/visibility");
+  console.log("PASS hiding stops the music, and a failed start can be read and closed");
   assert.deepEqual(errors, []);
   console.log("All floating-player browser checks passed without runtime errors.");
 } finally {

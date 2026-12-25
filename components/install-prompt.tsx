@@ -2,23 +2,22 @@
 
 import { useEffect, useState } from "react"
 import { Share } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { Toast } from "@/components/ui/toast"
 import { APP_NAME } from "@/lib/constants"
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void> }
 
 const DISMISSED_KEY = "pwa-install-dismissed"
-const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) && !("MSStream" in window)
-const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) // an iPad says it is a Mac
+const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true
 
-/** Install banner. Shows only when installing is actually possible: Chromium's install prompt, or iOS share-sheet instructions. */
+/** Shows only when installing is actually possible: Chromium's install prompt, or the way through Apple's share sheet. */
 export function InstallPrompt() {
   const [mode, setMode] = useState<"ios" | "install" | null>(null)
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null)
 
   useEffect(() => {
-    if (isStandalone() || localStorage.getItem(DISMISSED_KEY)) return
+    if (isInstalled() || localStorage.getItem(DISMISSED_KEY)) return
     const onInstallable = (e: Event) => {
       e.preventDefault()
       setInstallEvent(e as BeforeInstallPromptEvent)
@@ -44,8 +43,8 @@ export function InstallPrompt() {
   if (!mode || (mode === "install" && !installEvent)) return null
 
   return (
-    <Toast label={`Install ${APP_NAME}`} onClose={dismiss} action={mode === "install" && <Button onClick={install}>Install</Button>}>
-      {mode === "ios" ? <>To keep it on your phone, tap <Share className="inline size-5 align-[-0.2em]" aria-label="Share" /> and then <b>Add to Home Screen</b></> : <>Keep {APP_NAME} as an app on this device</>}
+    <Toast label={`Install ${APP_NAME}`} onClose={dismiss} action={mode === "install" && <button type="button" onClick={install}>Install</button>}>
+      {mode === "ios" ? <>To install, tap <Share className="inline size-6 align-[-0.15em]" aria-label="Share" />, then Add to Home Screen</> : `Install ${APP_NAME}`}
     </Toast>
   )
 }
