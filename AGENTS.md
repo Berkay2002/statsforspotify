@@ -9,7 +9,8 @@ Always against the stand-in: made-up accounts, artists and history on your own c
 ```bash
 scripts/stand-in/run.sh up                               # database, sign-in and a fake Spotify
 SPOTIFY_CLIENT_ID=stand-in-id SPOTIFY_CLIENT_SECRET=stand-in-secret scripts/stand-in/run.sh with bunx next dev -p 3100
-node scripts/stand-in/shoot.mjs --base http://localhost:3100 --as maja --out /tmp/shots --check / /dashboard
+node scripts/stand-in/shoot.mjs --base http://localhost:3100 --as maja --out /tmp/shots --check /dashboard
+node scripts/stand-in/shoot.mjs --base http://localhost:3100 --out /tmp/shots --check /        # without --as: the start page sends whoever is signed in to the overview
 scripts/stand-in/run.sh down
 ```
 
@@ -30,18 +31,19 @@ Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, `bun ru
 Every artist is a band of printed ink through time at the height of its rank. It crosses the others when it climbs, breaks when it is gone, and ends today with its cover.
 
 1. Ink means moved or followed. All else is unprinted (`--surface`): what stood still, a first visit.
-2. At most four inks in a view, for the largest moves, and never the same or a similar ink on two bands that cross. `chooseInks` does it.
-3. One full band drawing per page. Only the start page has several, and the overview a second one that follows one artist.
-4. A band is broad enough for its rank, its name and one line. The crossings are the big shape of the screen: never thin stripes.
-5. A band means rank over time. Only buttons and markers may share its shape. None behind headings, none for decoration.
+2. At most four inks in a view, for the largest moves. Bands are solid: nothing mixes where they cross. `chooseInks` does it.
+3. One full band drawing per page. Only the overview has a second one, of the artist that is followed.
+4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes.
+5. A band means rank over time. None behind headings, none for decoration, and no small bends or bars as signs. Movement below the top ten is a word and a figure ("Up 3", "Down 1", "New", "Back") in the condensed type, as large as belongs to the name, and nothing where nothing moved.
 6. Bands run to the edge of the screen. Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
 7. Time runs forwards, left to right and with the scroll, and ends today.
-8. Covers are whole, square and still. No name under one, nothing see-through over one.
-9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge.
-10. The headline names someone and a number. Below rank ten: figure, cover, name, piece of band, old rank.
+8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen. No name under one, nothing see-through over one.
+9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge. Following someone is pressing their band, a real button; there is no select for it.
+10. A title is a name and one fact, and stands alone. Under it only what the law, Spotify or safety needs, or why something went wrong. Never say in words what the drawing beside it shows, and at most one fact under a name.
 11. Only the start page pins. Nothing moves by itself, and scrolling always gets an answer within 100 px.
-12. Quiet pages (settings, friends, legal) use the smallest version of all this.
-13. On a phone the top bar keeps its width and stays solid. The floating bar stays clear of the bottom edge, and its labels hide while the page scrolls.
+12. Few words, large things. A page with little on it lets its rows grow until they fill the screen.
+13. On a phone the top bar keeps its width and stays solid. The floating bar is filled, stays clear of the bottom edge, and hides its labels while the page scrolls.
+14. Controls are words in the condensed type on a thick line, never filled grey boxes. Only the main action is filled. An action stands in one place per page: "Connect with Spotify" once, under the start page's headline.
 
 **The accent (`--accent`) is only for** the one main action in a view, the marker of the page you are on, and our mark. Not for errors (`--destructive`), links, or anything else.
 
@@ -55,13 +57,15 @@ Use these before you make anything new, and server components and CSS before Jav
 |---|---|
 | Colours, type, spacing | `app/globals.css` |
 | Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
-| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; then and now `since-view.tsx` |
+| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; with `onFollow` its bands can be pressed; then and now `since-view.tsx` |
+| The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
+| The start page's picture, which opens with the scroll | `ExamplePicture` in `components/bands/example-picture.tsx`, its movement in `app/(public)/start.css` |
 | One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
 | Ranked row below the top ten | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">` |
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
 | Page heading with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx` |
-| Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx` |
+| Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx`; `LinkPending` in a link answers a tap at once while the next page is on its way |
 | Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
 | Button, field, select, switch, radio, tabs, menu, dialog, toast, notice | `components/ui/` |
 | Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
