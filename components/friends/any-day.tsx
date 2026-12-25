@@ -144,7 +144,7 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
   useBeforePaint(() => {
     const time = root.current!.parentElement!, page = time.closest(".page")!, lanes = time.querySelector(".two-lanes")!;
     const observer = new ResizeObserver(() => time.style.setProperty("--above", `${lanes.getBoundingClientRect().top - page.getBoundingClientRect().top}px`));
-    observer.observe(page); // its width, and its height when a name takes two lines
+    for (let part = time.previousElementSibling; part; part = part.previousElementSibling) observer.observe(part); // only what stands above: nothing here changes its size
     return () => observer.disconnect();
   }, []);
   const shared = inCommon(days[index]);

@@ -330,7 +330,8 @@
 /* A low screen: a phone on its side. The name and what to choose share a line, and the day scrolls with the lists instead of covering them */
 @media (max-height: 480px) {
   .two-time { --h: min(29rem, 6rem + var(--depth) * 5rem); --tall: 3.5rem; }
-  .two-heads { height: 3.5rem; font-size: min(1.75rem, 5.7cqw); }
+  .two-heads { height: 3rem; font-size: min(1.75rem, 5.7cqw); }
+  .friend-head .page-heading { row-gap: 0; padding-block: 0.25rem; }
   .day { --under: 0rem; position: relative; margin-bottom: 0; }
 }
 
