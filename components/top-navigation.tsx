@@ -16,12 +16,20 @@ const routes = [
   { title: "Friends", href: "/dashboard/friends" },
 ];
 
+/** With large text its links take a second line. What stops under the bar has to know. */
+function tellHeight(bar: HTMLElement | null) {
+  if (!bar) return;
+  const page = document.documentElement.style, observer = new ResizeObserver(() => page.setProperty("--top", `${bar.offsetHeight}px`));
+  observer.observe(bar);
+  return () => { observer.disconnect(); page.removeProperty("--top"); };
+}
+
 /** The bar at the top, a strip of its own above everything that scrolls. The pages are in it on a computer, and in MobileNavigation on a phone. */
 export function TopNavigation({ user }: { user: UserInfo }) {
   const pathname = usePathname();
   const current = routes.findLast((route) => pathname === route.href || pathname.startsWith(`${route.href}/`));
   return (
-    <header className="top-bar">
+    <header ref={tellHeight} className="top-bar">
       <Link href="/dashboard" className="brand"><Mark /><span>{APP_NAME}</span></Link>
       <nav aria-label="Primary" className="hidden flex-wrap md:flex">
         {routes.map((route) => <Link key={route.href} href={route.href} aria-current={route === current ? "page" : undefined} className="nav-link">{route.title}<LinkPending /></Link>)}

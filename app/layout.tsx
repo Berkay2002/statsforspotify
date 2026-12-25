@@ -4,6 +4,7 @@ import "./globals.css";
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { AnalyticsWrapper } from "@/components/analytics-wrapper"
+import { OfflinePage } from "@/components/offline-page"
 import { APP_DESCRIPTION, APP_NAME, BACKGROUND } from "@/lib/constants"
 
 // Only the subsets named here are fetched in advance. The others are still there for the names that need them.
@@ -69,6 +70,7 @@ export default function RootLayout({
           >
             {children}
             <AnalyticsWrapper />
+            <OfflinePage />
           </ThemeProvider>
       </body>
     </html>

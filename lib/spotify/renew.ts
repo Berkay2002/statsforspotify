@@ -21,11 +21,21 @@ export interface ClientCredentials {
 }
 
 const MARGIN_SECONDS = 60; // so that a key does not run out on its way to Spotify
-const REQUEST_LIMIT_MS = 10_000;
+const ASK_AGAIN_MS = 10_000;
 const SAVE_WAITS_MS = [250, 500, 1000, 2000];
 
 // shortcut: one entry per refresh token for as long as the server process lives, clear old ones if there are ever thousands of users.
 const keys = new Map<string, Promise<AccessKey>>();
+
+/** Stops waiting at the signal, but not the work itself. */
+export function orGiveUp<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const giveUp = () => reject(new SpotifyAPIError("down", 0));
+    if (signal.aborted) giveUp();
+    signal.addEventListener("abort", giveUp, { once: true });
+    work.then(resolve, reject);
+  });
+}
 
 /** A new access key from the stored refresh token. `rejected` is a key that Spotify has just refused. */
 export async function renewKey(store: ConnectionStore, credentials: ClientCredentials, rejected?: string): Promise<AccessKey> {
@@ -43,7 +53,11 @@ async function keyFor(token: string, store: ConnectionStore, credentials: Client
 
   const asked = askSpotify(token, store, credentials);
   keys.set(token, asked);
-  asked.catch(() => keys.delete(token));
+  const forget = () => { if (keys.get(token) === asked) keys.delete(token); };
+  asked.catch(forget);
+  // A question that got lost on its way must not hold up the next request. It is never broken off: its answer may hold the only refresh token that still works.
+  const late = setTimeout(forget, ASK_AGAIN_MS);
+  void asked.finally(() => clearTimeout(late)).catch(() => {});
   return asked;
 }
 
@@ -53,7 +67,6 @@ async function askSpotify(token: string, store: ConnectionStore, credentials: Cl
     headers: { Authorization: `Basic ${Buffer.from(`${credentials.id}:${credentials.secret}`).toString("base64")}` },
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: token }),
     cache: "no-store",
-    signal: AbortSignal.timeout(REQUEST_LIMIT_MS),
   }).catch(() => { throw new SpotifyAPIError("down", 0); });
 
   if (response.status === 429 || response.status >= 500) throw await spotifyErrorFrom(response);

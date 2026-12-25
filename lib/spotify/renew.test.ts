@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { SpotifyAPIError, spotifyErrorFrom, spotifyMessageFromDigest, SPOTIFY_MESSAGES } from "./errors";
+import { SpotifyAPIError, spotifyErrorFrom, spotifyMessageFromDigest, SPOTIFY_MESSAGES, whyMissing } from "./errors";
 import { isSpotifyId, spotifyUriType, spotifyUrl } from "./ids";
-import { renewKey, type ConnectionStore } from "./renew";
+import { orGiveUp, renewKey, type ConnectionStore } from "./renew";
 
 const credentials = { id: "id", secret: "secret" };
 const realFetch = globalThis.fetch;
@@ -89,13 +89,29 @@ test("a replacement that is saved after the connection was marked as ended bring
   assert.equal((await renewKey(connection, credentials)).value, "E");
 });
 
-test("a token call that never answers is given up, and the connection stays", async () => {
-  let signal: AbortSignal | null | undefined;
-  globalThis.fetch = (async (_url: unknown, init: RequestInit) => { signal = init.signal; throw new DOMException("", "TimeoutError"); }) as typeof fetch;
-  const { row, connection } = store("stuck");
-  await assert.rejects(renewKey(connection, credentials), problem("down"));
-  assert.ok(signal instanceof AbortSignal);
-  assert.ok(!row.revoked);
+test("nobody waits for a token call that hangs, the next request asks again, and a late answer is still saved", async () => {
+  const answers: Array<(answer: Response) => void> = [], realTimeout = globalThis.setTimeout;
+  let init: RequestInit | undefined, forget = () => {};
+  globalThis.fetch = ((_url: unknown, sent: RequestInit) => { init = sent; return new Promise((answer) => answers.push(answer)); }) as typeof fetch;
+  globalThis.setTimeout = ((run: () => void, ms: number) => (ms === 10_000 ? void (forget = run) : realTimeout(run, ms))) as typeof setTimeout;
+  try {
+    const { row, connection } = store("stuck"), renewing = renewKey(connection, credentials);
+    await assert.rejects(orGiveUp(renewing, AbortSignal.timeout(20)), problem("down"));
+    await assert.rejects(orGiveUp(renewKey(connection, credentials), AbortSignal.timeout(20)), problem("down"));
+    assert.equal(answers.length, 1, "the same question serves everybody while it is fresh");
+    assert.equal(init?.signal, undefined, "the call is never broken off");
+    assert.deepEqual(row, { token: "stuck", revoked: false });
+
+    forget(); // ten seconds later
+    const second = renewKey(connection, credentials);
+    while (answers.length < 2) await new Promise((done) => realTimeout(done, 1));
+    answers[0](new Response(JSON.stringify({ access_token: "late", expires_in: 3600, refresh_token: "rotated" })));
+    assert.equal((await renewing).value, "late");
+    assert.equal(row.token, "rotated");
+    answers[1](new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 })); // Spotify had already replaced it
+    assert.equal((await second).value, "late");
+    assert.deepEqual(row, { token: "rotated", revoked: false });
+  } finally { globalThis.setTimeout = realTimeout; }
 });
 
 test("a busy or broken Spotify does not end the connection", async () => {
@@ -117,6 +133,8 @@ test("Spotify's answers become named problems", async () => {
   assert.equal(await of(503), "down");
   assert.equal(spotifyMessageFromDigest(new SpotifyAPIError("quota", 429).digest), SPOTIFY_MESSAGES.quota);
   assert.equal(spotifyMessageFromDigest("1234567"), null);
+  assert.equal(whyMissing(new SpotifyAPIError("down", 503)), SPOTIFY_MESSAGES.down);
+  assert.match(whyMissing({ code: "57014" }), /^Not all of your saved lists can be read .* Nothing is lost\. Try again/, "our own database is not Spotify");
 });
 
 test("only real ids and addresses pass", () => {

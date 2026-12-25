@@ -6,7 +6,7 @@ import { comparisonCutoff } from "@/lib/stats/since";
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 type TimeRangeMap<T> = Record<TimeRange, T>;
 
-/** The saved list each period is compared with: as far back as the period is long, see lib/stats/since.ts. */
+/** The saved list each period is compared with: as far back as the period is long, see lib/stats/since.ts. Throws when that cannot be read: a list that is missing here means a first visit. */
 export const fetchComparisonSnapshots = cache(async (
   supabase: SupabaseServerClient,
   userId: string
@@ -26,7 +26,7 @@ export const fetchComparisonSnapshots = cache(async (
     let { data, error } = await saved(comparisonCutoff(now, timeRange), false);
     // Whoever has not been here that long compares with the first list
     if (!data && !error) ({ data, error } = await saved(`${now.toISOString().slice(0, 10)}T00:00:00.000Z`, true));
-    if (error) console.error("[helpers] Error fetching the list to compare with:", error);
+    if (error) throw error;
     return [timeRange, data] as const;
   }));
   return Object.fromEntries(found.filter(([, snapshot]) => snapshot));

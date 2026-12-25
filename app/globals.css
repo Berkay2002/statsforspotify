@@ -58,8 +58,8 @@
   body { background: var(--background); color: var(--foreground); }
 }
 
-html, main { scrollbar-width: none; }
+html { scrollbar-width: none; }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
-html::-webkit-scrollbar, main::-webkit-scrollbar { display: none; }
+html::-webkit-scrollbar { display: none; }
 a, button, summary { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }

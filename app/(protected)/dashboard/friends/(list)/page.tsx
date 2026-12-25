@@ -10,6 +10,7 @@ import "@/components/friends/friends.css";
 import { ShareLink } from "@/components/friends/share-link";
 import { PageHeading } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
+import { APP_NAME } from "@/lib/constants";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
 import { maySee, parseSearch, relationOf, type Relation } from "@/lib/stats/friends";
@@ -17,7 +18,7 @@ import { fetchNumberOnes } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Friends" };
+export const metadata: Metadata = { title: `Friends, ${APP_NAME}` };
 
 interface Person { user_id: string; display_name: string; discriminator: string; stats_visibility: string }
 const COLUMNS = "user_id, display_name, discriminator, stats_visibility";

@@ -17,26 +17,33 @@ import type {
 
 const MAX_TRIES = 3;
 const MAX_WAIT_SECONDS = 2; // a page can wait this long; anything longer is for the person to try again
+const READ_LIMIT_MS = 6_000; // for everything together, a new key and every try included
+const COMMAND_LIMIT_MS = 10_000; // longer than the player waits (player-context.tsx), which then looks whether it was done all the same
 
 /**
  * Every call from our server to Spotify goes through here. Renews a refused key once, waits when Spotify asks for a short
- * pause, and otherwise throws a SpotifyAPIError that says which problem it is.
+ * pause, and otherwise throws a SpotifyAPIError that says which problem it is. A Spotify that does not answer in time is "down":
+ * that is never tried again here, because what it was told to do may have been done.
  */
 export async function spotifyRequest(path: string, init?: RequestInit): Promise<Response> {
-  let key = await getAccessToken();
+  const signal = AbortSignal.timeout(!init?.method || init.method === "GET" ? READ_LIMIT_MS : COMMAND_LIMIT_MS);
+  let key = await getAccessToken(signal);
   let renewed = false;
   for (let tries = 1; ; tries++) {
     const response = await fetch(`${SPOTIFY_API_BASE}${path}`, {
       cache: init?.next ? undefined : "no-store",
       ...init,
       headers: { ...init?.headers, Authorization: `Bearer ${key}` },
-    }).catch(() => { throw new SpotifyAPIError("down", 0); });
+      signal,
+      // Read here, so that an answer that stops half-way counts as none
+    }).then(async (answer) => new Response(answer.status === 204 ? null : await answer.arrayBuffer(), answer))
+      .catch(() => { throw new SpotifyAPIError("down", 0); });
     if (response.ok) return response;
 
     const error = await spotifyErrorFrom(response);
     if (error.problem === "reconnect" && !renewed) {
       renewed = true;
-      key = await getAccessToken(key);
+      key = await getAccessToken(signal, key);
     } else if (error.problem === "slow_down" && tries < MAX_TRIES && error.retryAfterSeconds <= MAX_WAIT_SECONDS) {
       await new Promise((resolve) => setTimeout(resolve, (error.retryAfterSeconds || 1) * 1000));
     } else {

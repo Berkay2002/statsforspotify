@@ -5,14 +5,19 @@ const path = require('path');
 const sharp = require('sharp');
 
 const root = path.join(__dirname, '..');
-const png = (size) => sharp(path.join(root, 'public/icon.svg'), { density: 72 * (size / 32) }).resize(size, size).png().toBuffer();
+const svg = fs.readFileSync(path.join(root, 'public/icon.svg'), 'utf8');
+// A system may cut a maskable icon to a circle four fifths as wide. There the mark is smaller, so that its corners stay inside
+const maskable = svg.replace('translate(4.8 4.8) scale(.7)', 'translate(7.2 7.2) scale(.55)');
+if (maskable === svg) throw new Error('public/icon.svg places its mark in another way now');
+const png = (size, from = svg) => sharp(Buffer.from(from), { density: 72 * (size / 32) }).resize(size, size).png().toBuffer();
 
 async function main() {
   for (const [size, name] of [[192, 'icon-192x192.png'], [512, 'icon-512x512.png'], [180, 'apple-touch-icon.png']]) {
     fs.writeFileSync(path.join(root, 'public', name), await png(size));
   }
+  for (const size of [192, 512]) fs.writeFileSync(path.join(root, `public/icon-maskable-${size}x${size}.png`), await png(size, maskable));
   // An .ico file is a small table of contents in front of ordinary PNG files.
-  const sizes = [16, 32, 48], images = await Promise.all(sizes.map(png));
+  const sizes = [16, 32, 48], images = await Promise.all(sizes.map((size) => png(size)));
   const head = Buffer.alloc(6 + 16 * sizes.length);
   head.writeUInt16LE(1, 2);
   head.writeUInt16LE(sizes.length, 4);

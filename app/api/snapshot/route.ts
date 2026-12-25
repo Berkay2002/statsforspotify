@@ -64,7 +64,7 @@ async function calculatePreviousRanks(
   const startTime = Date.now();
   
   // Fetch previous snapshot for this time range (excluding current one)
-  const { data: previousSnapshot } = await supabase
+  const { data: previousSnapshot, error: previousError } = await supabase
     .from("snapshots")
     .select("id")
     .eq("user_id", userId)
@@ -72,7 +72,9 @@ async function calculatePreviousRanks(
     .neq("id", snapshotId)
     .order("created_at", { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
+  // A list saved without its earlier ranks would say for ever that everything on it was new
+  if (previousError) throw new Error(`The list before this one could not be read: ${previousError.message}`);
   
   if (!previousSnapshot) {
     console.log(`[Previous Rank] No previous snapshot for ${timeRange} - first snapshot`);
@@ -132,6 +134,9 @@ async function calculatePreviousRanks(
       .eq("snapshot_id", previousSnapshot.id),
   ]);
   
+  const unread = prevArtists.error ?? prevTracks.error ?? prevAlbums.error;
+  if (unread) throw new Error(`The earlier ranks could not be read: ${unread.message}`);
+
   // Create lookup maps
   const artistRankMap = new Map(prevArtists.data?.map(r => [r.artist_id, r.rank]));
   const trackRankMap = new Map(prevTracks.data?.map(r => [r.track_id, r.rank]));
@@ -271,12 +276,13 @@ export async function POST() {
     // Uses UTC calendar day to match database constraint and edge function logic
     // Allows partial collection (e.g., if only short_term exists, collect others)
     const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD format (UTC)
-    const { data: todaySnapshots } = await supabase
+    const { data: todaySnapshots, error: todayError } = await supabase
       .from("snapshots")
       .select("time_range, created_at")
       .eq("user_id", user.id)
       .gte("created_at", `${today}T00:00:00Z`)
       .lte("created_at", `${today}T23:59:59Z`);
+    if (todayError) throw todayError; // nothing is saved while nobody knows what is there
 
     console.log(`[Snapshot] Today is ${today}, found ${todaySnapshots?.length || 0} existing snapshots`);
 

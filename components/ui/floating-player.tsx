@@ -41,7 +41,7 @@ function keepKeyboard(part: HTMLElement | null) {
   return () => {
     if (!part?.contains(document.activeElement)) return;
     const play = document.querySelector<HTMLElement>("button.player-play");
-    (play && !part.contains(play) ? play : document.getElementById("main"))?.focus();
+    (play && !part.contains(play) ? play : document.getElementById("main"))?.focus({ preventScroll: true });
   };
 }
 

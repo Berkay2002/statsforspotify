@@ -1,12 +1,15 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { AutoSnapshotTrigger } from "@/components/auto-snapshot-trigger";
 import { MoreRows, RankRow } from "@/components/bands/rank-row";
 import { TopTen } from "@/components/dashboard/top-ten";
 import { PageHeading, TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
-import { EmptyBands } from "@/components/ui/empty-bands";
+import { EmptyBands, LoadingBands } from "@/components/ui/empty-bands";
 import { Notice } from "@/components/ui/notice";
-import { SPOTIFY_MESSAGES, SpotifyAPIError } from "@/lib/spotify/errors";
+import { APP_NAME } from "@/lib/constants";
+import { SpotifyAPIError, whyMissing } from "@/lib/spotify/errors";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { day, dayThen, headlineOf } from "@/lib/stats/bands";
@@ -20,7 +23,16 @@ import { createClient } from "@/lib/supabase/server";
 type Kind = "artist" | "track";
 const WORDS = { artist: "artists", track: "songs" };
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ type?: string; time_range?: string }> }) {
+export const metadata: Metadata = { title: `Overview, ${APP_NAME}` };
+
+type Props = { searchParams: Promise<{ type?: string; time_range?: string }> };
+
+// Not a loading.tsx, which would also stand before every page below this address
+export default function DashboardPage(props: Props) {
+  return <Suspense fallback={<LoadingBands />}><Overview {...props} /></Suspense>;
+}
+
+async function Overview({ searchParams }: Props) {
   const params = await searchParams;
   const kind: Kind = params.type === "track" ? "track" : "artist";
   const range = parseTimeRange(params.time_range, "short_term");
@@ -31,7 +43,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const answer = await fetchChangedList(kind, range).catch((error: unknown) => {
     if (error instanceof SpotifyAPIError && error.problem === "reconnect") redirect("/?error=session_ended");
     console.error("[dashboard] Could not get the list:", error);
-    return SPOTIFY_MESSAGES[error instanceof SpotifyAPIError ? error.problem : "other"];
+    return whyMissing(error);
   });
   const missing = typeof answer === "string" ? answer : null;
   // Without Spotify the last saved list is still better than nothing

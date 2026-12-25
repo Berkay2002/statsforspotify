@@ -1,19 +1,25 @@
 import { NextResponse } from "next/server";
 import { APP_NAME } from "@/lib/constants";
+import { COLUMNS, exportParts, type Kind, type Row } from "@/lib/api/export";
 import { authenticateUser, serverErrorResponse, unauthorizedResponse } from "@/lib/api/utils";
-import type { Database, ArtistRanking, TrackRanking, AlbumRanking } from "@/lib/supabase/types";
 
-type Snapshot = Database['public']['Tables']['snapshots']['Row'];
+const PAGE = 1000; // the most rows one answer of the database holds
+const LISTS_PER_QUESTION = 15; // of 50 places each
+const QUESTIONS_AT_ONCE = 3;
 
-interface ExportData {
-  exported_at: string;
-  user_id: string;
-  snapshots?: Snapshot[];
-  artist_rankings?: ArtistRanking[];
-  track_rankings?: TrackRanking[];
-  album_rankings?: AlbumRanking[];
+type Answer = PromiseLike<{ data: unknown; error: unknown }>;
+/** Pages of at most a thousand rows, until one is not full. */
+async function* pages(ask: (from: number, to: number) => Answer): AsyncGenerator<Row[]> {
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await ask(from, from + PAGE - 1);
+    if (error) throw error;
+    yield data as Row[];
+    if ((data as Row[]).length < PAGE) return;
+  }
 }
+const all = async (some: AsyncIterable<Row[]>) => { const rows: Row[] = []; for await (const page of some) rows.push(...page); return rows; };
 
+/** Everything we have saved for the person who asks, read a few lists at a time while the file is already on its way. */
 export async function GET(request: Request) {
   try {
     const authResult = await authenticateUser();
@@ -22,113 +28,41 @@ export async function GET(request: Request) {
     }
 
     const { user, supabase } = authResult;
-    const { searchParams } = new URL(request.url);
-    const format = searchParams.get("format") || "json";
+    const format = new URL(request.url).searchParams.get("format") === "csv" ? "csv" : "json";
 
-    // Use the database function to export user data
-    const { data, error } = await supabase.rpc("export_user_data", {
-      target_user_id: user.id,
+    // Friends' lists are in sight too, so the lists are asked for by owner. Places are only asked for of these lists.
+    const snapshots = await all(pages((from, to) => supabase.from("snapshots").select(COLUMNS.snapshots).eq("user_id", user.id).order("created_at").order("id").range(from, to)));
+    const ids = snapshots.map(({ id }) => id as string);
+    const placesOf = (kind: Exclude<Kind, "snapshots">, lists: string[]) => all(pages((from, to) => supabase.from(kind as "artist_rankings")
+      .select(COLUMNS[kind] as "*").in("snapshot_id", lists).order("created_at").order("snapshot_id").order("rank").order("id").range(from, to)));
+    const rows = async function* (kind: Kind): AsyncGenerator<Row[], void> {
+      if (kind === "snapshots") return void (yield snapshots);
+      for (let at = 0; at < ids.length; at += LISTS_PER_QUESTION * QUESTIONS_AT_ONCE)
+        yield* await Promise.all(Array.from({ length: QUESTIONS_AT_ONCE }, (_, n) => ids.slice(at + n * LISTS_PER_QUESTION, at + (n + 1) * LISTS_PER_QUESTION)).filter((lists) => lists.length).map((lists) => placesOf(kind, lists)));
+    };
+
+    const parts = exportParts(format, { user_id: user.id, exported_at: new Date().toISOString().replace("Z", "+00:00") }, rows), encoder = new TextEncoder();
+    const file = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          const { done, value } = await parts.next();
+          if (done) controller.close(); else controller.enqueue(encoder.encode(value));
+        } catch (error) {
+          // The connection breaks off, so that a browser throws away what it has instead of keeping half a file
+          console.error("Export broke off:", error);
+          controller.error(error);
+        }
+      },
+      async cancel() { await parts.return(undefined); },
     });
-
-    if (error) {
-      console.error("Export user data error:", error);
-      return serverErrorResponse("Failed to export data");
-    }
-
-    if (!data || typeof data !== "object" || Array.isArray(data)) {
-      console.error("Export user data returned unexpected shape:", typeof data);
-      return serverErrorResponse("Failed to export data");
-    }
-
-    const exportData = data as unknown as ExportData;
-    // Old lists can still hold these two. Spotify no longer gives them to us, so they are not passed on either.
-    for (const row of [...exportData.artist_rankings ?? [], ...exportData.track_rankings ?? []]) {
-      delete (row as Partial<ArtistRanking>).genres;
-      delete (row as Partial<ArtistRanking>).popularity;
-    }
-
-    if (format === "csv") {
-      // Convert to CSV format
-      const csv = convertToCSV(exportData);
-      return new NextResponse(csv, {
-        headers: {
-          "Content-Type": "text/csv",
-          "Content-Disposition": `attachment; filename="${APP_NAME}.csv"`,
-        },
-      });
-    }
-
-    // Return JSON
-    return new NextResponse(JSON.stringify(exportData, null, 2), {
+    return new NextResponse(file, {
       headers: {
-        "Content-Type": "application/json",
-        "Content-Disposition": `attachment; filename="${APP_NAME}.json"`,
+        "Content-Type": format === "csv" ? "text/csv" : "application/json",
+        "Content-Disposition": `attachment; filename="${APP_NAME}.${format}"`,
       },
     });
   } catch (error) {
     console.error("Export error:", error);
     return serverErrorResponse("Failed to export data");
   }
-}
-
-function convertToCSV(data: ExportData): string {
-  const lines: string[] = [];
-
-  // Add header info
-  lines.push(`# ${APP_NAME}`);
-  lines.push(`# Exported at: ${data.exported_at}`);
-  lines.push(`# User ID: ${data.user_id}`);
-  lines.push("");
-
-  // Snapshots
-  if (data.snapshots && data.snapshots.length > 0) {
-    lines.push("## SNAPSHOTS");
-    lines.push("id,user_id,time_range,created_at");
-    data.snapshots.forEach((snapshot: Snapshot) => {
-      lines.push(`${snapshot.id},${snapshot.user_id},${snapshot.time_range},${snapshot.created_at}`);
-    });
-    lines.push("");
-  }
-
-  // Artist Rankings
-  if (data.artist_rankings && data.artist_rankings.length > 0) {
-    lines.push("## ARTIST RANKINGS");
-    lines.push("id,snapshot_id,artist_id,artist_name,rank,created_at");
-    data.artist_rankings.forEach((artistRanking: ArtistRanking) => {
-      lines.push(
-        `${artistRanking.id},${artistRanking.snapshot_id},${artistRanking.artist_id},"${escapeCSV(artistRanking.artist_name)}",${artistRanking.rank},${artistRanking.created_at}`
-      );
-    });
-    lines.push("");
-  }
-
-  // Track Rankings
-  if (data.track_rankings && data.track_rankings.length > 0) {
-    lines.push("## TRACK RANKINGS");
-    lines.push("id,snapshot_id,track_id,track_name,artist_name,album_name,rank,duration_ms,created_at");
-    data.track_rankings.forEach((trackRanking: TrackRanking) => {
-      lines.push(
-        `${trackRanking.id},${trackRanking.snapshot_id},${trackRanking.track_id},"${escapeCSV(trackRanking.track_name)}","${escapeCSV(trackRanking.artist_name)}","${escapeCSV(trackRanking.album_name)}",${trackRanking.rank},${trackRanking.duration_ms},${trackRanking.created_at}`
-      );
-    });
-    lines.push("");
-  }
-
-  // Album Rankings
-  if (data.album_rankings && data.album_rankings.length > 0) {
-    lines.push("## ALBUM RANKINGS");
-    lines.push("id,snapshot_id,album_id,album_name,artist_name,rank,track_count,created_at");
-    data.album_rankings.forEach((albumRanking: AlbumRanking) => {
-      lines.push(
-        `${albumRanking.id},${albumRanking.snapshot_id},${albumRanking.album_id},"${escapeCSV(albumRanking.album_name)}","${escapeCSV(albumRanking.artist_name)}",${albumRanking.rank},${albumRanking.track_count},${albumRanking.created_at}`
-      );
-    });
-  }
-
-  return lines.join("\n");
-}
-
-function escapeCSV(value: string): string {
-  if (!value) return "";
-  return value.replace(/"/g, '""');
 }

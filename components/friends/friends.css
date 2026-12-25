@@ -51,10 +51,10 @@
 .two-alone .two-lane { --flat: 100cqw; --bend: 0px; }
 
 /* The day: a broad track of months with a grip, which stays above the bottom bar while the picture is on the screen. Its ground goes on to the edge of the screen, behind the bar, and there under what follows. */
-.day { --grip: 3.5rem; --tall: 3.25rem; --under: calc(5.875rem + env(safe-area-inset-bottom, 0px)); position: sticky; z-index: 2; bottom: 0; margin-bottom: calc(0.375rem - var(--under)); padding-bottom: var(--under); background: var(--background); }
+.day { --grip: 3.5rem; --tall: 3.25rem; --under: calc(5.875rem + env(safe-area-inset-bottom, 0px)); position: sticky; z-index: 2; bottom: var(--strip, 0px); margin-bottom: calc(0.375rem - var(--under)); padding-bottom: var(--under); background: var(--background); }
 .day ~ *, .two-time ~ * { position: relative; z-index: 3; }
 /* What the keyboard reaches above the day never lies under it: this is what it is higher than the room app/parts.css keeps for the floating bar */
-@media (min-height: 480.02px) { :is(.friend-head, .two) :is(a, button) { scroll-margin-bottom: 6rem; } }
+@media (min-height: 480.02px) { :is(.friend-head, .two) :is(a, button) { scroll-margin-bottom: calc(6rem + var(--over-dock)); } }
 .day-date { overflow: hidden; padding: 0.5rem var(--gutter) 0.375rem; font: 400 2rem/1.15 var(--font-poster); white-space: nowrap; }
 .day-date > span { position: relative; left: calc(var(--x) * 100%); display: inline-block; transform: translateX(calc(var(--x) * -100%)); }
 .day-track { position: relative; height: var(--tall); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -114,7 +114,7 @@
 .all-title { padding: 1.25rem var(--gutter) 0.75rem; font: 400 clamp(2.25rem, calc((100vw - 2 * var(--gutter)) / var(--half) / 0.47), 3.5rem)/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .all { --cell: 3.25rem; --pic: max(min(4.75rem, 20vw), min(7rem, 28vw, (100svh - 22rem) / var(--rows) - var(--cell))); }
 .all-heads, .all li { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
-.all-heads { position: sticky; z-index: 1; top: 0; padding-bottom: 0.25rem; background: var(--background); font: 400 min(1.25rem, 5.4vw, 27vw / var(--n))/1.2 var(--font-poster); text-align: center; }
+.all-heads { position: sticky; z-index: 1; top: var(--under-bar, 0px); padding-bottom: 0.25rem; background: var(--background); font: 400 min(1.25rem, 5.4vw, 27vw / var(--n))/1.2 var(--font-poster); text-align: center; }
 .all-heads > * { display: flex; flex-direction: column; min-height: 3rem; min-width: 0; padding: 0.5rem 0.125rem 0; }
 .all-heads span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .all-heads a span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
@@ -333,7 +333,7 @@
 @media (scripting: none) {
   @layer theme { body > [id^="S:"]:has(> .bleed):not(:has(.needs-script)) { display: block !important; } }
   body > [id^="S:"] { padding: 0 var(--gutter) 7rem; }
-  body:has(> [id^="S:"] > .bleed):not(:has(> [id^="S:"] .needs-script)) { & > div:has(> #main) { height: auto; } & #main { flex: none; } & #main :is(.needs-script, [aria-busy]) { display: none; } }
+  body:has(> [id^="S:"] > .bleed):not(:has(> [id^="S:"] .needs-script)) { & > .frame { min-height: 0; } & .frame > #main { flex: none; } & #main :is(.needs-script, [aria-busy]) { display: none; } }
   .day, .friend-foot button, :is(.friend-answer, .friend-asks, .friend-one, .friend-play, .fresh, .friend-me) button, .friend-opens, .two-choice svg { display: none; }
   .day-plain { justify-content: flex-start; }
   .two-further:has(template) { display: none; } /* a long list comes in pieces that only a script can put together */

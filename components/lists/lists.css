@@ -110,7 +110,7 @@
   .places .rank-row:has(.rank-row-by) { --most: 1.875rem; }
   .places .rank-row-rank { font-size: 2.125rem; }
 }
-@media (min-height: 40em) { @container list (min-width: 68.75rem) { .lead-place { position: sticky; top: 0; } } }
+@media (min-height: 40em) { @container list (min-width: 68.75rem) { .lead-place { position: sticky; top: var(--under-bar, 0px); } } }
 /* A short list: broad filled rows, as large as there is room for */
 .places[data-few] .rank-rows { columns: 1; }
 .places[data-few] .rank-row { background: var(--surface); }

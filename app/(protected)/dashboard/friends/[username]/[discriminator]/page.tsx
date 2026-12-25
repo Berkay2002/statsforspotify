@@ -8,6 +8,7 @@ import { NewToYou } from "@/components/friends/new-to-you";
 import { TwoBands } from "@/components/friends/two-bands";
 import { FriendHead, FurtherDown, Still } from "@/components/friends/two-lists";
 import { SpotifyCredit } from "@/components/spotify-logo";
+import { APP_NAME } from "@/lib/constants";
 import { isSpotifyId } from "@/lib/spotify/ids";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
@@ -20,7 +21,7 @@ import { createClient } from "@/lib/supabase/server";
 type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string; day?: string; item?: string; with?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: (await params).username }; // decoded already here, but not in the page below
+  return { title: `${(await params).username}, ${APP_NAME}` }; // decoded already here, but not in the page below
 }
 
 export default async function FriendPage({ params, searchParams }: Props) {

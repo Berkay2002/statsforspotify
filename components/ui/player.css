@@ -1,9 +1,6 @@
 /* What plays in the person's own Spotify: one band, printed as far as it has played, that ends with its cover. The rest is in floating-player.tsx.
    The dock holds what floats: on a phone messages, the player and the bar stand on each other, so none of them can cover another. */
 
-/* Where the bars leave the page no room, the frame scrolls as well */
-main:has(~ .dock) { min-height: min(10rem, 60dvh); overscroll-behavior-y: contain; }
-@media (max-height: 30rem) and (min-width: 768px) { main:has(~ .dock) { overscroll-behavior-y: auto; } } /* the wheel goes on from the page to the frame */
 .dock { container: dock / inline-size; --ground: light-dark(#f3a9b9, #5d1d30); /* at night a little lighter than the unprinted bands that pass under it */ position: fixed; z-index: 40; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 0.375rem; padding: 0 max(var(--gutter), env(safe-area-inset-right, 0px)) calc(0.875rem + env(safe-area-inset-bottom, 0px)) max(var(--gutter), env(safe-area-inset-left, 0px)); pointer-events: none; }
 .dock > * { flex: 1 1 18rem; /* beside each other only where each is as wide as on the narrowest phone */ min-width: 0; max-width: 28rem; pointer-events: auto; }
 .dock > .toast { flex-basis: 100%; margin-inline: max(0px, (100% - 28rem) / 2); /* always a row of its own */ }
@@ -159,11 +156,9 @@ main:has(~ .dock) { min-height: min(10rem, 60dvh); overscroll-behavior-y: contai
 @container player (min-width: 44rem) and (max-width: 60rem) { .player[data-open] .player-keys { grid-area: 3 / 1 / 4 / -1; padding: 0 var(--gutter) 0.25rem calc(var(--gutter) - 0.8125rem); } }
 @container player (min-width: 44rem) { @media (max-height: 30rem) { .player-band { min-height: 4rem; } .player-names .player-name { font-size: 1.625rem; } .player-by { font-size: 1rem; } .player-link { --side: 3.375rem; } } }
 @media (min-width: 768px) {
-  .dock { position: relative; flex: none; flex-flow: column nowrap; align-items: stretch; gap: 0; padding: 0; pointer-events: auto; }
+  /* Opened, or with a message, it gives way until it fits under the top bar, and scrolls inside itself */
+  .dock { position: sticky; flex: none; max-height: max(min(4rem, 40dvh), 100dvh - var(--under-bar)); flex-flow: column nowrap; align-items: stretch; gap: 0; padding: 0; pointer-events: auto; }
   .dock > * { flex: none; max-width: none; }
-  /* Opened, or with a message, it goes before the page, gives way until it fits under the top bar, and scrolls inside itself */
-  .dock:has([data-open], .player-says) { flex-shrink: 1; min-height: min(4rem, 40dvh); }
-  main:has(~ .dock :is([data-open], .player-says)) { min-height: 0; }
   .player-place { display: flex; flex-direction: column; min-height: 0; }
   .dock > .player-place:has([data-open], .player-says) { flex-shrink: 1; }
   .dock > .toast { margin: 0; position: absolute; right: 1.5rem; bottom: calc(100% + 1.5rem); width: max-content; max-width: calc(100% - 3rem); }

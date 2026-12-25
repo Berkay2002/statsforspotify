@@ -2,6 +2,7 @@
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Suspense, use } from "react";
 import { AudioLines, LogOut, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
@@ -10,8 +11,22 @@ import { useSpotifyPlayer } from "@/lib/spotify/player-context";
 export type UserInfo = {
   name: string;
   email: string;
-  avatarUrl?: string;
+  /** What Spotify says comes later, and is null when Spotify says nothing. */
+  spotify: Promise<{ name?: string | null; avatarUrl?: string } | null>;
 };
+
+function Who({ name, avatarUrl }: { name: string; avatarUrl?: string }) {
+  return (
+    <>
+      <span dir="auto">{name}</span>
+      <Avatar className="size-8"><AvatarImage src={avatarUrl} alt="" /><AvatarFallback>{[...name][0]?.toUpperCase()}</AvatarFallback></Avatar>
+    </>
+  );
+}
+function WhoAtSpotify({ user }: { user: UserInfo }) {
+  const spotify = use(user.spotify);
+  return <Who name={spotify?.name || user.name} avatarUrl={spotify?.avatarUrl} />;
+}
 
 export function UserMenu({ user }: { user: UserInfo }) {
   const { resolvedTheme, setTheme } = useTheme();
@@ -21,8 +36,7 @@ export function UserMenu({ user }: { user: UserInfo }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="user-button" suppressHydrationWarning>
-        <span dir="auto">{user.name}</span>
-        <Avatar className="size-8"><AvatarImage src={user.avatarUrl} alt="" /><AvatarFallback>{[...user.name][0]?.toUpperCase()}</AvatarFallback></Avatar>
+        <Suspense fallback={<Who name={user.name} />}><WhoAtSpotify user={user} /></Suspense>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {user.email && <p className="menu-text">{user.email}</p>}

@@ -5,5 +5,5 @@ export function changeAndFocus(change: () => void, selector?: string) {
   flushSync(change);
   const place = selector ? document.querySelector<HTMLElement>(selector) : null;
   place?.focus();
-  if (!place || document.activeElement !== place) document.getElementById("main")?.focus(); // it can be hidden
+  if (!place || document.activeElement !== place) document.getElementById("main")?.focus({ preventScroll: true }); // it can be hidden
 }

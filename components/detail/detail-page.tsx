@@ -1,6 +1,7 @@
 import "./detail.css";
+import type { Metadata } from "next";
 import type { CSSProperties } from "react";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -11,6 +12,7 @@ import { PageHeading, TabLinks } from "@/components/page-heading";
 import { PlayButton } from "@/components/play-button";
 import { SpotifyLogo } from "@/components/spotify-logo";
 import { Notice } from "@/components/ui/notice";
+import { APP_NAME } from "@/lib/constants";
 import { getAlbumDetails, getArtistDetails, getTrackDetails } from "@/lib/spotify/api";
 import { SpotifyAPIError } from "@/lib/spotify/errors";
 import { isSpotifyId } from "@/lib/spotify/ids";
@@ -40,6 +42,26 @@ async function askSpotify(type: StatsItemType, id: string): Promise<DetailItem> 
   return { id, name, imageUrl: album.images[0]?.url ?? null, ...by(artists), album: { id: album.id, name: album.name } };
 }
 
+// The page and its title ask the same, and each of these is answered once for both
+const viewer = cache(async () => (await (await createClient()).auth.getUser()).data.user);
+/** Null when these lists are not shared with the viewer. */
+const ownerOf = cache(async (viewerId: string, userId: string) => authorizeStatsOwner(viewerId, userId, createStatsAccessStore(await createClient())).catch((error: unknown) => {
+  if (error instanceof StatsAccessError) return null;
+  throw error;
+}));
+const savedItem = cache(async (type: StatsItemType, id: string, userId: string, friendId?: string) => fetchSavedItem(await createClient(), type, id, friendId ? [userId, friendId] : [userId]));
+
+/** The name of what the page is about, or only what it is when nobody can say. */
+export async function detailTitle(type: StatsItemType, { params, searchParams }: DetailProps): Promise<Metadata> {
+  const [{ id }, search] = await Promise.all([params, searchParams]);
+  const find = async () => {
+    const user = await viewer(), friend = user && search.user_id && search.user_id !== user.id ? await ownerOf(user.id, search.user_id) : undefined;
+    return user && friend !== null && isSpotifyId(id) ? await savedItem(type, id, user.id, friend?.userId) ?? await askSpotify(type, id) : null;
+  };
+  const item = await find().catch(() => null); // the page itself says what is wrong
+  return { title: `${item?.name ?? { artist: "Artist", track: "Song", album: "Album" }[type]}, ${APP_NAME}` };
+}
+
 /**
  * One artist, song or album: where it stands, its band through every saved list, and the songs that belong to it.
  * The lists we have saved answer first. Spotify is only waited for when it was never on any of them.
@@ -48,15 +70,12 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!isSpotifyId(id)) notFound();
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await viewer();
   if (!user) redirect("/");
 
   // A friend's lists open with `user_id`; `view=me` looks at the same thing on the viewer's own
   const friend = search.user_id && search.user_id !== user.id
-    ? await authorizeStatsOwner(user.id, search.user_id, createStatsAccessStore(supabase)).catch((error: unknown) => {
-      if (error instanceof StatsAccessError) return null;
-      throw error;
-    })
+    ? await ownerOf(user.id, search.user_id)
     : undefined;
   if (friend === null) return (
     <div className="bleed">
@@ -66,7 +85,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   );
   const own = !friend || search.view === "me", ownerId = own ? user.id : friend.userId;
 
-  const known = fetchSavedItem(supabase, type, id, friend ? [user.id, friend.userId] : [user.id]);
+  const known = savedItem(type, id, user.id, friend?.userId);
   const read = fetchHistories(supabase, ownerId, type, id, friend && [user.id, friend.userId]), chosen = isTimeRange(search.time_range) ? search.time_range : null;
   const [saved, histories, range, friends] = await Promise.all([
     known,
