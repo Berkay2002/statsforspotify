@@ -51,7 +51,7 @@ async function signIn(key, viewport) {
 }
 const shot = (page, name) => out && page.screenshot({ path: `${out}/${name}.png` });
 const alertSays = (page, text) => expect(page.getByRole("alert").filter({ hasText: text }).first()).toBeVisible({ timeout: 25_000 });
-const endsAtStart = async (page, code) => { await page.waitForURL(`${base}/?error=${code}`); await alertSays(page, SIGN_IN_MESSAGES[code]); };
+const endsAtStart = async (page, code) => { await page.waitForURL(`${base}/?error=${code}`); await alertSays(page, SIGN_IN_MESSAGES[code].title); };
 
 const flows = {
   async "sign-in"() {
@@ -329,7 +329,7 @@ const flows = {
     const page = await signIn("tomas");
     await page.goto(`${base}/profile`);
     for (const format of ["JSON", "CSV"]) {
-      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: `Save ${format}` }).click()]);
+      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: `Download ${format}` }).click()]);
       const text = await readFile(await download.path(), "utf8");
       assert(text.length > 10_000 && !/popularity|genres|refresh_token|stand-in-/.test(text), `${format} holds what it should not`);
       if (format === "JSON") assert(JSON.parse(text));

@@ -3,8 +3,7 @@ import { Cover } from "@/components/bands/cover";
 import { ExamplePicture } from "@/components/bands/example-picture";
 import { SinceView } from "@/components/bands/since-view";
 import { CONNECT, PublicLayout } from "@/components/public-layout";
-import { Notice } from "@/components/ui/notice";
-import { signInMessage } from "@/lib/auth/messages";
+import { SignInError } from "@/components/sign-in-error";
 import { OPEN_TO_EVERYONE } from "@/lib/constants";
 import { exampleTimeline, exampleTracks } from "@/lib/example";
 import { day } from "@/lib/stats/bands";
@@ -26,24 +25,22 @@ const facts = [
 ];
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
-  const signInError = signInMessage(error);
   const today = day(new Date());
 
   return (
     <PublicLayout>
-      {signInError && <Notice>{signInError}{error === "session_ended" && <> Your lists are kept. <a href="/profile" className="text-link inline-block py-3 -my-3">Settings</a></>}</Notice>}
-
-      <section className="hero">
-        <h1 className="hero-title">Your number&nbsp;1 was once number&nbsp;9</h1>
-        <div className="hero-side">
-          <p className="hero-text">Spotify only shows your top lists as they are now. Here every list is saved, day after day.</p>
-          <a href={CONNECT} className="band-button band-button-start">Connect with Spotify</a>
-          <p className="hero-terms">
-            {!OPEN_TO_EVERYONE && <strong>By invitation for now. </strong>}Free. By connecting you agree to our <a href="/terms" className="text-link">Terms</a>. <a href="/privacy" className="text-link">Privacy policy</a>
-          </p>
-        </div>
-      </section>
+      <SignInError code={(await searchParams).error}>
+        <section className="hero">
+          <h1 className="hero-title">Your number&nbsp;1 was once number&nbsp;9</h1>
+          <div className="hero-side">
+            <p className="hero-text">Spotify only shows your top lists as they are now. Here every list is saved, day after day.</p>
+            <a href={CONNECT} className="band-button band-button-start">Connect with Spotify</a>
+            <p className="hero-terms">
+              {!OPEN_TO_EVERYONE && <strong>By invitation for now. </strong>}Free. By connecting you agree to our <a href="/terms" className="text-link">Terms</a>. <a href="/privacy" className="text-link">Privacy policy</a>
+            </p>
+          </div>
+        </section>
+      </SignInError>
 
       <section className="reel" aria-labelledby="reel-title">
         <h2 id="reel-title" className="sr-only">An example: one list on five dates</h2>
