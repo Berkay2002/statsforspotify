@@ -47,23 +47,23 @@ export function lanes(depth: number, broadRow?: number, much = BROAD, below = 0)
 
 const round = (n: number) => Math.round(n * 1000);
 
-/** What a bend has to keep of the band's breadth, in a picture `aspect` times as high as one date is wide. */
-export interface Bend { aspect: number; keep: number }
+/** What a bend has to keep of the band's breadth, in a picture `aspect` times as high as one date is wide. Its edges may reach `room` further than the crossing, both sides together. */
+export interface Bend { aspect: number; keep: number; room?: number }
 
 /**
- * How a steep band bends. Its two edges are as far apart in height everywhere, so it would get thin: the edge that is outside the first turn starts `apart` later than the other
- * and the other ends as much before, both measured in dates. `round` is where the handles of the curves are, further along the steeper it is, so that the shoulders stay soft.
+ * How a steep band bends. Its two edges are as far apart in height everywhere, so it would get thin: the edge that is outside the first turn starts `apart` before the other
+ * and ends as much before it, both measured in dates. What `room` cannot take makes the curves shorter, `wide`, and so steeper.
  */
-export function bendOf(from: Lane, to: Lane, { aspect, keep }: Bend) {
+export function bendOf(from: Lane, to: Lane, { aspect, keep, room = 0 }: Bend) {
   const drop = Math.abs(to.top + to.height / 2 - from.top - from.height / 2) * aspect, least = Math.min(from.height, to.height) * aspect * keep, high = ((from.height + to.height) / 2) * aspect;
-  let apart = 0, round = 0.5;
+  const width = (apart: number) => CROSSING - Math.max(0, apart - room);
+  let apart = 0;
   for (let i = 0; i < 12; i++) { // each answer changes the width that is left for the curves, and so the next
-    const wide = CROSSING - apart, steep = drop / wide;
-    round = Math.min(0.9, Math.max(0.5, 0.5 + (steep - 1.2) * 0.14));
-    const slope = steep / (1 - round) || 1e-9;
+    const slope = (2 * drop) / width(apart) || 1e-9;
     apart = (apart + Math.min(CROSSING * 0.5, Math.max(0, (least * Math.hypot(1, slope) - high) / slope))) / 2;
   }
-  return { apart: apart < 0.002 ? 0 : apart, round };
+  if (apart < 0.002) apart = 0;
+  return { apart, wide: width(apart), before: Math.min(apart, room) / 2 };
 }
 
 /** The outline of a band in a picture 1000 units high and 1000 wide per date, from its lane on each date. Without one it is cut. It comes in from before the first date when it was there then. */
@@ -78,9 +78,9 @@ export function bandPath(places: (Lane | undefined)[], bend: Bend = { aspect: 0,
     const left = from ? from + CROSSING * 0.75 : -2, right = to === places.length - 1 ? to + 1 : to + 1.08;
     let upper = `M${round(left)} ${round(run[0][0])}`, lower = "";
     for (let i = 1; i < run.length; i++) {
-      const x = from + i, { apart, round: far } = bendOf(places[x - 1]!, places[x]!, bend), rises = run[i][0] < run[i - 1][0];
+      const x = from + i, { apart, wide, before } = bendOf(places[x - 1]!, places[x]!, bend), rises = run[i][0] < run[i - 1][0];
       // Where an edge starts and ends to bend, and its handles
-      const edge = (first: boolean) => { const a = x + (first ? 0 : apart), b = x + CROSSING - (first ? apart : 0); return [a, a + far * (b - a), b - far * (b - a), b].map(round); };
+      const edge = (first: boolean) => { const a = x - before + (first ? 0 : apart); return [a, a + wide / 2, a + wide / 2, a + wide].map(round); };
       const up = edge(rises), low = edge(!rises);
       upper += `H${up[0]}C${up[1]} ${round(run[i - 1][0])} ${up[2]} ${round(run[i][0])} ${up[3]} ${round(run[i][0])}`;
       lower = `H${low[3]}C${low[2]} ${round(run[i][1])} ${low[1]} ${round(run[i - 1][1])} ${low[0]} ${round(run[i - 1][1])}` + lower;
