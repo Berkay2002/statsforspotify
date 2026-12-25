@@ -8,6 +8,7 @@ import { FloatingPlayer } from "@/components/ui/floating-player";
 import { InstallPrompt } from "@/components/install-prompt";
 import { APP_NAME } from "@/lib/constants";
 import { ConnectionNotice } from "@/components/connection-notice";
+import { KeepPlace } from "@/components/keep-place";
 import { SpotifyPlayerProvider } from "@/lib/spotify/player-context";
 import { reconnectBefore } from "@/lib/spotify/connection-end";
 
@@ -42,6 +43,7 @@ export default async function ProtectedLayout({
   return (
     <SpotifyPlayerProvider>
     <div className="frame">
+      <KeepPlace />
       <a href="#main" className="cut skip">Skip to the content</a>
       <TopNavigation user={userInfo} />
       <main id="main" tabIndex={-1}>

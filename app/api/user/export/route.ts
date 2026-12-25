@@ -30,11 +30,11 @@ export async function GET(request: Request) {
     const { user, supabase } = authResult;
     const format = new URL(request.url).searchParams.get("format") === "csv" ? "csv" : "json";
 
-    // Friends' lists are in sight too, so the lists are asked for by owner. Places are only asked for of these lists.
+    // Friends' lists are in sight too, so everything is asked for by owner
     const snapshots = await all(pages((from, to) => supabase.from("snapshots").select(COLUMNS.snapshots).eq("user_id", user.id).order("created_at").order("id").range(from, to)));
     const ids = snapshots.map(({ id }) => id as string);
     const placesOf = (kind: Exclude<Kind, "snapshots">, lists: string[]) => all(pages((from, to) => supabase.from(kind as "artist_rankings")
-      .select(COLUMNS[kind] as "*").in("snapshot_id", lists).order("created_at").order("snapshot_id").order("rank").order("id").range(from, to)));
+      .select(COLUMNS[kind] as "*").eq("user_id", user.id).in("snapshot_id", lists).order("created_at").order("snapshot_id").order("rank").order("id").range(from, to)));
     const rows = async function* (kind: Kind): AsyncGenerator<Row[], void> {
       if (kind === "snapshots") return void (yield snapshots);
       for (let at = 0; at < ids.length; at += LISTS_PER_QUESTION * QUESTIONS_AT_ONCE)

@@ -112,7 +112,7 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
   // The day is in the address, so that it can be sent to somebody and survives a reload
   useEffect(() => {
     if (!moved) return;
-    const timer = setTimeout(() => history.replaceState(null, "", index === today ? here : `${here}&day=${days[index].day}`), 250);
+    const timer = setTimeout(() => history.replaceState(history.state, "", index === today ? here : `${here}&day=${days[index].day}`), 250);
     return () => clearTimeout(timer);
   }, [moved, index, today, here, days]);
 
