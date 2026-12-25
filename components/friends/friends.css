@@ -242,7 +242,7 @@
   .day-name { font-size: 1.75rem; }
   .day-jumps { padding-top: 0.75rem; }
   .first .history { --tall: 14rem; }
-  .first .history-rank { font-size: min(4rem, 5.6cqw); }
+  .first .history-rank { font-size: min(3.25rem, 5.6cqw); }
   .first-head { --side: min(14rem, 30vw); }
   .first-head > div:last-child { padding-left: 2.5rem; }
   .first-head h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(2.5rem, calc(var(--room) / var(--half) / 0.47), 5.25rem); line-height: 0.98; }
