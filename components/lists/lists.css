@@ -54,7 +54,7 @@
 .ones ol { padding: 0.5rem var(--gutter) 0; }
 .ones li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.75rem; break-inside: avoid; font: 400 1.6875rem/1.05 var(--font-poster); }
 .ones li a { display: flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; overflow-wrap: anywhere; }
-.ones li span { font-size: 1.375rem; color: var(--muted-foreground); }
+.ones li span { margin-bottom: 0.625rem; font-size: 1.375rem; color: var(--muted-foreground); }
 @container ones (min-width: 48rem) {
   .ones-title { font-size: 1.875rem; }
   .ones ol { columns: 2 24rem; column-gap: 3.5rem; }
