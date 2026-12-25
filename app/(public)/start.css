@@ -1,47 +1,33 @@
 /* The start page. Only app/(public)/page.tsx uses it. Its measures come from the picture the owner chose. */
 
-/* Headline, button and bands down to the lower edge are one piece. It stays while the picture goes through its months ---- */
-.reel { display: flex; flex-direction: column; justify-content: flex-end; }
-.reel-stage { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar)); padding-bottom: 0.375rem; }
+/* Headline, button and bands down to the lower edge fill the first screen ------------------------------------------------ */
+.first-screen { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar)); padding-bottom: 0.375rem; }
 .hero { flex: none; text-align: center; }
 .hero-title { padding: 0.875rem var(--gutter) 0; font: 400 1rem/0.9 var(--font-poster); white-space: nowrap; }
 .hero-title > span { display: block; font-size: calc((100vw - 2 * var(--gutter)) / var(--fit)); }
 .hero-button { justify-content: center; width: min(77.5vw, 24rem); min-height: 3.5rem; margin: 1.75rem 0 1.25rem; padding: 0.5rem; font: 400 min(1.4375rem, max(6vw, 1.125rem))/1.1 var(--font-sans); }
 
-/* --h is what is left of the screen. At rest the first date stands beside the last, with one wide crossing of --between from --from to there:
-   a phone has the same measures as between two neighbours, a computer has a crossing that takes a third of the screen. */
-.reel .bands {
-  --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); --sliver: min(calc(var(--gutter) + 1.75rem), 11.4cqw); flex: 1 0 19rem; container-type: size;
-}
-.reel .pan {
-  --from: var(--pitch); --between: calc(var(--cross) * var(--pitch)); --last: calc((1 - var(--cross)) * var(--pitch)); --small: 0.1071; --end: calc(-3 * var(--pitch));
-  --shift: calc(var(--from) - var(--pitch)); --back: calc(var(--shift) + var(--between) - (var(--n) - 2 + var(--cross)) * var(--pitch));
-}
-.reel-first { width: calc(var(--pitch) + 2px); }
-.reel-last { left: calc((var(--n) - 1 + var(--cross)) * var(--pitch) - 2px); width: calc(var(--last) + 2px); }
-.reel-between { left: var(--pitch); width: calc((var(--n) - 2 + var(--cross)) * var(--pitch)); transform-origin: 0 0; background: linear-gradient(var(--background) 0 0) right / calc(100% - 14px) 100% no-repeat; } /* not at the very edge, where it would show as a hairline */
-.reel .pan-bands { overflow: hidden; }
-.reel .col[data-last] { width: calc(var(--cross) * var(--pitch) + var(--last)); }
-.reel .col[data-last] .lane { --flat: var(--last); left: calc(var(--cross) * var(--pitch)); }
-.reel .col[data-last] .col-date { left: auto; right: var(--gutter); }
-/* Standing still, also for whoever wants less movement */
-.reel-between { transform: translateX(var(--shift)) scaleX(var(--small)); }
-.reel-last, .reel .col[data-last] { transform: translateX(var(--back)); }
-.reel .col:not([data-first], [data-last]) { visibility: hidden; }
+/* --h is what is left of the screen. The first date takes --from of the width, and the crossing the --cross part of a --pitch. */
+.first-screen .bands { --from: min(calc(var(--gutter) + 1.75rem), 11.4cqw); --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); flex: 1 0 19rem; container-type: size; }
+.first-screen .pan { --pitch: calc(100cqw - var(--from)); margin-left: calc(var(--from) - var(--pitch)); }
+.first-screen .pan .col[data-first] :is(.lane, .col-date) { left: calc(var(--pitch) - var(--from) + var(--gutter)); }
+.first-screen .col[data-last] { right: calc(var(--from) + var(--pitch) - 100cqw); width: auto; }
+.first-screen .col[data-last] .lane { left: calc(var(--cross) * var(--pitch)); }
+.first-screen .col[data-last] .col-date { left: auto; right: var(--gutter); }
 
 /* Every lane has the same columns, also the broad one: figure, name, and a square picture that fills the lane out to the edge of the screen */
-.reel .lane { --figure: min(1.625rem, 8.2cqw); --icon: 0rem; --side: min(calc(var(--lane) - 0.004 * var(--h)), 26cqw); padding: 0 0 0 min(0.9375rem, 4.7cqw); grid-template: minmax(0, 1fr) / var(--figure) minmax(0, 1fr) auto; align-items: center; }
-.reel .lane :is(.lane-rank, .lane-text, .lane-picture) { grid-area: auto; }
-.reel .col[data-first] .lane { padding-left: 0; }
-.reel .lane-text { justify-content: center; padding-right: 0; }
-.reel .lane-rank { font-size: min(1.625rem, calc(var(--lane) * 0.62)); line-height: 1; }
-.reel .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.75rem, 8.8cqw)); --most: min(1.4375rem, calc(var(--lane) * 0.58)); --two: 0rem; --three: 0rem; }
-.reel .lane-broad .lane-rank { font-size: min(2.25rem, calc(var(--lane) * 0.62)); }
-.reel .lane-broad .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.25rem, 6.2cqw)); --most: min(1.625rem, calc(var(--lane) * 0.5)); --two: min(1.375rem, calc(var(--lane) * 0.32)); }
-.reel .lane .lane-was { font-size: min(1.625rem, calc(var(--lane) * 0.62)); align-self: center; }
-.reel .lane-broad .lane-was { font-size: min(2.25rem, calc(var(--lane) * 0.62)); }
-.reel .lane-picture { align-items: center; }
-.reel .cover { border-radius: 0; }
+.first-screen .lane { --figure: min(1.625rem, 8.2cqw); --icon: 0rem; --side: min(calc(var(--lane) - 0.004 * var(--tall)), 26cqw); padding: 0 0 0 min(0.9375rem, 4.7cqw); grid-template: minmax(0, 1fr) / var(--figure) minmax(0, 1fr) auto; align-items: center; }
+.first-screen .lane :is(.lane-rank, .lane-text, .lane-picture) { grid-area: auto; }
+.first-screen .col[data-first] .lane { padding-left: 0; }
+.first-screen .lane-text { justify-content: center; padding-right: 0; }
+.first-screen .lane-rank { font-size: min(1.625rem, calc(var(--lane) * 0.62)); line-height: 1; }
+.first-screen .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.75rem, 8.8cqw)); --most: min(1.4375rem, calc(var(--lane) * 0.58)); --two: 0rem; --three: 0rem; }
+.first-screen .lane-broad .lane-rank { font-size: min(2.25rem, calc(var(--lane) * 0.62)); }
+.first-screen .lane-broad .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.25rem, 6.2cqw)); --most: min(1.625rem, calc(var(--lane) * 0.5)); --two: min(1.375rem, calc(var(--lane) * 0.32)); }
+.first-screen .lane .lane-was { font-size: min(1.625rem, calc(var(--lane) * 0.62)); align-self: center; }
+.first-screen .lane-broad .lane-was { font-size: min(2.25rem, calc(var(--lane) * 0.62)); }
+.first-screen .lane-picture { align-items: center; }
+.first-screen .cover { border-radius: 0; }
 
 /* A low phone: the headline and the button give way so that all ten bands stay on the first screen */
 @media (max-width: 767px) and (max-height: 740px) {
@@ -52,60 +38,20 @@
   .hero-title { padding-top: 0.25rem; font-size: calc((100vw - 2 * var(--gutter)) / var(--fit)); }
   .hero-title > span { display: inline; font-size: inherit; }
   .hero-button { min-height: 4rem; margin: 2rem 0 1.75rem; font-size: 1.75rem; }
-  .reel .bands { --date-row: 2.5rem; }
+  .first-screen .bands { --date-row: 2.5rem; }
 }
 @media (min-width: 768px) and (max-height: 559px) { .hero-button { min-height: 3rem; margin: 1rem 0 0.75rem; font-size: 1.4375rem; } }
 @media (min-width: 1000px) {
-  .reel .pan { --from: 27.8cqw; --between: 31.2cqw; --last: 41cqw; --small: 0.1857; --end: -159cqw; }
-  .reel .lane { --figure: 4.25rem; padding-left: 3.125rem; }
-  .reel .col[data-first] .lane { --figure: 3.75rem; }
-  .reel .lane-rank { font-size: min(1.875rem, calc(var(--lane) * 0.62)); }
-  .reel .lane-name { --most: min(1.75rem, calc(var(--lane) * 0.6)); }
-  .reel .col[data-first] .lane-name { --room: calc(27.8cqw - 7.5rem); }
-  .reel .lane-broad .lane-rank { font-size: calc(var(--lane) * 0.72); }
-  .reel .lane-broad .lane-name { --most: calc(var(--lane) * 0.48); }
+  .first-screen .bands { --from: 27.8cqw; }
+  .first-screen .pan { --pitch: 86.7cqw; --flat: 41cqw; }
+  .first-screen .lane { --figure: 4.25rem; padding-left: 3.125rem; }
+  .first-screen .col[data-first] .lane { --figure: 3.75rem; }
+  .first-screen .lane-rank { font-size: min(1.875rem, calc(var(--lane) * 0.62)); }
+  .first-screen .lane-name { --most: min(1.75rem, calc(var(--lane) * 0.6)); }
+  .first-screen .col[data-first] .lane-name { --room: calc(27.8cqw - 7.5rem); }
+  .first-screen .lane-broad .lane-rank { font-size: calc(var(--lane) * 0.72); }
+  .first-screen .lane-broad .lane-name { --most: calc(var(--lane) * 0.48); }
 }
-
-@media (min-height: 560px) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    /* One step takes the picture from one date to the next: never so short that it hurries on a low, wide screen */
-    .reel { --step: max(45svh, 30vw); view-timeline: --reel block; }
-    .reel::before { content: ""; flex: none; height: calc(5.26 * var(--step)); }
-    .reel-stage { position: sticky; bottom: 0; }
-    .reel :is(.pan, .reel-between, .reel-last, .col), .reel .col:not([data-first]) .lane-picture { animation-duration: 1ms; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --reel; animation-range: contain calc(0% - var(--bar)) contain 100%; }
-    .reel .pan { animation-name: reel-pan; }
-    .reel .reel-between { animation-name: reel-stretch; }
-    .reel .reel-straight { animation-name: reel-stretch, reel-straight; }
-    .reel :is(.reel-last, .col[data-last]) { animation-name: reel-last; }
-    .reel .col:not([data-first], [data-last]) { visibility: visible; }
-    .reel .col:nth-child(6) { animation-name: reel-second; }
-    /* Covers never move: they are there while a date stands still, and gone while the names change places */
-    .reel .col:nth-child(6) .lane-picture { animation-name: reel-covers; }
-    .reel .col:nth-child(7) .lane-picture { animation-name: reel-covers-2; }
-    .reel .col:nth-child(8) .lane-picture { animation-name: reel-covers-3; }
-    .reel .col:nth-child(9) .lane-picture { animation-name: reel-covers-4; }
-  }
-}
-/* Written by a small sum: the stretch grows evenly to the eye, so that nothing on the screen ever hurries */
-@keyframes reel-stretch {
-  0%, 0.76% { transform: translateX(calc(1 * var(--shift))) scaleX(calc(var(--small) + 0 * (1 - var(--small)))); } 3.61% { transform: translateX(calc(0.9791 * var(--shift))) scaleX(calc(var(--small) + 0.0209 * (1 - var(--small)))); } 6.46% { transform: translateX(calc(0.9444 * var(--shift))) scaleX(calc(var(--small) + 0.0556 * (1 - var(--small)))); } 9.32% { transform: translateX(calc(0.8973 * var(--shift))) scaleX(calc(var(--small) + 0.1027 * (1 - var(--small)))); } 12.17% { transform: translateX(calc(0.8403 * var(--shift))) scaleX(calc(var(--small) + 0.1597 * (1 - var(--small)))); } 15.02% { transform: translateX(calc(0.7705 * var(--shift))) scaleX(calc(var(--small) + 0.2295 * (1 - var(--small)))); } 17.87% { transform: translateX(calc(0.6805 * var(--shift))) scaleX(calc(var(--small) + 0.3195 * (1 - var(--small)))); } 20.72% { transform: translateX(calc(0.5704 * var(--shift))) scaleX(calc(var(--small) + 0.4296 * (1 - var(--small)))); } 23.57% { transform: translateX(calc(0.4438 * var(--shift))) scaleX(calc(var(--small) + 0.5562 * (1 - var(--small)))); } 26.43% { transform: translateX(calc(0.3089 * var(--shift))) scaleX(calc(var(--small) + 0.6911 * (1 - var(--small)))); } 29.28% { transform: translateX(calc(0.179 * var(--shift))) scaleX(calc(var(--small) + 0.821 * (1 - var(--small)))); } 32.13% { transform: translateX(calc(0.0706 * var(--shift))) scaleX(calc(var(--small) + 0.9294 * (1 - var(--small)))); } 34.98%, 100% { transform: translateX(calc(0 * var(--shift))) scaleX(calc(var(--small) + 1 * (1 - var(--small)))); }
-}
-@keyframes reel-last {
-  0%, 0.76% { transform: translateX(calc(1 * var(--back))); } 3.61% { transform: translateX(calc(0.9791 * var(--back))); } 6.46% { transform: translateX(calc(0.9444 * var(--back))); } 9.32% { transform: translateX(calc(0.8973 * var(--back))); } 12.17% { transform: translateX(calc(0.8403 * var(--back))); } 15.02% { transform: translateX(calc(0.7705 * var(--back))); } 17.87% { transform: translateX(calc(0.6805 * var(--back))); } 20.72% { transform: translateX(calc(0.5704 * var(--back))); } 23.57% { transform: translateX(calc(0.4438 * var(--back))); } 26.43% { transform: translateX(calc(0.3089 * var(--back))); } 29.28% { transform: translateX(calc(0.179 * var(--back))); } 32.13% { transform: translateX(calc(0.0706 * var(--back))); } 34.98%, 100% { transform: translateX(calc(0 * var(--back))); }
-}
-@keyframes reel-pan {
-  0%, 36.88% { transform: none; animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
-  55.89%, 57.79% { transform: translateX(calc(-1 * var(--pitch))); animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
-  76.81%, 78.71% { transform: translateX(calc(-2 * var(--pitch))); animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
-  97.72%, 100% { transform: translateX(var(--end)); }
-}
-@keyframes reel-straight { 0%, 11.03% { opacity: 1; } 13.94%, 100% { opacity: 0; } }
-@keyframes reel-second { 0%, 25.40% { opacity: 0; } 33.27%, 100% { opacity: 1; } }
-@keyframes reel-covers { 0%, 33.27% { opacity: 0; } 33.65%, 38.21% { opacity: 1; } 38.59%, 100% { opacity: 0; } }
-@keyframes reel-covers-2 { 0%, 54.18% { opacity: 0; } 54.56%, 59.13% { opacity: 1; } 59.51%, 100% { opacity: 0; } }
-@keyframes reel-covers-3 { 0%, 75.10% { opacity: 0; } 75.48%, 80.04% { opacity: 1; } 80.42%, 100% { opacity: 0; } }
-@keyframes reel-covers-4 { 0%, 1.14% { opacity: 1; } 1.52%, 96.01% { opacity: 0; } 96.39%, 100% { opacity: 1; } }
-/* end */
 
 /* The top of the footer: what has to be said once */
-.once { padding: 4rem var(--gutter) 0; line-height: 1.5; }
+.once { padding: 4rem var(--gutter) 0; margin-bottom: -1.5rem; line-height: 1.5; }

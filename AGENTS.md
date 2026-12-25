@@ -1,4 +1,4 @@
-# Stats for Spotify
+# Upstage
 
 Saves a person's Spotify top lists every day and shows who climbed, who fell and who came back. Next.js (App Router), React, Tailwind, Supabase (Postgres with row level security), bun. An independent project, not affiliated with Spotify.
 
@@ -32,14 +32,14 @@ Every artist is a band of printed ink through time at the height of its rank. It
 1. Ink means moved or followed. All else is unprinted (`--surface`): what stood still, a first visit.
 2. At most four inks in a view, for the largest moves. Bands are solid: nothing mixes where they cross. `chooseInks` does it.
 3. One full band drawing per page. Only the overview has a second one, of the artist that is followed.
-4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes.
+4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes. A steep bend keeps at least half of its breadth on a phone and 70 % on a computer (`bendOf`), so tell `BandShapes` how wide a date is.
 5. A band means rank over time. None behind headings, none for decoration, and no small bends or bars as signs. Movement below the top ten is a word and a figure ("Up 3", "Down 1", "New", "Back") in the condensed type, as large as belongs to the name, and nothing where nothing moved.
-6. Bands run to the edge of the screen. Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
+6. Bands run to the edge of the screen, and none is chopped off by the edge of its picture: it runs from a real row to a real row, below the ten if need be (`rowsOf`), or is cut straight on its own row. The more that has moved, the less is drawn: on a phone, and wherever `restless` says more than `RESTLESS`, today's ten are quiet whole lanes, and at most three bands come from their old rank over them (`calm`). Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
 7. Time runs forwards, left to right and with the scroll, and ends today.
-8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen. No name under one, nothing see-through over one.
+8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen, and are the link to Spotify: its logo stands once above the picture, not in the rows. No name under one, nothing see-through over one.
 9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge. Following someone is pressing their band, a real button; there is no select for it.
 10. A title is a name and one fact, and stands alone. Under it only what the law, Spotify or safety needs, or why something went wrong. Never say in words what the drawing beside it shows, and at most one fact under a name.
-11. Only the start page pins. Nothing moves by itself, and scrolling always gets an answer within 100 px.
+11. Nothing pins, nothing moves by itself, and nothing fades into another drawing: bands are solid in every frame.
 12. Few words, large things. A page with little on it lets its rows grow until they fill the screen.
 13. On a phone the top bar keeps its width and stays solid. The floating bar is filled, stays clear of the bottom edge, and hides its labels while the page scrolls.
 14. Controls are words in the condensed type on a thick line, never filled grey boxes. Only the main action is filled. An action stands in one place per page: "Connect with Spotify" once, under the start page's headline.
@@ -58,9 +58,11 @@ Use these before you make anything new, and server components and CSS before Jav
 |---|---|
 | Colours, type, spacing | `app/globals.css` |
 | Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
-| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; with `onFollow` its bands can be pressed; then and now `since-view.tsx` |
+| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` its bands can be pressed; it draws calmly by itself, and `WholePicture` never does; then and now `since-view.tsx` |
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
-| The start page's picture, which opens with the scroll | `ExamplePicture` in `components/bands/example-picture.tsx`, its movement in `app/(public)/start.css` |
+| The start page's picture | `ExamplePicture` in `components/bands/example-picture.tsx`, its measures in `app/(public)/start.css` |
+| The same picture with time running down the page, a stop for each date | `BandsDown` in `components/bands/bands-down.tsx` |
+| Ink that follows the scroll up to a straight edge | `Printed` in `components/bands/printed.tsx`, round any picture nobody has to press |
 | One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
 | Ranked row below the top ten | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">` |
 | Cover | `components/bands/cover.tsx` |
