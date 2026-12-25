@@ -3,7 +3,7 @@ export const SIGN_IN_MESSAGES = {
   denied: { title: "You said no at Spotify", text: "Nothing was connected. You can try again at any time." },
   not_invited: { title: "Sign-in is by invitation", text: "This Spotify account is not invited yet. Ask whoever told you about the app to add its email address, then connect again." },
   failed: { title: "The sign-in did not work", text: "Please try again." },
-  session_ended: { title: "Your connection has ended", text: "Your lists are kept. Connect Spotify again to go on." },
+  session_ended: { title: "Your connection has ended", text: "Your lists are kept. Connect again to see them." },
 } as const;
 
 export type SignInProblem = keyof typeof SIGN_IN_MESSAGES;

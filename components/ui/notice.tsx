@@ -10,3 +10,9 @@ export function Notice({ children, action }: { children: ReactNode; action?: Rea
     </div>
   );
 }
+
+/** Spotify did not answer, but a saved list still stands below: why, in one calm line, and in it the way to try again. `children` says from when the list is where nothing else does. */
+export function CalmNotice({ problem, href, children }: { problem: string; href: string; children?: ReactNode }) {
+  const [why, again = "Try again."] = problem.split(/ (?=Try again|Wait a)/);
+  return <p role="alert" className="page-line">{why} <a href={href} className="text-link">{again}</a> {children}</p>;
+}
