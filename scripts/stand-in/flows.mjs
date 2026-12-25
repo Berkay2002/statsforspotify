@@ -343,7 +343,7 @@ const flows = {
         await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, zoom);
         for (const [press, state] of [["Show more", "opened"], ["Show less", "closed"]]) {
           await button(page, press).press("Enter");
-          await page.waitForTimeout(350); // the labels of the bar are back after a scroll
+          await page.waitForTimeout(state === "opened" ? 600 : 350); // the labels of the bar are back after a scroll, and the opened player takes every press
           for (const fault of await wrong(page, LOW.includes(size), NO_TOP.some((no) => no === `${size} ${state}` || no === `${size} ${state} ${waiting}`))) faults.push(`${size} %, ${state}, ${waiting}: ${fault}`);
           await shot(page, `${state}-${width}x${height}-${zoom}-${waiting}`);
         }
@@ -390,7 +390,7 @@ const flows = {
     };
     const opens = async (selector) => { const [other] = await Promise.all([page.context().waitForEvent("page"), press(selector)]); await other.close(); assert(outside.delete(song), `${selector} leads to the song at Spotify`); };
     const less = player.getByRole("button", { name: "Show less" }), more = player.getByRole("button", { name: "Show more" });
-    for (const [width, height] of [[768, 1024], [844, 390], [1440, 900]]) {
+    for (const [width, height] of [[768, 1024], [844, 390], [1024, 768], [1440, 900], [1920, 1080]]) {
       const at = `at ${width}x${height}`, before = await seeks();
       await page.setViewportSize({ width, height });
       for (const [dx, dy] of [[0, 0], [-21, -21], [21, 21]]) { // 44 px to press
@@ -399,11 +399,21 @@ const flows = {
         assert.equal(await press(".player-less svg"), "pointer");
         await expect(more).toBeFocused();
       }
+      const { volume } = (await behave("empty")).playing, isOneRow = width > 960;
+      const arrow = await page.locator(`${ink}.player-time svg`).boundingBox(), middle = [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2];
+      for (const [dx, dy] of [[0, 0], [-15, -15], [15, 15], [-15, 15], [15, -15]]) { // twice on the drawn arrow: only Show less may take the second press
+        await page.mouse.dblclick(middle[0] + dx, middle[1] + dy);
+        if (isOneRow) await expect(more, `a double press on the arrow ${at}`).toBeFocused();
+        else { await page.waitForTimeout(100); await less.press("Enter"); } // there the second press meets nothing
+      }
       await press(`${ink}.player-names .player-name`); // the name opens it as well
       await expect(less).toBeVisible();
       for (const text of [".player-names .player-name", ".player-names .player-by", ".player-names .player-where", ".player-time span:first-child", ".player-time span + span"]) assert.equal(await press(ink + text), "default", `the pointer on ${text} ${at}`);
       await expect(less, `words do nothing ${at}`).toBeVisible();
-      const { volume } = (await behave("empty")).playing;
+      assert.equal((await behave("empty")).playing.volume, volume, `the arrow is not the volume ${at}`);
+      await page.waitForTimeout(550); // from now on every button takes a press
+      const under = await page.evaluate((spot) => document.elementFromPoint(...spot).closest("button, input")?.getAttribute("aria-label"), middle);
+      assert(isOneRow ? under === "Show less" : under !== "Put away", `${under} lies where the arrow was ${at}`);
       await press(".player-volume svg");
       await expect.poll(async () => (await behave("empty")).playing.volume).toBe(volume ? 0 : 60);
       await opens(".player-link svg");
