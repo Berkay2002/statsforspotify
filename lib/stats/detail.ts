@@ -7,10 +7,9 @@ import type { Database } from "@/lib/supabase/types";
 import { acceptedFriendIds, isSharedStatsProfile, type StatsProfile } from "./access";
 import { movementOf } from "./changes";
 import type { Point } from "./history";
-import { onOlderList } from "./lists";
 import type { StatsItemType } from "./navigation";
 import { createStatsAccessStore } from "./server";
-import { fetchPlaces, withTodaysIds } from "./timeline";
+import { alone, fetchPlaces, onOlderList, withIdsOf, type Known } from "./timeline";
 
 type Client = SupabaseClient<Database>;
 
@@ -55,14 +54,14 @@ export async function fetchSavedItem(supabase: Client, type: StatsItemType, id: 
   };
 }
 
-export async function fetchHistory(supabase: Client, userId: string, type: StatsItemType, id: string, range: TimeRange): Promise<History> {
-  const { lists, rankOf } = await fetchPlaces(supabase, userId, type, range, [id]), ranks = rankOf.get(id)!;
+export async function fetchHistory(supabase: Client, userId: string, type: StatsItemType, id: string, range: TimeRange, owners?: string[]): Promise<History> {
+  const { lists, rankOf } = await fetchPlaces(supabase, userId, type, range, [id], owners), ranks = rankOf.get(id)!;
   return { points: lists.map((list) => ({ at: list.created_at, rank: ranks.get(list.id) ?? null })), latest: lists.at(-1) ?? null, ever: ranks.size > 0 };
 }
 
 /** The same for each period, in the order of the tabs. */
-export const fetchHistories = (supabase: Client, userId: string, type: StatsItemType, id: string) =>
-  Promise.all(PERIODS.map(async ({ value }) => ({ range: value, ...(await fetchHistory(supabase, userId, type, id, value)) })));
+export const fetchHistories = (supabase: Client, userId: string, type: StatsItemType, id: string, owners?: string[]) =>
+  Promise.all(PERIODS.map(async ({ value }) => ({ range: value, ...(await fetchHistory(supabase, userId, type, id, value, owners)) })));
 
 /** Whether this artist and this album are on the list that the page is about, so that a link to them can stay in its period. */
 export async function fetchOnList(supabase: Client, listId: string, artist?: string, album?: string) {
@@ -87,10 +86,10 @@ export async function fetchSongs(supabase: Client, userId: string, range: TimeRa
   };
   // Of the older list every song: this album may have had another id then
   const [now, before] = await Promise.all([songsOn(listId, { [column]: value }), compared ? songsOn(compared.id, {}) : []]);
-  const previousRank = new Map(withTodaysIds("track", before, now).map((row) => [row.id, row.rank]));
-  const unseen = compared ? now.filter((row) => !previousRank.has(row.id)) : [];
+  const previousRank = new Map(withIdsOf("track", before, now).map((row) => [row.id, row.rank]));
+  const unseen = compared ? alone("track", now).filter((row) => !previousRank.has(row.id)) : [];
   // "New" is a big word: a song that was on an older list is back, not new
-  const earlier = compared ? await onOlderList(supabase, userId, "track", range, unseen, compared.created_at) : new Set<string>();
+  const earlier = compared ? await onOlderList(supabase, userId, "track", unseen, { range, before: compared.created_at }) : new Set<string>();
   return now.map((row) => {
     const previous = previousRank.get(row.id) ?? null;
     return {
@@ -101,7 +100,7 @@ export async function fetchSongs(supabase: Client, userId: string, range: TimeRa
 }
 
 /** The viewer's friends who share their lists and have it on their latest one, best place first. */
-export async function fetchFriendsWithIt(supabase: Client, viewerId: string, type: StatsItemType, id: string, range: TimeRange): Promise<(StatsProfile & { rank: number; imageUrl: string | null })[]> {
+export async function fetchFriendsWithIt(supabase: Client, viewerId: string, type: StatsItemType, item: Known, range: TimeRange): Promise<(StatsProfile & { rank: number; imageUrl: string | null })[]> {
   const store = createStatsAccessStore(supabase);
   const friends = await Promise.all(acceptedFriendIds(viewerId, await store.getFriendships(viewerId)).map(async (friendId) => {
     const [profile, list] = await Promise.all([store.getProfile(friendId), latestList(supabase, friendId, range)]);
@@ -109,12 +108,16 @@ export async function fetchFriendsWithIt(supabase: Client, viewerId: string, typ
   }));
   const shared = friends.filter((friend) => friend !== null);
   if (!shared.length) return [];
-  const [{ data, error }, { data: pictures }] = await Promise.all([
-    supabase.from(table(type)).select("snapshot_id, rank").eq(idOf(type), id).in("snapshot_id", shared.map(({ list }) => list.id)).order("rank"),
+  const on = () => supabase.from(table(type)).select("snapshot_id, rank").in("snapshot_id", shared.map(({ list }) => list.id)).order("rank");
+  const [{ data: own, error }, { data: others, error: othersError }, { data: pictures }] = await Promise.all([
+    on().eq(idOf(type), item.id),
+    // Another release of the same counts too
+    type !== "artist" && item.name && item.artistId ? on().eq(`${type}_name` as "artist_name", item.name).eq("artist_id", item.artistId).neq(idOf(type), item.id) : { data: [], error: null },
     supabase.from("user_profiles").select("user_id, avatar_url").in("user_id", shared.map(({ profile }) => profile.userId)),
   ]);
-  if (error) throw error;
-  return data.map((row) => {
+  if (error || othersError) throw error ?? othersError;
+  const rows = new Map([...others.toReversed(), ...own].map((row) => [row.snapshot_id, row]));
+  return [...rows.values()].sort((a, b) => a.rank - b.rank).map((row) => {
     const { userId, displayName, discriminator } = shared.find(({ list }) => list.id === row.snapshot_id)!.profile;
     return { userId, displayName, discriminator, rank: row.rank, imageUrl: pictures?.find((one) => one.user_id === userId)?.avatar_url ?? null };
   });

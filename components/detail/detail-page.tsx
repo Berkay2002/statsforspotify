@@ -66,12 +66,13 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   );
   const own = !friend || search.view === "me", ownerId = own ? user.id : friend.userId;
 
-  const read = fetchHistories(supabase, ownerId, type, id), chosen = isTimeRange(search.time_range) ? search.time_range : null;
+  const known = fetchSavedItem(supabase, type, id, friend ? [user.id, friend.userId] : [user.id]);
+  const read = fetchHistories(supabase, ownerId, type, id, friend && [user.id, friend.userId]), chosen = isTimeRange(search.time_range) ? search.time_range : null;
   const [saved, histories, range, friends] = await Promise.all([
-    fetchSavedItem(supabase, type, id, friend ? [user.id, friend.userId] : [user.id]),
+    known,
     read,
     chosen ?? read.then(openingOf),
-    Promise.resolve(chosen ?? read.then(openingOf)).then((range) => fetchFriendsWithIt(supabase, user.id, type, id, range)).then((all) => (own ? all : all.filter(({ userId }) => userId !== ownerId))),
+    Promise.all([known, chosen ?? read.then(openingOf)]).then(([item, range]) => fetchFriendsWithIt(supabase, user.id, type, { id, name: item?.name, artistId: item?.artist?.id }, range)).then((all) => (own ? all : all.filter(({ userId }) => userId !== ownerId))),
   ]);
   const answer = saved ?? await askSpotify(type, id).catch((error: unknown) => {
     if (!(error instanceof SpotifyAPIError)) throw error;

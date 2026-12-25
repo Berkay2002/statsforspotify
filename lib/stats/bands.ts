@@ -163,6 +163,9 @@ export const wordOf = (name: string): number => Math.max(...name.split(/\s+/).ma
 
 export const day = (iso: string | Date, month: "long" | "short" = "long") => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
 
+/** The day a list was saved, for beside "Today": one from another year says so. */
+export const dayThen = (iso: string, now = new Date()) => (iso.slice(0, 4) === now.toISOString().slice(0, 4) ? day(iso) : `${day(iso, "short")} ${iso.slice(0, 4)}`);
+
 /** One artist or song through all saved lists, oldest first, in a sentence. A date from another year than the last one says its year. */
 export function lifeOf(name: string, points: Point[]): string {
   const first = points.findIndex(({ rank }) => rank), last = points.findLastIndex(({ rank }) => rank);

@@ -30,7 +30,7 @@ function measure() {
   for (const { lane, main, name, rank, picture } of all) {
     const lines = [...textOf(name).getClientRects()].filter(({ width }) => width > 1).map((rect) => ({ left: rect.left, right: rect.right, ...ink(name, rect) })), number = ink(rank, box(textOf(rank)));
     const words = name.textContent, inside = box(name), text = box(textOf(name)), figure = box(textOf(rank)), who = `"${words.slice(0, 26)}"${main ? "" : " (not followed)"}${old ? " under the old date" : ""}`;
-    const shown = getComputedStyle(name.parentElement).clipPath === "none"; // otherwise only for those who listen
+    const shown = [name, name.parentElement].every((one) => getComputedStyle(one).clipPath === "none"); // otherwise only for those who listen
     const own = [...lane.classList].find((one) => /^ink-|^unprinted/.test(one)), spots = [["figure", number], ...(shown ? lines.filter(({ top }) => top < inside.bottom).map((line) => ["name", { ...line, right: Math.min(line.right, inside.right) }]) : [])];
     for (const [what, { left = figure.left, right = figure.right, top, bottom }] of spots) {
       const wrong = [left + 1, (left + right) / 2, right - 1].map((x) => inkAt(x, (top + bottom) / 2) ?? "nothing").find((one) => one !== own);
@@ -74,15 +74,17 @@ async function look(size, who) {
     await page.evaluate(() => document.fonts.ready);
     const bands = page.locator(".col[data-last] .lane-text:visible"), found = await bands.nth(9).waitFor({ timeout: 8000 }).then(() => true, () => false);
     if (!found) { faults.push(`${path} ${who} ${size}: there are no ten bands`); continue; }
-    const press = await page.locator(".col[data-last] button.lane-text:visible").count() > 0; // with one list each band is a link
+    const press = await page.locator(".col[data-last] .lane-text:is(button, [aria-expanded]):visible").count() > 0; // with one list each band only leads to its page
     for (let i = 0; i < (press ? 10 : 1); i++) {
       const where = `${path} ${who} ${size}, ${press ? `number ${i + 1} pressed` : "nothing to press"}`;
       if (press) {
+        // A press on the one that is open already leads to its page
+        const open = await bands.nth(i).getAttribute("aria-expanded") === "true";
         // On its name: the middle of the band may be the cover, which is the link to Spotify
         const position = await bands.nth(i).evaluate((band) => { const all = band.getBoundingClientRect(), name = band.querySelector(".lane-name").getBoundingClientRect(); return { x: name.left - all.left + Math.min(name.width, 60) / 2, y: (name.top + name.bottom) / 2 - all.top }; });
-        const hit = await bands.nth(i).click({ timeout: 4000, position }).then(() => true, (error) => { faults.push(`${where}: cannot be pressed, ${error.message.match(/<.*intercepts pointer events/)?.[0] ?? error.message.split("\n")[0]}`); });
+        const hit = open || await bands.nth(i).click({ timeout: 4000, position }).then(() => true, (error) => { faults.push(`${where}: cannot be pressed, ${error.message.match(/<.*intercepts pointer events/)?.[0] ?? error.message.split("\n")[0]}`); });
         if (!hit) continue;
-        await page.waitForFunction((n) => [...document.querySelectorAll(".col[data-last] button.lane-text")].filter((band) => band.getClientRects().length)[n]?.getAttribute("aria-pressed") === "true", i);
+        await page.waitForFunction((n) => [...document.querySelectorAll(".col[data-last] .lane-text")].filter((band) => band.getClientRects().length)[n]?.matches("[aria-pressed=true], [aria-expanded=true]"), i);
         pressed++;
       }
       const say = await page.evaluate(measure); seen++;

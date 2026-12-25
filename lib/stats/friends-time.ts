@@ -4,6 +4,7 @@ import type { TimeRange } from "@/lib/spotify/types";
 import { day } from "./bands";
 import type { Kind, SavedItem } from "./friends";
 import type { Point } from "./history";
+import { alone, onOlderList } from "./timeline";
 
 type Client = SupabaseClient<Database>;
 
@@ -57,7 +58,19 @@ export async function fetchDays(supabase: Client, leftId: string, rightId: strin
   const [left, right] = await Promise.all([topTens(supabase, leftId, kind, range), rightId ? topTens(supabase, rightId, kind, range) : []]);
   const days = sharedDays(left, right), ids = [...new Set(days.flatMap((one) => [...one.left, ...one.right]))], at = new Map(ids.map((id, i) => [id, i]));
   const names = await namesOf(supabase, kind, [...left, ...right], ids);
+  if (kind === "track") for (const [id, one] of sameNames(names, days)) at.set(id, at.get(one)!);
   return { names, newest: [left.at(-1)?.at ?? null, right.at(-1)?.at ?? null], days: days.map((one) => ({ day: one.day, left: one.left.map((id) => at.get(id)!), right: one.right.map((id) => at.get(id)!) })) };
+}
+
+/** Songs that are here under more than one id, because they come from different releases: for each such id the newest one, yours before theirs. Two that are on one list are two songs. */
+export function sameNames(names: Days["names"], days: { left: string[]; right: string[] }[]): Map<string, string> {
+  const named = new Map(names.map((one) => [one.id, JSON.stringify([one.name, one.by])])), newest = new Map<string, string[]>(), same = new Map<string, string>();
+  for (const id of new Set(days.toReversed().flatMap(({ left, right }) => [...right, ...left]))) {
+    const ones = newest.get(named.get(id)!);
+    if (!ones) newest.set(named.get(id)!, [id]);
+    else if (!days.some(({ left, right }) => [left, right].some((ids) => ids.includes(id) && ones.some((one) => ids.includes(one))))) { ones.push(id); same.set(id, ones[0]); }
+  }
+  return same;
 }
 
 export const inCommon = ({ left, right }: DayLists) => left.filter((name) => right.includes(name)).length;
@@ -162,12 +175,8 @@ export async function newToYou(supabase: Client, userId: string, kind: Kind, the
   const high = theirs.filter(({ rank }) => rank <= 20);
   for (let i = 0; i < high.length && found.length < most; i += TEN) {
     const some = high.slice(i, i + TEN);
-    const seen = await Promise.all(some.map(async ({ id }) => {
-      const { data, error } = await supabase.from(`${kind}_rankings` as "artist_rankings").select("id").eq("user_id", userId).eq(`${kind}_id` as "artist_id", id).limit(1);
-      if (error) throw error;
-      return data.length > 0;
-    }));
-    found.push(...some.filter((_, n) => !seen[n]));
+    const seen = await onOlderList(supabase, userId, kind, alone(kind, some));
+    found.push(...some.filter(({ id }) => !seen.has(id)));
   }
   return found.slice(0, most);
 }

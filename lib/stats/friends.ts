@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import type { TimeRange } from "@/lib/spotify/types";
+import { withIdsOf } from "./timeline";
 
 export type Kind = "artist" | "track";
 /** "asked": you asked them. "asks": they asked you. */
@@ -26,7 +27,7 @@ export function parseSearch(text: string): { name: string; number: string } {
   return { name: name.replace(/[\\%_]/g, "\\$&").replaceAll("*", "_"), number }; // PostgREST reads * as %
 }
 
-/** The newest saved list of each person, down to `depth`. Whoever the database keeps from the viewer is missing from the answer. */
+/** The newest saved list of each person, down to `depth`. Whoever the database keeps from the viewer is missing from the answer. A song that two of them have from different releases has the id of the first. */
 export async function latestLists(supabase: SupabaseClient<Database>, userIds: string[], kind: Kind, range: TimeRange, depth = 50): Promise<Map<string, SavedList>> {
   // shortcut: one small question per person, fine for the handful of friends a Personal app can have. A database function when that grows.
   const lists = await Promise.all(userIds.map(async (userId) => {
@@ -38,7 +39,12 @@ export async function latestLists(supabase: SupabaseClient<Database>, userIds: s
     const list = (data as unknown as { at: string; items: (Omit<SavedItem, "by"> & { by?: string })[] }[]).find(({ items }) => items.length);
     return list ? [[userId, { at: list.at, items: list.items.map((item) => ({ ...item, by: item.by ?? null })) }] as const] : [];
   }));
-  return new Map(lists.flat());
+  const all = new Map<string, SavedItem>();
+  return new Map(lists.flat().map(([userId, { at, items }]) => {
+    const mine = withIdsOf(kind, items, [...all.values()]);
+    for (const item of mine) if (!all.has(item.id)) all.set(item.id, item);
+    return [userId, { at, items: mine }];
+  }));
 }
 
 export interface Shared { id: string; places: [number, number] }

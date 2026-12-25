@@ -8,6 +8,9 @@ test("a period is compared with the list from as long ago as the period lasts", 
   // Before the end of 27 November, 25 June and 25 December the year before
   assert.deepEqual(days("2026-12-25T10:00:00Z"), ["2026-11-28T00:00:00.000Z", "2026-06-26T00:00:00.000Z", "2025-12-26T00:00:00.000Z"]);
   assert.deepEqual(days("2026-03-01T23:59:00Z"), ["2026-02-02T00:00:00.000Z", "2025-09-02T00:00:00.000Z", "2025-03-02T00:00:00.000Z"]);
+  // A month without that day ends sooner: 28 February, and 30 September
+  assert.equal(days("2026-08-31T10:00:00Z")[1], "2026-03-01T00:00:00.000Z");
+  assert.equal(days("2026-03-31T10:00:00Z")[1], "2025-10-01T00:00:00.000Z");
 });
 
 test("movement is told apart: up, down, same, new, back, and nothing to compare", () => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { closestDay, dayIndex, firstText, newNumberOne, sameMonths, sharedDays, span, whoFirst, type DayLists, type First } from "./friends-time";
+import { closestDay, dayIndex, firstText, newNumberOne, sameMonths, sharedDays, span, whoFirst, type DayLists, type First, sameNames } from "./friends-time";
 import type { Point } from "./history";
 
 const on = (day: string, ...ids: string[]) => ({ id: day, at: `${day}T05:00:00Z`, ids });
@@ -108,4 +108,10 @@ test("a number one is new for seven days after it took over from another", () =>
   assert.equal(newNumberOne(ones(["a", "2026-01-19"], ["a", "2026-01-10"], ["b", "2026-01-09"]), now), null);
   assert.equal(newNumberOne(ones(["a", "2026-01-19"], ["a", "2026-01-18"]), now), null);
   assert.equal(newNumberOne(ones(["a", "2026-01-19"]), now), null);
+});
+
+test("a song that two people have from different releases is one song", () => {
+  const names = [{ id: "a", name: "Cry", by: "X" }, { id: "b", name: "Cry", by: "X" }, { id: "c", name: "Cry", by: "Y" }];
+  assert.deepEqual([...sameNames(names, [{ left: ["a"], right: ["c"] }, { left: ["a", "c"], right: ["b"] }])], [["a", "b"]]);
+  assert.deepEqual([...sameNames(names, [{ left: ["a", "b"], right: [] }, { left: ["a"], right: ["b"] }])], []); // on one list they are two
 });

@@ -8,7 +8,7 @@ import { Notice } from "@/components/ui/notice";
 import { getTopTracks } from "@/lib/spotify/api";
 import { SPOTIFY_MESSAGES, SpotifyAPIError } from "@/lib/spotify/errors";
 import { parseTimeRange } from "@/lib/spotify/time-range";
-import { day } from "@/lib/stats/bands";
+import { dayThen } from "@/lib/stats/bands";
 import { fetchChangedList, fetchLastSaved, type ListItem } from "@/lib/stats/lists";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { beforeToday } from "@/lib/stats/history";
@@ -83,7 +83,7 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
     <div className="bleed list-page">
       {top}
       <Places
-        items={items} href={href} since={comparedWith ? day(comparedWith) : undefined}
+        items={items} href={href} since={comparedWith ? dayThen(comparedWith) : undefined}
         imageUrl={tracks.find((track) => (kind === "album" ? track.albumId : track.id) === first.id)?.largeImageUrl}
       />
     </div>

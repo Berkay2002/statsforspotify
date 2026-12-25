@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui/notice";
 import { SPOTIFY_MESSAGES, SpotifyAPIError } from "@/lib/spotify/errors";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
-import { day, headlineOf } from "@/lib/stats/bands";
+import { day, dayThen, headlineOf } from "@/lib/stats/bands";
 import { movementParts } from "@/lib/stats/changes";
 import { withToday } from "@/lib/stats/history";
 import { fetchChangedList, fetchLastSaved, type ChangedList, type ListItem } from "@/lib/stats/lists";
@@ -76,7 +76,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         : (
           <>
             <TopTen key={url({})} {...shown} histories={histories} credit={<SpotifyCredit />} />
-            <Rest items={list.items.slice(10)} href={href} since={list.comparedWith ? day(list.comparedWith) : undefined} />
+            <Rest items={list.items.slice(10)} href={href} since={list.comparedWith ? dayThen(list.comparedWith) : undefined} />
           </>
         )}
     </div>
@@ -99,7 +99,7 @@ function picture(list: ChangedList, href: (item: { id: string }) => string, toda
   return {
     main: top.some(({ id }) => id === main) ? main : top[0].id,
     items: [...bands, ...gone],
-    dates: [...(comparedWith ? [{ key: "then", label: day(comparedWith) }] : []), { key: "now", label: today }],
+    dates: [...(comparedWith ? [{ key: "then", label: dayThen(comparedWith) }] : []), { key: "now", label: today }],
   };
 }
 

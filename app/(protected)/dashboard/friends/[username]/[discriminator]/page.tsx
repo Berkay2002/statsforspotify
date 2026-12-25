@@ -80,7 +80,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
 
   if (typeof search.item === "string" && isSpotifyId(search.item)) {
     const id = search.item;
-    const pointsOf = async (userId: string, period: TimeRange) => (await fetchHistory(supabase, userId, kind, id, period)).points;
+    const pointsOf = async (userId: string, period: TimeRange) => (await fetchHistory(supabase, userId, kind, id, period, [friendId, rightId])).points;
     const [item, ...all] = await Promise.all([fetchSavedItem(supabase, kind, id, [friendId, rightId]), ...(own ? [] : PERIODS).map(async (period) => {
       const [theirs, yours] = await Promise.all([pointsOf(friendId, period.value), pointsOf(rightId, period.value)]), first = whoFirst(theirs, yours);
       return first && { period, first, points: sameMonths(theirs, yours) };
