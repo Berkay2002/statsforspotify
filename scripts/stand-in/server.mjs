@@ -1,4 +1,4 @@
-// One local server that plays Supabase (sign-in here, data through PostgREST), the Spotify Web API and Spotify's player script.
+// One local server that plays Supabase (sign-in here, data through PostgREST) and the Spotify Web API.
 // It answers like Spotify's Personal tier: https://developer.spotify.com/reference/web-api/open-api-schema-personal.yaml
 // STAND_IN_TIER=business gives back the fields and the follow calls that Personal lacks.
 import http from "node:http";
@@ -25,7 +25,9 @@ const accountOf = (token, start) => accounts.find((a) => a.key === token?.replac
  * Lets a test change how Spotify treats one account: POST /stand-in/behave {"account":"maja", ...}, with
  * expire: refuse every key given so far;  rotate: give a new refresh token with each renewal;  business: true or false, the tier for this account only;
  * token / api: {path, status, retryAfter, message, reason, times} fails the token call, or Web API calls whose path starts so;
- * elsewhere: true or false, music on a speaker in the kitchen;  disallows: what the player may not do.  GET ?account=maja counts the calls so far.
+ * open: ["phone", "kitchen", "laptop"], where the account has Spotify open;  plays: the number of a song, as if it was started on the first of
+ * those, or null for silence;  slow: milliseconds before the player answers;  disallows: what the player may not do.
+ * GET ?account=maja counts the calls so far.
  */
 const behaviour = new Map();
 const behaves = (a) => behaviour.get(a.key) ?? behaviour.set(a.key, { expiredUpTo: 0, renewals: 0, calls: {}, business: BUSINESS }).get(a.key);
@@ -34,6 +36,7 @@ const retryAfter = (rule) => (rule.retryAfter === undefined ? {} : { "retry-afte
 const PERSONAL_LACKS = new Set(["genres", "popularity", "followers", "email", "country", "product", "preview_url"]);
 const deleted = new Set();
 const players = new Map(); // account key -> what is playing
+const DEVICES = { phone: { name: "Test phone", type: "Smartphone", supports_volume: false }, kitchen: { name: "Kitchen", type: "Speaker", supports_volume: true }, laptop: { name: "Test laptop", type: "Computer", supports_volume: true } };
 const bearer = (req) => (req.headers.authorization ?? "").replace(/^Bearer /, "");
 const body = async (req) => { const parts = []; for await (const p of req) parts.push(p); return Buffer.concat(parts); };
 
@@ -47,9 +50,9 @@ async function handle(req, res) {
     const wish = req.method === "POST" ? JSON.parse((await body(req)).toString()) : { account: url.searchParams.get("account") };
     const account = accounts.find((a) => a.key === wish.account), now = behaves(account);
     if (wish.expire) now.expiredUpTo = number;
-    if ("elsewhere" in wish) players.set(account.key, wish.elsewhere ? { is_playing: true, item: [...byId.track.values()][3], progress_ms: 1000, at: Date.now(), device: "kitchen" } : { is_playing: false, item: null, progress_ms: 0, at: Date.now() });
-    for (const key of ["rotate", "business", "token", "api", "disallows"]) if (key in wish) now[key] = wish[key];
-    return json(200, { renewals: now.renewals, calls: now.calls, refreshToken: refreshTokens.get(account.key), follows: [...following(account)] });
+    for (const key of ["open", "slow", "rotate", "business", "token", "api", "disallows"]) if (key in wish) now[key] = wish[key];
+    if ("plays" in wish) players.set(account.key, wish.plays === null ? QUIET : { ...QUIET, is_playing: true, item: [...byId.track.values()][wish.plays], device: now.open[0], at: Date.now() });
+    return json(200, { playing: players.get(account.key), renewals: now.renewals, calls: now.calls, refreshToken: refreshTokens.get(account.key), follows: [...following(account)] });
   }
   if (path === "/api/token") { // stands in for accounts.spotify.com
     const form = new URLSearchParams((await body(req)).toString()), token = form.get("refresh_token"), account = accountOf(token, "stand-in-refresh-");
@@ -99,12 +102,12 @@ async function handle(req, res) {
     const data = await readFile(new URL(`./art/${file}${lap ? `-${lap}` : ""}.webp`, import.meta.url)).catch(() => readFile(new URL(`./art/${file}.webp`, import.meta.url)));
     res.writeHead(200, { "content-type": "image/webp", "cache-control": "public, max-age=31536000", ...cors }); return res.end(data);
   }
-  if (path === "/spotify-player.js") { res.writeHead(200, { "content-type": "text/javascript", ...cors }); return res.end(`(${playerScript})(${JSON.stringify(`http://localhost:${PORT}`)})`); }
   if (path.startsWith("/v1/")) return spotify(req, res, url, path.slice(3), json);
   return json(404, { error: `The stand-in has nothing at ${path}` });
 }
 const rest = async (query) => (await fetch(`${REST}/${query}`, { headers: { authorization: `Bearer ${sign({ role: "service_role" })}` } })).json();
 
+const QUIET = { is_playing: false, item: null, progress_ms: 0, at: 0, volume: 60 };
 async function spotify(req, res, url, path, json) {
   const account = accountOf(bearer(req), "stand-in-"), now = account && behaves(account);
   const fail = (status, message, reason, headers) => json(status, { error: { status, message, reason } }, headers);
@@ -114,7 +117,7 @@ async function spotify(req, res, url, path, json) {
   if (failsNow(now.api, path)) return fail(now.api.status, now.api.message ?? "Made to fail", now.api.reason, retryAfter(now.api));
   if (!now.business) { const whole = json; json = (status, value, extra) => whole(status, value && JSON.parse(JSON.stringify(value, (key, v) => (PERSONAL_LACKS.has(key) ? undefined : v))), extra); }
   if (account.fails) return fail(account.fails, account.fails === 401 ? "The access token expired" : "Service unavailable");
-  const state = players.get(account.key) ?? { is_playing: false, item: null, progress_ms: 0, at: Date.now() };
+  const state = players.get(account.key) ?? QUIET;
   const progress = () => (state.is_playing ? Math.min(state.item.duration_ms, state.progress_ms + Date.now() - state.at) : state.progress_ms);
   const one = path.match(/^\/(artist|album|track)s\/([^/]+)$/);
   if (path === "/me") return json(200, { id: `standin${account.key}`, account_id: `account${account.key}`, type: "user", uri: `spotify:user:standin${account.key}`, display_name: account.name, email: `${account.key}@example.test`, country: "SE", product: account.key === "noah" ? "free" : "premium", images: account.avatar ? [{ url: `https://i.scdn.co/image/${account.avatar}-640`, width: 640, height: 640 }] : [], external_urls: { spotify: `https://open.spotify.com/user/standin${account.key}` } });
@@ -135,73 +138,27 @@ async function spotify(req, res, url, path, json) {
     for (const uri of uris) following(account)[req.method === "PUT" ? "add" : "delete"](uri);
     return json(200);
   }
-  if (path === "/me/player" && req.method === "GET") return state.item ? json(200, { is_playing: state.is_playing, item: state.item, progress_ms: progress(), currently_playing_type: "track", device: { id: state.device, name: state.device === "kitchen" ? "Kitchen" : "My stats in the browser", type: "Speaker", is_active: true }, actions: { disallows: now.disallows ?? {} } }) : json(204);
-  if (path === "/stand-in/premium") return account.key === "noah" ? json(403) : json(200, {}); // the player script knows this by itself
+  if (path.startsWith("/me/player") && now.slow) await new Promise((done) => setTimeout(done, now.slow));
+  const deviceOf = (key) => ({ id: key, is_active: key === state.device, is_private_session: false, is_restricted: false, volume_percent: state.volume, ...DEVICES[key] });
+  if (path === "/me/player/devices") return json(200, { devices: (now.open ?? []).map(deviceOf) });
+  if (path === "/me/player" && req.method === "GET") return state.item ? json(200, { timestamp: state.at, is_playing: state.is_playing, item: state.item, progress_ms: progress(), currently_playing_type: "track", device: deviceOf(state.device), actions: { disallows: now.disallows ?? {} } }) : json(204);
   if (account.key === "noah" && path.startsWith("/me/player")) return fail(403, "Player command failed: Premium required", "PREMIUM_REQUIRED");
-  if (path === "/me/player") {
-    const [device] = JSON.parse((await body(req)).toString()).device_ids;
-    players.set(account.key, { ...state, device, is_playing: true, progress_ms: progress(), at: Date.now() });
-    return json(204);
-  }
   if (path === "/me/player/play") {
     const data = JSON.parse((await body(req)).toString() || "{}"), device = url.searchParams.get("device_id") ?? state.device;
-    if (!device) return fail(404, "Player command failed: No active device found", "NO_ACTIVE_DEVICE");
+    if (!now.open?.includes(device)) return fail(404, "Player command failed: No active device found", "NO_ACTIVE_DEVICE");
     const ids = data.uris?.map((u) => u.split(":").pop());
     const list = ids ? ids.map((id) => byId.track.get(id)).filter(Boolean) : data.context_uri ? [...byId.track.values()].filter((t) => [t.album.id, t.artists[0].id].includes(data.context_uri.split(":").pop())) : null;
-    players.set(account.key, list ? { is_playing: true, item: list[0], list, device, progress_ms: 0, at: Date.now() } : { ...state, device, is_playing: true, at: Date.now() });
+    players.set(account.key, list ? { ...state, is_playing: true, item: list[0], list, device, progress_ms: 0, at: Date.now() } : { ...state, device, is_playing: true, at: Date.now() });
     return json(204);
   }
-  if (path === "/me/player/pause") { players.set(account.key, { ...state, is_playing: false, progress_ms: progress() }); return json(204); }
+  if (path === "/me/player/pause") { players.set(account.key, { ...state, is_playing: false, progress_ms: progress(), at: Date.now() }); return json(204); }
+  if (path === "/me/player/volume") { players.set(account.key, { ...state, volume: Number(url.searchParams.get("volume_percent")) }); return json(204); }
   if (path === "/me/player/seek") { players.set(account.key, { ...state, progress_ms: Number(url.searchParams.get("position_ms")), at: Date.now() }); return json(204); }
   if (path === "/me/player/next" || path === "/me/player/previous") { const list = state.list?.length > 1 ? state.list : topItems(account, "short_term").tracks, i = list.findIndex((t) => t.id === state.item?.id); players.set(account.key, { ...state, list, item: list[(i + (path.endsWith("next") ? 1 : list.length - 1)) % list.length], progress_ms: 0, at: Date.now() }); return json(204); }
   return fail(404, `The stand-in has nothing at ${path}`);
 }
 const follows = new Map();
 const following = (account) => follows.get(account.key) ?? follows.set(account.key, new Set()).get(account.key);
-
-/** Runs in the browser in place of https://sdk.scdn.co/spotify-player.js. It makes no sound, and like a phone it refuses
- * music unless activateElement() was called in the click itself. window.__standInPlayer.emit("autoplay_failed") plays a fault. */
-function playerScript(base) {
-  const report = (now) => ({
-    paused: !now.is_playing, position: now.progress_ms, duration: now.item.duration_ms, disallows: now.actions.disallows,
-    track_window: { current_track: { ...now.item, explicit: undefined, popularity: undefined }, next_tracks: [], previous_tracks: [] },
-  });
-  class Player {
-    constructor(options) { this.options = options; this.listeners = {}; this.volume = options.volume ?? 1; window.__standInPlayer = this; }
-    addListener(name, callback) { (this.listeners[name] ??= []).push(callback); return true; }
-    removeListener(name) { delete this.listeners[name]; }
-    emit(name, value) { for (const callback of this.listeners[name] ?? []) callback(value); }
-    async call(method, path) {
-      this.key ??= await new Promise((done) => this.options.getOAuthToken(done));
-      const answer = await fetch(`${base}/v1${path}`, { method, headers: { Authorization: `Bearer ${this.key}` } });
-      if (answer.status === 401) { this.disconnect(); this.emit("authentication_error", { message: "Authentication failed" }); }
-      return answer;
-    }
-    async getCurrentState() { const answer = await this.call("GET", "/me/player"); if (answer.status !== 200) return null; const now = await answer.json(); return now.device.id === this.id ? report(now) : null; }
-    async tell() {
-      const state = await this.getCurrentState(), key = state && `${state.track_window.current_track.id}${state.paused}`;
-      if (key === this.last || !this.timer) return;
-      if (state && !state.paused && !this.activated) { await this.call("PUT", "/me/player/pause"); return this.emit("autoplay_failed"); }
-      this.last = key; this.emit("player_state_changed", state);
-    }
-    async connect() {
-      this.key = null; this.last = null;
-      const { status } = await this.call("GET", "/stand-in/premium");
-      if (status === 403) this.emit("account_error", { message: "Premium required" });
-      if (status !== 200) return false;
-      this.id = `browser-${Math.random().toString(36).slice(2)}`; this.timer = setInterval(() => this.tell(), 500);
-      setTimeout(() => this.emit("ready", { device_id: this.id }), 50); return true;
-    }
-    disconnect() { clearInterval(this.timer); this.timer = null; }
-    async act(method, path) { await this.call(method, `/me/player${path}`); this.last = null; await this.tell(); }
-    pause() { return this.act("PUT", "/pause"); } resume() { return this.act("PUT", "/play"); }
-    async togglePlay() { return (await this.getCurrentState())?.paused ? this.resume() : this.pause(); }
-    nextTrack() { return this.act("POST", "/next"); } previousTrack() { return this.act("POST", "/previous"); }
-    seek(ms) { return this.act("PUT", `/seek?position_ms=${Math.round(ms)}`); }
-    async setVolume(v) { this.volume = v; } async getVolume() { return this.volume; } async activateElement() { if (window.event?.isTrusted) this.activated = true; } // after any wait there is no event left
-  }
-  window.Spotify = { Player }; window.onSpotifyWebPlaybackSDKReady?.();
-}
 
 if (process.argv.includes("--anon-key")) console.log(sign({ role: "anon", iss: "stand-in" }));
 else http.createServer((req, res) => handle(req, res).catch((error) => { console.error(error); if (!res.headersSent) res.writeHead(500); res.end(); })).listen(PORT, "127.0.0.1", () => console.log(`Stand-in on http://localhost:${PORT}`));
