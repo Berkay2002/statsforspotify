@@ -68,7 +68,7 @@ jobs:
         with:
           name: stats-database-backup-${{ github.run_id }}
           path: ${{ runner.temp }}/stats.dump.encrypted
-          retention-days: 7
+          retention-days: 5
           if-no-files-found: error
       - name: Inspect function and security advisors through the IPv4 pooler
         run: |

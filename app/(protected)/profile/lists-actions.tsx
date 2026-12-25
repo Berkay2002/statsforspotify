@@ -11,6 +11,7 @@ export function ListsActions({ children }: { children: ReactNode }) {
   const [failed, setFailed] = useState(false);
 
   const save = async (format: Format) => {
+    if (working) return;
     setWorking(format);
     setFailed(false);
     try {
@@ -29,7 +30,7 @@ export function ListsActions({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="words">
-        {(["csv", "json"] as const).map((format) => <button key={format} type="button" className="word word-act" aria-busy={working === format} disabled={working !== null} onClick={() => save(format)}>Download {format.toUpperCase()}</button>)}
+        {(["csv", "json"] as const).map((format) => <button key={format} type="button" className="word word-act" aria-busy={working === format} aria-disabled={working !== null} onClick={() => save(format)}>Download {format.toUpperCase()}</button>)}
         {children}
       </div>
       {failed && <p role="alert" className="settings-fault">The file could not be made. Reload the page and try again.</p>}

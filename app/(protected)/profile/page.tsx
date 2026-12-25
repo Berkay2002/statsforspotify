@@ -50,9 +50,11 @@ export default async function SettingsPage() {
     <Setting key="spotify" id="spotify" title={ended ? (connection ? "Spotify has ended the connection" : "Spotify is not connected") : <Suspense fallback={well}><SpotifyState well={well} /></Suspense>}>
       <div className="words">
         {ended || ends ? reconnect : <Suspense fallback={null}><ReconnectLink /></Suspense>}
-        <DeleteDialog opener="Disconnect" title="Disconnect Spotify?" action="Disconnect and delete" address="/api/user/disconnect" done="Spotify is disconnected" signsOut="All your saved lists and our key to your Spotify account are deleted.">
-          This deletes all your saved lists and our key to your Spotify account, for good, and signs you out. Your profile and friends here stay.
-        </DeleteDialog>
+        {(connection || connectionError) && (
+          <DeleteDialog opener="Disconnect" title="Disconnect Spotify?" action="Disconnect and delete" address="/api/user/disconnect" done="Spotify is disconnected" signsOut="All your saved lists and our key to your Spotify account are deleted.">
+            This deletes all your saved lists and our key to your Spotify account, for good, and signs you out. Your profile and friends here stay.
+          </DeleteDialog>
+        )}
       </div>
     </Setting>
   );
@@ -63,10 +65,11 @@ export default async function SettingsPage() {
 
       <div className="settings-list">
         {ended && spotify}
-        <Setting id="who" title="Who sees your lists, old and new">
+        <Setting id="who" title="Who sees your lists">
           {profile
             ? <PrivacyChoice labelledBy="who" saved={profile.stats_visibility as Visibility} />
             : <p role="alert" className="settings-fault">Your choice could not be read. Reload the page to try again.</p>}
+          <p className="settings-line">This holds for older lists too.</p>
         </Setting>
         <DeviceSettings />
         {days === 0 ? (

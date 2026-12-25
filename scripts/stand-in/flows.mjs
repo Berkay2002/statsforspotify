@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { chromium, expect } from "@playwright/test";
+import { chromium, expect, webkit } from "@playwright/test";
 import { accounts } from "./history.mjs";
 import { SIGN_IN_MESSAGES } from "../../lib/auth/messages.ts";
 import { SPOTIFY_MESSAGES } from "../../lib/spotify/errors.ts";
@@ -29,8 +29,8 @@ const ARTIST = "ART001StandIn000000000";
 
 const browser = await chromium.launch();
 const outside = new Set();
-async function visitor(viewport = { width: 1280, height: 900 }) {
-  const context = await browser.newContext({ viewport, serviceWorkers: "block", isMobile: viewport.width < 700, hasTouch: viewport.width < 700, acceptDownloads: true });
+async function visitor(viewport = { width: 1280, height: 900 }, engine = browser) {
+  const context = await engine.newContext({ viewport, serviceWorkers: "block", isMobile: viewport.width < 700, hasTouch: viewport.width < 700, acceptDownloads: true });
   await context.route((url) => !["localhost", "127.0.0.1"].includes(url.hostname) && url.protocol.startsWith("http"), async (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === "i.scdn.co") return route.fulfill({ response: await context.request.get(standIn + url.pathname) });
@@ -41,8 +41,8 @@ async function visitor(viewport = { width: 1280, height: 900 }) {
   page.on("pageerror", (error) => page.faults.push(String(error).slice(0, 200)));
   return page;
 }
-async function signIn(key, viewport) {
-  const page = await visitor(viewport);
+async function signIn(key, viewport, engine) {
+  const page = await visitor(viewport, engine);
   await page.goto(`${base}/auth/callback?action=login`);
   await page.click(`[data-account="${key}"]`);
   await page.waitForURL(`${base}/**`, { waitUntil: "commit" }); // signed in; the overview's recaps can take many seconds more
@@ -515,7 +515,8 @@ const flows = {
     await alertSays(sheet, "It stopped before everything was deleted");
     await sheet.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByRole("heading", { name: "Spotify is not connected" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Disconnect" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Spotify is not connected" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(0); // there is no key left to promise anything about
   },
   async "measuring visits"() {
     const page = await visitor(), vercel = [], measured = () => page.locator("script[src*='_vercel'], script[src*='vercel-scripts']").count();
@@ -543,11 +544,73 @@ const flows = {
     await expect(choice("Off")).toBeChecked();
     assert.deepEqual([vercel, await measured()], [[], 0]);
   },
+  async "the keyboard while something is being done"() {
+    // Every answer is made up here, so nothing is deleted. The first one fails, the second one works.
+    const safari = await webkit.launch();
+    await Promise.all([["Chromium", browser], ["WebKit", safari]].map(async ([name, engine]) => {
+      const page = await signIn("worst", undefined, engine);
+      let release = [], asked = 0;
+      const answers = async (address, works) => { await page.unroute(address); await page.route(address, async (route) => { asked++; await new Promise((done) => release.push(done)); await route.fulfill(works); }); };
+      const answer = () => { release.forEach((done) => done()); release = []; };
+      const inside = async (when) => assert(await page.evaluate(() => !!document.activeElement.closest("[role=alertdialog]")), `${name}: the focus is outside the sheet ${when}`);
+      await page.goto(`${base}/profile`);
+      for (const [opener, action, path] of [["Delete lists", "Delete all lists", "delete-data"], ["Disconnect", "Disconnect and delete", "disconnect"], ["Delete account", "Delete my account", "delete-account"]]) {
+        const address = `**/api/user/${path}`, open = page.getByRole("button", { name: opener, exact: true });
+        await answers(address, { status: 500, json: {} });
+        await open.focus();
+        await page.keyboard.press("Enter");
+        await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+        // Enter in the field, then Enter on the button: while it works, tabbing round, pressing again and Escape change nothing
+        for (const from of [page.getByLabel("Type DELETE to confirm"), page.getByRole("button", { name: action })]) {
+          asked = 0;
+          await from.focus();
+          await page.keyboard.press("Enter");
+          await expect(page.getByRole("button", { name: "Deleting" })).toBeVisible();
+          await inside(`while "${opener}" works`);
+          for (const key of ["Enter", "Tab", "Enter", "Tab", "Enter", "Tab", "Enter", "Shift+Tab", "Escape"]) { await page.keyboard.press(key); await inside(`after ${key} while "${opener}" works`); }
+          assert.equal(asked, 1, `${name}: "${opener}" was sent twice`);
+          answer();
+          await expect(page.getByRole("alertdialog").getByRole("alert")).toBeFocused();
+        }
+        const fresh = page.waitForResponse((response) => response.url().includes("/profile?_rsc")); // the page is read again
+        await page.keyboard.press("Escape");
+        await fresh;
+        await expect(page.getByRole("alertdialog")).toHaveCount(0);
+        assert(await open.evaluate((button) => button.closest("section").querySelector("h2") === document.activeElement), `${name}: the focus is not at the row of "${opener}"`);
+
+        await answers(address, { json: { done: true } });
+        await open.focus();
+        await page.keyboard.press("Enter");
+        await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("button", { name: "Deleting" })).toBeVisible();
+        await inside(`while "${opener}" works`);
+        answer();
+        if (path === "delete-data") { await expect(page.getByRole("alertdialog")).toHaveCount(0); await expect(page.locator("#lists")).toBeFocused(); }
+        else { await expect(page.getByRole("button", { name: "To the start page" })).toBeFocused(); await page.goto(`${base}/profile`); }
+      }
+      for (const format of ["CSV", "JSON"]) for (const works of [{ status: 500, json: {} }, { json: {} }]) {
+        const button = page.getByRole("button", { name: `Download ${format}` });
+        await answers("**/api/user/export*", works);
+        asked = 0;
+        await button.focus();
+        await page.keyboard.press("Enter");
+        await expect(button).toHaveAttribute("aria-busy", "true");
+        await expect(button).toBeFocused();
+        await page.keyboard.press("Enter");
+        assert.equal(asked, 1, `${name}: ${format} was asked for twice`);
+        answer();
+        await expect(button).toHaveAttribute("aria-busy", "false");
+        await expect(button).toBeFocused();
+        await expect(page.getByText("The file could not be made.")).toHaveCount(works.status ? 1 : 0);
+      }
+    })).finally(() => safari.close());
+  },
   async "disconnect with a long history"() {
     const page = await signIn("long");
     const before = lists("long"), took = [];
     assert(before > 500);
-    page.on("requestfinished", (request) => { if (request.url().endsWith("/api/user/disconnect")) took.push(request.timing().responseEnd); });
+    page.on("requestfinished", (request) => { if (/\/api\/user\/(disconnect|delete-data)$/.test(request.url())) took.push(request.timing().responseEnd); });
     await page.goto(`${base}/profile`);
     await page.getByRole("button", { name: "Disconnect", exact: true }).click();
     const from = Date.now();
@@ -561,11 +624,11 @@ const flows = {
     await expect.poll(() => lists("long")).toBeLessThan(before);
     await page.reload(); // stopped half-way
     assert(lists("long") > 0);
-    await page.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Disconnect", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Delete lists" }).click(); // takes the rest
     await page.getByLabel("Type DELETE to confirm").fill("DELETE");
-    await page.getByRole("button", { name: "Disconnect and delete" }).click();
-    await page.getByRole("button", { name: "To the start page" }).click({ timeout: 120_000 });
-    await page.waitForURL(`${base}/`);
+    await page.getByRole("button", { name: "Delete all lists" }).click();
+    await expect(page.getByRole("heading", { name: "No lists saved yet" })).toBeFocused({ timeout: 120_000 });
     assert.equal(lists("long"), 0);
     console.log(`     ${before} snapshots in ${Math.round((Date.now() - from) / 1000)} s, slowest request ${Math.round(Math.max(...took))} ms`);
   },
