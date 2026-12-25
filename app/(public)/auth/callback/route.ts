@@ -29,7 +29,7 @@ export async function GET(request: Request) {
       provider: "spotify",
       options: {
         redirectTo: `${origin}/auth/callback`,
-        scopes: "user-read-email user-top-read user-follow-read user-follow-modify streaming user-modify-playback-state user-read-playback-state",
+        scopes: "user-read-email user-top-read user-follow-read user-follow-modify user-modify-playback-state user-read-playback-state",
       },
     });
     if (error || !data.url) {
@@ -85,7 +85,7 @@ async function saveConnection(supabase: SupabaseServerClient, session: Session) 
     {
       user_id: session.user.id,
       refresh_token: session.provider_refresh_token,
-      scope_version: 2, // 2 has the Web Playback SDK scopes (streaming, user-modify-playback-state, user-read-playback-state)
+      scope_version: 2, // 2 may read and steer what plays (user-read-playback-state, user-modify-playback-state)
       status: "connected",
       connected_at: new Date().toISOString(),
       last_error: null,

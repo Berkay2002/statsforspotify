@@ -1,56 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
 import { badRequestResponse, handleAPIError } from "@/lib/api/utils";
 import { spotifyRequest } from "@/lib/spotify/api";
-import { getAccessToken } from "@/lib/spotify/connection";
 import { spotifyUriType } from "@/lib/spotify/ids";
+import { toPlayback, type ApiPlayback } from "@/lib/spotify/player-state";
 
 type Context = { params: Promise<{ action: string }> };
 
-const NO_STORE = { headers: { "Cache-Control": "private, no-store" } };
-const MAX_URIS = 100;
-
-/**
- * GET token: the access key for Spotify's player script. With ?renew=1 a new one, after Spotify refused the last.
- * GET now: what plays on the account, on any device. An empty object when nothing does.
- */
-export async function GET(request: NextRequest, { params }: Context) {
+/** GET now: what the person's own Spotify does, and where a song can start. */
+export async function GET(_request: NextRequest, { params }: Context) {
   try {
-    switch ((await params).action) {
-      case "token": {
-        const rejected = request.nextUrl.searchParams.has("renew") ? await getAccessToken() : undefined;
-        return NextResponse.json({ token: await getAccessToken(rejected) }, NO_STORE);
-      }
-      case "now": {
-        const response = await spotifyRequest("/me/player?additional_types=track,episode");
-        return NextResponse.json(response.status === 204 ? {} : await response.json(), NO_STORE);
-      }
-      default:
-        return badRequestResponse("Unknown action");
-    }
+    if ((await params).action !== "now") return badRequestResponse("Unknown action");
+    const response = await spotifyRequest("/me/player?additional_types=track,episode");
+    const now: ApiPlayback | null = response.status === 204 ? null : await response.json();
+    // The list of devices is a second request, and only needed when none is in use
+    const devices = now?.device?.id ? [{ ...now.device, is_active: true }] : (await (await spotifyRequest("/me/player/devices")).json()).devices ?? [];
+    return NextResponse.json(toPlayback(now, devices), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return handleAPIError(error);
   }
 }
 
-/** PUT play: starts songs (uris) or an album, artist or playlist (context_uri) on device_id. PUT transfer: moves the music to device_id. */
+const isWithin = (value: unknown, most: number): value is number => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= most;
+
+/**
+ * PUT changes what the person's own Spotify does, on the device in use. Nothing ever sounds from our page.
+ * play goes on after a pause, or starts `uri` (a song, album or artist) on `device`. pause, next and previous need nothing,
+ * seek a `position` in milliseconds and volume a `percent`.
+ */
 export async function PUT(request: NextRequest, { params }: Context) {
   try {
-    const body = await request.json().catch(() => null);
-    const deviceId = body?.device_id;
-    if (typeof deviceId !== "string" || !/^[\w-]{1,100}$/.test(deviceId)) return badRequestResponse("Invalid device_id");
-
-    switch ((await params).action) {
+    const { uri, device, position, percent } = (await request.json().catch(() => null)) ?? {};
+    const { action } = await params;
+    switch (action) {
       case "play": {
-        const { uris, context_uri } = body;
-        const songs = Array.isArray(uris) && uris.length > 0 && uris.length <= MAX_URIS
-          && uris.every((uri) => ["track", "episode"].includes(spotifyUriType(uri) ?? ""));
-        const context = ["album", "artist", "playlist"].includes(spotifyUriType(context_uri) ?? "");
-        if (songs === context) return badRequestResponse("Send either uris or context_uri");
-        await put(`/me/player/play?device_id=${deviceId}`, songs ? { uris } : { context_uri });
+        if (uri === undefined) {
+          await spotifyRequest("/me/player/play", { method: "PUT" });
+          break;
+        }
+        const type = spotifyUriType(uri);
+        if (type !== "track" && type !== "album" && type !== "artist") return badRequestResponse("Invalid uri");
+        if (typeof device !== "string" || !/^[\w-]{1,100}$/.test(device)) return badRequestResponse("Invalid device");
+        await spotifyRequest(`/me/player/play?device_id=${device}`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(type === "track" ? { uris: [uri] } : { context_uri: uri }),
+        });
         break;
       }
-      case "transfer":
-        await put("/me/player", { device_ids: [deviceId], play: true });
+      case "pause":
+        await spotifyRequest("/me/player/pause", { method: "PUT" });
+        break;
+      case "next":
+      case "previous":
+        await spotifyRequest(`/me/player/${action}`, { method: "POST" });
+        break;
+      case "seek":
+        if (!isWithin(position, 86_400_000)) return badRequestResponse("Invalid position");
+        await spotifyRequest(`/me/player/seek?position_ms=${position}`, { method: "PUT" });
+        break;
+      case "volume":
+        if (!isWithin(percent, 100)) return badRequestResponse("Invalid percent");
+        await spotifyRequest(`/me/player/volume?volume_percent=${percent}`, { method: "PUT" });
         break;
       default:
         return badRequestResponse("Unknown action");
@@ -59,8 +67,4 @@ export async function PUT(request: NextRequest, { params }: Context) {
   } catch (error) {
     return handleAPIError(error);
   }
-}
-
-function put(path: string, body: object) {
-  return spotifyRequest(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }

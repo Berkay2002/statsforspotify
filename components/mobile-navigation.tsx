@@ -8,7 +8,6 @@ import { AudioLines, Disc3, Ellipsis, House, Mic2, Moon, Music, Settings, Sun, U
 import type { LucideIcon } from "lucide-react";
 import { LinkPending } from "@/components/link-pending";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
 
 type Item = { title: string; icon: LucideIcon; href: string };
 
@@ -72,7 +71,7 @@ export function MobileNavigation({ className }: { className?: string }) {
       }, -1);
 
   return (
-    <nav aria-label="Primary" className={cn("floating", className)}>
+    <nav aria-label="Primary" className={className}>
       <div id="bottom-nav" className="floating-bar" data-scrolling={scrolling || undefined}>
         {active >= 0 && <span aria-hidden className="tab-mark" style={{ width: `${100 / n}%`, transform: `translateX(${active * 100}%)` }} />}
         {tabs.map((t, i) => (

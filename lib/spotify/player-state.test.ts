@@ -1,49 +1,46 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allowedFrom, INITIAL_STATE, playingElsewhere, playingHere, toPlayerItem, type PlayerState } from "./player-state";
+import { deviceToStartOn, toPlayback } from "./player-state";
 
 const ID = "4uLU6hMCjMI75M1A2tKUQC";
 const song = {
-  id: ID, uri: `spotify:track:${ID}`, type: "track", name: "Song", artists: [{ name: "Band", uri: `spotify:artist:${ID}` }],
+  id: ID, uri: `spotify:track:${ID}`, type: "track", name: "Song", duration_ms: 9, artists: [{ name: "Band", uri: `spotify:artist:${ID}` }],
   album: { name: "Record", uri: `spotify:album:${ID}`, images: [{ url: "small", width: 64 }, { url: "large", width: 640 }] },
 };
-const report = (paused: boolean) =>
-  ({ paused, position: 5, duration: 100, disallows: {}, track_window: { current_track: song, next_tracks: [], previous_tracks: [] } }) as unknown as Spotify.PlaybackState;
-const having = (status: PlayerState["status"], message: string | null = null): PlayerState => ({ ...INITIAL_STATE, status, message });
+const laptop = { id: "laptop", name: "Laptop", type: "Computer", is_active: true, volume_percent: 40, supports_volume: true };
+const playing = { is_playing: true, item: song, progress_ms: 5, device: laptop };
 
-test("an item has the largest picture and a link to Spotify", () => {
-  const item = toPlayerItem(song);
-  assert.equal(item?.coverUrl, "large");
-  assert.equal(item?.explicit, null);
-  assert.equal(item?.url, `https://open.spotify.com/track/${ID}`);
-  assert.equal(toPlayerItem(null), null);
+test("a song has the largest picture and a link to Spotify", () => {
+  const { item, position, duration, deviceName } = toPlayback(playing, []);
+  assert.deepEqual([item?.coverUrl, item?.explicit, item?.url], ["large", false, `https://open.spotify.com/track/${ID}`]);
+  assert.deepEqual([position, duration, deviceName], [5, 9, "Laptop"]);
 });
 
 test("an advert has no link, and an episode shows its programme", () => {
-  const advert = toPlayerItem(null, "ad");
+  const advert = toPlayback({ is_playing: true, item: null, currently_playing_type: "ad" }, []).item;
   assert.deepEqual([advert?.type, advert?.url, advert?.artists], ["ad", null, []]);
-  const episode = toPlayerItem({ id: ID, uri: `spotify:episode:${ID}`, type: "episode", name: "One", show: { name: "Talk", uri: `spotify:show:${ID}` }, images: [{ url: "cover" }] });
-  assert.deepEqual([episode?.type, episode?.artists[0].name, episode?.album, episode?.coverUrl], ["episode", "Talk", null, "cover"]);
+  const { item } = toPlayback({ is_playing: true, item: { id: ID, uri: `spotify:episode:${ID}`, type: "episode", name: "One", show: { name: "Talk", uri: `spotify:show:${ID}` }, images: [{ url: "cover" }] } }, []);
+  assert.deepEqual([item?.type, item?.artists[0].name, item?.album, item?.coverUrl], ["episode", "Talk", null, "cover"]);
 });
 
-test("only what Spotify forbids is turned off", () => {
-  assert.deepEqual(allowedFrom({ skipping_next: true }, false), { play: true, pause: true, next: false, previous: true, seek: true, volume: false });
-  assert.equal(allowedFrom(undefined, true).next, true);
+test("a song that was just paused stays, and one from long ago does not", () => {
+  const paused = (minutes: number) => toPlayback({ ...playing, is_playing: false, timestamp: Date.now() - minutes * 60_000 }, []).item?.name;
+  assert.deepEqual([paused(1), paused(30)], ["Song", undefined]);
+  assert.equal(toPlayback({ ...playing, timestamp: 0 }, []).item?.name, "Song"); // one that plays always does
+  assert.equal(toPlayback(null, []).item, null);
 });
 
-test("a pause does not end loading or hide a fault, and music does", () => {
-  assert.equal(playingHere(having("loading"), report(true), true).status, "loading");
-  assert.equal(playingHere(having("blocked", "Tap"), report(true), true).message, "Tap");
-  assert.equal(playingHere(having("playing"), report(true), true).status, "paused");
-  const after = playingHere({ ...having("failed", "No"), item: { ...toPlayerItem(song)!, explicit: true } }, report(false), true);
-  assert.deepEqual([after.status, after.message, after.isPlaying, after.item?.explicit], ["playing", null, true, true]);
+test("only what Spotify or the device forbids is turned off", () => {
+  const { allowed } = toPlayback({ ...playing, device: { ...laptop, supports_volume: false }, actions: { disallows: { skipping_next: true } } }, []);
+  assert.deepEqual(allowed, { play: true, pause: true, next: false, previous: true, seek: true, volume: false });
+  const restricted = toPlayback({ ...playing, device: { ...laptop, is_restricted: true } }, []);
+  assert(Object.values(restricted.allowed).every((can) => !can));
 });
 
-test("another device is shown without buttons, and never replaces what happens here", () => {
-  const now = { is_playing: true, item: { ...song, duration_ms: 9 }, device: { id: null, name: "Kitchen" } };
-  const shown = playingElsewhere(INITIAL_STATE, now, false);
-  assert.deepEqual([shown.status, shown.deviceName, shown.allowed.play], ["elsewhere", "Kitchen", false]);
-  assert.equal(playingElsewhere(having("loading"), now, true).status, "loading");
-  assert.equal(playingElsewhere(having("elsewhere"), {}, false).status, "idle");
-  assert.equal(playingElsewhere(having("elsewhere"), {}, true).status, "ready");
+test("a song starts on the device in use, or else on something a person holds", () => {
+  const speaker = { id: "speaker", name: "Kitchen", type: "Speaker" }, phone = { id: "phone", name: "Phone", type: "Smartphone" };
+  assert.equal(deviceToStartOn([phone, { ...speaker, is_active: true }]), "speaker");
+  assert.equal(deviceToStartOn([speaker, phone]), "phone");
+  assert.equal(deviceToStartOn([speaker]), null);
+  assert.equal(deviceToStartOn([{ ...phone, is_restricted: true }, { ...phone, id: null }]), null);
 });

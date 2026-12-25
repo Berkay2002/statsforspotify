@@ -42,7 +42,7 @@ reset) fresh; until curl -sf "http://localhost:$STAND_IN_PORT/rest/v1/snapshots?
 with)
   shift
   export NEXT_PUBLIC_SUPABASE_URL=http://localhost:$STAND_IN_PORT NEXT_PUBLIC_SPOTIFY_API_URL=http://localhost:$STAND_IN_PORT/v1 \
-    NEXT_PUBLIC_SPOTIFY_PLAYER_URL=http://localhost:$STAND_IN_PORT/spotify-player.js SPOTIFY_TOKEN_URL=http://localhost:$STAND_IN_PORT/api/token \
+    SPOTIFY_TOKEN_URL=http://localhost:$STAND_IN_PORT/api/token \
     NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="${NODE_OPTIONS:-} --require=$here/guard.cjs"
   NEXT_PUBLIC_SUPABASE_ANON_KEY=$(NODE_OPTIONS='' node "$here/server.mjs" --anon-key) exec "$@" ;;
 sql) shift; docker exec -i "$name-db" psql -U postgres -d app "$@" ;;

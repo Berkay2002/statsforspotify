@@ -29,6 +29,8 @@ const ARTIST = "ART001StandIn000000000";
 
 const browser = await chromium.launch();
 const outside = new Set();
+/** Nothing may sound from our page: no player script of Spotify's, and no sound or video of our own. */
+const sounds = new Set();
 async function visitor(viewport = { width: 1280, height: 900 }) {
   const context = await browser.newContext({ viewport, serviceWorkers: "block", isMobile: viewport.width < 700, hasTouch: viewport.width < 700, acceptDownloads: true });
   await context.route((url) => !["localhost", "127.0.0.1"].includes(url.hostname) && url.protocol.startsWith("http"), async (route) => {
@@ -37,7 +39,15 @@ async function visitor(viewport = { width: 1280, height: 900 }) {
     outside.add(url.origin + url.pathname); return route.abort();
   });
   await context.addInitScript(() => localStorage.setItem("cookie-consent", "declined")); // the question covers buttons
+  await context.addInitScript(() => {
+    const make = document.createElement.bind(document);
+    document.createElement = (name, ...rest) => { if (/^(audio|video)$/i.test(name)) console.error("SOUND: made", name); return make(name, ...rest); };
+    window.Audio = function Audio() { console.error("SOUND: new Audio"); };
+    new MutationObserver(() => { if (document.querySelector("audio, video")) console.error("SOUND: in the page"); }).observe(document, { childList: true, subtree: true });
+  });
   const page = await context.newPage();
+  page.on("request", (request) => { if (/spotify-player|sdk\.scdn\.co/.test(request.url())) sounds.add(request.url()); });
+  page.on("console", (message) => { if (message.text().startsWith("SOUND")) sounds.add(`${message.text()} on ${page.url()}`); });
   page.faults = [];
   page.on("pageerror", (error) => page.faults.push(String(error).slice(0, 200)));
   return page;
@@ -53,6 +63,11 @@ const shot = (page, name) => out && page.screenshot({ path: `${out}/${name}.png`
 const alertSays = (page, text) => expect(page.getByRole("alert").filter({ hasText: text }).first()).toBeVisible({ timeout: 25_000 });
 const endsAtStart = async (page, code) => { await page.waitForURL(`${base}/?error=${code}`); await alertSays(page, SIGN_IN_MESSAGES[code]); };
 
+const barOf = (page) => page.getByRole("region", { name: "Your Spotify" });
+const songAt = (n) => `https://open.spotify.com${track(n).replace("/dashboard/tracks", "/track")}`;
+/** As if the person comes back to the page from another one. */
+const look = (page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
 const flows = {
   async "sign-in"() {
     const page = await signIn("maja");
@@ -65,7 +80,6 @@ const flows = {
     const readable = cookies.filter((c) => !c.httpOnly).sort((a, b) => a.name.localeCompare(b.name)).map((c) => c.value).join("").replaceAll("base64-", "");
     const everything = readable + Buffer.from(readable, "base64url").toString() + await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])) + await page.content();
     assert(!/stand-in-(refresh-)?maja~|provider_(refresh_)?token/.test(everything), "a Spotify key is readable in the page");
-    assert.equal(await page.locator("script[src*='spotify-player']").count(), 0, "the player script loads before anybody plays");
     assert.match(connection("maja"), /^connected stand-in-refresh-maja~/);
     await page.goto(`${base}/profile`);
     await page.getByRole("button", { name: "Sign Out" }).last().click();
@@ -146,7 +160,7 @@ const flows = {
     await page.goto(`${base}/dashboard/artists`);
     await alertSays(page, SPOTIFY_MESSAGES.down);
     await page.goto(`${base}${track(3)}`); // on its own lists, which answer without Spotify
-    await expect(page.getByRole("button", { name: /^Play / }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Play .* on Spotify$/ }).first()).toBeVisible();
     await page.goto(`${base}${track(170)}`); // never on them
     await expect(page.locator("#main").getByText(SPOTIFY_MESSAGES.down)).toBeVisible();
     await page.goto(`${base}/profile`);
@@ -161,124 +175,154 @@ const flows = {
     assert.equal((await behave("maja")).calls[call], before + 1, "no second try once the quota is used up");
     await behave("maja", { api: { path: "/tracks", status: 429, retryAfter: 1, times: 1 } }); // a short pause is waited out
     await page.goto(`${base}${track(5)}`);
-    await expect(page.getByRole("button", { name: /^Play / }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Play / }).first()).toBeVisible();
     await behave("maja", { api: null });
     for (const id of ["short", "..%2F..%2Fme"]) assert.equal(await page.evaluate((x) => fetch(`/api/spotify/tracks/${x}`).then((r) => r.status), id), 404);
   },
   async player() {
-    const page = await signIn("stranger");
-    const player = page.getByRole("region", { name: "Now playing player" });
+    await behave("stranger", { open: ["kitchen", "phone"] });
+    const page = await signIn("stranger"), player = barOf(page);
     const button = (name) => player.getByRole("button", { name, exact: true });
-    const emit = (name, value) => page.evaluate(([n, v]) => window.__standInPlayer.emit(n, v), [name, value]);
+    const state = async () => (await behave("stranger")).playing;
     await page.goto(base + track(3));
-    const start = page.getByRole("button", { name: /^Play / }).first();
-    await page.waitForFunction(() => window.__standInPlayer); // it waits for the press, but is no device yet
-    assert.equal(await page.evaluate(() => window.__standInPlayer.id), undefined);
+    const start = page.getByRole("button", { name: /^Play / }).first(), name = (await start.getAttribute("aria-label")).slice(5);
+    await expect(player).toHaveCount(0); // silence shows no bar
     await start.click();
-    await expect(button("Pause")).toBeVisible({ timeout: 10_000 });
-    await page.waitForTimeout(1200);
-    await expect(player.getByRole("alert")).toHaveCount(0); // the first press sounds, also on a phone
-    assert.equal(await page.locator("script[src*='spotify-player']").count(), 1);
+    await expect(player).toContainText(name);
+    assert.equal((await state()).device, "phone", "a song may not start on a speaker by itself");
     await shot(page, "playing");
     await button("Pause").click();
-    await expect(button("Play")).toBeVisible();
-    await page.waitForTimeout(700); // the buttons rest a moment after a press
-    await button("Play").click();
+    await expect.poll(async () => (await state()).is_playing).toBe(false);
+    await page.waitForTimeout(600); // the buttons rest a moment after a press
+    await page.getByRole("button", { name: `Play ${name}` }).first().press("Space"); // the song's own button goes on where it stopped
+    await expect.poll(async () => (await state()).is_playing).toBe(true);
     await expect(button("Pause")).toBeVisible();
-    await page.waitForTimeout(700);
-    const song = await player.innerText();
-    await button("Next track").click();
-    await expect.poll(async () => (await player.innerText()).split("\n").slice(0, 4).join()).not.toBe(song.split("\n").slice(0, 4).join());
 
-    await behave("stranger", { disallows: { skipping_next: true } });
-    await page.waitForTimeout(700);
-    await button("Pause").click();
-    await expect(button("Next track")).toBeDisabled();
+    const box = await player.locator(".player-band").boundingBox(); // at two thirds, where there is only band
+    await page.mouse.click(box.x + box.width * 0.66, box.y + box.height / 2);
+    await expect.poll(async () => { const { item, progress_ms: at } = await state(); return Math.round(at / item.duration_ms * 10); }).toBe(7);
+    await expect(player.getByRole("slider", { name: "Seek" })).toBeEnabled();
+    await button("Next").click();
+    await expect(player).not.toContainText(name);
+    await expect.poll(async () => (await state()).item.name).not.toBe(name);
+
+    await button("Show more").click();
+    await expect(player).toContainText("On Test phone");
+    await expect(player.getByRole("slider", { name: "Volume" })).toHaveCount(0); // a phone keeps that for its own buttons
+    await behave("stranger", { plays: 7, disallows: { skipping_next: true } }); // started in Spotify itself, on the speaker
+    await look(page);
+    await expect(player).toContainText("On Kitchen");
+    await expect(player).toContainText((await state()).item.name);
+    await expect(button("Next")).toHaveAttribute("aria-disabled", "true");
+    await player.getByRole("slider", { name: "Volume" }).fill("20");
+    await expect.poll(async () => (await state()).volume).toBe(20);
+    await shot(page, "opened");
     await behave("stranger", { disallows: null });
 
-    await emit("autoplay_failed");
-    await alertSays(page, "Tap play once more");
-    await shot(page, "blocked");
-    await page.waitForTimeout(700);
-    await button("Play").click();
-    await expect(button("Pause")).toBeVisible();
-    await expect(player.getByRole("alert")).toHaveCount(0);
-
-    if (option("norenew") === undefined) { // the player gets a new key by itself, and the next song plays
-      const { renewals } = await behave("stranger");
+    await button("Put away").click();
+    await expect(player).toHaveCount(0);
+    await start.click(); // and the next song brings it back
+    await expect(player).toContainText(name);
+    if (option("norenew") === undefined) { // a new key by itself
       await behave("stranger", { expire: true });
-      await expect.poll(async () => (await behave("stranger")).renewals, { timeout: 10_000 }).toBeGreaterThan(renewals);
-      await page.waitForTimeout(700);
-      const name = (await start.getAttribute("aria-label")).slice(5);
-      await start.click();
-      await expect(player).toContainText(name, { timeout: 10_000 });
-      await expect(button("Pause")).toBeVisible({ timeout: 10_000 });
+      await page.waitForTimeout(600);
+      await button("Pause").click();
+      await expect.poll(async () => (await state()).is_playing).toBe(false);
       await expect(player.getByRole("alert")).toHaveCount(0);
     }
-
-    await behave("stranger", { elsewhere: true });
-    await expect(player).toContainText("Playing on Kitchen", { timeout: 15_000 });
-    await expect(button("Pause")).toHaveCount(0);
-    await shot(page, "elsewhere");
-    await button("Play here").click();
-    await expect(button("Pause")).toBeVisible({ timeout: 10_000 }); // only once the music has arrived
-
-    const playing = () => page.evaluate(async (address) => { const p = window.__standInPlayer; return p?.key ? (await (await fetch(`${address}/v1/me/player`, { headers: { Authorization: `Bearer ${p.key}` } })).json()).is_playing : false; }, standIn);
-    assert.equal(await playing(), true);
-    await page.evaluate(() => window.next.router.push("/privacy")); // no player there, so no music either
-    await page.waitForURL(`${base}/privacy`);
-    await expect.poll(playing).toBe(false);
-    await page.waitForFunction(() => window.__standInPlayer.timer === null); // no longer a device
-    assert.deepEqual(page.faults, []);
-  },
-  async "leaving while the player loads"() {
-    const page = await signIn("tomas");
-    let letGo;
-    await page.route("**/spotify-player.js", async (route) => { await new Promise((done) => { letGo = done; }); await route.continue(); });
-    await page.goto(base + track(3));
+    await page.goto(`${base}/dashboard/artists/${ARTIST}`); // an artist is started as a whole
     await page.getByRole("button", { name: /^Play / }).first().click();
-    await page.evaluate(() => window.next.router.push("/privacy"));
+    await expect.poll(async () => (await state()).item.artists[0].id).toBe(ARTIST);
+
+    await page.evaluate(() => window.next.router.push("/privacy")); // no bar there, so no questions either
     await page.waitForURL(`${base}/privacy`);
-    letGo();
-    await page.waitForFunction(() => window.Spotify);
-    await page.waitForTimeout(1500);
-    assert.equal(await page.evaluate(() => window.__standInPlayer), undefined, "a player started on a page that does not show it");
+    await page.waitForLoadState("networkidle"); // what was already asked
+    const asked = async () => Object.entries((await behave("stranger")).calls).filter(([call]) => call.includes("/me/player")), before = await asked();
+    await look(page);
+    await page.waitForTimeout(1000);
+    assert.deepEqual(await asked(), before, "Spotify is still asked after the page was left");
+    assert.equal((await state()).is_playing, true, "leaving the page may not stop anybody's music");
+    assert.deepEqual(page.faults, [], "errors in the page");
   },
-  async "player without Premium"() {
+  async "play without a device"() {
+    const page = await signIn("tomas", { width: 390, height: 844 }), started = async () => (await behave("tomas")).calls["PUT /me/player/play"], before = await started();
+    await page.goto(base + track(3));
+    const link = page.getByRole("link", { name: /^Play .* on Spotify$/ }).first();
+    await expect(link).toHaveAttribute("target", "_blank");
+    const [other] = await Promise.all([page.context().waitForEvent("page"), link.click()]);
+    await other.close();
+    assert(outside.delete(songAt(3)), "the song opens in Spotify");
+    assert.equal(await started(), before);
+    await behave("tomas", { open: ["laptop"] }); // Spotify is opened meanwhile, and known on return
+    await look(page);
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await expect(barOf(page)).toBeVisible();
+    await shot(page, "phone-playing");
+  },
+  async "play without Premium"() {
+    await behave("noah", { open: ["phone"] });
     const page = await signIn("noah");
     await page.goto(base + track(3));
     await page.getByRole("button", { name: /^Play / }).first().click();
-    await alertSays(page, "Playing music here needs Spotify Premium");
-    await expect(page.getByRole("link", { name: "Open Spotify" })).toHaveAttribute("href", `https://open.spotify.com${track(3).replace("/dashboard/tracks", "/track")}`);
+    await alertSays(page, "Playing from here needs Spotify Premium");
+    await expect(page.getByRole("link", { name: "Open in Spotify" })).toHaveAttribute("href", songAt(3));
     await shot(page, "no-premium");
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByText("needs Spotify Premium")).toHaveCount(0);
-    const other = await signIn("first");
-    await behave("first", { api: { path: "/me/player/play", status: 403 } }); // Spotify does not always say why
-    await other.goto(base + track(6));
-    await other.getByRole("button", { name: /^Play / }).first().click();
-    await alertSays(other, "Spotify refused to play here");
-    await shot(other, "play-refused");
-    await behave("first", { api: null });
+    await expect(page.getByRole("link", { name: /^Play .* on Spotify$/ }).first()).toBeVisible(); // from now on a link
+    await behave("noah", { plays: 5 }); // still seen, but not steered
+    await look(page);
+    await expect(barOf(page).getByRole("button", { name: "Pause" })).toHaveAttribute("aria-disabled", "true");
   },
-  async "player script blocked, and a phone"() {
-    const page = await signIn("tomas", { width: 390, height: 844 });
-    await page.route("**/spotify-player.js", (route) => route.abort());
-    await behave("tomas", { elsewhere: true });
-    await page.goto(base + track(3));
-    const player = page.getByRole("region", { name: "Now playing player" });
-    await expect(player).toContainText("Playing on Kitchen");
-    await shot(page, "phone-elsewhere");
-    await page.getByRole("button", { name: /^Play / }).first().click();
-    await alertSays(page, "did not load");
+  async "play while Spotify is slow or fails"() {
+    await behave("first", { open: ["phone"] });
+    const page = await signIn("first");
+    await page.goto(base + track(6));
+    const start = page.getByRole("button", { name: /^Play / }).first();
+    await expect(start).toBeVisible();
+    await behave("first", { slow: 1500 });
+    await start.click();
+    await expect(page.getByRole("button", { name: /^Starting / })).toBeVisible({ timeout: 300 }); // answers at once
+    await expect(barOf(page)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: /^Starting / })).toHaveCount(0);
+    await behave("first", { slow: 0 });
+
+    for (const [n, rule] of [[7, { status: 403 }], [8, { status: 502 }], [9, { status: 404, reason: "NO_ACTIVE_DEVICE" }]]) {
+      await behave("first", { api: { path: "/me/player/play", ...rule } });
+      await page.goto(base + track(n));
+      await page.getByRole("button", { name: /^Play / }).first().click();
+      await alertSays(page, "Spotify did not start it");
+      await expect(page.getByRole("link", { name: "Open in Spotify", exact: true })).toHaveAttribute("href", songAt(n));
+    }
+    await shot(page, "did-not-start");
+
+    await behave("first", { api: { path: "/me/player", status: 429, reason: "QUOTA_EXCEEDED", retryAfter: 1 } });
+    await page.goto(base + track(10));
+    await expect(page.getByRole("link", { name: /^Play .* on Spotify$/ }).first()).toBeVisible();
+    await page.waitForTimeout(1500);
+    const asked = async () => (await behave("first")).calls["GET /me/player"], before = await asked();
+    await look(page);
+    await page.waitForTimeout(1500);
+    assert.equal(await asked(), before, "no more questions once the quota is used up");
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0); // nobody asked for it, so nobody is told
+    await behave("first", { api: null });
   },
   async "follow an artist"() {
     const page = await signIn("worst");
     await page.goto(`${base}/dashboard/artists/${ARTIST}`);
     const button = (name) => page.getByRole("button", { name, exact: true });
-    await button("Follow").click();
-    await expect(button("Following")).toBeVisible();
+    await expect(button("Follow")).toBeEnabled();
+    await button("Follow").focus();
+    await page.keyboard.press("Enter");
+    await expect(button("Following")).toBeFocused(); // also while it waited: a disabled button would have lost the keyboard
     assert.deepEqual((await behave("worst")).follows, [`spotify:artist:${ARTIST}`]);
+    // When Spotify cannot say whether they follow, no button says the wrong thing
+    await behave("worst", { api: { path: "/me/library/contains", status: 503 } });
+    const asked = page.waitForResponse((response) => response.url().endsWith("/follow"));
+    await page.reload();
+    await (await asked).finished();
+    await expect(button("Follow")).toHaveCount(0);
+    await behave("worst", { api: null });
     await page.reload();
     await button("Following").click();
     await expect(button("Follow")).toBeVisible();
@@ -292,17 +336,18 @@ const flows = {
     assert.deepEqual(await Promise.all(["/me/following?type=artist&ids=x", "/me/following/contains?ids=x"].map(async (path) => (await fetch(`${standIn}/v1${path}`, { method: path.includes("contains") ? "GET" : "PUT", headers: { Authorization: "Bearer stand-in-worst~999999" } })).status)), [404, 404]);
   },
   async "friends: asking through the routes"() {
-    const [from, to] = await Promise.all([signIn("stranger"), signIn("noah")]);
+    // Not "stranger": this page stays open and asks what plays, and the player's flow counts those questions
+    const [from, to] = await Promise.all([signIn("empty"), signIn("noah")]);
     const send = (page, address, friendUserId) => page.evaluate(([a, b]) => fetch(`/api/friends/${a}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.status), [address, { friendUserId }]);
-    const state = () => sql(`select status from friendships where user_id='${idOf("stranger")}' and friend_id='${idOf("noah")}'`);
+    const state = () => sql(`select status from friendships where user_id='${idOf("empty")}' and friend_id='${idOf("noah")}'`);
     assert.equal(await send(from, "follow", idOf("noah")), 200);
     assert.equal(state(), "pending");
     assert.equal(await send(from, "follow", "not-an-id"), 400);
     await send(from, "accept", idOf("noah")); // nobody accepts their own request
     assert.equal(state(), "pending");
-    assert.equal(await send(to, "accept", idOf("stranger")), 200);
+    assert.equal(await send(to, "accept", idOf("empty")), 200);
     assert.equal(state(), "accepted");
-    assert.equal(await send(to, "accept", idOf("stranger")), 404); // there is nothing left to accept
+    assert.equal(await send(to, "accept", idOf("empty")), 404); // there is nothing left to accept
   },
   async "friends: whoever may not see lists gets no trace of them"() {
     const [maja, stranger] = await Promise.all([signIn("maja"), signIn("stranger")]);
@@ -614,7 +659,7 @@ const flows = {
   },
 };
 
-for (const { key } of accounts) await behave(key, { token: null, api: null, disallows: null, elsewhere: false }); // left over from a run that failed
+for (const { key } of accounts) await behave(key, { token: null, api: null, disallows: null, open: [], plays: null, slow: 0 }); // left over from a run that failed
 const only = option("only");
 const chosen = Object.entries(flows).filter(([name]) => !only || name.includes(only));
 let failed = 0;
@@ -628,5 +673,6 @@ while (chosen.some(([name]) => name.startsWith("friends"))) await run(chosen.spl
 // Then three at a time: each flow has an account of its own, and one browser shares the processor.
 await Promise.all(Array.from({ length: 3 }, async () => { while (chosen.length) await run(chosen.shift()); }));
 await browser.close();
+if (sounds.size) console.log(`SOUND IN OUR PAGE:\n  ${[...sounds].join("\n  ")}`);
 console.log(outside.size ? `STOPPED OUTSIDE REQUESTS:\n  ${[...outside].join("\n  ")}` : "No request left this computer.");
-process.exitCode = failed || outside.size ? 1 : 0;
+process.exitCode = failed || outside.size || sounds.size ? 1 : 0;
