@@ -107,7 +107,7 @@
   .lane-note { font-size: 1rem; }
   .lane-move { position: static; clip-path: none; width: auto; height: auto; }
   .lane-was { display: none; }
-  .lane-broad { --figure: min(calc(var(--lane) * 0.62), 7rem); }
+  .lane-broad { --figure: min(calc(var(--lane) * 0.7), 8rem); }
   .lane-broad .lane-rank { font-size: calc(var(--lane) * 0.8); }
   .lane-broad .lane-name { --most: min(4rem, calc(var(--lane) * 0.46)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.23); -webkit-line-clamp: 3; }
   .col-date { font-size: 1.75rem; }
