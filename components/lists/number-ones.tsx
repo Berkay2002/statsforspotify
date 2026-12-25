@@ -5,7 +5,7 @@ import { LinkPending } from "@/components/link-pending";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { widthOf } from "@/lib/stats/bands";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
-import { dayWithYear, inkReigns, labelsOf, monthsText, stripOf, type Part, type Reign } from "@/lib/stats/number-ones";
+import { dayWithYear, inkReigns, labelsOf, monthsText, shortStays, stripOf, type Part, type Reign } from "@/lib/stats/number-ones";
 import type { TimeRange } from "@/lib/spotify/types";
 
 /** The strip in every room for words: how many hundredths of its width one unit of type takes at the least. lists.css shows the one that fits the screen and the reader's text size. */
@@ -16,10 +16,10 @@ const labelWidth = (part: Part, now: Date, unit: number) => Math.min(unit > 2 ? 
 
 /** The top of the list through the last year: one strip from edge to edge, everyone in an ink of their own. Pressing it tells all the names and dates. */
 export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; reigns: Reign[]; range: TimeRange; now: Date }) {
-  const parts = stripOf(reigns, now), inks = inkReigns(parts), first = (reign: Reign) => dayWithYear(reign.from, now);
+  const parts = stripOf(reigns, now), short = shortStays(parts), long = parts.filter((part) => !short.has(part)), inks = inkReigns(long), first = (reign: Reign) => dayWithYear(reign.from, now);
   const when = (reign: Reign) => (reign.until === null ? (monthsText(reign, now) === "Today" ? "Today" : `${first(reign)} to today`) : reign.from === reign.to ? first(reign) : `${first(reign)} to ${dayWithYear(reign.to, now)}`);
   const strip = (className: string, unit?: number) => {
-    const labels = unit ? labelsOf(parts, (part) => labelWidth(part, now, unit)) : undefined;
+    const labels = unit ? labelsOf(long, (part) => labelWidth(part, now, unit)) : undefined;
     return (
       <div key={className} className={`ones-strip ${className}`} style={{ "--least": unit } as CSSProperties}>
         {parts.map((part, i) => {
@@ -27,10 +27,10 @@ export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; 
           return (
             <Fragment key={part.from}>
               {pause > 0.01 && <span style={{ flexGrow: pause }} />}
-              <div className={`one ink-${inks.get(part.id)}`} data-label={label && (label.below ? "below" : "above")}
+              {short.has(part) ? <span className="one-short" style={{ flexGrow: part.end - part.start }} /> : <div className={`one ink-${inks.get(part.id)}`} data-label={label && (label.below ? "below" : "above")}
                 style={{ flexGrow: part.end - part.start, "--off": label && label.at - part.start, "--len": widthOf(part.name), "--long": months.length } as CSSProperties}>
                 {(label || !labels) && <span className="one-label"><span className="one-name" dir="auto">{part.name}</span><span className="one-months">{months}</span></span>}
-              </div>
+              </div>}
             </Fragment>
           );
         })}

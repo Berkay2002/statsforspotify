@@ -16,9 +16,9 @@ scripts/stand-in/run.sh down
 
 `flows.mjs` goes through everything that changes and deletes data, on a copy of the stand-in for itself and a production build: how is at the top of `scripts/stand-in/flows.mjs`.
 
-`press.mjs` presses every band of the top ten on the start page and the overview, at ten sizes, and measures the name that is followed: `STAND_IN_PORT=4610 node scripts/stand-in/press.mjs --base http://localhost:3100`. Run it after every change to the bands, also with `--zoom 200` and `--visit` with a date in the past.
+`press.mjs` presses every band of the top ten on the start page and the overview, at ten sizes, and measures the name that is followed: `STAND_IN_PORT=4610 node scripts/stand-in/press.mjs --base http://localhost:3100`. Run it after every change to the bands, also with `--zoom 200`.
 
-`STAND_IN=2` in front of `run.sh` starts a separate copy; then also set `STAND_IN_PORT=4620` for `shoot.mjs`. Accounts: maja (a year of lists), first (first visit), empty, long (over a year), worst (long names, no pictures), expired, down (Spotify does not answer).
+`STAND_IN=2` in front of `run.sh` starts a separate copy; then also set `STAND_IN_PORT=4620` for `shoot.mjs`. Accounts: maja (a year of lists, some days missing), daily (a list every day for almost a year, as whoever comes often has), first (first visit), empty, long (over a year), worst (long names, no pictures), expired, down (Spotify does not answer).
 
 Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, a production build against the stand-in, `shoot.mjs --check` and `press.mjs` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
 

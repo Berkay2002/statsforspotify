@@ -9,13 +9,14 @@ import type { ListItem } from "@/lib/stats/lists";
 
 /** The first place on a list: a huge figure, the name and the largest picture on the page, from the edge of the screen. */
 export function NumberOne({ item, href, since, alone, imageUrl }: { item: ListItem; href: string; since?: string; alone: boolean; imageUrl?: string | null }) {
+  // A name with a slash may break there before it breaks inside a word
   const { name, by, movement, previousRank } = item, move = moveWord(1, previousRank, movement);
   return (
     <ol className="lead-place">
       <li className="lead unprinted" style={{ "--len": widthOf(name), "--half": halfOf(name) } as CSSProperties}>
         <span className="lead-rank" aria-hidden>1</span>
         <Link href={href} className="lead-text">
-          <span className="lead-name" dir="auto" translate="no">{name}</span>
+          <span className="lead-name" dir="auto" translate="no">{name.replace(/\/(?=\S)/g, "/\u200b")}</span>
           {by && <span className="lead-by">{item.explicit && <Explicit />}<span><bdi>{by}</bdi></span></span>}
           {move && <span className="lead-move" aria-hidden>{move}</span>}
           {move && <span className="sr-only">{since ? `${move} since ${since}` : move}</span>}

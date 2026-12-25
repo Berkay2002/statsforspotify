@@ -1,8 +1,8 @@
 // Presses every band in the top ten, on the start page and the overview, and measures the name of the one that is followed. Faults it knows: a word broken in two or a name
 // cut off though it had room, a name smaller than the others, less than 8 px between a figure and its name, a cover on its own name or figure, words that
 // stick out of their band or lie on another's, under the old date too, a band too low to press, and anything that lies over it when it is pressed. A first visit has nothing to press, and is measured as it stands.
-//   node scripts/stand-in/press.mjs --base http://localhost:3100 [--w 390x844,1440x900] [--as guest,maja,worst,first] [--zoom 200] [--engine webkit] [--theme light] [--visit 2026-01-05] [--out /tmp/press]
-// --visit compares with the list of an earlier visit, --out photographs number 1 and every fault, --all yes every band.
+//   node scripts/stand-in/press.mjs --base http://localhost:3100 [--w 390x844,1440x900] [--as guest,maja,worst,first] [--zoom 200] [--engine webkit] [--theme light] [--out /tmp/press]
+// --out photographs number 1 and every fault, --all yes every band.
 // Long names on a first visit: empty the lists of worst first, with `delete from snapshots where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'` through `run.sh sql`, and `run.sh reset` afterwards.
 import { chromium, webkit } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
@@ -68,7 +68,6 @@ async function look(size, who) {
   });
   const page = await context.newPage();
   if (who !== "guest") { await page.goto(`${base}/auth/callback?action=login`); await page.click(`[data-account="${who}"]`); await page.waitForURL(`${base}/**`); }
-  if (opt.visit) await context.addCookies([{ name: "visit", value: `${opt.visit}.${new Date().toISOString().slice(0, 10)}`, url: base }]);
   for (const path of pages[who] ?? pages.other) {
     await page.goto(base + path, { waitUntil: "load" });
     if (zoom) await page.addStyleTag({ content: `html{font-size:${zoom}% !important}` });

@@ -58,16 +58,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
     </>
   );
+  const news = missing || !list?.comparedWith ? null : headlineOf(list);
   const [why, again] = missing?.split(/ (?=Try again|Wait a)/) ?? [];
   const title = missing ? "Today’s list is missing"
     : !list?.items.length ? `Spotify has no top ${WORDS[kind]} for you yet`
-    : list.comparedWith ? headlineOf(list).text : "This is where your history starts";
+    : news?.text || "This is where your history starts";
+  // Whoever is below the ten has no picture in the bands, so it stands with the news
+  const about = news && list?.items.find(({ id, rank }) => id === news.id && rank > 10);
 
   return (
     <div className="bleed">
       <AutoSnapshotTrigger />
       {/* Below a title stands only why something is missing */}
-      <PageHeading title={title} tabs={tabs}>{saved && <p role="alert">{why} <a href={url({})} className="text-link">{again ?? "Try again."}</a></p>}</PageHeading>
+      <PageHeading title={title} tabs={tabs} about={about ? { ...about, href: href(about) } : undefined}>{saved && <p role="alert">{why} <a href={url({})} className="text-link">{again ?? "Try again."}</a></p>}</PageHeading>
       {!list ? <Notice action={<a href={url({})} className="band-button band-button-start">Try again</a>}>{missing}</Notice>
         : !shown ? <EmptyBands action={<a href="https://open.spotify.com" target="_blank" rel="noreferrer" className="band-button">Open Spotify</a>}>Your number 1 goes here</EmptyBands>
         : (

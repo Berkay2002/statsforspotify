@@ -2,6 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { Cover } from "@/components/bands/cover";
 import { widthOf } from "@/lib/stats/bands";
 
 export interface TabLink { href: string; title: string; spoken?: string; current: boolean }
@@ -21,12 +22,18 @@ export function TabLinks({ label, tabs }: { label: string; tabs: TabLink[] }) {
   );
 }
 
-/** The top of a page: what the list is about and its period if it has any, then the page's news or name, then a line about it. */
-export function PageHeading({ title, tabs, children }: { title: string; tabs?: ReactNode; children?: ReactNode }) {
+/** The top of a page: what the list is about and its period if it has any, then the page's news or name, then a line about it. `about` is whom the news is about when no picture of them stands below. */
+export function PageHeading({ title, tabs, about, children }: { title: string; tabs?: ReactNode; about?: { name: string; imageUrl: string | null; spotifyUrl: string; href: string }; children?: ReactNode }) {
+  const heading = <h1 style={{ "--len": widthOf(title), "--word": Math.max(...title.split(/\s+/).map(widthOf)) } as CSSProperties}>{about ? <Link href={about.href} className="title-link">{title}</Link> : title}</h1>;
   return (
     <header className="page-heading">
       {tabs && <div className="page-tabs">{tabs}</div>}
-      <h1 style={{ "--len": widthOf(title), "--word": Math.max(...title.split(/\s+/).map(widthOf)) } as CSSProperties}>{title}</h1>
+      {about ? (
+        <div className="page-about">
+          <a href={about.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${about.name}`}><Cover key={about.imageUrl} src={about.imageUrl} eager link sizes="160px" /></a>
+          {heading}
+        </div>
+      ) : heading}
       {children && <div className="page-line">{children}</div>}
     </header>
   );

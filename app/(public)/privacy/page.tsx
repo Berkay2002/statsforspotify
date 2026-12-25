@@ -57,7 +57,7 @@ export default function PrivacyPage() {
       </LegalPart>
       <LegalPart id="browser" title="Cookies and your browser">
         <dl>
-          <div><dt>Needed</dt><dd>The cookies that keep you signed in (Supabase), one that holds Spotify’s key for its first hour, and one that remembers the days of your two latest visits, so we can show what has changed since then.</dd></div>
+          <div><dt>Needed</dt><dd>The cookies that keep you signed in (Supabase), and one that holds Spotify’s key for its first hour.</dd></div>
           <div><dt>Your choices</dt><dd>Light or dark mode, whether you see what’s playing, whether you have closed a message, and whether we may measure your visits.</dd></div>
         </dl>
         <p>No advertising cookies. You can clear everything in your browser’s settings.</p>

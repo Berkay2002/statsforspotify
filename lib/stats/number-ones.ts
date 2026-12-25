@@ -55,8 +55,11 @@ export function stripOf(reigns: Reign[], now: Date): Part[] {
   });
 }
 
-/** Whether the strip shows a year: not when nothing on it is older than the last few weeks, after a pause of more than a year. */
-export const showsAYear = (parts: Part[]) => parts.length > 0 && parts[0].start < 90;
+/** Whether the strip has a year to tell: not when the same one was there all along, and not when nothing on it is older than the last few weeks, after a pause of more than a year. */
+export const showsAYear = (parts: Part[]) => parts.length > 1 && parts[0].start < 90;
+
+/** Someone who changes number one every few days would get a barcode, so there the stays of less than about two weeks are left unprinted. All of them stand in the list under the strip. */
+export const shortStays = (parts: Part[]) => new Set(parts.length > 12 ? parts.slice(0, -1).filter(({ start, end }) => end - start < 3.5) : []);
 
 /** Teal and purple by day are the same colour to many who can't tell red from green. */
 const alike = (a: number, b: number) => a !== b && a + b === 7;

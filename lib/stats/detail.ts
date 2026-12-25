@@ -6,6 +6,7 @@ import type { Database } from "@/lib/supabase/types";
 import { acceptedFriendIds, isSharedStatsProfile, type StatsProfile } from "./access";
 import { movementOf } from "./changes";
 import type { Point } from "./history";
+import { onOlderList } from "./lists";
 import type { StatsItemType } from "./navigation";
 import { createStatsAccessStore } from "./server";
 import { fetchPlaces } from "./timeline";
@@ -29,7 +30,6 @@ export interface History {
   latest: { id: string; created_at: string } | null;
 }
 
-const PAGE = 1000; // the most rows one answer holds
 const table = (type: StatsItemType) => `${type}_rankings` as "artist_rankings"; // the three views differ only in the prefix of their columns
 const idOf = (type: StatsItemType) => `${type}_id` as "artist_id";
 
@@ -72,10 +72,7 @@ export async function fetchSongs(supabase: Client, userId: string, range: TimeRa
   const previousRank = new Map(before.map((row) => [row.track_id, row.rank]));
   const unseen = compared ? now.filter((row) => !previousRank.has(row.track_id)).map((row) => row.track_id) : [];
   // "New" is a big word: a song that was on an older list is back, not new
-  const { data: older } = unseen.length
-    ? await supabase.from("track_rankings").select("track_id").eq("user_id", userId).in("track_id", unseen).lt("created_at", compared!.created_at).limit(PAGE)
-    : { data: [] };
-  const earlier = new Set((older ?? []).map((row) => row.track_id));
+  const earlier = compared ? await onOlderList(supabase, userId, "track", unseen, compared.created_at) : new Set<string>();
   return now.map((row) => {
     const previous = previousRank.get(row.track_id) ?? null;
     return {

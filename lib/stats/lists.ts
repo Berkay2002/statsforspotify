@@ -52,13 +52,7 @@ export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange
 
   // "New" is a big word: an item that was on an older list is back, not new.
   const unseen = before.length ? now.filter((item) => !previousRank.has(item.id)).map((item) => item.id) : [];
-  let earlier = new Set<string>();
-  if (user && compared && unseen.length) {
-    const { data, error } = await supabase.from(table).select(`id:${type}_id` as "*")
-      .eq("user_id", user.id).in(`${type}_id` as "artist_id", unseen).lt("created_at", compared.created_at).limit(1000);
-    if (error) console.error("[lists] Could not look up older lists:", error);
-    earlier = new Set(((data ?? []) as unknown as { id: string }[]).map((row) => row.id));
-  }
+  const earlier = user && compared ? await onOlderList(supabase, user.id, type, unseen, compared.created_at) : new Set<string>();
 
   const present = new Set(now.map((item) => item.id));
   return {
@@ -73,6 +67,16 @@ export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange
     left: before.filter((row) => !present.has(row.id)).map((row) => ({ id: row.id, name: row.name, imageUrl: row.image, previousRank: row.rank, spotifyUrl: link(type, row.id) })),
     comparedWith: before.length ? compared!.created_at : null,
   };
+}
+
+/** Which of these were on any list saved before then. One question each: whoever is saved every day has more rows of a few of them than one answer holds. */
+export async function onOlderList(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, ids: string[], before: string): Promise<Set<string>> {
+  const found = await Promise.all(ids.map(async (id) => {
+    const { data, error } = await supabase.from(`${type}_rankings` as "artist_rankings").select("id").eq("user_id", userId).eq(`${type}_id` as "artist_id", id).lt("created_at", before).limit(1);
+    if (error) console.error("[lists] Could not look up older lists:", error);
+    return data?.length ? id : null;
+  }));
+  return new Set(found.filter((id) => id !== null));
 }
 
 /** The last list we saved, for when Spotify does not answer. null when there is none, or when that fails too. */

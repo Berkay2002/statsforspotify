@@ -70,7 +70,7 @@ test("the headline says the most important change", () => {
   assert.equal(say(item(1, 1, "same"), item(2, null, "back")), "N2 is back at number 2");
   assert.equal(say(item(1, 1, "same"), item(9, 14, "up")), "N9 climbed into your top ten");
   assert.equal(say(item(1, 1, "same"), item(2, 3, "up"), item(13, 25, "up")), "N1 is still your number 1");
-  assert.equal(say(item(1, 1, "same"), item(40, null, "back")), "N1 is still your number 1");
+  assert.equal(say(item(1, 1, "same"), item(2, 3, "up"), item(34, null, "back"), item(40, null, "new")), "N34 is back at number 34");
   assert.equal(say(item(1, 1, "same")), "N1 is still your number 1");
   assert.equal(headlineOf({ items: [item(1, null, null)], comparedWith: null }).text, "");
 });

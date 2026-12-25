@@ -15,6 +15,7 @@ export const accounts = [
   { key: "empty", name: "Empty Account", id: "88888888-8888-4888-8888-888888888888", tag: "0002", visibility: "followers", seed: 0, days: 0, every: 1, lastSeen: 0, note: "new Spotify account: every list is empty" },
   { key: "long", name: "Long History", id: "99999999-9999-4999-8999-999999999999", tag: "0003", visibility: "public", seed: 83, days: 1100, every: 2, lastSeen: 1, note: "three years, a snapshot every other day" },
   { key: "worst", name: "Wolfeschlegelsteinhausenbergerdorff-Montgomery", id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", tag: "9999", visibility: "public", seed: 97, days: 60, every: 4, lastSeen: 2, note: "names that break layouts, missing pictures" },
+  { key: "daily", name: "Dagny Holm", id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", tag: "0365", visibility: "followers", seed: 5, days: 344, every: 1, lastSeen: 1, steady: true, note: "a list every day and a steady taste, as the real accounts are: from one day to the next next to nothing moves" },
   { key: "expired", name: "Expired Token", id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", tag: "0004", visibility: "followers", seed: 11, days: 0, every: 1, lastSeen: 0, fails: 401, note: "Spotify answers 401" },
   { key: "down", name: "Spotify Down", id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", tag: "0005", visibility: "followers", seed: 11, days: 30, every: 3, lastSeen: 2, fails: 503, note: "Spotify answers 503" },
 ];
@@ -23,7 +24,7 @@ export const accounts = [
 export function visitsOf(account) {
   const visits = [];
   if (!account.days) return visits;
-  for (let ago = account.days; ago >= account.lastSeen; ago -= account.every + (visits.length % 11 === 7 ? account.every * 2 : 0)) visits.push(ago);
+  for (let ago = account.days; ago >= account.lastSeen; ago -= account.every + (!account.steady && visits.length % 11 === 7 ? account.every * 2 : 0)) visits.push(ago);
   if (visits.at(-1) !== account.lastSeen) visits.push(account.lastSeen);
   const other = account.alsoOn && accounts.find(({ key }) => key === account.alsoOn);
   return other ? [...new Set([...visits, ...visitsOf(other).filter((ago) => ago <= account.days)])].sort((a, b) => b - a) : visits;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayWithYear, fetchSavedNames, inkReigns, labelsOf, monthsText, reignsOf, showsAYear, stripOf, withNewestNames } from "./number-ones";
+import { dayWithYear, fetchSavedNames, inkReigns, labelsOf, monthsText, reignsOf, shortStays, showsAYear, stripOf, withNewestNames } from "./number-ones";
 
 const now = new Date("2026-12-25T10:00:00Z");
 const lists = (...all: [string, string][]) => all.map(([name, date]) => ({ id: name, name, at: `${date}T06:00:00Z` }));
@@ -109,4 +109,12 @@ test("names on a phone never cover each other, and the one of today is always th
 test("a name that would stand far from its piece is left out, but never the one of today", () => {
   const parts = stripOf(reignsOf(lists(["A", "2026-12-06"], ["B", "2026-12-08"], ["C", "2026-12-24"], ["C", "2026-12-25"]), now), now);
   assert.deepEqual([...labelsOf(parts, () => 62).keys()].map(({ id }) => id), ["C", "B"]);
+});
+
+test("a number one who was there all along needs no strip, and short stays lose their ink only when there are many", () => {
+  assert.equal(showsAYear(stripOf(reignsOf(lists(["A", "2026-12-05"], ["A", "2026-12-15"], ["A", "2026-12-25"]), now), now)), false);
+  const daily = Array.from({ length: 300 }, (_, i): [string, string] => [i < 100 ? "A" : i < 299 ? `N${i % 20}` : "Z", new Date(Date.UTC(2026, 2, 1 + i)).toISOString().slice(0, 10)]);
+  const many = stripOf(reignsOf(lists(...daily), now), now), short = shortStays(many);
+  assert.deepEqual(many.filter((part) => !short.has(part)).map(({ id }) => id), ["A", "Z"]);
+  assert.equal(shortStays(many.slice(0, 12)).size, 0);
 });

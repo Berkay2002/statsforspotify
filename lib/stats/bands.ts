@@ -184,7 +184,7 @@ export function shortName(name: string): string {
   return `${word.replace(/[\s\p{P}]+$/u, "") || start}…`;
 }
 
-/** The dashboard's headline: a name in the top ten and the one thing that happened, never more, since the bands show the rest. When nothing did, it is the number 1. `id` is the band it is about. */
+/** The dashboard's headline: a name and the one thing that happened, never more, since the bands show the rest. When little moved in the top ten, it is who came in below it, and else the number 1. `id` is the band it is about. */
 export function headlineOf({ items, comparedWith }: Pick<ChangedList, "items" | "comparedWith">): { text: string; id?: string } {
   const first = items[0], top = items.filter((item) => item.rank <= 10);
   if (!comparedWith || !first) return { text: "" };
@@ -195,6 +195,8 @@ export function headlineOf({ items, comparedWith }: Pick<ChangedList, "items" | 
   const entered = climbers.find((item) => item.previousRank! > 10);
   if (entered) return { text: `${shortName(entered.name)} climbed into your top\u00a0ten`, id: entered.id };
   if (climbers[0] && climbers[0].previousRank! - climbers[0].rank > 1) return { text: `${shortName(climbers[0].name)} climbed\u00a0${climbers[0].previousRank! - climbers[0].rank}`, id: climbers[0].id };
+  const below = items.find((item) => item.movement === "new" || item.movement === "back");
+  if (below) return { text: `${shortName(below.name)} is ${below.movement} at number\u00a0${below.rank}`, id: below.id };
   return { text: `${shortName(first.name)} is still your number\u00a01`, id: first.id };
 }
 

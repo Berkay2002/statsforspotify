@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { nextVisitCookie, VISIT_COOKIE } from "@/lib/stats/since";
 import { SPARKLINE_CACHE_INVALIDATION_EVENT_NAME } from "@/components/charts/sparkline-cache";
 
 /**
@@ -16,10 +15,6 @@ export function AutoSnapshotTrigger() {
     // Only trigger once per page load
     if (hasTriggered.current) return;
     hasTriggered.current = true;
-
-    // Remember this visit, so that the next one can say what changed since then
-    const visit = document.cookie.split("; ").find((part) => part.startsWith(`${VISIT_COOKIE}=`))?.slice(VISIT_COOKIE.length + 1);
-    document.cookie = `${VISIT_COOKIE}=${nextVisitCookie(visit, new Date())}; path=/; max-age=31536000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
 
     // Trigger snapshot collection in the background
     fetch("/api/snapshot", {
