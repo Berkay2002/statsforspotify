@@ -4,9 +4,9 @@
 
 # Stats for Spotify
 
-**Your Spotify listening history, remembered.**
+**See how your top artists move.**
 
-See your top artists, tracks, albums, and genres — then watch how they move over weeks, months, and years.
+It saves your Spotify top lists every day, and shows who climbed, who fell and who came back.
 
 [**Open the app →**](https://statsforspotify-chi.vercel.app)
 
@@ -21,39 +21,42 @@ See your top artists, tracks, albums, and genres — then watch how they move ov
 
 ---
 
-Spotify shows you a top-50 list, but only for right now. Refresh next month and the old one is gone. **Stats for Spotify** saves a snapshot every time you visit, so your rankings become a timeline instead of a single frame — with charts, rank-change badges, and recaps that tell you what actually shifted. Sign in with Spotify and it starts tracking from your first visit.
+Spotify only has your top lists as they are now. **Stats for Spotify** saves them once a day, so that you can see them change: every artist is a band that climbs, falls and crosses the others. The first list is there when you sign in, and the movement shows from the next day on.
+
+Sign-in is by invitation for now, because Spotify lets a personal app have five users besides its owner. You can run your own copy, as described below.
+
+![The start page: an example list, with bands that cross each other](docs/start.jpg)
 
 ## Features
 
-### Your stats
-- **Top artists, tracks, albums & genres** across three time ranges — last 4 weeks, last 6 months, and all time
-- **Rank-change badges** — `↑5`, `↓3`, `NEW` inline on every list, so movement is visible at a glance
-- **Trend charts** — ranking history plotted over time, with sparklines on list rows and tooltips like *"Rank 3 (was 8, ↑5)"*
-- **Recaps** — album takeovers, hall-of-fame returns, and plot twists generated from your own history
+### Your lists
+- **Top artists, songs, albums and genres** for about 4 weeks, about 6 months and about a year. Spotify only sends genres to some apps.
+- **What moved** since the last saved list, drawn as bands from then to now
+- **One artist, song or album through time**, over every list that was saved
 
-### Social
-- **Friends** — connect with people who mutually follow you on Spotify
-- **Profiles** — a username with a Discord-style discriminator (`#0000`)
-- **Privacy controls** — set your stats to public, friends-only, or private
-- **Compare** — browse a friend's top artists and tracks, when they allow it
+### Friends
+- **Ask and accept** to become friends and see each other's lists
+- **Your choice of who sees yours**: everyone, friends only or nobody
 
-### Playback & control
-- **In-app player** — preview tracks without leaving the page (Spotify Premium required, via the Web Playback SDK)
+### Music
+- **Play songs in the app**, also in a small window of its own. This needs Spotify Premium.
+- **Follow artists** on Spotify
 
 ### Your data
 - **Export** everything as JSON or CSV, any time
-- **Delete** your data or your entire account with one click
-- **Dark mode** by default, light mode on request, and a layout that works on a phone
+- **Delete** your saved lists or your whole account, or disconnect Spotify
+- **Dark and light**, made for the phone first, and it can be installed as an app
 
 > [!NOTE]
 > This is an independent project. It is not affiliated with, endorsed by, or sponsored by Spotify AB.
 
 ## Screenshots
 
-|                                             |                                             |
-| ------------------------------------------- | ------------------------------------------- |
-| ![Overview](public/landing/app-overview-hero.png) | ![Artists](public/landing/app-artist-grid.png) |
-| ![Ranking chart](public/landing/app-ranking-chart.png) | ![Hero panel](public/landing/app-hero-panel-tight.png) |
+| Phone | Computer |
+| --- | --- |
+| <img src="docs/overview-phone.jpg" alt="The overview on a phone" width="260"> | <img src="docs/overview.jpg" alt="The overview on a computer" width="640"> |
+
+The artists, songs and pictures are made up.
 
 ## Getting started
 
@@ -107,7 +110,7 @@ Open <http://localhost:3000>.
 1. **Connect** — Spotify OAuth through Supabase starts the session.
 2. **Read** — your top items, albums, genres, and profile load from the Spotify Web API.
 3. **Snapshot** — ranking positions are written to Postgres, at most once every 24 hours.
-4. **Compare** — charts, recaps, and friend views turn that stored movement into something readable.
+4. **Compare** — the bands, the lists and the friends' pages show how the saved lists differ.
 
 Snapshots are triggered automatically when you open the dashboard. For a server-side schedule, the Supabase Edge Function in [`supabase/functions/collect-snapshots`](supabase/functions/collect-snapshots) can run on `pg_cron`, or any external cron can call `/api/snapshot`.
 
@@ -117,7 +120,7 @@ Snapshots are triggered automatically when you open the dashboard. For a server-
 | ---------- | ----------------------------------------------------------- |
 | Framework  | Next.js 16 (App Router) + React 19                          |
 | Database   | Supabase — Postgres, Auth, Edge Functions, RLS on all tables |
-| Styling    | Tailwind CSS v4 + shadcn/ui, Lucide icons                   |
+| Styling    | Tailwind CSS v4 and own parts on Radix, Lucide icons      |
 | Charts     | Recharts v3                                                 |
 | State      | TanStack Query v5                                           |
 | Animation  | Framer Motion                                               |
@@ -127,15 +130,16 @@ Snapshots are triggered automatically when you open the dashboard. For a server-
 
 ```
 app/
-  (public)/     Landing, auth callback, privacy, terms
+  (public)/     Start page, auth callback, privacy, terms
   (protected)/  Dashboard, profile — auth required
   api/          Snapshots, rankings, friends, artists, user data
 components/
-  ui/           shadcn/ui primitives
+  bands/        The drawings of ranks through time
+  ui/           Buttons, fields, menus, dialogs, states
   charts/       Sparklines and ranking charts
-  recaps/       Album takeover, hall of fame, plot twists
 lib/
   spotify/      Spotify API layer and types
+  stats/        Geometry of the bands, history, comparisons
   supabase/     Clients and generated types
 supabase/
   schema/       Authoritative schema.sql
@@ -151,6 +155,9 @@ proxy.ts        Auth middleware for protected routes
 | `bun run build`                | Production build                       |
 | `bun run start`                | Serve the production build             |
 | `bun run lint`                 | ESLint                                 |
+| `bun run typecheck`            | TypeScript                             |
+| `bun run test`                 | Unit tests                             |
+| `scripts/stand-in/run.sh`      | The app against made-up accounts, without Supabase or Spotify |
 | `bun run validate:schema-sync` | Check generated types match the schema |
 
 > [!TIP]

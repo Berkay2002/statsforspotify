@@ -1,0 +1,90 @@
+# Stats for Spotify
+
+Saves a person's Spotify top lists every day and shows who climbed, who fell and who came back. Next.js (App Router), React, Tailwind, Supabase (Postgres with row level security), bun. An independent project, not affiliated with Spotify.
+
+## Run it
+
+Always against the stand-in: made-up accounts, artists and history on your own computer. It needs Docker. Never run the app with a real `.env.local` to try something out: that reads and changes real people's data.
+
+```bash
+scripts/stand-in/run.sh up                               # database, sign-in and a fake Spotify
+SPOTIFY_CLIENT_ID=stand-in-id SPOTIFY_CLIENT_SECRET=stand-in-secret scripts/stand-in/run.sh with bunx next dev -p 3100
+node scripts/stand-in/shoot.mjs --base http://localhost:3100 --as maja --out /tmp/shots --check / /dashboard
+scripts/stand-in/run.sh down
+```
+
+`flows.mjs` goes through everything that changes and deletes data, on a copy of the stand-in for itself and a production build: how is at the top of `scripts/stand-in/flows.mjs`.
+
+`STAND_IN=2` in front of `run.sh` starts a separate copy; then also set `STAND_IN_PORT=4620` for `shoot.mjs`. Accounts: maja (a year of lists), first (first visit), empty, long (over a year), worst (long names, no pictures), expired, down (Spotify does not answer).
+
+Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:player` if you touched the player, a production build against the stand-in, `shoot.mjs --check` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
+
+## Do not edit
+
+- `lib/supabase/database.ts` and `supabase/schema/schema.sql`: written by a daily job from the database.
+- The rest of `supabase/`, and `scripts/ranking-storage/`: they run on real data. Change them only when that is the task.
+- The effect that runs when `components/ui/floating-player.tsx` goes away: it stops the music.
+
+## The design: bands
+
+Every artist is a band of printed ink through time at the height of its rank. It crosses the others when it climbs, breaks when it is gone, and ends today with its cover.
+
+1. Ink means moved or followed. All else is unprinted (`--surface`): what stood still, a first visit.
+2. At most four inks in a view, for the largest moves, and never the same or a similar ink on two bands that cross. `chooseInks` does it.
+3. One full band drawing per page. Only the start page has several, and the overview a second one that follows one artist.
+4. A band is broad enough for its rank, its name and one line. The crossings are the big shape of the screen: never thin stripes.
+5. A band means rank over time. Only buttons and markers may share its shape. None behind headings, none for decoration.
+6. Bands run to the edge of the screen. Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
+7. Time runs forwards, left to right and with the scroll, and ends today.
+8. Covers are whole, square and still. No name under one, nothing see-through over one.
+9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge.
+10. The headline names someone and a number. Below rank ten: figure, cover, name, piece of band, old rank.
+11. Only the start page pins. Nothing moves by itself, and scrolling always gets an answer within 100 px.
+12. Quiet pages (settings, friends, legal) use the smallest version of all this.
+13. On a phone the top bar keeps its width and stays solid. The floating bar stays clear of the bottom edge, and its labels hide while the page scrolls.
+
+**The accent (`--accent`) is only for** the one main action in a view, the marker of the page you are on, and our mark. Not for errors (`--destructive`), links, or anything else.
+
+**Text** is plain, short English without em dashes. Spotify sends ranks, not play counts: never write "most played" or show hours. Periods are "About 4 weeks", "About 6 months" and "About a year", on tabs "4 weeks", "6 months" and "Year". The app's name comes from `lib/constants.ts`.
+
+## The parts
+
+Use these before you make anything new, and server components and CSS before JavaScript. A Tailwind class on a part wins over its own look.
+
+| Part | Where |
+|---|---|
+| Colours, type, spacing | `app/globals.css` |
+| Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
+| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; then and now `since-view.tsx` |
+| One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
+| Ranked row below the top ten | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">` |
+| Cover | `components/bands/cover.tsx` |
+| Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
+| Page heading with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx` |
+| Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx` |
+| Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
+| Button, field, select, switch, radio, tabs, menu, dialog, toast, notice | `components/ui/` |
+| Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
+| Icons | `public/icon.svg`, then `node scripts/generate-icons.js` |
+
+## Spotify Web API
+
+Specification: https://developer.spotify.com/reference/web-api/open-api-schema-personal.yaml · Documentation: https://developer.spotify.com/personal/documentation/web-api · Index: https://developer.spotify.com/llms.txt
+
+Spotify's rules for agents that build on a Personal app:
+
+- Use the app's confirmed tier. If the tier is unknown, start with Personal. If the tier affects what you can build, ask the developer to select the app and check its Web API tier at https://developer.spotify.com/dashboard. A Client ID alone doesn't identify the tier. Find the matching guide and spec at https://developer.spotify.com/llms.txt.
+- Use the OpenAPI spec as the source of truth for paths, parameters and schemas. Use only the endpoints in this spec. Others aren't available to Personal apps. Don't guess.
+- Personal apps are for personal, non-commercial use. Only the app owner and up to 5 users added on the app's User Management page can use the app. Anyone else gets a 403, even after signing in successfully.
+- Personal apps share request quotas across the developer account and also have rate limits. If the developer needs commercial use or a wider audience, point them to https://developer.spotify.com/business/apply and keep using the app's current tier while the application is pending.
+- The app owner needs Spotify Premium, or every request returns 403. Users who sign in don't need Premium, except to control playback.
+- For user data, use Authorization Code with PKCE, or Authorization Code if there's a secure backend. Use Client Credentials only for public data.
+- Redirect URIs must use HTTPS, except loopback addresses like http://127.0.0.1:PORT/callback. Never use localhost or wildcards. Register loopback URIs with a port; with PKCE, any port works if the path matches. Tell the user the exact redirect URI to add, and how.
+- Request only the scopes the app needs.
+- If the app needs the Client Secret, create a .env file with a placeholder and ask the user to add the secret there. Never ask the user to paste the secret into the chat, and never expose it client-side.
+- Store tokens securely, refresh them, and re-authorize when the refresh fails.
+- On a 429, check the reason field in the response body. If it's QUOTA_EXCEEDED, stop calling the affected endpoints and don't retry automatically. Otherwise, wait for the time in the Retry-After header and retry a few times at most. Cache responses to stay within the quota.
+- On a 403, tell the user the likely cause: the user isn't on the allowlist, the app owner isn't Premium, a scope is missing, or (for playback) the user isn't Premium.
+- Handle every documented HTTP error and show a clear message to the user.
+- Follow the Developer Terms: store or cache Spotify content only as strictly necessary, and never use it to train or feed a machine learning or AI model.
+- Attribute Spotify content with the Spotify logo, as described in the Design Guidelines (https://developer.spotify.com/documentation/design).
