@@ -121,7 +121,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
             : place && "left" in place ? `Off ${whose} list since ${when(place.left)}` : ever ? "Not on this list" : points.length ? `Never on ${whose} lists` : "No list saved yet"}
         </p>
         <div className="detail-picture">
-          <Cover src={item.imageUrl} eager sizes="(min-width: 768px) 640px, 62vw" />
+          <Cover src={item.imageUrl} eager sizes="(min-width: 768px) 640px, 52vw" />
           {/* Lists keep a smaller picture of a record. The large one is laid over it when Spotify has answered. */}
           {saved && type !== "artist" && <Suspense><LargePicture type={type} id={id} /></Suspense>}
           {item.album && <Link href={href("album", item.album.id)} aria-label={`Album: ${item.album.name}`} />}
@@ -160,5 +160,5 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
 
 async function LargePicture({ type, id }: { type: StatsItemType; id: string }) {
   const large = await askSpotify(type, id).catch(() => null);
-  return large?.imageUrl ? <Image className="cover" src={large.imageUrl} alt="" width={640} height={640} sizes="(min-width: 768px) 640px, 62vw" /> : null;
+  return large?.imageUrl ? <Image className="cover" src={large.imageUrl} alt="" width={640} height={640} sizes="(min-width: 768px) 640px, 52vw" /> : null;
 }

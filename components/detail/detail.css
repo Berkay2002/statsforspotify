@@ -18,9 +18,9 @@
 .detail-picture .cover + .cover, .detail-picture a { position: absolute; inset: 0; }
 .detail-facts { grid-area: facts; padding: 0.875rem var(--gutter) 0; font: 400 var(--line) / 1.2 var(--font-poster); overflow-wrap: anywhere; }
 .detail-facts a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration-thickness: 2px; }
-.detail-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.875rem var(--gutter) 0; }
+.detail-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0; padding: 0.875rem var(--gutter) 0; }
 /* The button for playing says its word here, whichever of the two its name begins with */
-.detail-actions .button-icon { width: auto; min-width: min(9rem, 30vw); min-height: 3rem; padding-inline: 0.75rem; font-size: 1.25rem; }
+.detail-actions .button-icon { width: auto; min-width: min(9rem, 29vw); min-height: 3rem; padding-inline: 0.75rem; font-size: 1.25rem; }
 .detail-actions .button-icon[aria-label^="Play"]::after { content: "Play" / ""; }
 .detail-actions .button-icon[aria-label^="Pause"]::after { content: "Pause" / ""; }
 .detail-follow { padding-inline: 0.5rem; font-size: 1.125rem; }
@@ -37,6 +37,8 @@
 .detail-band .history-text { position: absolute; inset: auto 0 100%; min-height: 0; max-width: none; padding-block: 0 0.625rem; font: 400 1.5rem/1 var(--font-poster); pointer-events: none; }
 .detail-band .history-text b { font-weight: 400; }
 .detail-band .history-month { font: 400 min(1.25rem, 5cqw)/1 var(--font-poster); }
+/* Where it never moved, the band needs no room below it */
+.detail-band .unprinted .history-band { height: calc(0.3 * var(--tall) + var(--months)); }
 
 .friend-ranks { padding: 0.75rem var(--gutter) 0; }
 .friend-ranks a { display: flex; align-items: center; gap: 0.625rem; min-height: 3.75rem; font: 400 1.6875rem/1.05 var(--font-poster); overflow-wrap: anywhere; }
@@ -58,7 +60,7 @@
   .detail-rank { padding: 0.875rem 0 0 var(--gutter); font-size: clamp(2.25rem, 4.6vw, 4.5rem); }
   .detail-facts { padding: 0.75rem 0 0 var(--gutter); }
   .detail-actions { padding: 1.5rem 0 0 var(--gutter); }
-  .detail-actions .button-icon { min-width: 11rem; min-height: 3.5rem; }
+  .detail-actions .button-icon { min-width: min(11rem, 17vw); min-height: 3.5rem; margin-right: 0.5rem; }
   .detail-tabs { gap: 0 2rem; padding: 1.5rem 0 0 var(--gutter); }
   .detail-tabs .tab-label { max-width: 16rem; }
   .detail-band .history-month { font-size: 1.5rem; }

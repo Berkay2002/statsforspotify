@@ -77,6 +77,13 @@ export async function fetchHistory(supabase: Client, userId: string, type: Stats
     fetchComparisonSnapshots(supabase, userId),
   ]);
   const rankOn = new Map(places.map((row) => [row.snapshot_id, row.rank]));
+  // A list is saved just before its places are. In between nothing on it is missing, it is not there yet
+  const newest = lists.at(-1);
+  if (newest && !rankOn.has(newest.id)) {
+    const { data, error } = await supabase.from(table(type)).select("id").eq("snapshot_id", newest.id).limit(1);
+    if (error) throw error;
+    if (!data.length) lists.pop();
+  }
   const points = lists.map((list) => ({ at: list.created_at, rank: rankOn.get(list.id) ?? null }));
   const latest = lists.at(-1) ?? null, since = compared[range];
 
