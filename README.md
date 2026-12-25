@@ -85,7 +85,7 @@ The app requests these scopes:
 
 ```
 user-read-email  user-top-read  user-follow-read  user-follow-modify
-streaming  user-modify-playback-state  user-read-playback-state
+user-modify-playback-state  user-read-playback-state
 ```
 
 ### 3. Configure environment

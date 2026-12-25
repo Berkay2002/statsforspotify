@@ -20,8 +20,8 @@
 /* A low screen, such as a phone on its side: the bar keeps to one row, and its links scroll sideways */
 @media (max-height: 480px) { .top-bar, .top-bar > :not(.brand, .user-button) { flex-wrap: nowrap !important; min-width: 0; overflow-x: auto; scrollbar-width: none; } .top-bar .nav-link, .top-bar .theme-switch, .user-button { flex: none; } }
 
-.floating { position: fixed; z-index: 40; inset: auto 0 0; padding: 0 var(--gutter) calc(0.875rem + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
-.floating-bar { position: relative; display: flex; max-width: 28rem; margin: 0 auto; background: light-dark(#f3a9b9, #5d1d30); outline: 0.375rem solid var(--background); pointer-events: auto; } /* at night a little lighter than the unprinted bands that pass under it */
+/* .dock, which holds this and the player, is in components/ui/player.css and gives both the same ground */
+.floating-bar { position: relative; display: flex; background: var(--ground); outline: 0.375rem solid var(--background); }
 .floating-tab { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.75rem 0 0.625rem; color: var(--foreground); font-size: min(0.75rem, 3.4vw); font-weight: 500; line-height: 1rem; user-select: none; -webkit-user-select: none; }
 .floating-tab:focus-visible { outline-offset: -3px; }
 .floating-tab span { max-height: 1.25rem; padding-top: 0.25rem; transition: max-height 180ms var(--ease-out), opacity 120ms ease; }
@@ -78,7 +78,7 @@
 @media (hover: hover) and (pointer: fine) {
   :is(.cut, .button):not(:disabled):hover::after { transform: scaleY(2); }
   .band-button:hover, .button:is(.button-main, .button-destructive):not(:disabled):hover { background-image: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)); }
-  .button:is(.button-ghost, .button-icon):hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+  .button:is(.button-ghost, .button-icon):not(.button-main, .button-destructive):hover { background: color-mix(in srgb, currentColor 10%, transparent); }
   .nav-link:hover, .tab:not([aria-current], [data-state="active"]):hover { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
 }
 
@@ -122,7 +122,9 @@ select option { background: var(--background); color: var(--foreground); }
 .sheet-foot > .button:first-child:not(:only-child) { margin-right: var(--gutter); }
 .sheet-foot > .button::after { bottom: 0.75rem !important; }
 .sheet-foot > .button:last-child:not(:only-child) { flex: 1 1 auto; justify-content: flex-start; padding-left: var(--gutter); font-size: 1.5rem; text-align: left; }
-.menu { z-index: 60; min-width: 15rem; padding: 0.5rem 0; background: var(--foreground); color: var(--background); }
+.menu { z-index: 60; min-width: min(15rem, 100vw - 2rem); padding: 0.5rem 0; background: var(--foreground); color: var(--background); }
+/* Above the player as well, so that it never lies over a cover, as long as that leaves room for the menu itself */
+.menu-up { --lift: max(0px, min(var(--player, 0px), 100dvh - 20.5rem)); max-height: calc(var(--radix-dropdown-menu-content-available-height) - var(--lift)); margin-bottom: var(--lift); overflow-y: auto; }
 .menu-item { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3rem; padding: 0 1rem; font: 400 1.375rem/1.05 var(--font-poster); text-align: left; cursor: pointer; outline: none; }
 .menu-item svg { flex: none; width: 1.25rem; height: 1.25rem; }
 .menu-item:is([data-highlighted], :focus-visible, :active) { background: color-mix(in srgb, currentColor 16%, transparent); }
@@ -131,8 +133,8 @@ select option { background: var(--background); color: var(--foreground); }
 .toast { position: relative; display: flex; align-items: center; gap: 1rem; width: 100%; padding: 0.75rem 0.25rem 0.75rem 1rem; background: var(--foreground); color: var(--background); font-weight: 500; line-height: 1.35; }
 .toast-text { flex: 1; min-width: 0; }
 .toast-close { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; }
-.toast:not(.toast-passing) { position: fixed; z-index: 45; inset: auto var(--gutter) calc(6rem + env(safe-area-inset-bottom, 0px)); width: auto; }
 .toast-passing { padding-right: 1rem; min-height: 3.5rem; font-family: var(--font-sans); }
+.toast-passing .toast-text, .dock > .toast .toast-text { font: 400 1.5rem/1.05 var(--font-poster); }
 .alert { padding: 0.75rem 0; font-weight: 500; }
 
 /* States ----------------------------------------------------------------------------------------------------------- */
@@ -171,7 +173,6 @@ select option { background: var(--background); color: var(--foreground); }
   .page-subtitle { font-size: clamp(3rem, 4.4vw, 5rem); }
   .tabs { gap: 1.5rem; }
   .tab { font-size: 1.125rem; }
-  .toast:not(.toast-passing) { inset: auto 1.5rem 1.5rem auto; width: 26rem; }
   .notice > svg { height: 7rem; }
   .lost h1 { font-size: 14rem; line-height: 0.9; }
   .empty-bands > p { font-size: 4rem; }

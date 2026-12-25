@@ -12,6 +12,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: BACKGROUND.dark,
     theme_color: BACKGROUND.dark,
     icons: [
+      // Browsers only offer to install an app that also has an icon for "any" purpose
+      { src: '/icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
       {
         src: '/icon-192x192.png',
         sizes: '192x192',

@@ -1,18 +1,4 @@
-/// <reference types="../../types/spotify-player" />
-
 import { spotifyUrl } from "./ids";
-
-export type PlayerStatus =
-  | "idle" // nothing asked for yet, or hidden
-  | "loading" // starting the player or a song
-  | "ready" // connected, nothing plays
-  | "playing"
-  | "paused"
-  | "elsewhere" // the account plays on another device: show it, offer "Play here", no other buttons
-  | "not_premium"
-  | "reconnect" // Spotify must be connected again: link to /auth/callback?action=login
-  | "blocked" // the browser stopped the sound: the next press of play works
-  | "failed";
 
 export interface PlayerItem {
   id: string | null;
@@ -23,81 +9,76 @@ export interface PlayerItem {
   artists: { name: string; url: string | null }[];
   album: { name: string; url: string | null } | null;
   coverUrl: string | null;
-  /** null until it is known. */
-  explicit: boolean | null;
+  explicit: boolean;
   /** The item at open.spotify.com. An advert has none. */
   url: string | null;
 }
 
-/** Which buttons work at this moment. */
+/** What Spotify lets a person do with the music at this moment. */
 export interface PlayerAllowed {
   play: boolean;
   pause: boolean;
   next: boolean;
   previous: boolean;
   seek: boolean;
-  /** False on iPhone and iPad, where a page cannot set the volume. */
+  /** False on a phone, whose volume only its own buttons set. */
   volume: boolean;
 }
 
-export interface PlayerState {
-  status: PlayerStatus;
-  /** A sentence for the person, whenever something did not work. */
-  message: string | null;
+/** What a person's own Spotify does, wherever it is open. */
+export interface Playback {
+  /** Null when nothing plays, or has been paused for a while. */
   item: PlayerItem | null;
-  /** Whether music sounds, here or on the other device. */
   isPlaying: boolean;
-  /** Milliseconds, as of the last report. Count on from here while isPlaying. */
+  /** Milliseconds, at the moment of the answer. */
   position: number;
   duration: number;
-  /** The name of the other device, when status is "elsewhere". */
   deviceName: string | null;
   allowed: PlayerAllowed;
+  /** 0 to 100. */
   volume: number;
-  /** For "Play on Spotify": the current item, or what the person last asked for. */
-  spotifyUrl: string | null;
+  /** Where a song can start, or null when Spotify is open nowhere. */
+  startsOn: string | null;
 }
 
-export const NOTHING_ALLOWED: PlayerAllowed = { play: false, pause: false, next: false, previous: false, seek: false, volume: false };
-export const START_VOLUME = 0.5;
-export const INITIAL_STATE: PlayerState = {
-  status: "idle", message: null, item: null, isPlaying: false, position: 0, duration: 0,
-  deviceName: null, allowed: NOTHING_ALLOWED, volume: START_VOLUME, spotifyUrl: null,
-};
+const JUST_PAUSED_MS = 10 * 60_000;
+const ONE_PERSONS = ["computer", "smartphone", "tablet"];
 
-export const PLAYER_MESSAGES = {
-  not_premium: "Playing music here needs Spotify Premium. You can still play it on Spotify.",
-  // Spotify gives no reason with every refusal.
-  not_allowed: "Spotify refused to play here. Most likely your account has no Premium. It can also be that you are not invited to this app, or that the app lacks a permission.",
-  blocked: "Tap play once more. Your browser stopped the sound.",
-  no_script: "Spotify's player did not load. A blocker in your browser may have stopped it.",
-  unsupported: "This browser cannot play music from Spotify.",
-  not_ready: "The player is not ready. Try again.",
-  offline: "The player lost its connection to Spotify. Try again.",
-  song: "This song could not be played here.",
-} as const;
-
-/** Spotify sends the pictures in no fixed order. */
-function largest(images: { url: string; width?: number | null }[] | undefined): string | null {
-  return images?.toSorted((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]?.url ?? null;
-}
-
+interface ApiImage { url: string; width?: number | null }
+interface ApiDevice { id: string | null; name: string; type?: string; is_active?: boolean; is_restricted?: boolean; supports_volume?: boolean; volume_percent?: number | null }
 interface ApiItem {
   id: string | null;
   uri: string;
   type: string;
   name: string;
+  duration_ms?: number;
   explicit?: boolean;
   artists?: { name: string; uri: string }[];
-  album?: { name: string; uri: string; images: { url: string; width?: number | null }[] };
+  album?: { name: string; uri: string; images: ApiImage[] };
   show?: { name: string; uri: string };
-  images?: { url: string; width?: number | null }[];
+  images?: ApiImage[];
 }
 
-/** From the player's own report and from the Web API alike. An advert or an episode lacks fields that a song has. */
-export function toPlayerItem(item: ApiItem | null | undefined, playingType?: string): PlayerItem | null {
+/** The answer of GET /me/player. */
+export interface ApiPlayback {
+  timestamp?: number;
+  is_playing?: boolean;
+  progress_ms?: number | null;
+  currently_playing_type?: string;
+  item?: ApiItem | null;
+  device?: ApiDevice;
+  actions?: { disallows?: Partial<Record<"resuming" | "pausing" | "skipping_next" | "skipping_prev" | "seeking", boolean>> };
+}
+
+/** Spotify sends the pictures in no fixed order. */
+function largest(images: ApiImage[] | undefined): string | null {
+  return images?.toSorted((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]?.url ?? null;
+}
+
+/** An advert or an episode lacks fields that a song has. */
+function toItem(item: ApiItem | null | undefined, playingType?: string): PlayerItem | null {
   if (playingType === "ad" || item?.type === "ad") {
-    return { id: null, uri: item?.uri ?? "", type: "ad", name: "Advert", artists: [], album: null, coverUrl: largest(item?.album?.images), explicit: null, url: null };
+    return { id: null, uri: item?.uri ?? "", type: "ad", name: "Advert", artists: [], album: null, coverUrl: largest(item?.album?.images), explicit: false, url: null };
   }
   if (!item) return null;
   const links = (list: { name: string; uri: string }[]) => list.map(({ name, uri }) => ({ name, url: spotifyUrl(uri) }));
@@ -109,67 +90,34 @@ export function toPlayerItem(item: ApiItem | null | undefined, playingType?: str
     artists: links(item.show ? [item.show] : item.artists ?? []),
     album: item.album ? links([item.album])[0] : null,
     coverUrl: largest(item.album?.images ?? item.images),
-    explicit: item.explicit ?? null,
+    explicit: item.explicit === true,
     url: spotifyUrl(item.uri),
   };
 }
 
-export function allowedFrom(disallows: Partial<Spotify.PlaybackState["disallows"]> | undefined, volume: boolean): PlayerAllowed {
-  return {
-    play: !disallows?.resuming,
-    pause: !disallows?.pausing,
-    next: !disallows?.skipping_next,
-    previous: !disallows?.skipping_prev,
-    seek: !disallows?.seeking,
-    volume,
-  };
+/** The device in use. Otherwise a computer, phone or tablet: nobody wants a song to start on a speaker in another room unasked. */
+export function deviceToStartOn(devices: ApiDevice[]): string | null {
+  const open = devices.filter((device) => device.id && !device.is_restricted);
+  return (open.find((device) => device.is_active) ?? open.find((device) => ONE_PERSONS.includes(device.type?.toLowerCase() ?? "")))?.id ?? null;
 }
 
-/** What our own player reports. A pause is no news while a song is starting or right after a fault. */
-export function playingHere(before: PlayerState, state: Spotify.PlaybackState, volumeSettable: boolean): PlayerState {
-  const track = toPlayerItem(state.track_window.current_track);
-  // The report leaves out whether a song is explicit. Keep what was looked up for this song.
-  const item = track && track.explicit === null && track.uri === before.item?.uri ? { ...track, explicit: before.item.explicit } : track;
-  const waits = ["loading", "blocked", "failed"].includes(before.status);
+/** `now` is null when Spotify says that nothing is active. */
+export function toPlayback(now: ApiPlayback | null, devices: ApiDevice[]): Playback {
+  const isPlaying = now?.is_playing === true;
+  const isRecent = isPlaying || Date.now() - (now?.timestamp ?? Date.now()) < JUST_PAUSED_MS;
+  const can = now?.device?.is_restricted !== true;
+  const not = now?.actions?.disallows;
   return {
-    ...before,
-    status: !state.paused ? "playing" : waits ? before.status : "paused",
-    message: !state.paused ? null : before.message,
-    item,
-    isPlaying: !state.paused,
-    position: state.position,
-    duration: state.duration,
-    deviceName: null,
-    allowed: allowedFrom(state.disallows, volumeSettable),
-    spotifyUrl: item?.url ?? before.spotifyUrl,
-  };
-}
-
-interface ApiPlayback {
-  is_playing?: boolean;
-  progress_ms?: number | null;
-  currently_playing_type?: string;
-  item?: (ApiItem & { duration_ms?: number }) | null;
-  device?: { id: string | null; name: string };
-}
-
-/** What the Web API says about the other devices of the account. An answer that is only paused still shows the song. */
-export function playingElsewhere(before: PlayerState, now: ApiPlayback, connected: boolean): PlayerState {
-  if (!["idle", "ready", "elsewhere"].includes(before.status)) return before;
-  const item = toPlayerItem(now.item, now.currently_playing_type);
-  if (!item) {
-    return before.status === "elsewhere" ? { ...INITIAL_STATE, volume: before.volume, status: connected ? "ready" : "idle" } : before;
-  }
-  return {
-    ...before,
-    status: "elsewhere",
-    message: null,
-    item,
-    isPlaying: now.is_playing === true,
-    position: now.progress_ms ?? 0,
-    duration: now.item?.duration_ms ?? 0,
-    deviceName: now.device?.name ?? null,
-    allowed: NOTHING_ALLOWED,
-    spotifyUrl: item.url,
+    item: isRecent ? toItem(now?.item, now?.currently_playing_type) : null,
+    isPlaying,
+    position: now?.progress_ms ?? 0,
+    duration: now?.item?.duration_ms ?? 0,
+    deviceName: now?.device?.name ?? null,
+    allowed: {
+      play: can && !not?.resuming, pause: can && !not?.pausing, next: can && !not?.skipping_next, previous: can && !not?.skipping_prev, seek: can && !not?.seeking,
+      volume: can && now?.device?.supports_volume !== false && typeof now?.device?.volume_percent === "number",
+    },
+    volume: now?.device?.volume_percent ?? 0,
+    startsOn: deviceToStartOn(devices),
   };
 }
