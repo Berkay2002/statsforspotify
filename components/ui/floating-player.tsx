@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { ChevronDown, ChevronUp, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { Cover } from "@/components/bands/cover";
 import { Explicit } from "@/components/bands/band-picture";
@@ -46,7 +46,7 @@ function keepKeyboard(part: HTMLElement | null) {
 }
 
 /** A button that stays reachable when Spotify does not allow it, so that it can say why. */
-function Key({ label, why, onPress, className = "", children, ...props }: { label: string; why?: string | false; onPress: () => void; className?: string; children: ReactNode; "aria-expanded"?: boolean }) {
+function Key({ label, why, onPress, className = "", children, ...props }: { label: string; why?: string | false; onPress: () => void; className?: string; children: ReactNode; ref?: Ref<HTMLButtonElement>; "aria-expanded"?: boolean }) {
   return (
     <button type="button" {...props} className={`player-key ${className}`} aria-label={label} title={why || label} aria-disabled={!!why || undefined} onClick={() => { if (!why) onPress(); }}>
       {children}
@@ -131,6 +131,7 @@ export function FloatingPlayer() {
       <section className="player" aria-label="Your Spotify" data-open={open || undefined} onKeyDown={(event) => { if (open && event.key === "Escape") showLess(); }}>
         <div className="player-parts">
           {words}
+          <Key ref={keepKeyboard} label={isPlaying ? "Pause" : "Play"} why={whyNotToggle} onPress={() => { if (!rests()) control(isPlaying ? "pause" : "play", { isPlaying: !isPlaying }); }} className="player-play"><Glyph fill="currentColor" aria-hidden /></Key>
           <div ref={keepKeyboard} className="player-band" data-flows={(isPlaying && clock > now.at) || undefined} style={{ "--played": duration ? time / duration : 0 } as CSSProperties}>
             {!!duration && (
               <input
@@ -138,7 +139,6 @@ export function FloatingPlayer() {
                 disabled={!!why || !allowed.seek} onChange={(event) => { const position = Number(event.target.value); control("seek", { position }, { position }, SETTLE_MS); }}
               />
             )}
-            <Key label={isPlaying ? "Pause" : "Play"} why={whyNotToggle} onPress={() => { if (!rests()) control(isPlaying ? "pause" : "play", { isPlaying: !isPlaying }); }} className="player-play"><Glyph fill="currentColor" aria-hidden /></Key>
             {names}
             <div className="player-ink" aria-hidden>
               <span className="player-key player-play" aria-disabled={!!whyNotToggle || undefined}><Glyph fill="currentColor" /></span>

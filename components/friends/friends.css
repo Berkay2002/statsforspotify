@@ -1,33 +1,37 @@
-/* A friend's page: the name, with the picture of a shared number one at the edge ------------------------------------ */
-/* The room is as high without the picture, so that nothing below moves from one period to the next. */
-.friend-who { --side: min(8rem, 33vw); --least: 2rem; --room: calc(100vw - 2 * var(--gutter)); --most: 6.5rem; --two: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 10.75rem; padding-left: var(--gutter); }
-.friend-who:not(.friend-same) { padding-right: var(--gutter); }
-.friend-same { --room: calc(100vw - var(--gutter) - var(--side) - 1rem); --most: 3.25rem; --two: 3rem; }
-.friend-who h1 { min-width: 0; font: 400 max(var(--least), min(var(--most), calc(var(--room) / var(--len) / 0.47)), min(var(--two), calc(var(--room) / var(--half) / 0.47)))/0.96 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
-.friend-same h1 { margin-bottom: 2rem; } /* level with the picture, not with the words under it */
-.friend-who > a { flex: none; align-self: flex-start; width: var(--side); }
-.friend-who .cover { border-radius: 8px; }
-.friend-who > a > span { display: flex; align-items: center; gap: 0.375rem; min-height: 2rem; padding: 0.25rem 0.25rem 0 0; font: 400 min(1.25rem, 5.6vw)/1 var(--font-poster); overflow-wrap: anywhere; }
+/* A friend's page: the heading of every page, and at the edge of the screen the picture of a shared number one, no higher than it */
+.friend-head { position: relative; }
+.friend-head .heading-tabs { justify-content: space-between; }
+.friend-head .heading-tabs .tabs { flex: none; }
+.friend-same { --side: min(4rem, 19vw); position: absolute; top: 0; right: 0; width: var(--side); }
+.friend-head:has(.friend-same) .page-heading { --beside: min(4rem, 19vw); & h1 { padding-right: var(--beside); } }
+.friend-same .cover { border-radius: 8px 0 0 8px; }
+.friend-same > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } /* a computer has room for it */
 .friend-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; padding: 0.25rem var(--gutter) 0.75rem; }
 
 /* Two people's lists as the two edges of one picture ---------------------------------------------------------------- */
 /* The bend is 22.5 % of the drawing (throughPath in lib/stats/friends.ts). A computer cuts the drawing at both sides, so that it is 34 % there. */
-/* Ten lanes fill the picture; fewer are taller, with larger names. */
-.two { --h: min(38rem, 6rem + var(--depth) * 5rem); --lane: calc(var(--h) / var(--depth)); --flat: 38.75cqw; --bend: 5cqw; --edge: min(0.625rem, 3cqw); container-type: inline-size; overflow: clip; }
-.two-heads { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.25rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.2 var(--font-poster); white-space: nowrap; }
+/* The lanes are as high as lets all of them stand on the first screen, over the strip of days (--strip) and the floating bar (--base), but never thin. --above is where the lanes begin: any-day.tsx measures it, and --head is about what it will be. */
+.two-time {
+  --least: 2.875rem; --most: min(38rem, 6rem + var(--depth) * 5rem); --head: 11rem; --tall: 3.25rem; --strip: calc(var(--tall) + 0.375rem);
+  --base: calc(5.625rem + env(safe-area-inset-bottom, 0px)); --play: var(--player, 0px);
+  --seen: calc(100svh - var(--bar) - var(--base) - var(--strip));
+  --h: clamp(var(--depth) * var(--least), var(--seen) - var(--above, var(--head)), var(--most)); --lane: calc(var(--h) / var(--depth));
+}
+.two { --flat: 38.75cqw; --bend: 5cqw; --edge: min(0.625rem, 3cqw); container-type: inline-size; overflow: clip; }
+.two-heads { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; height: 3.5rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.1 var(--font-poster); white-space: nowrap; }
 .two-whose { display: flex; flex-direction: column; min-width: 0; } /* an old list's date stands under the name */
 .two-whose > :first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.two-date { font-size: min(1.125rem, 5cqw); line-height: 1.1; }
-.two-heads > :last-child:not(:first-child) { flex: none; max-width: 70%; } /* a long name to the left gives way */
+.two-date { font-size: min(1.0625rem, 4.8cqw); line-height: 1; }
 .two-choice { display: flex; align-items: center; min-width: 0; min-height: 3rem; cursor: pointer; }
 .two-choice .two-whose > :first-child { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .two-choice .two-whose { align-items: flex-end; }
-.two-heads:has(.two-date) { padding-bottom: 0.5rem; }
+.two-heads > :last-child:not(:first-child) { flex: none; max-width: 45%; } /* a long name to the left gives way */
+.two-heads > .two-shared { flex: none; font-size: min(1.25rem, 5.2cqw); }
 .two-choice svg { flex: none; width: 0.8em; height: 0.8em; margin-left: 0.2em; }
 .two-lanes { position: relative; height: var(--h); overflow: clip; }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .two-lanes path { fill: var(--ink); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.two-lane { --figure: min(var(--lane) * 0.43, 2rem, 9cqw); --most: calc(var(--lane) * 0.36); --two: calc(var(--lane) * 0.3); position: absolute; left: 0; top: 0; width: var(--flat); height: calc(var(--lane) - var(--h) * 0.004); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
+.two-lane { --figure: min(var(--lane) * 0.43, 2rem, 9cqw); --most: min(var(--lane) * 0.42, 1.5rem); --two: calc(var(--lane) * 0.31); position: absolute; left: 0; top: 0; width: var(--flat); height: calc(var(--lane) - var(--h) * 0.004); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
 /* The flat part of the band, so that a name on its way covers those it passes. It ends before the bend begins. */
 .two-lane::before { content: ""; position: absolute; z-index: -1; inset: 1.5px var(--bend) 1.5px 0; background: var(--ink); }
 .two-lane { isolation: isolate; }
@@ -50,38 +54,51 @@
 .two-alone > .two-lanes > svg, .two-alone .two-yours { display: none; }
 .two-alone .two-lane { --flat: 100cqw; --bend: 0px; }
 
-/* The day: a broad track of months with a grip, which stays above the bottom bar while the picture is on the screen. Its ground goes on to the edge of the screen, behind the bar, and there under what follows. */
-.day { --grip: 3.5rem; --tall: 3.25rem; --under: calc(5.875rem + env(safe-area-inset-bottom, 0px)); position: sticky; z-index: 2; bottom: 0; margin-bottom: calc(0.375rem - var(--under)); padding-bottom: var(--under); background: var(--background); }
+/* The day: one solid strip of months with a broad grip that has the date on it. While the lists are on the screen it stays above the player and the
+   floating bar, or at the foot of a computer's screen, and the lists go under it. On the first screen it covers whole lanes only: --out is how much
+   it would cover, and the rest up to a whole lane is ground below it. Where that would leave no lanes to see, it stays in its place after them. */
+.day {
+  --out: max(0px, var(--above, var(--head)) + var(--h) - var(--seen) + var(--player, 0px) - 2px);
+  --under: calc(var(--base) + var(--play) + round(up, var(--out), var(--lane)) - var(--out));
+  --grip: 7rem; position: sticky; z-index: 2; bottom: calc(-9999 * max(0px, var(--out) - var(--h) + 1.5 * var(--lane))); margin-bottom: calc(0.375rem - var(--under)); padding: 0.375rem 0 var(--under); background: var(--background);
+}
 .day ~ *, .two-time ~ * { position: relative; z-index: 3; }
 /* What the keyboard reaches above the day never lies under it: this is what it is higher than the room app/parts.css keeps for the floating bar */
-@media (min-height: 480.02px) { :is(.friend-head, .two) :is(a, button) { scroll-margin-bottom: 6rem; } }
-.day-date { overflow: hidden; padding: 0.5rem var(--gutter) 0.375rem; font: 400 2rem/1.15 var(--font-poster); white-space: nowrap; }
-.day-date > span { position: relative; left: calc(var(--x) * 100%); display: inline-block; transform: translateX(calc(var(--x) * -100%)); }
+@media (min-height: 480.02px) { :is(.friend-head, .two) :is(a, button) { scroll-margin-bottom: 7rem; } }
 .day-track { position: relative; height: var(--tall); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .day[data-held] .day-track { cursor: grabbing; }
-.day-field, .day-mark, .day-grip { position: absolute; top: 0; bottom: 0; --at: var(--from); left: calc(var(--grip) / 2 + var(--at) * (100% - var(--grip))); pointer-events: none; }
+.day-field, .day-name, .day-mark, .day-grip { position: absolute; top: 0; bottom: 0; --at: calc(var(--grip) / 2 + var(--from) * (100% - var(--grip))); left: var(--at); pointer-events: none; }
 .day-field { --wide: calc((var(--to) - var(--from)) * (100% - var(--grip))); width: calc(var(--wide) - 3px); background: var(--surface); }
 .day-field[data-first] { left: 0; width: calc(var(--wide) + var(--grip) / 2 - 3px); }
 .day-field[data-last] { width: calc(var(--wide) + var(--grip) / 2); }
 .day-field[data-first][data-last] { width: 100%; }
-/* A month stands in the part of its field that the grip never covers at either end, and only when its own letters fit there with air: otherwise
-   they fall to a second line, out of sight. None is written where the track is too short for most of them. While the grip is on them they are gone: the date stands above it. */
-.day-name {
-  --left: max(var(--grip), var(--grip) / 2 + var(--from) * (100% - var(--grip))); --right: min(100% - var(--grip), var(--grip) / 2 + var(--to) * (100% - var(--grip)));
-  --away: (var(--left) + var(--right)) / 2 - var(--grip) / 2 - var(--x) * (100% - var(--grip));
-  position: absolute; top: 0; bottom: 0; left: var(--left); width: max(0px, var(--right) - var(--left) - 3px - 99 * max(0px, var(--grip) / 2 + 1.3em - max(var(--away), -1 * (var(--away)))) - 99 * max(0px, 2em - (100% - var(--grip)) / var(--n)));
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; overflow: hidden; padding: 0 0.15em; font: 400 1.25rem/1 var(--font-poster); white-space: nowrap; pointer-events: none;
-}
-.day-name::before { content: ""; height: 100%; }
-.day-mark { top: auto; width: 0.5rem; height: 0.75rem; margin-left: -0.25rem; background: var(--foreground); }
-.day-grip { --at: var(--x); inset-block: -0.375rem; width: var(--grip); margin-left: calc(var(--grip) / -2); background: linear-gradient(var(--background) 0 0) calc(50% - 0.375rem) 50% / 3px 45% no-repeat, linear-gradient(var(--background) 0 0) calc(50% + 0.375rem) 50% / 3px 45% no-repeat, var(--foreground); outline: 3px solid var(--background); transition: left 260ms var(--ease-out); }
-.day-date > span { transition: left 260ms var(--ease-out), transform 260ms var(--ease-out); }
-.day[data-held] :is(.day-grip, .day-date > span) { transition: none; }
+/* A month's name begins where the month does. Every name is there when they all fit, otherwise every second, fourth or eighth (--every). What the grip would cut is gone meanwhile: --far is how far its middle is away. */
+.day-name, .day-mark { --off: calc(var(--middle) - var(--grip) / 2 - var(--x) * (100% - var(--grip))); --far: max(var(--off), -1 * (var(--off))); overflow: hidden; font: 400 1.1875rem/1 var(--font-poster); white-space: nowrap; }
+.day-name { --start: calc(var(--at) + 0.3em); --middle: calc(var(--start) + 0.9em); left: var(--start); width: max(0px, 2.6em - 9999 * max(0px, var(--grip) / 2 + 1em - var(--far)) - 9999 * max(0px, 1.85em - var(--every) * (100% - var(--grip)) / var(--n))); display: flex; align-items: center; padding-bottom: 0.375rem; }
+.day-name[data-first] { --at: 0px; }
+/* The day with the most names in common, said where it is */
+.day-mark { --middle: calc(var(--at) + 3.2em); top: auto; height: 1.125rem; margin-left: -0.25rem; width: max(0px, 8em - 9999 * max(0px, var(--grip) / 2 + 3.5em - var(--far))); display: flex; gap: 0.35em; font-size: 0.9375rem; line-height: 1.125rem; }
+.day-mark::before { content: ""; flex: none; width: 0.5rem; background: var(--foreground); }
+.day-mark[data-late] { --middle: calc(var(--at) - 3.2em); left: auto; right: calc(100% - var(--at)); margin: 0 -0.25rem 0 0; flex-direction: row-reverse; }
+/* The grip is a printed band with an arrow to every side that has more days */
+.day-grip { left: calc(var(--x) * (100% - var(--grip))); width: var(--grip); display: flex; align-items: center; justify-content: space-between; background: var(--foreground); color: var(--background); outline: 3px solid var(--background); font: 400 1.5rem/1 var(--font-poster); white-space: nowrap; transition: left 260ms var(--ease-out); }
+.day-grip > span { flex: 1; text-align: center; }
+.day-grip small { display: block; font-size: 1rem; line-height: 1; }
+.day-grip svg { flex: none; width: 1.375rem; height: 1.75rem; stroke-width: 3.5; stroke-linecap: butt; stroke-linejoin: miter; }
+.day-grip svg[data-off] { opacity: 0; }
+.day[data-held] .day-grip { transition: none; }
 .day-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-.day-track:has(input:focus-visible) { outline: 3px solid var(--foreground); outline-offset: 0.5rem; }
+.day-track:has(input:focus-visible) .day-grip { box-shadow: inset 0 0 0 3px var(--foreground), inset 0 0 0 6px var(--background); }
 .day-jumps { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.375rem var(--gutter) 0; }
 .day-jumps:empty { display: none; }
-@media (prefers-reduced-motion: reduce) { .day-grip, .day-date > span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .day-grip { transition: none; } }
+/* Where the person's own colours stand in for ours, the grip is what is chosen, and the months have an edge */
+@media (forced-colors: active) {
+  .day-grip, .day-mark::before { forced-color-adjust: none; background: linear-gradient(Highlight 0 0) Canvas; color: HighlightText; outline-color: Canvas; }
+  .day-field { border: 1px solid; }
+  .two-lanes, .all ol { forced-color-adjust: none; } /* the ink says what is shared, and its names are made to be read on it */
+  .day-track:has(input:focus-visible) .day-grip { outline: 3px solid CanvasText; outline-offset: -6px; }
+}
 
 /* Their list goes on, in the rows of components/bands/bands.css */
 .two-further { padding-top: 2.5rem; }
@@ -111,7 +128,6 @@
 .first-name { padding: 0 var(--gutter) 0.375rem; font: 400 min(2rem, 9cqw)/1.1 var(--font-poster); overflow-wrap: anywhere; }
 
 /* All of you: a broad row for each name that you share, its rank under the one whose list it stands on, and its picture at the edge. It is unprinted where somebody doesn't have it. */
-.all-title { padding: 1.25rem var(--gutter) 0.75rem; font: 400 clamp(2.25rem, calc((100vw - 2 * var(--gutter)) / var(--half) / 0.47), 3.5rem)/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .all { --cell: 3.25rem; --pic: max(min(4.75rem, 20vw), min(7rem, 28vw, (100svh - 22rem) / var(--rows) - var(--cell))); }
 .all-heads, .all li { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .all-heads { position: sticky; z-index: 1; top: 0; padding-bottom: 0.25rem; background: var(--background); font: 400 min(1.25rem, 5.4vw, 27vw / var(--n))/1.2 var(--font-poster); text-align: center; }
@@ -127,12 +143,12 @@
 .all-rank { display: grid; place-items: center; min-height: var(--cell); font: 400 2rem/1 var(--font-poster); font-variant-numeric: lining-nums; }
 .all-rank:not([data-on]) { background: var(--surface); }
 .all .cover { --side: var(--pic); position: absolute; top: 0; right: 0; }
-.all-waiting { display: grid; gap: 0.375rem; padding-top: 14.5rem; }
+.all-waiting { display: grid; gap: 0.375rem; padding-top: 10.8rem; }
 .all-waiting span { height: 8rem; background: var(--surface); }
 
 /* New to you: covers that share the width of the screen */
 .fresh { padding-top: 2.5rem; }
-.fresh ul { --n: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+.fresh ul { --n: 3; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(50% - 2px, 6.25rem), 1fr)); gap: 3px; } /* three, or with very large text two */
 .fresh ul[data-n="2"] { --n: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fresh ul[data-n="1"] { --n: 2; display: block; }
 .fresh .cover { --side: 100%; height: auto; }
@@ -142,13 +158,13 @@
 
 /* One alone has its name beside it, and so have two on a computer */
 .fresh [data-n="1"] li { display: flex; align-items: center; }
-.fresh [data-n="1"] .cover { --side: 50%; }
+.fresh [data-n="1"] li > a { flex: none; width: 50%; }
 .fresh [data-n="1"] li > div { flex: 1; min-width: 0; padding-left: 1rem; }
 .fresh [data-n="1"] .fresh-name { font-size: min(2.5rem, calc(var(--room) / var(--half) / 0.47)); }
 
 /* Waiting: unprinted, where the lists will stand */
-.two-waiting { display: grid; gap: 0.25rem; padding-top: 17rem; }
-.two-waiting span { display: flex; justify-content: space-between; height: 3.55rem; }
+.two-waiting { display: grid; gap: 0.25rem; padding-top: 11rem; }
+.two-waiting span { display: flex; justify-content: space-between; height: 2.65rem; }
 .two-waiting i { width: 38.75%; background: var(--surface); }
 
 /* Why there is no list, as a band, and what can be done as the next one */
@@ -163,7 +179,7 @@
 .friend-word[aria-disabled], .button[aria-disabled] { opacity: 0.5; cursor: default; }
 .friend-search input { transition: opacity 160ms ease; }
 .friend-search:has([data-waiting]) input { opacity: 0.5; }
-.friend-opens { flex: 1 1 6.5rem; max-width: 9rem; font-size: 0.9375rem; line-height: 1.25; }
+.friend-opens { flex: 1 0 100%; font: 400 min(1.25rem, 5.4vw)/1.2 var(--font-poster); }
 .friend-sees { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; font: 400 1.5rem/1.2 var(--font-poster); }
 .friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; }
 :is(.friend-answer, .friend-asks) .button-main { min-width: min(8.5rem, 100%); font: 400 1.5rem/1 var(--font-poster); }
@@ -172,20 +188,18 @@
 .friend-nobody h1 { width: 78%; padding-block: 1.5rem; font-size: min(4rem, 17vw); line-height: 1; }
 
 /* Friends ----------------------------------------------------------------------------------------------------------- */
-.friend-top { padding-top: 1rem; }
-.friend-top h1 { font-size: min(4.875rem, 20vw); }
 .friend-search { display: flex; align-items: center; min-height: 3.5rem; margin: 0 var(--gutter); border-bottom: 3px solid var(--foreground); }
 .friend-search:empty { border-color: var(--surface); }
 .friend-search input { flex: 1; min-width: 0; height: 3.5rem; padding: 0; background: none; font: 400 max(16px, min(1.75rem, 7.2vw))/1 var(--font-poster); outline: none; }
 .friend-search input::placeholder { color: var(--muted-foreground); opacity: 1; }
 .friend-search input::-webkit-search-cancel-button { display: none; }
-.friend-search:has(input:focus-visible) { outline: 3px solid var(--foreground); outline-offset: 3px; }
+.friend-search:has(input:focus-visible) { border-color: transparent; outline: 3px solid var(--foreground); outline-offset: 3px; }
 .friend-search button { flex: none; display: grid; place-items: center start; width: 2.75rem; height: 3.5rem; cursor: pointer; }
 .friend-search svg { width: 1.75rem; height: 1.75rem; }
 .friend-asks { padding: 1.75rem var(--gutter) 0; }
 .friend-asks h2 { font: 400 min(1.625rem, 6.8vw)/1.05 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .friend-asks a { padding-block: 0.5rem; }
-.friend-asks p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; margin-top: 0.75rem; }
+.friend-asks > p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; margin-top: 0.75rem; }
 
 /* One tall band per friend: the picture of their number one at the edge, then the friend's name, then whose picture it is */
 .friend-rows { display: grid; gap: 0.375rem; margin-top: 3rem; }
@@ -207,8 +221,9 @@
 .friend-one > a > span { min-width: 0; }
 .friend-one > a span span { display: inline-block; } /* the artist stays in one piece when the line breaks */
 .friend-go { display: none; }
-.friend-all { min-height: 6rem; padding-right: var(--gutter); }
-.friend-all .friend-go { display: block; flex: none; width: 3rem; height: 3rem; stroke-width: 1.25; }
+.friend-all { min-height: 6rem; }
+.friend-row:not(.friend-pictured):has(.friend-go) { padding-right: var(--gutter); }
+.friend-row:not(.friend-pictured) .friend-go { display: block; flex: none; width: 3rem; height: 3rem; stroke-width: 1.25; }
 .friend-none { min-height: 7rem; font-size: min(2.75rem, 11.2vw); }
 .friend-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding: 2.5rem var(--gutter) 0; }
 .friend-me { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 2.5rem; }
@@ -217,31 +232,30 @@
 
 /* A short phone gives the room to the lists, so that one sees the bands move */
 @media (max-width: 767.9px) and (max-height: 740px) {
-  .friend-who { --side: min(5rem, 22vw); --most: 3.75rem; --two: 2.5rem; min-height: 7rem; }
   .friend-tabs { padding-block: 0; }
-  .two { --h: min(29rem, 6rem + var(--depth) * 5rem); }
-  .two-heads { min-height: 3rem; }
-  .day { --tall: 2.75rem; }
-  .day-date { padding-block: 0 0.375rem; font-size: 1.625rem; }
 }
 
 @media (min-width: 768px) {
-  .friend-who { --side: min(15rem, 32vw); --least: 3.25rem; --most: 10rem; --two: 6rem; min-height: 17.75rem; gap: 2rem; }
-  .friend-same { --room: calc(100vw - var(--gutter) - var(--side) - 2rem); --most: 8rem; --two: 6rem; }
-  .friend-who > a > span { min-height: 2.75rem; font-size: 1.75rem; }
   .friend-tabs { padding: 1rem var(--gutter); }
+  .friend-same { --side: 6.5rem; }
+  .friend-head:has(.friend-same) .page-heading { --beside: 0rem; padding-right: calc(6.5rem + 1.5rem); & h1 { padding: 0; } }
+  .friend-same > span { position: static; clip-path: none; display: block; width: auto; height: 1.75rem; overflow: hidden; padding-top: 0.25rem; font: 400 1.125rem/1.3 var(--font-poster); white-space: nowrap; text-overflow: ellipsis; }
   .friend-answer { padding-block: 0.5rem 1.5rem; }
 
-  .two { --h: min(42rem, 12rem + var(--depth) * 6rem); --flat: 33cqw; --bend: 7cqw; --edge: 0.75rem; }
+  .two-time { --least: 3rem; --most: min(42rem, 12rem + var(--depth) * 6rem); --head: 13.4rem; --tall: 4.25rem; --base: 0.75rem; --play: 0px; }
+  .two { --flat: 33cqw; --bend: 7cqw; --edge: 0.75rem; }
   .two-lane { --figure: min(var(--lane) * 0.6, 3.25rem); --most: calc(var(--lane) * 0.5); --two: calc(var(--lane) * 0.36); }
   .two-lanes > svg { left: -25%; width: 150%; }
-  .two-heads { min-height: 4.5rem; font-size: min(2.75rem, 5.7cqw); }
-  .two-date { font-size: min(1.75rem, 3.6cqw); }
+  .two-heads { height: 4rem; font-size: min(2.5rem, 5.7cqw); }
+  .two-heads > .two-shared { font-size: min(2rem, 4.6cqw); }
+  .two-date { font-size: min(1.375rem, 3.4cqw); }
   .two-by { font-size: 1rem; }
   .two-lane:has(.two-by) .two-name { --most: calc(var(--lane) * 0.44); --two: calc(var(--lane) * 0.3); }
-  .day { --grip: 5.5rem; --tall: 4.25rem; --under: 1.75rem; }
-  .day-date { padding-block: 1.25rem 0.625rem; font-size: 3.25rem; line-height: 1; }
-  .day-name { font-size: 1.75rem; }
+  .day { --grip: 11rem; }
+  .day-name { font-size: 1.625rem; }
+  .day-mark { height: 1.375rem; font-size: 1.1875rem; line-height: 1.375rem; }
+  .day-grip { font-size: 2.25rem; }
+  .day-grip svg { width: 2.25rem; height: 2.75rem; }
   .day-jumps { padding-top: 0.75rem; }
   .first .history { --tall: 14rem; }
   .first .history-rank { font-size: min(3.25rem, 5.6cqw); }
@@ -254,19 +268,20 @@
   .fresh li > div { padding: 1rem 1.5rem 0; }
   .fresh ul[data-n="1"] { --n: 1.5; }
   .fresh ul[data-n="2"] { --n: 4; }
-  .fresh [data-n="1"] .cover { --side: 33.3%; }
+  .fresh [data-n="1"] li > a { width: 33.3%; }
   .fresh [data-n="1"] li > div { padding-left: 2.5rem; }
   .fresh [data-n="2"] li { display: flex; align-items: center; }
-  .fresh [data-n="2"] li > * { flex: 1; min-width: 0; }
+  .fresh [data-n="2"] li > a { flex: none; width: 50%; }
+  .fresh [data-n="2"] li > div { flex: 1; min-width: 0; padding-left: 2.5rem; }
   .fresh [data-n="1"] .fresh-name { font-size: clamp(2.5rem, calc(var(--room) / var(--half) / 0.47), 6.5rem); }
   .fresh-name { --room: calc(100vw / var(--n) - 4rem); font-size: clamp(1.75rem, max(calc(var(--room) / var(--len) / 0.47), min(2.5rem, calc(var(--room) / var(--half) / 0.47))), 3.5rem); }
   .two-further { padding-top: 4rem; }
   .friend-title { padding-bottom: 1.5rem; font-size: 3.25rem; }
-  .two-waiting { padding-top: 27.5rem; }
-  .two-waiting span { height: 3.95rem; }
+  .two-further .rank-row.rank-row { --most: 2rem; } /* as large with your place under it as without */
+  .two-waiting { padding-top: 13.4rem; }
+  .two-waiting span { height: 3.05rem; }
   .two-waiting i { width: 33%; }
 
-  .all-title { padding: 1.75rem var(--gutter) 1rem; font-size: clamp(3rem, calc((100vw - 2 * var(--gutter)) / var(--half) / 0.94), 7rem); line-height: 0.98; }
   .all { --pic: clamp(6rem, (100svh - 24rem) / var(--rows), 13rem); }
   .all-heads, .all li { grid-template-columns: minmax(0, 2.4fr) repeat(var(--n), minmax(0, 1fr)) var(--pic); }
   .all-heads { padding-bottom: 0.75rem; font-size: min(2.25rem, 3.6vw); }
@@ -276,7 +291,7 @@
   .all-by { font-size: 1.375rem; }
   .all-rank { min-height: 0; font-size: min(4.5rem, 6vw); }
   .all .cover { position: static; align-self: stretch; height: 100%; }
-  .all-waiting { padding-top: 18.75rem; }
+  .all-waiting { padding-top: 14.7rem; }
   .all-waiting span { height: 6rem; }
 
   .friend-still > p, .friend-none { min-height: max(14rem, 38vh); font-size: min(7rem, 8vw); }
@@ -287,26 +302,25 @@
 
   .friend-top { display: grid; grid-template-columns: fit-content(60%) minmax(0, 1fr); align-items: center; }
   .friend-top .page-heading { min-width: 42vw; }
-  .friend-top h1 { font-size: min(8.75rem, 13vw); }
   .friend-search { min-height: 4.5rem; margin-left: 0; }
   .friend-search input { height: 4.5rem; font-size: min(2.5rem, 4.2vw); }
   .friend-search button { width: 3.5rem; height: 4.5rem; }
   .friend-search svg { width: 2.25rem; height: 2.25rem; }
-  .friend-asks { display: grid; grid-template-columns: minmax(0, 9fr) minmax(max-content, 4fr); align-items: center; gap: 2rem; padding-top: 3.5rem; }
+  .friend-asks { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 2rem; padding-top: 3.5rem; }
   .friend-asks h2 { font-size: 2.75rem; }
-  .friend-asks p { margin: 0; }
-  .friend-opens { max-width: none; }
-  .friend-asks .friend-opens { flex: none; width: 0; min-width: 100%; }
+  .friend-asks > p { grid-area: 1 / 2 / span 2; margin: 0; }
+  .friend-opens { flex: none; font-size: 1.75rem; }
   .friend-rows { margin-top: 4.5rem; }
   /* One friend or two fill the screen as well as many do. */
-  .friend-rows { --side: 11.25rem; --name: 5.125rem; }
-  .friend-rows:not(:has(> :nth-child(3))) { --side: 17rem; --name: 7rem; }
-  .friend-rows:has(> :only-child) { --side: 24rem; --name: 9rem; }
-  .friend-row { --side: inherit; padding-right: var(--gutter); }
-  .friend-name { --least: 2.5rem; --most: var(--name); --two: 3rem; --room: calc(100vw - 9rem - 2 * var(--gutter)); }
+  .friend-rows { --side: min(11.25rem, 32vw); --name: 5.125rem; }
+  .friend-rows:not(:has(> :nth-child(3))) { --side: min(17rem, 36vw, 65svh); --name: 7rem; }
+  .friend-rows:has(> :only-child) { --side: min(24rem, 40vw, 65svh); --name: 9rem; }
+  .friend-row { --side: inherit; padding-right: min(var(--gutter), 5vw); }
+  .friend-row > div { padding-inline: min(var(--gutter), 5vw); }
+  .friend-name { --least: min(2.5rem, 7vw); --most: var(--name); --two: 3rem; --room: calc(100vw - 9rem - 2 * var(--gutter)); }
   .friend-pictured .friend-name { --room: calc(100vw - 9rem - 2 * var(--gutter) - var(--side)); }
-  .friend-one { font-size: calc(1rem + var(--name) * 0.17); }
-  .friend-go, .friend-all .friend-go { display: block; flex: none; width: 5.5rem; height: 5.5rem; stroke-width: 1; }
+  .friend-one { font-size: min(1rem + var(--name) * 0.17, 5vw); }
+  .friend-row .friend-go.friend-go { display: block; flex: none; width: min(5.5rem, 9vw); height: min(5.5rem, 9vw); stroke-width: 1; }
   .friend-me p { font-size: 1.75rem; }
   .friend-me b { font-size: 3rem; }
   .friend-sees { font-size: 2rem; }
@@ -315,17 +329,10 @@
 
 /* A low screen: a phone on its side. The name and what to choose share a line, and the day scrolls with the lists instead of covering them */
 @media (max-height: 480px) {
-  .friend-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-  .friend-who { --side: min(3rem, 12vw); --least: 1.25rem; --most: 2.5rem; --two: 1.5rem; --room: 45vw; flex: 1 1 30vw; justify-content: flex-start; gap: 1rem; min-height: 3.25rem; }
-  .friend-who > a { display: flex; align-items: center; gap: 0.5rem; width: auto; }
-  .friend-who > a > span { min-height: 0; padding: 0; font-size: min(1.25rem, 5.6vw); }
-  .friend-same h1 { margin-bottom: 0; }
-  .friend-tabs { flex-wrap: nowrap; gap: 0 1.5rem; padding-block: 0; }
-  .two { --h: min(29rem, 6rem + var(--depth) * 5rem); }
-  .two-heads { min-height: 3rem; font-size: min(1.75rem, 5.7cqw); }
-  .day { --tall: 3rem; --under: 0rem; position: relative; margin-bottom: 0; }
-  .day-date { padding-block: 0.5rem 0.75rem; font-size: 1.75rem; line-height: 1.15; }
-  .two-waiting { padding-top: 6.5rem; }
+  .two-time { --h: min(29rem, 6rem + var(--depth) * 5rem); --tall: 3.5rem; }
+  .two-heads { height: 3rem; font-size: min(1.75rem, 5.7cqw); }
+  .friend-head .page-heading { flex-flow: row wrap; align-items: flex-end; gap: 0 2rem; padding-block: 0.25rem; & .heading-tabs { flex: 1 0 auto; max-width: 100%; } }
+  .day { --under: 0rem; position: relative; margin-bottom: 0; }
 }
 
 /* Without JavaScript the page still comes, but React leaves it hidden after the frame, where it waits to be put in its place. There it is

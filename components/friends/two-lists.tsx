@@ -1,26 +1,21 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
 import { MoreRows, RankRow } from "@/components/bands/rank-row";
-import { halfOf, widthOf } from "@/lib/stats/bands";
+import { PageHeading } from "@/components/page-heading";
 import { isNow, when } from "@/lib/stats/facts";
 import type { Kind, SavedItem } from "@/lib/stats/friends";
 import "./friends.css";
 
 const DEPTH = 10;
 
-const lengthOf = (name: string) => ({ "--len": widthOf(name), "--half": halfOf(name) }) as CSSProperties;
-
-/** Whose page it is. When you two have the same number one, its picture stands beside the name, with its own name under it. */
+/** Whose page it is. When you two have the same number one, its picture stands at the edge of the screen. */
 export function FriendHead({ name, both, same, tabs }: { name: string; both: string; same?: SavedItem & { href: string }; tabs?: ReactNode }) {
   return (
-    <header className="friend-head">
-      <div className={same ? "friend-who friend-same" : "friend-who"}>
-        <h1 style={lengthOf(name)} dir="auto" translate="no">{name}</h1>
-        {same && <Link href={same.href}><Cover src={same.imageUrl} eager sizes="256px" /><span><span dir="auto" translate="no">{same.name}</span><span className="sr-only">, number one {both}</span></span></Link>}
-      </div>
-      {tabs && <div className="friend-tabs">{tabs}</div>}
-    </header>
+    <div className="friend-head">
+      <div translate="no"><PageHeading title={name} tabs={tabs && <div className="contents" translate="yes">{tabs}</div>} /></div>
+      {same && <Link href={same.href} className="friend-same"><Cover src={same.imageUrl} eager sizes="128px" /><span><span dir="auto" translate="no">{same.name}</span><span className="sr-only">, number one {both}</span></span></Link>}
+    </div>
   );
 }
 

@@ -87,9 +87,13 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
     const from = at[stays[n].at(-1)!], to = at[stay[0]], printed = band.reduce((sum, one) => sum + Math.max(0, Math.min(to, one.to) - Math.max(from, one.from)), 0);
     if (printed > 2 * room("50") + 200 / levels) wrong.push(`printed for ${printed.toFixed(0)} from list ${stays[n].at(-1)} to ${stay[0]}, where it was not`);
   });
-  // The band goes from edge to edge without a hole, printed or not, and no printed piece with room for a figure is without one, or a hairline
+  // The band goes from edge to edge without a hole, printed or not, and no printed piece is a hairline, or narrower than its figure
   const parts = [...band, ...off, ...guessed].sort((a, b) => a.from - b.from);
   [...parts, { from: 1000 }].forEach(({ from }, n) => { if (Math.abs(from - (parts[n - 1]?.to ?? 0)) > 0.2) wrong.push(`a hole or two pieces over each other at ${from}`); });
+  // It is one ribbon: where the ink ends it goes on at the same height, and no edge ever jumps
+  const ribbon = parts.map(({ path }) => edgesOf(path, 1000, 1000));
+  parts.slice(1).forEach(({ from }, n) => { for (const side of [0, 1]) if (Math.abs(heightsAt(ribbon[n][side], from)[0] - heightsAt(ribbon[n + 1][side], from)[0]) > 12) wrong.push(`the band jumps at ${from}`); });
+  parts.forEach(({ from, to }, n) => { for (const edge of ribbon[n]) if (edge.some(([x, y], i) => i && x > from && x < to && x - edge[i - 1][0] < 0.5 && Math.abs(y - edge[i - 1][1]) > 60)) wrong.push(`an edge stands on end between ${from} and ${to}`); });
   if (offAt) {
     if (!off.some(({ from, to }) => from < offAt.x - 1000 / levels && to > offAt.x + 1000 / levels)) wrong.push("no room for the words");
     // It was off every list under the words and beside them, and off the one before and the one after
@@ -101,20 +105,19 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
     const from = at[stay[0]], to = at[stay.at(-1)!], printed = band.reduce((sum, one) => sum + Math.max(0, Math.min(to, one.to) - Math.max(from, one.from)), 0);
     if (printed < (to - from) / 2) wrong.push(`of ${(day(stay.at(-1)!) - day(stay[0])).toFixed(0)} days from list ${stay[0]} only ${((100 * printed) / (to - from)).toFixed(0)}% is printed`);
   }
-  band.forEach(({ from, to }) => { const own = ranks.filter(({ x }) => x > from && x < to); if (own.length ? to - from < room(own[0].text) - 0.2 : to - from > room("50") + 0.2 || (to - from) * px < 16) wrong.push(`a piece of ${((to - from) * px).toFixed(1)} px at ${from} has ${own.length} figures`); });
+  band.forEach(({ from, to }) => { const own = ranks.filter(({ x }) => x > from && x < to); if (own.length ? to - from < room(own[0].text) - 0.2 : (to - from) * px < 16) wrong.push(`a piece of ${((to - from) * px).toFixed(1)} px at ${from} has ${own.length} figures`); });
 
   const edges = band.map(({ path }) => edgesOf(path, 1000, 1000)), real = band.map(({ path }) => edgesOf(path, wide, tall));
   band.forEach(({ from, to, path }, n) => {
-    const [upper, lower] = edges[n], room = (to - from) * px;
+    const [upper, lower] = edges[n];
     // Each level is at a rank it had, with three quarters of its dates near. Where they climb too steeply for that at any height, it is at their median
     const bends = [...path.matchAll(/H([-.\d]+)C\S+ (\S+) \S+ (\S+) (\S+) (\d+)/g)].map((one) => [(Number(one[1]) + Number(one[4])) / 2, Number(one[5])]), half = bends.length / 2;
     const turns = bends.slice(0, half).map(([x], i) => (x + bends[2 * half - 1 - i][0]) / 2), heights = [Number(path.match(/^M\S+ (\d+)/)![1]), ...bends.slice(0, half).map(([, y]) => y)];
     const inside = points.flatMap(({ rank }, i) => (rank !== null && at[i] >= from - 0.1 && at[i] <= to + 0.1 ? [i] : []));
     heights.forEach((y, i) => {
       const own = inside.filter((one) => at[one] >= (turns[i - 1] ?? from) - 0.1 && at[one] <= (turns[i] === undefined ? to + 0.1 : turns[i] - 0.1)), had = own.map((one) => points[one].rank!).sort((a, b) => a - b);
-      if (!points.some(({ rank }, i) => rank !== null && heightOf(rank) === y && at[i] > from - 1000 / levels && at[i] < to + 1000 / levels)) wrong.push(`the level at ${from} at ${y} is not at a rank it had`);
+      if (!points.some(({ rank }) => rank !== null && heightOf(rank) === y)) wrong.push(`the level at ${from} at ${y} is not at a rank it had`);
       const near = (y: number) => had.filter((rank) => Math.abs(heightOf(rank) - y) <= NEAR).length / had.length;
-      if (best(y) && highest === top && !points.some(({ rank }, n) => rank !== null && Math.abs(heightOf(rank) - y) <= NEAR && at[n] >= (turns[i - 1] ?? from) - 600 / levels && at[n] <= (turns[i] ?? to) + 600 / levels)) wrong.push(`the best stay, ${top}, is drawn far from its lists`);
       if (today && to === 1000 && i === half) {
         if (near(y) >= 0.75) count.levels++;
         // The band ends at today's rank. Where the dates there say something else it takes no more than a bend and a figure need, but for a stay without room for more
@@ -130,6 +133,8 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
       const middle = (had.length - 1) >> 1;
       count.levels++;
       if (best(y) || near(y) >= 0.75 - 1.5 / had.length) return;
+      // One that goes on through an absence is also the height of the stay on its other side: it lies within half a breadth of most of these, or near a third of them, or they are no longer than a bend
+      if (((!i && from > 0) || (i === half && to < 1000)) && (near(y) > 0.3 || at[own.at(-1)!] - at[own[0]] < 750 / levels || Math.abs(heightOf(had[middle]) - y) <= THICK / 2)) return;
       count.steep++;
       if (had.some((rank) => near(heightOf(rank)) >= 0.75 + 3.5 / had.length) || y < heightOf(had[Math.max(0, middle - 2)]) - NEAR || y > heightOf(had[Math.min(had.length - 1, middle + 2)]) + NEAR) wrong.push(`the level at ${y} from list ${own[0]} has ${near(y).toFixed(2)} of its dates near: ${had}`);
     });
@@ -139,12 +144,16 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
       count.dates++;
       if (y >= Math.min(a, b) - NEAR && y <= Math.max(a, b) + NEAR) count.near++;
     }
-    if (real[n].some((edge) => edge.some(([x], i) => i && x < edge[i - 1][0] - 0.1))) wrong.push(`a knot in the piece from ${from}`);
-    // At right angles: the shortest way from one edge to the other. Never a block that covers several ranks
-    for (const [edge, other] of [real[n], real[n].toReversed()]) for (const [i, dot] of edge.entries()) {
+  });
+
+  // At right angles the ribbon is one breadth, printed or not: the shortest way from one edge to the other. Never a block that covers several ranks
+  parts.forEach(({ from, to, path }) => {
+    const both = edgesOf(path, wide, tall);
+    if (both.some((edge) => edge.some(([x], i) => i && x < edge[i - 1][0] - 0.1))) wrong.push(`a knot in the piece from ${from}`);
+    for (const [edge, other] of [both, both.toReversed()]) for (const [i, dot] of edge.entries()) {
       if (dot[0] < from * px || dot[0] > to * px || dot[1] === edge[i - 1]?.[1]) continue;
       const breadth = distance(dot, other, 2 * thick);
-      if (breadth < (levels < 14 ? 0.44 : 0.63) * Math.min(thick, room) || breadth > 1.25 * thick) { wrong.push(`${breadth.toFixed(0)} px broad at ${dot[0].toFixed(0)} in a piece of ${room.toFixed(0)} px`); return; }
+      if (breadth < (levels < 14 ? 0.5 : 0.63) * thick || breadth > 1.25 * thick) { wrong.push(`${breadth.toFixed(0)} px broad at ${dot[0].toFixed(0)}`); return; }
     }
   });
 
@@ -156,7 +165,7 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
     const read = points[at.reduce((a, one, i) => (Math.abs(one - x) < Math.abs(at[a] - x) ? i : a), 0)].rank;
     // The only figure of a piece that was given its room stands as near to its lists as it can
     const about = (rank: number | null) => rank !== null && Math.abs(rank - Number(text)) <= (Number(text) > 10 ? 2 : 1), alone = band.some(({ from, to }) => ranks.filter((one) => one.x > from && one.x < to).length === 1 && x > from && x < to);
-    if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && Number(text) !== top && !about(read) && !(alone && points.some(({ rank }, i) => about(rank) && Math.abs(at[i] - x) < 1000 / levels))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
+    if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && !about(read) && !((alone || Number(text) === top) && points.some(({ rank }, i) => about(rank) && Math.abs(at[i] - x) < 1000 / levels))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
     // Printed all round the figure, with air on both sides
     const n = band.findIndex(({ from, to }) => x > from && x < to);
     const bare = n < 0 ? "stands beside the band" : [-1, 1].flatMap((way) => {

@@ -329,7 +329,7 @@ const flows = {
       if (inFocus.matches(".player-expand")) { // its ring is 6 px broad and may touch neither the names nor Pause
         const letters = document.createRange(); letters.selectNodeContents(document.querySelector(".player-band > .player-names"));
         const ring = box(inFocus).left + parseFloat(getComputedStyle(inFocus, "::after").left), icon = box(document.querySelector("button.player-play svg"));
-        if (!(ring + 6 <= letters.getBoundingClientRect().left && ring >= icon.right)) found.push("the ring of the keyboard lies over the names or Pause");
+        if (!(ring + 6 <= letters.getBoundingClientRect().left && (ring >= icon.right || box(inFocus).right <= icon.left + 1))) found.push("the ring of the keyboard lies over the names or Pause");
       }
       if (isWhole) {
         const mark = box(document.querySelector(".player-link .spotify-icon")), free = Math.min(box(player).bottom - mark.bottom, mark.top - box(player).top, box(document.querySelector(".player-link .cover")).left - mark.right);
@@ -621,9 +621,9 @@ const flows = {
       const text = await page.locator("main").last().innerText();
       assert(!/undefined|NaN|Something went wrong|popularity/i.test(text), `${path}: ${text.slice(0, 300)}`);
     }
-    await page.goto(`${base}/dashboard/genres`); // Spotify sends none, but there are some with the saved lists
-    await expect(page.locator(".genre").first()).toBeVisible();
-    await shot(page, "genres-saved");
+    await page.goto(`${base}/dashboard/genres`); // Spotify sends none, and what old lists still hold is not shown either
+    await expect(page.getByText("Spotify does not send genres to this app.")).toBeVisible();
+    await expect(page.locator(".genre")).toHaveCount(0);
     const none = await signIn("first");
     await none.goto(`${base}/dashboard/genres`);
     await expect(none.getByText("Spotify does not send genres to this app.")).toBeVisible();
@@ -885,7 +885,7 @@ const flows = {
     const together = "/dashboard/friends/together", all = await sent(maja, together);
     for (const name of ["Noah", "Iris", "Long", "Wolfeschlegelsteinhausenbergerdorff"]) assert(all.includes(name));
     for (const gone of ["Tomas", idOf("tomas"), "Elif", idOf("elif"), "Majken"]) assert(!all.includes(gone), `${gone} is in the picture of all`);
-    assert(all.includes("of your five top"), "five lists, and nobody counted who isn’t there");
+    assert(/--n:5\b/.test(all), "five lists, and no column for anybody who isn’t there");
     assert.deepEqual(traces(await sent(stranger, together)), [], "without friends there is nothing");
     assert((await sent(await signIn("empty"), together)).includes("It takes two friends"), "and neither is there for somebody without a list");
     // A guess at somebody's number does not give the name away
@@ -910,16 +910,16 @@ const flows = {
     const button = (name) => page.getByRole("button", { name }), between = (a, b) => sql(`select status from friendships where user_id='${idOf(a)}' and friend_id='${idOf(b)}'`);
     await page.goto(`${base}/dashboard/friends`);
     const focused = () => page.evaluate(() => document.activeElement.textContent), said = page.locator("#friend-said");
-    await expect(page.getByText("Friends see all your saved lists")).toBeVisible();
+    await expect(page.locator("#main").getByText("Friends see all your saved lists")).toBeVisible();
     await button("Accept: Elif Demir").press("Enter");
     await expect(button("Accept: Elif Demir")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Elif Demir" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Elif Demir" })).toBeFocused(); // the keyboard goes on from the new friend
     await expect(said).toHaveText("You are friends now");
     assert.equal(between("elif", "maja"), "accepted");
-    // Five friends with open lists: everybody has a column, and the title counts them all
+    // Five friends with open lists: everybody has a column
     await page.goto(`${base}/dashboard/friends/together`);
-    await expect(page.getByRole("heading", { name: /of your six top/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "All of you" })).toBeVisible();
     assert.deepEqual(await page.locator(".all-heads > *").evaluateAll((all) => all.map((one) => one.firstChild.textContent)), ["You", "Elif", "Iris", "Long", "Noah", "Wolfeschlegelsteinhausenbergerdorff-Montgomery"]);
     await page.goto(`${base}/dashboard/friends`);
     // The field keeps the focus, and the answer comes in a region that was there before
@@ -940,11 +940,18 @@ const flows = {
     await expect(field).toHaveValue("nobody at all");
     await field.fill("majken #22");
     await page.keyboard.press("Enter");
+    // Asking is done in one place, on the person's page. The search leads there and says how things stand.
+    await expect(button(/Majken Strand/)).toHaveCount(0);
+    await page.getByRole("link", { name: "Majken Strand" }).click();
     await button("Ask to be friends: Majken Strand").press("Enter");
-    await expect(button("Take back: Majken Strand")).toBeFocused();
+    await expect(button("Take back your request: Majken Strand")).toBeVisible();
+    await expect.poll(focused).toBe("Majken Strand"); // the button is gone, and the keyboard goes on from the person
     await expect(said).toHaveText("Asked");
     assert.equal(between("maja", "stranger"), "pending");
-    await button("Take back: Majken Strand").click();
+    await page.goto(`${base}/dashboard/friends?q=majken`);
+    await expect(page.locator(".friend-one")).toHaveText("Asked");
+    await page.getByRole("link", { name: "Majken Strand" }).click();
+    await button("Take back your request: Majken Strand").click();
     await expect(button("Ask to be friends: Majken Strand")).toBeVisible();
     assert.equal(between("maja", "stranger"), "");
     await page.goto(`${base}/dashboard/friends/Noah%20Berg/1930`);
@@ -996,10 +1003,17 @@ const flows = {
     await page.reload();
     assert.equal(day(), there);
     await expect.poll(list, "the day survives a reload").toEqual(then);
-    await page.getByRole("link", { name: /^Closest: / }).click();
+    await page.getByRole("link", { name: /^Most in common: / }).click();
     await expect.poll(day).not.toBe(there);
-    const said = await page.getByRole("link", { name: /^Closest: / }).innerText();
-    assert.equal((await slider.getAttribute("aria-valuetext")), said.replace("Closest: ", ""));
+    const said = await page.getByRole("link", { name: /^Most in common: / }).innerText(), most = await slider.getAttribute("aria-valuetext");
+    assert.equal(most.replace(/, \d+ in common$/, ""), said.replace("Most in common: ", ""));
+    await expect(page.locator(".two-shared")).toHaveText(most.split(", ")[1]);
+    // Taking the grip at its end and letting go again changes nothing: it does not jump to the finger
+    const grip = await page.locator(".day-grip").boundingBox(), was = day();
+    await page.mouse.move(grip.x + 6, grip.y + 20);
+    await page.mouse.down(); await page.mouse.up();
+    await page.waitForTimeout(400);
+    assert.equal(day(), was);
     await slider.press("End");
     await expect.poll(day).toBe(null);
     await slider.press("ArrowLeft");
@@ -1122,15 +1136,9 @@ const flows = {
       await expect(page.getByRole("button", { name: /^Wolfeschlegel/ })).toBeVisible();
       const [left, right] = await page.locator(".two-heads .two-whose > :first-child").evaluateAll((all) => all.map((one) => { const { left, right } = one.getBoundingClientRect(); return { left, right }; }));
       assert(left.left >= 0 && left.right < right.left && right.right <= width, `the headings ${at}: ${JSON.stringify([left, right])}`);
-      // The date is whole, also its tails, and the line round the track passes under it
-      const date = await page.evaluate(() => {
-        const box = document.querySelector(".day-date"), said = box.firstChild, style = getComputedStyle(said), pen = document.createElement("canvas").getContext("2d");
-        pen.font = `${style.fontSize} ${style.fontFamily}`;
-        const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = pen.measureText("y"), { top, height } = said.getBoundingClientRect();
-        const tail = top + (height + up - down) / 2 + pen.measureText("Sepjy").actualBoundingBoxDescent;
-        return { tail, cut: box.getBoundingClientRect().bottom, track: document.querySelector(".day-track").getBoundingClientRect().top };
-      });
-      assert(date.tail <= date.cut && date.tail <= date.track - (height < 480 ? 11 : 6), `the date ${at}: ${JSON.stringify(date)}`);
+      // The date and its arrow are whole inside the grip
+      const date = await page.locator(".day-grip").evaluate((grip) => { const box = grip.getBoundingClientRect(); return [...grip.children].every((part) => { const { left, right, top, bottom } = part.getBoundingClientRect(); return left >= box.left && right <= box.right && top >= box.top && bottom <= box.bottom; }) && grip.scrollWidth <= grip.clientWidth; });
+      assert(date, `the date ${at}`);
       // Whatever the keyboard reaches is seen whole, forwards and backwards; of a picture that is higher than the room, its middle
       await page.goto(iris);
       await expect(page.locator(".two-lane").first()).toBeVisible(); // or the focus starts among the loading bands
@@ -1152,6 +1160,46 @@ const flows = {
       assert(reached.filter(({ lane }) => lane).length >= 20 && reached.some(({ row }) => row), `${reached.length} reached ${at}`);
       assert.deepEqual(hidden, [], `hidden ${at}`);
     }
+  },
+  async "friends: the days stay clear of the player"() {
+    /** Whether the strip of days is seen whole, and how many lanes above it are cut by it. */
+    const look = (page) => page.evaluate(() => {
+      const grip = document.querySelector(".day-grip").getBoundingClientRect(), strip = document.querySelector(".day").getBoundingClientRect().top;
+      const clear = [grip.top + 1, grip.bottom - 1].every((y) => document.elementFromPoint(innerWidth - 20, y)?.closest(".day-track"));
+      const cut = [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane")].filter((lane) => { const { top, bottom } = lane.getBoundingClientRect(); return top < strip - 3 && bottom > strip + 3; }).length;
+      return { clear, cut };
+    });
+    const scrollBy = (page, top) => page.evaluate((top) => [document.scrollingElement, document.querySelector("main")].forEach((it) => it.scrollBy({ top, behavior: "instant" })), top); // whichever of the two scrolls
+    const pages = await Promise.all(["Noah%20Berg/1930", "Majken%20Strand/2201"].map(async (person) => ({ person, page: await signIn("maja", { width: 390, height: 844 }) })));
+    try {
+      for (const plays of [null, 3]) {
+        await behave("maja", { open: ["kitchen"], plays });
+        await Promise.all(pages.map(async ({ person, page }) => {
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.goto(`${base}/dashboard/friends/${person}`);
+          await page.locator(".two-lane").first().waitFor();
+          for (const state of plays === null ? ["absent"] : ["closed", "opened"]) {
+            if (plays !== null) await page.locator(".player").waitFor();
+            if (state === "opened") await page.locator(".player-expand").click();
+            for (const [width, height] of [[390, 844], [320, 640], [430, 932], [768, 1024], [1440, 900], [1920, 1080]]) {
+              const at = `${person}, player ${state}, ${width} x ${height}`;
+              await page.setViewportSize({ width, height });
+              await scrollBy(page, -9999);
+              await page.waitForTimeout(350);
+              const { clear, cut } = await look(page);
+              if (height > 640) assert(clear, `the days are covered: ${at}`); // on the lowest phone they come after the lists instead
+              assert.equal(cut, 0, `a lane is cut: ${at}`);
+              // On the way down, while the bar hides its words, and after it
+              for (const wait of [30, 700]) {
+                await scrollBy(page, 60);
+                await page.waitForTimeout(wait);
+                if (height > 640) assert((await look(page)).clear, `the days are covered while the page scrolls: ${at}`);
+              }
+            }
+          }
+        }));
+      }
+    } finally { await behave("maja", { open: [], plays: null }); }
   },
   async "friends: a link leads where it says"() {
     const page = await signIn("maja"), links = new Map();
@@ -1181,7 +1229,7 @@ const flows = {
     const today = await lanes();
     const links = plain.locator(".day-jumps a");
     assert((await links.count()) > 5, "the closest day and the months");
-    await links.filter({ hasText: /^Closest: / }).click();
+    await links.filter({ hasText: /^Most in common: / }).click();
     const another = async () => { const now = await lanes(); return full.test(now) && now !== today; };
     await expect.poll(another).toBe(true);
     await links.filter({ hasText: /^(Today|Latest)$/ }).click();
