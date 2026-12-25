@@ -117,7 +117,7 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
         [upper, lower, left] = [`M${round(at[b])} ${next.y}`, "", at[b]];
         return;
       }
-      const half = Math.min(wide * 0.32, (part.to - part.from) * 0.45, (next.to - next.from) * 0.45), x0 = part.to - half, x1 = part.to + half;
+      const half = Math.min(wide * 0.42, (part.to - part.from) * 0.45, (next.to - next.from) * 0.45), x0 = part.to - half, x1 = part.to + half;
       upper += `H${round(x0)}${curve(x0, x1, part.y, next.y)}`;
       lower = `H${round(x1)}${curve(x1, x0, below, bottom)}${lower}`;
     });
@@ -127,7 +127,11 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
       const text = String(part.rank), room = part.to - part.from >= wide * 0.33 * text.length;
       // A rank that lasts says its figure once: where it starts, or today when it lasts until then
       const today = run.of.at(-1) === last && levelled.slice(n).every(({ rank }) => rank === part.rank);
-      if (room && (today ? n === levelled.length - 1 : part.rank !== levelled[n - 1]?.rank)) picture.ranks.push({ x: (part.from + part.to) / 2, y: part.y + THICK / 2, text });
+      if (room && (today ? n === levelled.length - 1 : part.rank !== levelled[n - 1]?.rank)) {
+        // Between two bends the figure keeps away from the steeper one
+        const before = levelled[n - 1], after = levelled[n + 1], steeper = before && after ? Math.abs(part.y - before.y) - Math.abs(part.y - after.y) : 0;
+        picture.ranks.push({ x: (part.from + part.to) / 2 + (wide * 0.16 * steeper) / (1000 - THICK), y: part.y + THICK / 2, text });
+      }
     });
     if (run.of.at(-1) !== last) picture.kept.push(points[run.of.at(-1)! + 1]);
   }
