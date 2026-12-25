@@ -289,7 +289,7 @@ const flows = {
     await behave("worst", { api: null });
     assert.deepEqual(await Promise.all(["/me/following?type=artist&ids=x", "/me/following/contains?ids=x"].map(async (path) => (await fetch(`${standIn}/v1${path}`, { method: path.includes("contains") ? "GET" : "PUT", headers: { Authorization: "Bearer stand-in-worst~999999" } })).status)), [404, 404]);
   },
-  async friends() {
+  async "friends: asking through the routes"() {
     const [from, to] = await Promise.all([signIn("stranger"), signIn("noah")]);
     const send = (page, address, friendUserId) => page.evaluate(([a, b]) => fetch(`/api/friends/${a}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.status), [address, { friendUserId }]);
     const state = () => sql(`select status from friendships where user_id='${idOf("stranger")}' and friend_id='${idOf("noah")}'`);
@@ -300,6 +300,85 @@ const flows = {
     assert.equal(state(), "pending");
     assert.equal(await send(to, "accept", idOf("stranger")), 200);
     assert.equal(state(), "accepted");
+    assert.equal(await send(to, "accept", idOf("stranger")), 404); // there is nothing left to accept
+  },
+  async "friends: whoever may not see lists gets no trace of them"() {
+    const [maja, stranger] = await Promise.all([signIn("maja"), signIn("stranger")]);
+    const address = (key) => { const { name, tag } = accounts.find((a) => a.key === key); return `/dashboard/friends/${encodeURIComponent(name)}/${tag}`; };
+    const names = sql("select distinct artist_name from artist_rankings union select distinct track_name from track_rankings").split("\n").filter((name) => name.length > 4);
+    /** What a page sends: the first answer and the one for a click inside the app. */
+    const sent = async (page, path) => (await Promise.all([{}, { RSC: "1" }].map(async (headers) => (await page.request.get(base + path, { headers })).text()))).join("\n");
+    const traces = (text) => [...new Set([...(text.match(/(ART|TRK|ALB)\d{3}StandIn/g) ?? []), ...names.filter((name) => text.includes(name) || text.includes(name.replaceAll("&", "&amp;")))])];
+    const asked = ["", "?type=track", "?time_range=medium_term", "?type=track&time_range=long_term"];
+    const closed = async (page, key, says) => {
+      for (const text of await Promise.all(asked.map((query) => sent(page, address(key) + query)))) {
+        assert(text.includes(says), `${key}: the page says "${says}"`);
+        assert.deepEqual(traces(text), [], `${key} leaks`);
+        assert(!/snapshot|savedAt|share \d|share nothing|same number/i.test(text), `${key}: a count or date leaks`);
+      }
+      const item = `type=artist&id=${ARTIST}&ids=${ARTIST}&time_range=short_term&user_id=${idOf(key)}`;
+      for (const route of ["history", "sparklines", "viewers", "tracks"]) {
+        const answer = await page.request.get(`${base}/api/rankings/${route}?${item}`);
+        assert.equal(answer.status(), 403, `${route} for ${key}`);
+        assert.deepEqual(traces(await answer.text()), []);
+      }
+    };
+    await closed(maja, "tomas", "keeps their lists private"); // a friend, and still private
+    await closed(stranger, "tomas", "keeps their lists private");
+    sql(`delete from friendships where user_id='${idOf("stranger")}'`);
+    await closed(stranger, "noah", "Only friends see");
+    sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("stranger")}','${idOf("noah")}','pending')`);
+    await closed(stranger, "noah", "answered yet"); // asking opens nothing
+    const open = traces(await sent(stranger, address("iris"))), songs = await sent(stranger, `${address("iris")}?type=track`);
+    assert(open.length > 20, "a stranger sees public artists");
+    assert(songs.includes("songs are for friends"));
+    assert.deepEqual(traces(songs), []);
+    const waiting = await sent(maja, address("elif"));
+    assert(waiting.includes("Accept as friend") && traces(waiting).length > 20, "somebody public who has asked");
+
+    // The list of friends: the number ones of those who show them, and nothing about Tomas
+    const first = (key) => sql(`select r.artist_id from snapshots s join artist_rankings r on r.snapshot_id=s.id and r.rank=1 where s.user_id='${idOf(key)}' and s.time_range='short_term' order by s.created_at desc limit 1`).slice(0, 13);
+    const ids = (text) => [...new Set(text.match(/ART\d{3}StandIn/g) ?? [])].sort();
+    const shown = [...new Set(["noah", "iris", "long", "worst"].map(first))].sort();
+    assert.deepEqual(ids(await sent(maja, "/dashboard/friends")), shown);
+    assert.deepEqual(ids(await sent(maja, "/dashboard/friends?q=o")), []);
+    sql(`update user_profiles set stats_visibility='private' where user_id='${idOf("noah")}'`);
+    await closed(maja, "noah", "keeps their lists private"); // changing one's mind works at once
+    assert(!ids(await sent(maja, "/dashboard/friends")).includes(first("noah")));
+    sql(`update user_profiles set stats_visibility='followers' where user_id='${idOf("noah")}'`);
+  },
+  async "friends: asking, accepting and unfriending"() {
+    const page = await signIn("maja", { width: 390, height: 844 });
+    const button = (name) => page.getByRole("button", { name }), between = (a, b) => sql(`select status from friendships where user_id='${idOf(a)}' and friend_id='${idOf(b)}'`);
+    await page.goto(`${base}/dashboard/friends`);
+    await button("Accept: Elif Demir").click();
+    await expect(button("Accept: Elif Demir")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Elif Demir" })).toBeVisible();
+    assert.equal(between("elif", "maja"), "accepted");
+    await page.getByRole("searchbox").fill("majken #22");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("1 found")).toBeVisible();
+    await button("Ask to be friends: Majken Strand").click();
+    await expect(button("Take back: Majken Strand")).toBeVisible();
+    assert.equal(between("maja", "stranger"), "pending");
+    await button("Take back: Majken Strand").click();
+    await expect(button("Ask to be friends: Majken Strand")).toBeVisible();
+    assert.equal(between("maja", "stranger"), "");
+    await page.goto(`${base}/dashboard/friends/Noah%20Berg/1930`);
+    await expect(page.getByRole("list", { name: "Noah Berg’s list" }).getByRole("listitem")).toHaveCount(10);
+    await button("Unfriend").click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await shot(page, "unfriend");
+    await page.route("**/api/friends/unfollow", (route) => route.abort());
+    await page.getByRole("alertdialog").getByRole("button", { name: "Unfriend" }).click();
+    await alertSays(page, "nothing has changed");
+    assert.equal(between("maja", "noah"), "accepted");
+    await page.unroute("**/api/friends/unfollow");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Unfriend" }).click();
+    await expect(page.getByText("Only friends see Noah Berg’s lists")).toBeVisible();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    assert.equal(between("maja", "noah"), "");
+    assert.deepEqual(page.faults, []);
   },
   async "less data in the Personal tier"() {
     const empty = await signIn("empty");
@@ -420,14 +499,15 @@ for (const { key } of accounts) await behave(key, { token: null, api: null, disa
 const only = option("only");
 const chosen = Object.entries(flows).filter(([name]) => !only || name.includes(only));
 let failed = 0;
-// Three at a time: each flow has an account of its own, and one browser shares the processor.
-await Promise.all(Array.from({ length: 3 }, async () => {
-  for (let next; (next = chosen.shift()); ) {
-    const [name, flow] = next, from = Date.now();
-    try { await flow(); console.log(`PASS ${name} (${((Date.now() - from) / 1000).toFixed(1)} s)`); }
-    catch (error) { failed++; console.log(`FAIL ${name}\n  ${error.stack.split("\n").filter((l) => !l.includes("node_modules")).slice(0, 12).join("\n  ")}`); }
-  }
-}));
+async function run([name, flow]) {
+  const from = Date.now();
+  try { await flow(); console.log(`PASS ${name} (${((Date.now() - from) / 1000).toFixed(1)} s)`); }
+  catch (error) { failed++; console.log(`FAIL ${name}\n  ${error.stack.split("\n").filter((l) => !l.includes("node_modules")).slice(0, 12).join("\n  ")}`); }
+}
+// The friends first and one by one: they look at accounts that the others change and delete.
+while (chosen.some(([name]) => name.startsWith("friends"))) await run(chosen.splice(chosen.findIndex(([name]) => name.startsWith("friends")), 1)[0]);
+// Then three at a time: each flow has an account of its own, and one browser shares the processor.
+await Promise.all(Array.from({ length: 3 }, async () => { while (chosen.length) await run(chosen.shift()); }));
 await browser.close();
 console.log(outside.size ? `STOPPED OUTSIDE REQUESTS:\n  ${[...outside].join("\n  ")}` : "No request left this computer.");
 process.exitCode = failed || outside.size ? 1 : 0;
