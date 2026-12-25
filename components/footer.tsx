@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { Mark } from "@/components/mark";
 import { ThemeSwitch } from "@/components/theme-switch";
-import { APP_NAME } from "@/lib/constants";
 import { CookieConsent } from "@/components/ui/cookies";
 
 export function Footer() {
