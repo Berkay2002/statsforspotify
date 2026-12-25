@@ -13,7 +13,7 @@ export function movementOf(
 
 /** "Up 5, from 8 to 3" in two pieces, for where there is only room to show the first. */
 export function movementParts(...change: Parameters<typeof movementText>) {
-  const [short, ...rest] = movementText(...change).split(/(?=, )/);
+  const [short, ...rest] = movementText(...change).split(/(?=, | at )/);
   return { short, rest: rest.join("") };
 }
 

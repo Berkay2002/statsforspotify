@@ -234,13 +234,13 @@ const flows = {
 
     await page.evaluate(() => window.next.router.push("/privacy")); // no bar there, so no questions either
     await page.waitForURL(`${base}/privacy`);
-    await page.waitForTimeout(1000);
+    await page.waitForLoadState("networkidle"); // what was already asked
     const asked = async () => Object.entries((await behave("stranger")).calls).filter(([call]) => call.includes("/me/player")), before = await asked();
     await look(page);
     await page.waitForTimeout(1000);
-    assert.deepEqual(await asked(), before);
+    assert.deepEqual(await asked(), before, "Spotify is still asked after the page was left");
     assert.equal((await state()).is_playing, true, "leaving the page may not stop anybody's music");
-    assert.deepEqual(page.faults, []);
+    assert.deepEqual(page.faults, [], "errors in the page");
   },
   async "play without a device"() {
     const page = await signIn("tomas", { width: 390, height: 844 }), started = async () => (await behave("tomas")).calls["PUT /me/player/play"], before = await started();
@@ -336,6 +336,16 @@ const flows = {
     assert.equal(await send(to, "accept", idOf("stranger")), 200);
     assert.equal(state(), "accepted");
   },
+  async "who sees whose lists"() {
+    // What the database itself lets a person read: lists of the owner, how many profiles, and whether the summaries open.
+    const sees = (viewer, owner) => sql(`begin; set local request.jwt.claims = '${JSON.stringify(viewer ? { sub: idOf(viewer) } : {})}'; set local role ${viewer ? "authenticated" : "anon"};
+      select (select count(*) > 0 from snapshots where user_id='${idOf(owner)}') || ' ' || (select count(*) > 0 from artist_rankings where user_id='${idOf(owner)}') || ' ' || can_view_user_stats('${idOf(owner)}') || ' ' || (select count(*) > 0 from user_profiles); rollback`);
+    assert.equal(sees("empty", "iris"), "true true true true", "Everyone is everyone who is signed in");
+    assert.equal(sees(null, "iris"), "false false false false", "and nobody else");
+    assert.equal(sees("empty", "maja"), "false false false true", "Only friends");
+    assert.equal(sees("empty", "tomas"), "false false false true", "Only me");
+    assert.equal(sees("tomas", "tomas"), "true true true true", "your own");
+  },
   async "less data in the Personal tier"() {
     const empty = await signIn("empty");
     for (const path of ["/dashboard", "/dashboard/genres", "/profile"]) await empty.goto(base + path);
@@ -380,7 +390,7 @@ const flows = {
     policy("user_id");
     await page.reload();
     await choosePublic();
-    await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Sav(e Changes|ing)/ })).toHaveCount(0);
     assert.equal(visibility(), "public");
 
     assert(lists("tomas") > 0);

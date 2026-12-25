@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AudioLines, Disc3, Ellipsis, House, Mic2, Moon, Music, Settings, Sun, UserPlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { LinkPending } from "@/components/link-pending";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 type Item = { title: string; icon: LucideIcon; href: string };
 
@@ -57,14 +58,8 @@ function Glyph({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) {
 export function MobileNavigation({ className }: { className?: string }) {
   const pathname = usePathname();
   const scrolling = useScrolling();
-  // From the bottom of the screen to the top of the bar, or of the player on it: nothing may lie over its cover. Measured when the menu opens. null = closed.
-  const [menuBottom, setMenuBottom] = useState<number | null>(null);
-  const open = menuBottom !== null;
-  const toggleMenu = () => {
-    if (open) return setMenuBottom(null);
-    const below = document.querySelector(".dock .player-place") ?? document.getElementById("bottom-nav");
-    setMenuBottom(below ? Math.min(window.innerHeight - below.getBoundingClientRect().top + 8, window.innerHeight - 240) : 92); // 240: a player with all its names may leave no room
-  };
+  const { resolvedTheme, setTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
 
   const n = tabs.length + 1;
   const moreActive = more.some((t) => matches(pathname, t.href));
@@ -76,69 +71,28 @@ export function MobileNavigation({ className }: { className?: string }) {
       }, -1);
 
   return (
-    <>
-      <nav aria-label="Primary" className={className}>
-        <div id="bottom-nav" className="floating-bar" data-scrolling={scrolling || undefined}>
-          {active >= 0 && <span aria-hidden className="tab-mark" style={{ width: `${100 / n}%`, transform: `translateX(${active * 100}%)` }} />}
-          {tabs.map((t, i) => (
-            <Link key={t.href} href={t.href} aria-current={i === active ? "page" : undefined} className="floating-tab">
-              <Glyph icon={t.icon} active={i === active} /><span>{t.title}</span>
-            </Link>
-          ))}
-          <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={toggleMenu} className="floating-tab" data-current={moreActive || undefined}>
-            <Glyph icon={Ellipsis} active={moreActive} /><span>More</span>
-          </button>
-        </div>
-      </nav>
-      {open && <MorePopover bottom={menuBottom} onClose={() => setMenuBottom(null)} pathname={pathname} />}
-    </>
-  );
-}
-
-/** The rest of the pages, just above the "More" tab. */
-function MorePopover({ bottom, onClose, pathname }: { bottom: number; onClose: () => void; pathname: string }) {
-  const { resolvedTheme, setTheme } = useTheme();
-  const menu = useRef<HTMLDivElement>(null);
-  const dark = resolvedTheme === "dark";
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
-    return () => opener?.focus({ preventScroll: true });
-  }, []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  return createPortal(
-    <div className="fixed inset-0 z-50 md:hidden">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="absolute inset-x-4 mx-auto flex max-w-md justify-end" style={{ bottom }}>
-        <div ref={menu} role="menu" aria-label="More" className="menu menu-up overflow-y-auto" style={{ maxHeight: `calc(100dvh - ${bottom}px - 0.5rem)` }}>
-          {more.map((t) => {
-            const isActive = matches(pathname, t.href);
-            return (
-              <Link
-                key={t.href}
-                href={t.href}
-                role="menuitem"
-                onClick={onClose}
-                aria-current={isActive ? "page" : undefined}
-                className="menu-item"
-              >
-                <Glyph icon={t.icon} active={isActive} />
-                {t.title}
-              </Link>
-            );
-          })}
-          <button type="button" role="menuitem" className="menu-item" onClick={() => setTheme(dark ? "light" : "dark")}>
-            <Glyph icon={dark ? Sun : Moon} active={false} />
-            {dark ? "Light mode" : "Dark mode"}
-          </button>
-        </div>
+    <nav aria-label="Primary" className={className}>
+      <div id="bottom-nav" className="floating-bar" data-scrolling={scrolling || undefined}>
+        {active >= 0 && <span aria-hidden className="tab-mark" style={{ width: `${100 / n}%`, transform: `translateX(${active * 100}%)` }} />}
+        {tabs.map((t, i) => (
+          <Link key={t.href} href={t.href} aria-current={i === active ? "page" : undefined} className="floating-tab">
+            <Glyph icon={t.icon} active={i === active} /><span>{t.title}</span><LinkPending />
+          </Link>
+        ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger className="floating-tab" data-current={moreActive || undefined}><Glyph icon={Ellipsis} active={moreActive} /><span>More</span></DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="end" sideOffset={12} className="menu-up">
+            {more.map((t) => (
+              <DropdownMenuItem key={t.href} asChild>
+                <Link href={t.href} aria-current={matches(pathname, t.href) ? "page" : undefined}><Glyph icon={t.icon} active={matches(pathname, t.href)} />{t.title}</Link>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setTheme(dark ? "light" : "dark"); }}>
+              <Glyph icon={dark ? Sun : Moon} active={false} />{dark ? "Light mode" : "Dark mode"}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-    </div>,
-    document.body,
+    </nav>
   );
 }
