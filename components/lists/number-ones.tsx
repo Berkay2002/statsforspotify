@@ -13,7 +13,7 @@ const labelWidth = (part: Part, now: Date) => Math.min(62, Math.max(widthOf(part
 /** The top of the list through the last year: one strip from edge to edge, everyone in an ink of their own. Pressing it tells all the names and dates. */
 export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; reigns: Reign[]; range: TimeRange; now: Date }) {
   const parts = stripOf(reigns, now), inks = inkReigns(parts), labels = labelsOf(parts, (part) => labelWidth(part, now));
-  const when = ({ from, to, until }: Reign) => (until === null ? `${dayWithYear(from, now)} to today` : from === to ? dayWithYear(from, now) : `${dayWithYear(from, now)} to ${dayWithYear(to, now)}`);
+  const when = ({ from, to, until }: Reign) => (monthsText({ from, to, until }, now) === "Today" ? "Today" : until === null ? `${dayWithYear(from, now)} to today` : from === to ? dayWithYear(from, now) : `${dayWithYear(from, now)} to ${dayWithYear(to, now)}`);
   return (
     <section className="ones">
       <details>

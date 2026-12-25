@@ -65,12 +65,17 @@ export function inkReigns(parts: Part[]): Map<string, number> {
   return inks;
 }
 
-const month = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+/** Whether a month needs its year, because the same month has come round again since. */
+const needsYear = (iso: string, now: Date) => iso.slice(0, 7) <= `${now.getUTCFullYear() - 1}${now.toISOString().slice(4, 7)}`;
+const withYear = (text: string, iso: string, now: Date) => (needsYear(iso, now) ? `${text} ${iso.slice(0, 4)}` : text);
 
-/** "May to September", "April", "October to today": the part of a reign that is on the strip. */
-export function monthsText({ from: first, to, until }: Reign, now: Date): string {
-  const from = new Date(Math.max(Date.parse(first), now.getTime() - 365 * DAY)).toISOString();
-  if (until === null) return `${month(from)} to today`;
+/** "3 October", or "3 October 2025" about a year later. */
+export const dayWithYear = (iso: string, now: Date) => withYear(day(iso), iso, now);
+
+/** "May to September", "April", "December 2025 to today", or "Today" on the first day. */
+export function monthsText({ from, to, until }: Omit<Reign, "id" | "name">, now: Date): string {
+  const month = (iso: string) => withYear(new Date(iso).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }), iso, now);
+  if (until === null) return from.slice(0, 10) === now.toISOString().slice(0, 10) ? "Today" : `${month(from)} to today`;
   return from.slice(0, 7) === to.slice(0, 7) ? month(from) : `${month(from)} to ${month(to)}`;
 }
 
@@ -87,9 +92,6 @@ export function labelsOf(parts: Part[], width: (part: Part) => number): Map<Part
   }
   return labels;
 }
-
-/** "3 October", and with the year only when it is more than a year ago. */
-export const dayWithYear = (iso: string, now: Date) => `${day(iso)}${now.getTime() - Date.parse(iso) < 365 * DAY ? "" : ` ${iso.slice(0, 4)}`}`;
 
 /** Who was number one on every saved list, oldest first. */
 export async function fetchNumberOnes(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, timeRange: TimeRange): Promise<FirstPlace[]> {

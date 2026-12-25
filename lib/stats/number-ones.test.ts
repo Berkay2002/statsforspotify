@@ -38,7 +38,9 @@ test("everyone on the strip has one ink, and neighbours never the same", () => {
 test("the months under a piece, and the year only when it is needed", () => {
   const july = new Date("2026-07-10T10:00:00Z"), reigns = reignsOf(lists(["A", "2026-04-20"], ["B", "2026-05-02"], ["B", "2026-05-20"], ["B", "2026-06-05"], ["B", "2026-06-20"], ["C", "2026-07-01"], ["C", "2026-07-10"]), july);
   assert.deepEqual(reigns.map((reign) => monthsText(reign, july)), ["April", "May to June", "July to today"]);
-  assert.deepEqual([dayWithYear("2025-12-30T06:00:00Z", now), dayWithYear("2025-12-20T06:00:00Z", now)], ["30 December", "20 December 2025"]);
+  const text = (from: string, to: string | null) => monthsText({ from, to: to ?? now.toISOString(), until: to }, now);
+  assert.deepEqual([text("2025-12-30T06:00:00Z", null), text("2024-06-01T06:00:00Z", "2026-02-01T06:00:00Z"), text("2026-01-02T06:00:00Z", null), text("2026-12-25T06:00:00Z", null)], ["December 2025 to today", "June 2024 to February", "January to today", "Today"]);
+  assert.deepEqual([dayWithYear("2025-12-30T06:00:00Z", now), dayWithYear("2026-01-20T06:00:00Z", now)], ["30 December 2025", "20 January"]);
 });
 
 test("names on a phone never cover each other, and the one of today is always there", () => {
