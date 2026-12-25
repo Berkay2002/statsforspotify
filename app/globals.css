@@ -11,7 +11,7 @@
   --background: #ffc9d3;
   --foreground: #35091a;
   --muted-foreground: #6e2b3e;
-  --surface: #f3a9b9; /* what can be pressed or filled in, and a band that has not moved */
+  --surface: #f3a9b9; /* a band that has not moved, never a control */
   --border: #dd8fa1;
   --accent: #d42a12;
   --accent-foreground: #fff3ee;

@@ -3,7 +3,7 @@ import { Slot } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-/** Cut from a band: square ends, no outline, never lower than a finger is wide. `default` is the accent, for the one main action in a view. */
+/** A word on a thick line, never a filled box and never lower than a finger is wide. `default` is printed in the accent, for the one main action in a view. */
 export const buttonVariants = cva("button", {
   variants: {
     variant: { default: "button-main", outline: "", secondary: "", ghost: "button-ghost", destructive: "button-destructive", link: "button-link" },
