@@ -17,33 +17,40 @@
 /* A phone sees one date and the end of the one before; a computer sees two. The first pair is where the picture starts. */
 .pan {
   --pitch: calc(100cqw - var(--sliver)); --flat: calc((1 - var(--cross)) * var(--pitch));
-  position: relative; width: calc(var(--pitch) * var(--n)); height: calc(var(--date-row) + var(--h));
+  /* The ten keep their size, and the rows below them are added. Those can be pressed too, so they are never under 44 px. */
+  --tall: calc(var(--h) * (1 + var(--below) / var(--ranks)));
+  position: relative; width: calc(var(--pitch) * var(--n)); height: calc(var(--date-row) + var(--tall));
   margin-left: calc(100cqw - min(2, var(--n)) * var(--pitch));
 }
-.pan-bands { position: absolute; left: 0; top: var(--date-row); display: block; width: 100%; height: var(--h); overflow: visible; }
-.pan-bands path { fill: var(--ink); transition: fill 200ms ease; }
+.bands[data-below] .pan { --tall: calc(max(var(--h), 4rem * var(--ranks)) * (1 + var(--below) / var(--ranks))); }
+.pan-bands { position: absolute; left: 0; top: var(--date-row); display: block; width: 100%; height: var(--tall); overflow: visible; }
+.pan-bands path { fill: var(--ink); }
 .pan-bands g:first-child path { stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; } /* so that unprinted bands that cross still have edges */
 .col { position: absolute; top: 0; left: calc(var(--i) * var(--pitch)); width: var(--pitch); height: 100%; }
 .col-date { position: absolute; left: calc(var(--cross) * 100%); height: var(--date-row); display: flex; align-items: center; font: 400 min(1.5rem, 6.4cqw)/1 var(--font-poster); white-space: nowrap; }
-.col-list { position: absolute; inset: var(--date-row) 0 auto; height: var(--h); }
+.col-list { position: absolute; inset: var(--date-row) 0 auto; height: var(--tall); }
 .lane {
-  --lane: calc(var(--share) * var(--h)); --side: min(calc(var(--lane) - 0.004 * var(--h)), 24cqw); --figure: 1.875rem; --icon: 1.6875rem; --line: 0rem;
+  --lane: calc(var(--share) * var(--tall)); --side: min(calc(var(--lane) - 0.004 * var(--tall)), 24cqw); --figure: 1.875rem; --icon: calc(21px + 1.125rem); --line: 0rem;
   position: absolute; right: 0; left: calc(var(--cross) * 100%); top: calc(var(--top) * 100%); height: calc(var(--share) * 100% - 0.4%);
   display: grid; grid-template-columns: var(--figure) minmax(0, 1fr) auto; align-items: center; color: var(--on-ink);
 }
 .lane-rank, .lane-was { font: 400 min(calc(var(--lane) * 0.62), 2.125rem)/1 var(--font-poster); font-variant-numeric: lining-nums; }
-.lane-text { align-self: stretch; min-width: 0; padding-right: 0.25rem; display: flex; flex-direction: column; justify-content: center; }
+.lane-text { align-self: stretch; min-width: 0; padding-right: 0.6875rem; display: flex; flex-direction: column; justify-content: center; }
 .lane-name {
   --room: calc(var(--flat) - var(--figure) - var(--side) - var(--icon) - 1.25rem); --most: 1.5rem; --two: min(1.125rem, calc((var(--lane) - 1.125rem) / 2.1)); --three: 0rem;
   /* The band's own colour also lies behind the words, so that their contrast can be measured */
-  align-self: flex-start; background: var(--ink); transition: background-color 200ms ease;
+  align-self: flex-start; background: var(--ink);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; text-align: left;
   /* One line when that is large enough, otherwise two */
   font: 400 max(min(0.8125rem, 5.6vw), min(var(--most), max(calc(var(--room) / var(--len) / 0.43), min(var(--two), calc(var(--room) / var(--half) / 0.43)), min(var(--three), calc(var(--room) / var(--len) / 0.16)))))/1.16 var(--font-poster); margin-block: -0.06em; /* high enough for the tail of a y: in a padding the cut third line would show */
 }
 .lane-note { display: flex; align-items: baseline; gap: 0.6em; min-width: 0; font: 400 min(1rem, 4.6cqw)/1.15 var(--font-poster); }
+/* Below the ten: only the figure, or that it is out, and the name */
+.lane-lower:not(.lane-broad) .lane-name { --most: 1.25rem; -webkit-line-clamp: 1; }
+.lane-lower:not(.lane-broad) .lane-rank { font-size: min(calc(var(--lane) * 0.5), 1.625rem); }
+.lane-lower.lane-out:not(.lane-broad) .lane-rank { font-size: 1.0625rem; }
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; height: 100%; }
+.lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.6875rem; /* half the height of the mark is free on each side of it */ height: 100%; }
 .cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; }
 .cover-none { background: color-mix(in srgb, currentColor 22%, transparent); }
 .spotify-icon { flex: none; width: 21px; height: auto; color: light-dark(#000, #fff); }
@@ -94,8 +101,15 @@
   .lane:not(.lane-broad) .cover { display: none; }
   .lane:not(.lane-broad) .lane-link { justify-content: center; width: 44px; }
 }
+/* A song has two lines and the narrowest phones no room for them beside a cover */
+@container (max-width: 21.5rem) {
+  .bands:has(.lane-by) .lane:not(.lane-broad) { --side: 0rem; --icon: 44px; }
+  .bands:has(.lane-by) .lane:not(.lane-broad) .cover { display: none; }
+  .bands:has(.lane-by) .lane:not(.lane-broad) .lane-link { justify-content: center; width: 44px; }
+}
+@container (max-width: 599.9px) { .lane:not(.lane-broad) .lane-by { font-size: min(1rem, 3.5cqw); } }
 @container (min-width: 600px) and (max-width: 999.9px) {
-  .lane-broad { --side: calc(var(--lane) - 0.004 * var(--h)); padding-bottom: 0; }
+  .lane-broad { --side: calc(var(--lane) - 0.004 * var(--tall)); padding-bottom: 0; }
   .lane-broad .lane-picture { grid-area: 1 / 2 / 3 / 3; }
   .lane-broad .lane-text { grid-area: 1 / 1 / 3 / 2; padding-bottom: 0.375rem; }
   .lane-broad .lane-name { --room: calc(var(--flat) - var(--side) - 3rem); }
@@ -103,14 +117,16 @@
 @container (min-width: 1000px) {
   .pan { --pitch: 50cqw; }
   .since .pan { --pitch: 58cqw; }
-  .lane { --figure: 3rem; --side: min(calc(var(--lane) - 0.004 * var(--h)), calc(var(--flat) * 0.36)); }
+  .lane { --figure: 3rem; --side: min(calc(var(--lane) - 0.004 * var(--tall)), calc(var(--flat) * 0.36)); }
   .lane-rank { font-size: min(calc(var(--lane) * 0.66), 3rem); }
   .lane-name { --most: min(2.25rem, calc(var(--lane) * 0.5)); --two: 1.375rem; }
   .lane-note { font-size: 1.1875rem; }
+  .lane-lower:not(.lane-broad) .lane-name { --most: 1.5rem; }
   .lane-broad .lane-note { font-size: min(1.75rem, calc(var(--lane) * 0.24)); }
   .lane-was { display: none; }
   .lane-broad { --figure: min(calc(var(--lane) * 0.7), 8rem, calc(var(--flat) * 0.2)); }
-  .lane-broad[value="10"] { --figure: min(calc(var(--lane) * 0.85), 10rem, calc(var(--flat) * 0.32)); }
+  .lane-broad.lane-tens { --figure: min(calc(var(--lane) * 0.85), 10rem, calc(var(--flat) * 0.32)); }
+  .lane-broad.lane-out { --figure: min(calc(var(--lane) * 1.2), calc(var(--flat) * 0.45)); }
   .lane-broad .lane-rank { font-size: min(calc(var(--lane) * 0.8), 11rem, calc(var(--flat) * 0.32)); }
   .lane-broad .lane-name { --most: min(5.5rem, calc(var(--lane) * 0.62)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.23); -webkit-line-clamp: 3; }
   .col-date { font-size: 1.75rem; }
@@ -132,6 +148,35 @@
 .history-point { position: absolute; color: var(--foreground); z-index: 1; left: calc(var(--x) * 0.1%); top: -2.5rem; transform: translateX(calc(var(--x) * -0.1%)); padding: 0 var(--gutter); font: 400 min(1.375rem, 6.4cqw)/2.25rem var(--font-poster); white-space: nowrap; }
 .history-wide { display: none; }
 @container (min-width: 900px) { .history-narrow { display: none; } .history-wide { display: block; } .history-rank { font-size: min(4rem, 5.6cqw); } .history-month { font-size: 1.0625rem; } }
+
+/* Time running down the page: one column for each rank, the date beside each stop ------------------------------------- */
+/* Phones have room for a short month beside the bands */
+.bands-down { --stop: clamp(22rem, 78svh, 40rem); }
+.pan-down { --beside: calc(var(--gutter) + 2.75rem); --across: calc(100cqw - var(--beside)); position: relative; margin: calc(var(--cross) * var(--stop) * -1) 0 0 var(--beside); height: calc(var(--n) * var(--stop)); }
+.pan-down .pan-bands { top: 0; height: 100%; }
+.stop { position: absolute; inset: calc((var(--i) + var(--cross)) * var(--stop)) 0 auto; height: calc((1 - var(--cross)) * var(--stop)); }
+.stop-date { position: absolute; top: 0.75rem; right: 100%; width: var(--beside); padding: 0 0.5rem 0 var(--gutter); font: 400 1.375rem/1 var(--font-poster); }
+.post { --lane: calc(var(--share) * var(--across)); position: absolute; left: calc(var(--top) * 100%); top: 0; bottom: 0; width: calc(var(--share) * 100% - 0.4%); display: flex; flex-direction: column; align-items: center; padding-top: 0.75rem; color: var(--on-ink); text-align: center; }
+.post-rank { font: 400 min(calc(var(--lane) * 0.62), 2.5rem)/1 var(--font-poster); font-variant-numeric: lining-nums; }
+.post-broad .post-rank { font-size: min(calc(var(--lane) * 0.62), 7rem); }
+.post-name { background: var(--ink); max-width: calc(var(--lane) - 0.5rem); margin-top: 0.375rem; overflow-wrap: anywhere; font: 400 min(calc(var(--lane) * 0.4), max(0.875rem, calc((var(--lane) - 0.5rem) / var(--half) / 0.43)), 3.5rem)/1.1 var(--font-poster); }
+.post .cover { width: 100%; height: auto; margin-top: auto; border-radius: 0; }
+@container (max-width: 999.9px) { .post:not(.post-broad) .post-name { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
+@container (min-width: 1000px) { .pan-down { --beside: calc(var(--gutter) + 7rem); } .stop-date { font-size: 2.25rem; } }
+
+/* Ink up to a hard edge that stands still on the screen: a clip of 1 px for each px of scroll. The page needs at least the rest of the screen below the picture, or its end is never printed. */
+.printed { --edge: 75%; position: relative; }
+.printed-under { display: none; }
+.printed-ink { background: var(--background); }
+@supports (animation-timeline: view()) and (animation-range: cover) {
+  @media (prefers-reduced-motion: no-preference) {
+    .printed { view-timeline: --printing block; view-timeline-inset: var(--edge) calc(100% - var(--edge)); } /* the timeline is a line across the screen: it starts when the top is there and ends when the foot is */
+    .printed-under { display: block; position: absolute; inset: 0; }
+    .printed-under [class*="ink-"] { --ink: var(--surface); --on-ink: var(--foreground); }
+    .printed-ink { position: relative; animation: printing linear both; animation-timeline: --printing; animation-range: cover; }
+  }
+}
+@keyframes printing { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 
 /* Ranked rows ------------------------------------------------------------------------------------------------------- */
 /* Picture, figure, name and what moved, from the edge of the screen. Two columns as soon as both are wide enough, read downwards */
@@ -171,7 +216,7 @@
 }
 
 /* Whose ranks these are */
-.spotify-credit { display: flex; align-items: center; gap: 0.625rem; }
+.spotify-credit { display: flex; align-items: center; gap: 0.875rem; }
 .spotify-credit a { display: flex; align-items: center; min-height: 2.75rem; color: light-dark(#000, #fff); }
 .spotify-credit svg { width: min(5.25rem, 21.6vw); min-width: 70px; height: auto; overflow: visible; }
 .since { position: relative; }

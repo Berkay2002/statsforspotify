@@ -6,8 +6,9 @@ import { exampleTimeline } from "@/lib/example";
 import { day, lifeOf } from "@/lib/stats/bands";
 
 const { dates, items } = exampleTimeline, last = dates.length - 1;
+// Nobody knows where they were outside these ten, so a band begins and ends with a cut
 const history = items.map(({ id, ranks }) => ({ id, places: ranks }));
-const bands = items.map(({ ranks, ...item }) => ({ ...item, places: [ranks[0], ranks[last]] }));
+const bands = items.map(({ ranks, ...item }) => ({ ...item, places: [ranks[0] ?? undefined, ranks[last] ?? undefined] }));
 const ends = [dates[0], dates[last]].map((iso) => ({ key: iso.slice(0, 10), label: <time dateTime={iso.slice(0, 10)}>{day(iso)}</time> }));
 
 /** The invented person's first list beside the last. Any band can be pressed. */

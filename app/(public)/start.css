@@ -16,7 +16,7 @@
 .first-screen .col[data-last] .col-date { left: auto; right: var(--gutter); }
 
 /* Every lane has the same columns, also the broad one: figure, name, and a square picture that fills the lane out to the edge of the screen */
-.first-screen .lane { --figure: min(1.625rem, 8.2cqw); --icon: 0rem; --side: min(calc(var(--lane) - 0.004 * var(--h)), 26cqw); padding: 0 0 0 min(0.9375rem, 4.7cqw); grid-template: minmax(0, 1fr) / var(--figure) minmax(0, 1fr) auto; align-items: center; }
+.first-screen .lane { --figure: min(1.625rem, 8.2cqw); --icon: 0rem; --side: min(calc(var(--lane) - 0.004 * var(--tall)), 26cqw); padding: 0 0 0 min(0.9375rem, 4.7cqw); grid-template: minmax(0, 1fr) / var(--figure) minmax(0, 1fr) auto; align-items: center; }
 .first-screen .lane :is(.lane-rank, .lane-text, .lane-picture) { grid-area: auto; }
 .first-screen .col[data-first] .lane { padding-left: 0; }
 .first-screen .lane-text { justify-content: center; padding-right: 0; }
@@ -54,4 +54,4 @@
 }
 
 /* The top of the footer: what has to be said once */
-.once { padding: 4rem var(--gutter) 0; line-height: 1.5; }
+.once { padding: 4rem var(--gutter) 0; margin-bottom: -1.5rem; line-height: 1.5; }

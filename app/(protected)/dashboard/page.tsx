@@ -37,14 +37,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // Without Spotify the last saved list is still better than nothing
   const saved = missing ? await fetchLastSaved(supabase, user.id, kind, range) : null;
   const list = typeof answer === "string" ? saved : answer;
-  const top = list?.items.slice(0, 10) ?? [];
-  const timeline = await fetchTimeline(supabase, user.id, kind, range, top.map(({ id }) => id)).catch((error: unknown) => {
+  const href = (item: { id: string }) => statsDetailHref(kind, item.id, range);
+  const today = saved ? `Saved ${day(saved.at)}` : list?.comparedWith ? "Today" : `Today, ${day(new Date())}`;
+  const shown = list?.items.length ? picture(list, href, today) : null;
+  // Whoever has a row today can be followed
+  const rankOf = new Map(shown?.items.filter(({ places }) => places.at(-1) !== undefined).map(({ id, places }) => [id, places.at(-1) ?? null]));
+  const timeline = await fetchTimeline(supabase, user.id, kind, range, [...rankOf.keys()]).catch((error: unknown) => {
     console.error("[dashboard] Could not get the saved lists:", error);
     return { dates: [], items: [] } satisfies Timeline;
   });
   const histories = Object.fromEntries(timeline.items.map(({ id, ranks }) => {
     const points = timeline.dates.map((at, i) => ({ at, rank: ranks[i] }));
-    return [id, saved ? points : withToday(points, top.find((item) => item.id === id)!.rank)];
+    return [id, saved ? points : withToday(points, rankOf.get(id)!)];
   }));
 
   const url = (next: { type?: Kind; time_range?: TimeRange }) => `/dashboard?${new URLSearchParams({ type: kind, time_range: range, ...next })}`;
@@ -55,7 +59,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     </>
   );
   const [why, again] = missing?.split(/ (?=Try again|Wait a)/) ?? [];
-  const href = (item: { id: string }) => statsDetailHref(kind, item.id, range);
   const title = missing ? "Today’s list is missing"
     : !list?.items.length ? `Spotify has no top ${WORDS[kind]} for you yet`
     : list.comparedWith ? headlineOf(list).text : "This is where your history starts";
@@ -66,10 +69,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {/* Below a title stands only why something is missing */}
       <PageHeading title={title} tabs={tabs}>{saved && <p role="alert">{why} <a href={url({})} className="text-link">{again ?? "Try again."}</a></p>}</PageHeading>
       {!list ? <Notice action={<a href={url({})} className="band-button band-button-start">Try again</a>}>{missing}</Notice>
-        : !list.items.length ? <EmptyBands action={<a href="https://open.spotify.com" target="_blank" rel="noreferrer" className="band-button">Open Spotify</a>}>Your number 1 goes here</EmptyBands>
+        : !shown ? <EmptyBands action={<a href="https://open.spotify.com" target="_blank" rel="noreferrer" className="band-button">Open Spotify</a>}>Your number 1 goes here</EmptyBands>
         : (
           <>
-            <TopTen key={url({})} {...picture(list, href, saved ? `Saved ${day(saved.at)}` : list.comparedWith ? "Today" : `Today, ${day(new Date())}`)} histories={histories} credit={<SpotifyCredit />} />
+            <TopTen key={url({})} {...shown} histories={histories} credit={<SpotifyCredit />} />
             <Rest items={list.items.slice(10)} href={href} since={list.comparedWith ? day(list.comparedWith) : undefined} />
           </>
         )}
@@ -77,7 +80,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   );
 }
 
-/** The top ten then and now. Those that were in it last time still leave the picture at its left edge. */
+/** The top ten then and now, and those who were in it last time with where they are today. */
 function picture(list: ChangedList, href: (item: { id: string }) => string, today: string) {
   const { items, left, comparedWith } = list, top = items.slice(0, 10), main = headlineOf(list).id;
   const bands = top.map((item) => ({
@@ -86,9 +89,10 @@ function picture(list: ChangedList, href: (item: { id: string }) => string, toda
     move: item.movement && item.movement !== "same" ? movementParts(item.rank, item.previousRank, item.movement) : undefined,
   }));
   const gone = [
-    ...items.slice(10).map((item) => ({ ...item, places: [item.previousRank, null] })),
-    ...left.map((item) => ({ ...item, places: [item.previousRank, undefined] })),
-  ].filter(({ previousRank }) => comparedWith && previousRank && previousRank <= 10).map(({ id, name, imageUrl, places }) => ({ id, name, imageUrl, places }));
+    ...items.slice(10).map((item) => ({ ...item, move: movementParts(item.rank, item.previousRank, "down") })),
+    ...left.map((item) => ({ ...item, rank: null, move: { short: "Out", rest: `, was number ${item.previousRank}` } })),
+  ].filter(({ previousRank }) => comparedWith && previousRank && previousRank <= 10)
+    .map(({ id, name, imageUrl, spotifyUrl, move, previousRank, rank }) => ({ id, name, imageUrl, spotifyUrl, move, href: href({ id }), places: [previousRank, rank] }));
   return {
     main: top.some(({ id }) => id === main) ? main : top[0].id,
     items: [...bands, ...gone],

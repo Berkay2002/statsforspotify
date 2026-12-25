@@ -35,12 +35,12 @@ Every artist is a band of printed ink through time at the height of its rank. It
 3. One full band drawing per page. Only the overview has a second one, of the artist that is followed.
 4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes. Only "Your number ones" on a phone is thin, with the names above and below it.
 5. A band means rank over time. None behind headings, none for decoration, and no small bends or bars as signs. Movement below the top ten is a word and a figure ("Up 3", "Down 1", "New", "Back") in the condensed type, as large as belongs to the name, and nothing where nothing moved.
-6. Bands run to the edge of the screen. Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
+6. Bands run to the edge of the screen, and none is chopped off by the edge of its picture: it runs from a real row to a real row, below the ten if need be (`rowsOf`), or is cut straight on its own row. Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
 7. Time runs forwards, left to right and with the scroll, and ends today.
 8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen. No name under one, nothing see-through over one.
 9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge. Following someone is pressing their band, a real button; there is no select for it.
-10. A title is a name and one fact, and stands alone. The list pages are called "Your artists", "Your songs", "Your albums" and "Your genres", very large. Under it only what the law, Spotify or safety needs, or why something went wrong. Never say in words what the drawing beside it shows, and at most one fact under a name.
-11. Only the start page pins, and on a computer the large number one beside its list. Nothing moves by itself, and scrolling always gets an answer within 100 px.
+10. A title is a name and one fact, and stands alone. Under it only what the law, Spotify or safety needs, or why something went wrong. Never say in words what the drawing beside it shows, and at most one fact under a name.
+11. Nothing pins, nothing moves by itself, and nothing fades into another drawing: bands are solid in every frame.
 12. Few words, large things. A page with little on it lets its rows grow until they fill the screen.
 13. On a phone the top bar keeps its width and stays solid. The floating bar is filled, stays clear of the bottom edge, and hides its labels while the page scrolls.
 14. Controls are words in the condensed type on a thick line, never filled grey boxes. Only the main action is filled. An action stands in one place per page: "Connect with Spotify" once, under the start page's headline.
@@ -59,9 +59,11 @@ Use these before you make anything new, and server components and CSS before Jav
 |---|---|
 | Colours, type, spacing | `app/globals.css` |
 | Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
-| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; with `onFollow` its bands can be pressed; then and now `since-view.tsx` |
+| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` its bands can be pressed; then and now `since-view.tsx` |
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
-| The start page's picture, which opens with the scroll | `ExamplePicture` in `components/bands/example-picture.tsx`, its movement in `app/(public)/start.css` |
+| The start page's picture | `ExamplePicture` in `components/bands/example-picture.tsx`, its measures in `app/(public)/start.css` |
+| The same picture with time running down the page, a stop for each date | `BandsDown` in `components/bands/bands-down.tsx` |
+| Ink that follows the scroll up to a straight edge | `Printed` in `components/bands/printed.tsx`, round any picture nobody has to press |
 | One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
 | Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest |
 | Top of a list page: large name and period, then who has been number one | `ListHeading` in `components/lists/list-heading.tsx`, `NumberOnes` in `components/lists/number-ones.tsx`, data from `lib/stats/number-ones.ts` |
