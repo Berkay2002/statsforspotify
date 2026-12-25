@@ -18,7 +18,7 @@ export function PublicMenu({ connect }: { connect: string }) {
         {links.map((link) => <a key={link.href} href={link.href} className="nav-link">{link.label}</a>)}
         <a href={connect} className="nav-link">Connect</a>
       </nav>
-      <button type="button" popoverTarget="menu" className="menu-button md:hidden" aria-label="Menu">
+      <button type="button" popoverTarget="menu" className="menu-button" aria-label="Menu">
         <Menu className="size-6" aria-hidden />
       </button>
       <nav ref={sheet} id="menu" popover="auto" aria-label="Menu" className="public-sheet">

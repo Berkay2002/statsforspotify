@@ -43,7 +43,7 @@ export function TimeRangeQueryTabs({
 
   return (
     <Tabs value={value} onValueChange={(nextValue) => handleValueChange(nextValue as TimeRange)} className="contents">
-      <StickyBar leading={leading}>
+      <StickyBar leading={leading} className="items-center px-(--gutter)">
         <TimeRangeTabsList />
       </StickyBar>
     </Tabs>

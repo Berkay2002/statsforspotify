@@ -40,13 +40,13 @@
   display: grid; grid-template-columns: var(--figure) minmax(0, 1fr) auto; align-items: center; padding-right: 0.3125rem; color: var(--on-ink);
 }
 .lane-rank, .lane-was { font: 400 min(calc(var(--lane) * 0.62), 2.125rem)/1 var(--font-poster); font-variant-numeric: lining-nums; }
-.lane-text { align-self: stretch; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.lane-text { align-self: stretch; min-width: 0; padding-right: 0.25rem; display: flex; flex-direction: column; justify-content: center; }
 .lane-name {
-  --room: calc(var(--flat) - var(--figure) - var(--side) - var(--icon) - 0.75rem); --most: 1.5rem; --two: 1.125rem;
+  --room: calc(var(--flat) - var(--figure) - var(--side) - var(--icon) - 1.25rem); --most: 1.5rem; --two: min(1.125rem, calc((var(--lane) - 1.125rem) / 2.1)); --three: 0rem;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; text-align: left;
   padding-bottom: 0.1em; margin-bottom: -0.1em; /* room for the tail of a y */
   /* One line when that is large enough, otherwise two */
-  font: 400 max(0.8125rem, min(var(--most), max(calc(var(--room) / var(--len) / 0.43), min(var(--two), calc(var(--room) / var(--half) / 0.43)))))/1.04 var(--font-poster);
+  font: 400 max(0.8125rem, min(var(--most), max(calc(var(--room) / var(--len) / 0.43), min(var(--two), calc(var(--room) / var(--half) / 0.43)), min(var(--three), calc(var(--room) / var(--len) / 0.16)))))/1.04 var(--font-poster);
 }
 .lane-note { display: flex; align-items: baseline; gap: 0.6em; min-width: 0; font-size: min(0.8125rem, 3.8cqw); line-height: 1.2; }
 .lane-move { flex: none; position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } /* a phone only has room for the artist of a song */
@@ -63,16 +63,21 @@
 
 /* The rank of the date before, at the left edge */
 .col[data-first]:not([data-last]) :is(.lane, .col-date) { left: calc(max(0px, 2 * var(--pitch) - 100cqw) + var(--gutter)); }
+/* One date only: it starts at the margin */
+.pan:has(> .col[data-first][data-last]) { --pitch: 100cqw; --flat: calc(100cqw - var(--gutter)); }
+.pan .col[data-first][data-last] :is(.lane, .col-date) { left: var(--gutter); }
 .lane-was { position: absolute; right: 0; width: calc(var(--sliver) - var(--gutter)); }
 .col[data-first] .lane-was { display: none; }
 
 /* On a phone the followed band carries its name under its figure and its large cover */
 @container (max-width: 999.9px) {
-  .lane-broad { --figure: 0rem; --icon: 0rem; --side: min(calc(var(--lane) - 3.25rem), 27cqw); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: start; padding-block: 0.3125rem 0.25rem; }
+  .lane-broad { --under: 3.25rem; --figure: 0rem; --icon: 0rem; --side: min(calc(var(--lane) - var(--under)), 27cqw); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: start; padding-block: 0.3125rem 0.25rem; }
   .lane-broad .lane-rank { font-size: min(calc(var(--lane) * 0.56), 5rem); line-height: 0.86; }
   .lane-broad .lane-picture { grid-area: 1 / 2; align-items: flex-start; }
   .lane-broad .lane-text { grid-area: 2 / 1 / auto / span 2; }
-  .lane-broad .lane-name { --room: calc(var(--flat) - 0.75rem); --most: 2.375rem; --two: 1.25rem; }
+  .lane-broad:has(.lane-note) { --under: 4.25rem; }
+  .lane-broad.lane-long { --under: 5rem; }
+  .lane-broad .lane-name { --room: calc(var(--flat) - 0.75rem); --most: 2.375rem; --two: 1.25rem; --three: 1.125rem; -webkit-line-clamp: 3; }
   .lane-broad .lane-was { font-size: 3rem; align-self: center; }
   .reel .lane { --icon: 0rem; }
   /* Then and now: last time is only a figure at the edge */
@@ -89,7 +94,7 @@
   .lane-was { display: none; }
   .lane-broad { --figure: min(calc(var(--lane) * 0.62), 7rem); }
   .lane-broad .lane-rank { font-size: calc(var(--lane) * 0.8); }
-  .lane-broad .lane-name { --most: min(4rem, calc(var(--lane) * 0.46)); --two: min(3rem, calc(var(--lane) * 0.36)); }
+  .lane-broad .lane-name { --most: min(4rem, calc(var(--lane) * 0.46)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.23); -webkit-line-clamp: 3; }
   .col-date { font-size: 1.75rem; }
 }
 
@@ -103,7 +108,7 @@
 .history-line { position: absolute; left: calc(var(--x) * 0.1%); top: -0.5rem; height: calc(var(--tall) + 1rem); width: 2px; margin-left: -1px; background: var(--foreground); outline: 1px solid var(--background); }
 .history-band input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .history-band:has(input:focus-visible) { outline: 3px solid var(--foreground); outline-offset: -3px; }
-.history-text { min-height: 3.75rem; max-width: 40rem; padding: 0.75rem var(--gutter) 0; font-size: 1.125rem; line-height: 1.4; }
+.history-text { min-height: 3.75rem; max-width: 48rem; text-wrap: pretty; padding: 0.75rem var(--gutter) 0; font-size: 1.125rem; line-height: 1.4; }
 .history-wide { display: none; }
 @container (min-width: 900px) { .history-narrow { display: none; } .history-wide { display: block; } .history-rank { font-size: 4rem; } .history-month { font-size: 1.0625rem; } }
 

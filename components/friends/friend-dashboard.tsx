@@ -82,7 +82,7 @@ export function FriendDashboard({ profile, friendshipStatus, artists, tracks, al
               <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">{profile.displayName}</h1>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3 [&_button]:rounded-full">
+          <div className="flex flex-wrap items-center gap-3">
             {profile.spotifyUserId && (
               <Button variant="outline" asChild>
                 <a href={`https://open.spotify.com/user/${encodeURIComponent(profile.spotifyUserId)}`} target="_blank" rel="noopener noreferrer">

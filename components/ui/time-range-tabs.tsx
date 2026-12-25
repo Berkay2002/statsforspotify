@@ -13,7 +13,7 @@ const ranges: { value: TimeRange; label: string }[] = [
 
 /** The three periods. Must sit inside a <Tabs>. */
 export function TimeRangeTabsList({ className }: { className?: string }) {
-  return <TabsList aria-label="Period" className={className}>{ranges.map((r) => <TabsTrigger key={r.value} value={r.value}>{r.label}</TabsTrigger>)}</TabsList>;
+  return <TabsList aria-label="Period" className={className}>{ranges.map((r) => <TabsTrigger key={r.value} value={r.value} aria-controls={undefined}>{r.label}</TabsTrigger>)}</TabsList>;
 }
 
 interface TimeRangeTabsProps {

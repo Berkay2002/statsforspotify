@@ -44,7 +44,7 @@ export function BandPicture({ dates, items, followed, depth = 10, eager }: { dat
                 const rank = item.places[i]!, lane = lanesAt[i][rank - 1], now = i === last;
                 const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(item.name), "--half": halfOf(item.name) } as CSSProperties;
                 return (
-                  <li key={item.id} value={rank} className={`lane ${ink(item)}${item === main ? " lane-broad" : ""}`} style={style}>
+                  <li key={item.id} value={rank} className={`lane ${ink(item)}${item === main ? " lane-broad" : ""}${widthOf(item.name) > 32 ? " lane-long" : ""}`} style={style}>
                     <span className="lane-rank" aria-hidden>{rank}</span>
                     <LaneText href={now ? item.href : undefined}>
                       <span className="lane-name" dir="auto" translate="no">{item.name}</span>

@@ -7,13 +7,7 @@ interface RankBadgeInlineProps {
   className?: string;
 }
 
-/**
- * Display inline rank change badge with color-coded indicators
- * - Green ↑N = improved (moved up in ranking)
- * - Red ↓N = declined (moved down in ranking)
- * - Blue "NEW" = new entry (no previous rank)
- * - Gray "—" = unchanged
- */
+/** How a rank changed, in words and an arrow: it needs no colour. */
 export default function RankBadgeInline({ 
   currentRank, 
   previousRank, 
@@ -23,7 +17,7 @@ export default function RankBadgeInline({
 
   if (movement === "new") {
     return (
-      <span className={cn("text-xs font-medium text-blue-600 dark:text-blue-400 ml-2", className)}>
+      <span className={cn("text-xs font-medium ml-2", className)}>
         NEW
       </span>
     );
@@ -40,12 +34,9 @@ export default function RankBadgeInline({
   // Improved or declined
   const isImprovement = movement === "improved";
   const arrow = isImprovement ? "↑" : "↓";
-  const colorClass = isImprovement
-    ? "text-green-600 dark:text-green-400" 
-    : "text-red-600 dark:text-red-400";
   
   return (
-    <span className={cn("text-xs font-medium ml-2", colorClass, className)}>
+    <span className={cn("text-xs font-medium ml-2", className)}>
       {arrow}{Math.abs(delta ?? 0)}
     </span>
   );

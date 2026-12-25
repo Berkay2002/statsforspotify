@@ -143,7 +143,7 @@ export default async function ProfilePage() {
     <div className="mx-auto max-w-3xl space-y-6 py-6">
       {/* Profile Card */}
       <Card className="overflow-hidden">
-        <div className="h-20 bg-linear-to-r from-[#1DB954]/20 to-surface/20" />
+        <div className="h-20 bg-linear-to-r from-surface to-surface" />
         <CardContent className="-mt-10 pb-6">
           <div className="flex flex-col sm:flex-row sm:items-start gap-4">
             <Avatar className="h-20 w-20 border-4 border-background">
@@ -160,7 +160,7 @@ export default async function ProfilePage() {
                 </div>
                 <Badge variant="secondary" className="gap-1.5">
                   {spotifyProfile ? (
-                    <><CheckCircle2 className="h-3.5 w-3.5 text-[#1DB954]" />Connected</>
+                    <><CheckCircle2 className="h-3.5 w-3.5" />Connected</>
                   ) : needsReconnect ? (
                     <a href="/auth/callback?action=login">Connect Spotify again</a>
                   ) : "Spotify is not answering"}

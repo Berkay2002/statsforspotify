@@ -5,7 +5,7 @@ import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Disc3, Ellipsis, House, Mic2, Moon, Music, Settings, Sun, UserPlus } from "lucide-react";
+import { AudioLines, Disc3, Ellipsis, House, Mic2, Moon, Music, Settings, Sun, UserPlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,7 @@ const tabs: Item[] = [
 ];
 
 const more: Item[] = [
+  { title: "Genres", icon: AudioLines, href: "/dashboard/genres" },
   { title: "Friends", icon: UserPlus, href: "/dashboard/friends" },
   { title: "Settings", icon: Settings, href: "/profile" },
 ];

@@ -108,7 +108,7 @@ function AlbumDetailPageContent() {
   const primaryArtistId = album.artists[0]?.id ?? "";
 
   return (
-    <div className="space-y-0 -mt-4 md:-mt-6 -mx-4 md:-mx-6 pb-6">
+    <div className="-mx-(--gutter)">
       <TimeRangeQueryTabs
         value={timeRange}
         leading={<StatsViewControls itemType="album" itemId={albumId} itemName={album.name} />}

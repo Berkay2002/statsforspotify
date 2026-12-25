@@ -96,7 +96,7 @@ export function AlbumsList({ albumsByTimeRange, userId, timeRange, leading }: Al
                     href={`https://open.spotify.com/album/${album.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#1DB954] hover:text-[#1ed760] transition-colors p-2"
+                    className="p-2"
                     title="Open on Spotify"
                   >
                     <SpotifyIcon />

@@ -15,9 +15,9 @@ export function RankingBadge({
     return (
       <Badge
         variant="default"
-        className={`bg-surface text-green-600 border-green-500/20 ${className || ""}`}
+        className={`bg-surface ${className || ""}`}
       >
-        🆕 New Entry
+        New
       </Badge>
     );
   }
@@ -26,9 +26,9 @@ export function RankingBadge({
     return (
       <Badge
         variant="outline"
-        className={`text-blue-600 border-blue-500/30 ${className || ""}`}
+        className={`${className || ""}`}
       >
-        ↩️ Re-entry
+        Back
       </Badge>
     );
   }
