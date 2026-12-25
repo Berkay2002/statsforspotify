@@ -177,7 +177,7 @@
 .spotify-credit { display: flex; align-items: center; gap: 0.625rem; }
 .spotify-credit a { display: flex; align-items: center; min-height: 2.75rem; color: #000; }
 .dark .spotify-credit a { color: #fff; }
-.spotify-credit svg { width: min(5.25rem, 21.6vw); min-width: 70px; height: auto; }
+.spotify-credit svg { width: min(5.25rem, 21.6vw); min-width: 70px; height: auto; overflow: visible; }
 .since { position: relative; }
 .since > .spotify-credit { position: absolute; z-index: 1; top: 0; right: var(--gutter); height: 2.5rem; }
 @media (max-width: 767.9px) { .since > .spotify-credit > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
