@@ -4,13 +4,13 @@
 .detail-head:has([data-long]) { grid-template-rows: auto; grid-template-areas: "name name" "picture rank" "facts facts" "actions actions" "tabs tabs"; }
 
 .detail-name { grid-area: name; padding-right: var(--gutter); }
-.detail-name h1 { --room: calc(100vw - var(--side) - var(--gutter) - 0.75rem); font: 400 clamp(1.75rem, max(min(calc(var(--room) / var(--len) * 2.2), 4rem), min(calc(var(--room) / var(--half) * 2.2), 3.5rem)), 4rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.detail-name h1 { --room: calc(100vw - var(--side) - var(--gutter) - 0.75rem); font: 400 clamp(1.75rem, max(min(calc(var(--room) / var(--len) * 2.2), 4rem), min(calc(var(--room) / var(--half) * 2.2), 4rem)), 4rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .detail-name[data-long] { padding: 0.5rem var(--gutter) 0.875rem; }
 .detail-name[data-long] h1 { --room: calc(100vw - 2 * var(--gutter)); font-size: clamp(2.25rem, max(min(calc(var(--room) / var(--len) * 2.2), 5rem), min(calc(var(--room) / var(--half) * 2.2), 3.25rem)), 5rem); }
 .detail-artist { display: inline-flex; align-items: center; min-height: 2.75rem; font: 400 var(--line) / 1.05 var(--font-poster); overflow-wrap: anywhere; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
 
 /* In the ink of its band */
-.detail-rank { grid-area: rank; padding: 0.375rem var(--gutter) 0 0; font: 400 var(--line) / 1.1 var(--font-poster); color: var(--ink); overflow-wrap: anywhere; }
+.detail-rank { grid-area: rank; align-self: end; padding: 0.375rem var(--gutter) 0 0; font: 400 var(--line) / 1.1 var(--font-poster); color: var(--ink); overflow-wrap: anywhere; }
 .detail-rank b { font-weight: 400; }
 .detail-still { --ink: var(--foreground); }
 
@@ -72,13 +72,14 @@
 }
 
 @media (min-width: 768px) {
-  .detail-head, .detail-head:has([data-long]) { --side: min(40vw, 40rem); --line: clamp(1.875rem, 2.8vw, 2.75rem); grid-template-columns: minmax(0, 1fr) var(--side); grid-template-rows: auto auto auto auto 1fr; grid-template-areas: "name picture" "rank picture" "facts picture" "actions picture" "tabs picture"; column-gap: 2.5rem; }
+  .detail-head, .detail-head:has([data-long]) { --side: min(40vw, 40rem); --line: clamp(1.875rem, 2.8vw, 2.75rem); grid-template-columns: minmax(0, 1fr) var(--side); grid-template-rows: auto auto 2fr auto 3fr; grid-template-areas: "name picture" "rank picture" "facts picture" "actions picture" "tabs picture"; column-gap: 2.5rem; }
   .detail-name, .detail-name[data-long] { padding: 1.5rem 0 0 var(--gutter); }
-  .detail-name h1, .detail-name[data-long] h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(3rem, max(min(calc(var(--room) / var(--len) * 2.2), 10rem), min(calc(var(--room) / var(--half) * 2.2), 6.5rem)), 10rem); }
+  .detail-name h1, .detail-name[data-long] h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(3rem, max(min(calc(var(--room) / var(--len) * 2.2), 13rem), min(calc(var(--room) / var(--half) * 2.2), 9vw, 8.5rem)), 13rem); }
   .detail-artist { margin-top: 0.375rem; }
-  .detail-rank { padding: 0.875rem 0 0 var(--gutter); font-size: clamp(2.25rem, 4.6vw, 4.5rem); }
+  .detail-rank { padding: clamp(0.875rem, 2vw, 2.25rem) 0 0 var(--gutter); font-size: clamp(2.25rem, 5.2vw, 6rem); }
   .detail-actions { padding: 1.5rem 0 0 var(--gutter); }
-  .detail-actions .button-icon { min-width: min(11rem, 17vw); min-height: 3.5rem; margin-right: 0.5rem; }
+  .detail-actions .button-icon { min-width: clamp(8rem, 13.6vw, 15rem); min-height: clamp(3.5rem, 4.4vw, 5rem); margin-right: 0.5rem; font-size: clamp(1.25rem, 1.7vw, 1.75rem); }
+  .detail-follow { font-size: clamp(1.125rem, 1.5vw, 1.5rem); }
   .detail-tabs { gap: 0 2rem; padding: 1.5rem 0 0 var(--gutter); }
   .detail-tabs .tab-label { max-width: 16rem; }
   .detail-band .history-month { font-size: 1.5rem; }
