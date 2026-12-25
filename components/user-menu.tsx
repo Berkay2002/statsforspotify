@@ -40,7 +40,7 @@ export function UserMenu({ user }: { user: UserInfo }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {user.email && <p className="menu-text">{user.email}</p>}
-        <DropdownMenuItem asChild><Link href="/profile"><Settings /> Profile and settings</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href="/profile"><Settings /> Settings</Link></DropdownMenuItem>
         {isAway && <DropdownMenuItem onSelect={bringBack}><AudioLines /> Show what’s playing</DropdownMenuItem>}
         <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setTheme(isDarkTheme ? "light" : "dark"); }}>
           {isDarkTheme ? <Sun /> : <Moon />} {isDarkTheme ? "Light mode" : "Dark mode"}

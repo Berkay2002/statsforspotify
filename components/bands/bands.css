@@ -66,7 +66,6 @@
   --side: max(var(--small), min(var(--full), calc(var(--free) - var(--wide) - var(--gap))));
 }
 .lane-broad .lane-name { font-size: var(--size); }
-.bands-calm .lane-broad { --least: min(1.1875rem, 5.2cqw); }
 .lane-note { display: flex; align-items: baseline; gap: 0.6em; min-width: 0; font: 400 min(1rem, 4.6cqw)/1.15 var(--font-poster); }
 /* Below the ten: only the figure, or that it is out, and the name */
 .lane-lower:not(.lane-broad) .lane-name { --most: 1.25rem; -webkit-line-clamp: 1; }
@@ -96,6 +95,8 @@
 /* One date only: it starts at the margin */
 .pan:has(> .col[data-first][data-last]) { --pitch: 100cqw; --flat: calc(100cqw - var(--gutter)); }
 .pan .col[data-first][data-last] :is(.lane, .col-date) { left: var(--gutter); }
+@container (width < 62.5rem) { .col[data-first][data-last] .lane-name { --most: calc(var(--lane) * 0.54); } .col[data-first][data-last] .lane-broad { --least: calc(var(--one) * 0.54); } }
+@container (37.5rem <= width < 62.5rem) { .col[data-first][data-last] .lane-broad { --most: 4rem; --big: min(calc((var(--lane) - var(--under)) * 1.1), 9rem); } }
 .lane-was { position: absolute; right: 0; width: calc(var(--sliver) - var(--gutter)); }
 .col[data-first] .lane-was { display: none; }
 
@@ -142,15 +143,14 @@
   .since .pan { --pitch: 58cqw; }
   .lane { --figure: 3rem; }
   .lane-rank { font-size: min(calc(var(--lane) * 0.66), 3rem); }
-  .lane-name { --most: min(2.25rem, calc(var(--lane) * 0.5)); --two: 1.375rem; }
+  .lane-name { --most: min(2.75rem, calc(var(--lane) * 0.6)); --two: 1.375rem; }
   .lane-note { font-size: 1.1875rem; }
-  .lane:has(.lane-by) .lane-name { --most: min(2.25rem, calc(var(--lane) * 0.5), calc((var(--lane) - 1.5rem) / 1.2)); --two: min(1.375rem, calc((var(--lane) - 1.5rem) / 2.6)); }
+  .lane:has(.lane-by) .lane-name { --most: min(2.75rem, calc((var(--lane) - 1.5rem) / 1.2)); --two: min(1.375rem, calc((var(--lane) - 1.5rem) / 2.6)); }
   .lane-lower:not(.lane-broad) .lane-name { --most: 1.5rem; }
   .lane-broad .lane-note { font-size: min(1.75rem, calc(var(--lane) * 0.24)); }
   .lane-was { display: none; }
-  .lane-broad { --figure: min(calc(var(--lane) * 0.7), 8rem, calc(var(--flat) * 0.2)); --gap: 0.75rem; --least: min(2.25rem, calc(var(--one) * 0.5)); --most: min(5.5rem, calc(var(--lane) * 0.62)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.25); }
-  .lane-broad:has(.lane-by) { --least: min(2.25rem, calc(var(--one) * 0.5), calc((var(--one) - 1.5rem) / 1.2)); --two: min(3rem, calc(var(--lane) * 0.29)); --three: 0rem; }
-  .bands-calm .lane-broad { --least: 1.75rem; }
+  .lane-broad { --figure: min(calc(var(--lane) * 0.7), 8rem, calc(var(--flat) * 0.2)); --gap: 0.75rem; --least: min(2.75rem, calc(var(--one) * 0.6)); --most: min(5.5rem, calc(var(--lane) * 0.62)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.25); }
+  .lane-broad:has(.lane-by) { --least: min(2.75rem, calc((var(--one) - 1.5rem) / 1.2)); --two: min(3rem, calc(var(--lane) * 0.29)); --three: 0rem; }
   /* On the first date there is no cover */
   .col[data-first]:not([data-last]) .lane-broad { --beside-full: calc(var(--free) - 1.25rem); --beside-small: var(--beside-full); }
   .lane-broad.lane-tens { --figure: min(calc(var(--lane) * 0.85), 10rem, calc(var(--flat) * 0.32)); }
@@ -169,11 +169,16 @@
 .bands-both { container-type: inline-size; }
 .bands-wide { display: none; }
 .bands-calm .col:not([data-last]) :is(span.lane-text, a.lane-text > *) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-.bands-calm .lane:not(.lane-broad) .lane-name { font-size: min(1.1875rem, 5.2cqw); line-height: 1.1; }
+.bands-calm .lane { --same: min(1.3125rem, 5.5cqw); }
+.bands-calm .lane:not(.lane-broad) .lane-name { font-size: var(--same); line-height: 1.1; }
+.bands-calm .lane.lane-broad { --least: var(--same); }
+@container (37.5rem <= width < 62.5rem) { .bands-calm .lane { --same: min(1.75rem, 3.6cqw); } }
 @container (width < 62.5rem) { .bands-calm .lane:not(.lane-broad) .lane-note:has(.lane-by) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
 @container (width >= 62.5rem) {
   .bands-calm .pan { --pitch: 88cqw; }
-  .bands-calm .lane:not(.lane-broad) .lane-name { font-size: 1.75rem; -webkit-line-clamp: 1; }
+  .bands-calm .lane { --same: min(2.5rem, 2.8cqw); }
+  .bands-calm .lane:has(.lane-by) { --same: min(2.5rem, 2.8cqw, calc((var(--one) - 1.5rem) / 1.2)); }
+  .bands-calm .lane:not(.lane-broad) .lane-name { -webkit-line-clamp: 1; }
 }
 @container (width >= 62.5rem) { .bands-narrow { display: none; } .bands-wide { display: block; } }
 
@@ -262,4 +267,15 @@
   .rank-row-by { font-size: 1.0625rem; }
   .more-rows summary { gap: 1rem; min-height: 5.5rem; padding-left: 4.125rem; font-size: 2.5rem; }
   .more-rows summary svg { width: 3.75rem; height: 2.75rem; }
+  .since > .bands:has(.col[data-first][data-last]) { --h: 56rem; } /* nothing but names: the lanes, and the names with them, grow */
 }
+
+/* Number 11 and on under the ten: never larger than the names and figures in the lanes above */
+.page-part .rank-row { --most: min(1.3125rem, 5.5cqw); --least: min(1.3125rem, 5.5cqw); }
+.page-part .rank-row-rank { font-size: 2rem; }
+.page-part .more-rows summary { font-size: 1.3125rem; }
+@container rows (width < 37.5rem) { .since:has(.col[data-first][data-last]) ~ .page-part .rank-row { --most: min(1.625rem, 6.6cqw); } } /* there the lanes have the whole width, and larger names */
+@container rows (37.5rem <= width < 62.5rem) { .page-part .rank-row { --most: min(1.75rem, 3.5cqw); } }
+@container rows (width >= 62.5rem) { .page-part .rank-row { --most: min(2.25rem, 2.6cqw); --least: 1.5rem; } .page-part .rank-row:has(.rank-row-by) { --most: min(2rem, 2.6cqw); } .page-part .rank-row-rank { font-size: 2.5rem; } }
+@media (min-width: 768px) { .page-part .more-rows summary { font-size: 1.75rem; } }
+@media (min-width: 62.5rem) { .page-part .more-rows summary { font-size: 2.25rem; } }
