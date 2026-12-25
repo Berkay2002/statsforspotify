@@ -21,6 +21,8 @@
   --pitch: calc(100cqw - var(--sliver)); --flat: calc((1 - var(--cross)) * var(--pitch));
   /* The ten keep their size, and the rows below them are added. Those can be pressed too, so they are never under 44 px. */
   --tall: calc(var(--h) * (1 + var(--below) / var(--ranks)));
+  /* An ordinary lane, and the cover in it */
+  --one: calc(var(--tall) / (var(--ranks) + var(--below))); --cap: 24cqw; --small: min(calc(var(--one) - 0.004 * var(--tall)), var(--cap));
   position: relative; width: calc(var(--pitch) * var(--n)); height: calc(var(--date-row) + var(--tall));
   margin-left: calc(100cqw - min(2, var(--n)) * var(--pitch));
 }
@@ -36,7 +38,7 @@
 .col-date { position: absolute; left: calc(var(--cross) * 100%); height: var(--date-row); display: flex; align-items: center; font: 400 min(1.5rem, 6.4cqw)/1 var(--font-poster); white-space: nowrap; }
 .col-list { position: absolute; inset: var(--date-row) 0 auto; height: var(--tall); }
 .lane {
-  --lane: calc(var(--share) * var(--tall)); --side: min(calc(var(--lane) - 0.004 * var(--tall)), 24cqw); --figure: 1.875rem; --icon: 0rem; --line: 0rem;
+  --lane: calc(var(--share) * var(--tall)); --full: calc(var(--lane) - 0.004 * var(--tall)); --side: min(var(--full), var(--cap)); --figure: 2.125rem; --icon: 0rem; --line: 0rem;
   position: absolute; right: 0; left: calc(var(--cross) * 100%); top: calc(var(--top) * 100%); height: calc(var(--share) * 100% - 0.4%);
   display: grid; grid-template-columns: var(--figure) minmax(0, 1fr) auto; align-items: center; color: var(--on-ink);
 }
@@ -50,6 +52,21 @@
   /* One line when that is large enough, otherwise two */
   font: 400 max(min(0.8125rem, 5.6vw), min(var(--most), max(calc(var(--room) / var(--len) / 0.43), min(var(--two), calc(var(--room) / var(--half) / 0.43)), min(var(--three), calc(var(--room) / var(--len) / 0.16)))))/1.16 var(--font-poster); margin-block: -0.06em; /* high enough for the tail of a y: in a padding the cut third line would show */
 }
+/* The name of the one that is followed, in every picture. It is never smaller than the other names (--least), never breaks a word, and gets its room before the cover:
+   beside a cover that fills the band it is as large as it can be, up to --most; when that is less than --good the cover gives way, down to the size of the others.
+   Each layout only says how wide name and cover are together (--free), and how large the words may be on one, two and three lines (--most, --two, --three). */
+.lane-broad {
+  --least: 1.5rem; --good: min(calc(var(--least) * 1.3), max(var(--least), var(--two))); --gap: 0.5rem; --free: calc(var(--flat) - var(--figure));
+  --beside-full: calc(var(--free) - var(--full) - var(--gap)); --beside-small: calc(var(--free) - var(--small) - var(--gap));
+  --fit-full: max(calc(var(--beside-full) / var(--len) / 0.43), min(var(--two), calc(var(--beside-full) / var(--half) / 0.43)), min(var(--three), calc(var(--beside-full) / var(--len) / 0.16), calc(var(--beside-full) / var(--word) / 0.43)));
+  --fit-small: max(calc(var(--beside-small) / var(--len) / 0.43), min(var(--two), calc(var(--beside-small) / var(--half) / 0.43)), min(var(--three), calc(var(--beside-small) / var(--len) / 0.16), calc(var(--beside-small) / var(--word) / 0.43)));
+  --size: max(min(0.8125rem, 5.6vw), var(--least), min(var(--most), max(var(--fit-full), min(var(--good), var(--fit-small)))));
+  /* It stands on one line when the cover then keeps most of its size, and otherwise takes the width of its longer half */
+  --long: calc(var(--len) * 0.43 * var(--size)); --wide: max(calc(var(--half) * 0.43 * var(--size)), calc(var(--long) - 999 * max(0px, var(--long) - (var(--free) - max(var(--small), 0.85 * var(--full)) - var(--gap)))));
+  --side: max(var(--small), min(var(--full), calc(var(--free) - var(--wide) - var(--gap))));
+}
+.lane-broad .lane-name { font-size: var(--size); }
+.bands-calm .lane-broad { --least: min(1.1875rem, 5.2cqw); }
 .lane-note { display: flex; align-items: baseline; gap: 0.6em; min-width: 0; font: 400 min(1rem, 4.6cqw)/1.15 var(--font-poster); }
 /* Below the ten: only the figure, or that it is out, and the name */
 .lane-lower:not(.lane-broad) .lane-name { --most: 1.25rem; -webkit-line-clamp: 1; }
@@ -87,27 +104,27 @@
 
 /* On a phone the followed band carries its name under its figure and its large cover */
 @container (width < 62.5rem) {
-  .lane-broad { --under: 3.25rem; --figure: 0rem; --icon: 0rem; --side: min(calc(var(--lane) - var(--under)), 27cqw); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: start; padding-bottom: 0.25rem; }
-  .lane-broad .lane-rank { font-size: min(calc((var(--lane) - var(--under)) * 1.2), 5rem); line-height: 0.86; padding-top: 0.3125rem; }
+  .lane-broad { --under: 3.25rem; --figure: 0rem; --most: 2.375rem; --two: 1.25rem; --three: 0rem; --beside-full: calc(var(--flat) - 0.75rem); --beside-small: var(--beside-full); --big: min(calc((var(--lane) - var(--under) - 0.5625rem) / 0.74), 5rem, calc(var(--flat) * 0.5)); --side: min(calc(var(--lane) - var(--under)), 27cqw); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: start; padding-bottom: 0.25rem; }
+  .lane-broad .lane-rank { font-size: var(--big); line-height: 0.86; padding-top: 0.3125rem; }
   .lane-broad .lane-rank { grid-area: 1 / 1; }
   .lane-broad .lane-picture { grid-area: 1 / 2; align-items: flex-start; }
   .lane-broad .lane-text { grid-area: 1 / 1 / 3 / 3; justify-content: flex-end; } /* the whole band is the link */
   .lane-broad:has(.lane-by) { --under: 4.25rem; }
   /* What happened stands beside the figure, so that the cover can be the largest */
   .lane-broad .lane-note:not(:has(.lane-by)) { position: absolute; top: 0; left: 4.125rem; height: calc(var(--lane) - var(--under)); align-items: flex-end; font-size: min(1.5rem, 6.4cqw); }
-  .lane-broad.lane-long { --under: 4.375rem; }
-  .lane-broad .lane-name { --room: calc(var(--flat) - 0.75rem); --most: 2.375rem; --two: 1.25rem; --three: 1.125rem; -webkit-line-clamp: 3; }
+  .lane-broad.lane-long { --under: 4.625rem; --three: 1.1875rem; }
+  .lane-broad.lane-long:has(.lane-by) { --under: 5.75rem; }
+  .lane-broad .lane-name { -webkit-line-clamp: 3; }
   .lane-broad .lane-was { font-size: 3rem; align-self: start; } /* behind the cover while that is shown */
   /* Then and now: last time is only a figure at the edge */
   .col[data-first]:not([data-last]) :is(.lane-text, .lane-picture) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 }
 /* A song also has its artist, and its name may need two lines */
-@media (max-width: 767px) { .since .bands:has(.lane-by) { --h: 48rem; } }
+@container (width < 62.5rem) { .bands-both .bands:has(.lane-by), .since > .bands:has(.lane-by) { --h: 48rem; } }
 /* A followed band that has not moved fills its height: its figure, and beside that its cover */
 @container (width < 37.5rem) {
   .bands[data-still] .lane-broad { --big: min(calc((var(--lane) - var(--under)) * 1.1), 9rem, calc(var(--flat) * 0.6)); --side: min(calc(var(--lane) - var(--under)), 46cqw, calc(var(--flat) - 0.52 * var(--big))); }
   .bands[data-still] .lane-broad.lane-tens { --side: min(calc(var(--lane) - var(--under)), calc(var(--flat) - 0.92 * var(--big))); }
-  .bands[data-still] .lane-broad .lane-rank { font-size: var(--big); }
 }
 /* Text twice as large on a phone: the names need the room of the covers, and Spotify's mark, under the figure, is still the way to Spotify */
 @container (max-width: 15rem) {
@@ -119,16 +136,16 @@
   .lane:not(.lane-broad) .lane-link .spotify-icon { display: block; }
 }
 @container (width < 37.5rem) { .lane:not(.lane-broad) .lane-by { font-size: min(1rem, 3.5cqw); } }
+/* A tablet has room for the name beside the cover, which then fills the band */
 @container (37.5rem <= width < 62.5rem) {
-  .lane-broad { --side: calc(var(--lane) - 0.004 * var(--tall)); padding-bottom: 0; }
-  .lane-broad .lane-picture { grid-area: 1 / 2 / 3 / 3; }
-  .lane-broad .lane-text { grid-area: 1 / 1 / 3 / 2; padding-bottom: 0.375rem; }
-  .lane-broad .lane-name { --room: calc(var(--flat) - var(--side) - 3rem); }
+  .lane-broad:not(.lane-long) { --free: var(--flat); --gap: 0.75rem; --beside-full: calc(var(--free) - var(--full) - var(--gap)); --beside-small: calc(var(--free) - var(--small) - var(--gap)); --side: max(var(--small), min(var(--full), calc(var(--free) - var(--wide) - var(--gap)))); padding-bottom: 0; }
+  .lane-broad:not(.lane-long) .lane-picture { grid-area: 1 / 2 / 3 / 3; }
+  .lane-broad:not(.lane-long) .lane-text { grid-area: 1 / 1 / 3 / 2; padding-bottom: 0.375rem; }
 }
 @container (width >= 62.5rem) {
-  .pan { --pitch: 50cqw; }
+  .pan { --pitch: 50cqw; --cap: calc(var(--flat) * 0.36); }
   .since .pan { --pitch: 58cqw; }
-  .lane { --figure: 3rem; --side: min(calc(var(--lane) - 0.004 * var(--tall)), calc(var(--flat) * 0.36)); }
+  .lane { --figure: 3rem; }
   .lane-rank { font-size: min(calc(var(--lane) * 0.66), 3rem); }
   .lane-name { --most: min(2.25rem, calc(var(--lane) * 0.5)); --two: 1.375rem; }
   .lane-note { font-size: 1.1875rem; }
@@ -136,12 +153,16 @@
   .lane-lower:not(.lane-broad) .lane-name { --most: 1.5rem; }
   .lane-broad .lane-note { font-size: min(1.75rem, calc(var(--lane) * 0.24)); }
   .lane-was { display: none; }
-  .lane-broad { --figure: min(calc(var(--lane) * 0.7), 8rem, calc(var(--flat) * 0.2)); }
+  .lane-broad { --figure: min(calc(var(--lane) * 0.7), 8rem, calc(var(--flat) * 0.2)); --gap: 0.75rem; --least: min(2.25rem, calc(var(--one) * 0.5)); --most: min(5.5rem, calc(var(--lane) * 0.62)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.25); }
+  .lane-broad:has(.lane-by) { --least: min(2.25rem, calc(var(--one) * 0.5), calc((var(--one) - 1.5rem) / 1.2)); --two: min(3rem, calc(var(--lane) * 0.29)); --three: 0rem; }
+  .bands-calm .lane-broad { --least: 1.75rem; }
+  /* On the first date there is no cover */
+  .col[data-first]:not([data-last]) .lane-broad { --beside-full: calc(var(--free) - 1.25rem); --beside-small: var(--beside-full); }
   .lane-broad.lane-tens { --figure: min(calc(var(--lane) * 0.85), 10rem, calc(var(--flat) * 0.32)); }
   .lane-broad.lane-out { --figure: min(calc(var(--lane) * 1.2), calc(var(--flat) * 0.45)); }
   .lane-broad .lane-rank { font-size: min(calc(var(--lane) * 0.8), 11rem, calc(var(--flat) * 0.32)); }
-  .lane-broad .lane-name { --most: min(5.5rem, calc(var(--lane) * 0.62)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.23); -webkit-line-clamp: 3; }
-  .lane-broad:has(.lane-by) .lane-name { --two: min(3rem, calc(var(--lane) * 0.29)); -webkit-line-clamp: 2; } /* its artist stands under it */
+  .lane-broad .lane-name { -webkit-line-clamp: 3; }
+  .lane-broad:has(.lane-by) .lane-name { -webkit-line-clamp: 2; } /* its artist stands under it */
   .col-date { font-size: 1.75rem; }
   /* One date only: the cover comes first, beside its name, and the band is free to run on */
   .pan .col[data-first][data-last] .lane { left: 0; grid-template-columns: auto calc(var(--figure) + 1.25rem) minmax(0, 1fr); }

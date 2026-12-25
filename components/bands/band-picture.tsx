@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { Cover } from "./cover";
 import { SpotifyIcon } from "@/components/spotify-logo";
-import { bandPath, BROAD, BROAD_STILL, calm, chooseInks, halfOf, lanes, LOWER, RESTLESS, restless, rowsOf, widthOf, type Lane, type Placed } from "@/lib/stats/bands";
+import { bandPath, BROAD, BROAD_STILL, calm, chooseInks, halfOf, lanes, LOWER, RESTLESS, restless, rowsOf, widthOf, wordOf, type Lane, type Placed } from "@/lib/stats/bands";
 
 /** With one place per date, oldest first. */
 export interface BandItem extends Placed {
@@ -75,7 +75,7 @@ export function BandColumns({ dates, items, inks, rows, depth, calm, eager, onFo
           const rank = item.places[i], lane = rows.laneOf(item)[i]!, now = i === last, main = item === inks.main && (now || !calm), lower = rows.rowOf(item)[i]! >= depth;
           // Whoever has no band to come from says why, but not one after the other
           const arrived = !item.by && (calm ? item.places[0] == null && fresh <= 3 : rows.rowOf(item)[0] === undefined), press = onFollow && rows.rowOf(item)[last] !== undefined ? () => onFollow(item.id) : undefined;
-          const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(item.name), "--half": halfOf(item.name) } as CSSProperties;
+          const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(item.name), "--half": halfOf(item.name), "--word": wordOf(item.name) } as CSSProperties;
           const cover = <Cover src={item.imageUrl} eager={eager} sizes={main ? "220px" : "80px"} />;
           const text = (
             <>
@@ -129,7 +129,7 @@ function CalmPicture({ followed, depth = 10, ...columns }: PictureProps) {
   const rowOf = (item: BandItem) => [at.get(item.id)![0] && item.places[0]! - 1, item.places[1]! - 1];
   return (
     <Frame calm dates={dates.length} still={still} below={below * LOWER} high={inks.main ? (still ? BROAD_STILL : BROAD) : 1} depth={depth}>
-      <BandShapes inks={inks} dates={dates.length} laneOf={(item) => { const [then, now] = laneOf(item); return [then ?? now, now]; }} floor={floor} widths={[5.4, 10.4, 19]} keep={CALM} lane={Math.min(...floor.map(({ height }) => height))} />
+      <BandShapes inks={inks} dates={dates.length} laneOf={laneOf} floor={floor} widths={[5.4, 10.4, 19]} keep={CALM} lane={Math.min(...floor.map(({ height }) => height))} />
       <BandColumns {...columns} calm items={items} inks={inks} rows={{ laneOf, rowOf }} depth={Infinity} />
     </Frame>
   );

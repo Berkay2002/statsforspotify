@@ -66,3 +66,13 @@ test("the shared hero opens the friend's artist history and uses friend wording"
   assert.ok(html.includes("Their #1 Artist"));
   assert.ok(!html.includes("Your #1 Artist"));
 });
+
+function renderedDetailLinks(component: React.ReactNode) {
+  const html = renderToStaticMarkup(component).replaceAll("&amp;", "&");
+  return [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+}
+
+test("the hero opens the artist in the selected range", () => {
+  for (const range of ["short_term", "medium_term", "long_term"] as const)
+    assert.deepEqual(renderedDetailLinks(<HeroBanner artist={overviewArtist} timeRange={range} />), [`/dashboard/artists/artist-one?time_range=${range}`]);
+});

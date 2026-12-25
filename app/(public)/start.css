@@ -8,22 +8,32 @@
 .hero-button { justify-content: center; width: min(77.5vw, 24rem); min-height: 3.5rem; margin: 1.75rem 0 1.25rem; padding: 0.5rem; font: 400 min(1.4375rem, max(6vw, 1.125rem))/1.1 var(--font-sans); }
 
 /* --h is what is left of the screen. The first date takes --from of the width, and the crossing the --cross part of a --pitch. */
-.first-screen .bands { --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); flex: 1 0 19rem; container-type: size; }
-.first-screen .pan { --from: min(calc(var(--gutter) + 1.75rem), 11.4cqw); --pitch: calc(100cqw - var(--from)); margin-left: calc(var(--from) - var(--pitch)); }
+.first-screen .bands { --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); flex: 1 0 max(19rem, var(--date-row) + max(11 * var(--press), var(--ranks) * var(--press-least))); --press: 0px; --press-least: 0px; container-type: size; }
+@media (max-width: 999.9px), (pointer: coarse) { .first-screen .bands { --press: 46px; --press-least: 42.5px; } } /* 44 px without the gap, and 40 when the one that is followed is broader still; below the screen if need be */
+.first-screen .pan { --cap: 26cqw; --from: min(calc(var(--gutter) + 1.75rem), 11.4cqw); --pitch: calc(100cqw - var(--from)); margin-left: calc(var(--from) - var(--pitch)); }
 .first-screen .pan .col[data-first] :is(.lane, .col-date) { left: calc(var(--pitch) - var(--from) + var(--gutter)); }
 .first-screen .col[data-last] { right: calc(var(--from) + var(--pitch) - 100cqw); width: auto; }
 .first-screen .col[data-last] .lane { left: calc(var(--cross) * var(--pitch)); }
 .first-screen .col[data-last] .col-date { left: auto; right: var(--gutter); }
 
 /* Every lane has the same columns, also the broad one: figure, name, and a square picture that fills the lane out to the edge of the screen */
-.first-screen .lane { --figure: min(1.625rem, 8.2cqw); --icon: 0rem; --side: min(calc(var(--lane) - 0.004 * var(--tall)), 26cqw); padding: 0 0 0 min(0.9375rem, 4.7cqw); grid-template: minmax(0, 1fr) / var(--figure) minmax(0, 1fr) auto; align-items: center; }
+.first-screen .lane { --figure: min(1.75rem, 8.8cqw); --before: min(0.8125rem, 4.1cqw); padding: 0 0 0 var(--before); grid-template: minmax(0, 1fr) / var(--figure) minmax(0, 1fr) auto; align-items: center; }
 .first-screen .lane :is(.lane-rank, .lane-text, .lane-picture) { grid-area: auto; }
 .first-screen .col[data-first] .lane { padding-left: 0; }
 .first-screen .lane-text { justify-content: center; padding-right: 0; }
-.first-screen .lane-rank { font-size: min(1.625rem, calc(var(--lane) * 0.62)); line-height: 1; }
+.first-screen .lane-rank { font-size: min(1.625rem, calc(var(--lane) * 0.62), calc((var(--figure) - 8px) / 0.75)); line-height: 1; } /* two figures are 0.71 of their height wide, one 0.45 */
 .first-screen .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.75rem, 8.8cqw)); --most: min(1.4375rem, calc(var(--lane) * 0.58)); --two: 0rem; --three: 0rem; }
-.first-screen .lane-broad .lane-rank { font-size: min(2.25rem, calc(var(--lane) * 0.62)); }
-.first-screen .lane-broad .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.25rem, 6.2cqw)); --most: min(1.625rem, calc(var(--lane) * 0.5)); --two: min(1.375rem, calc(var(--lane) * 0.32)); }
+.first-screen .lane-broad .lane-rank { font-size: min(2.25rem, calc(var(--lane) * 0.62), calc((var(--figure) - 8px) / 0.46)); }
+.first-screen .lane-broad.lane-tens .lane-rank { font-size: min(2.25rem, calc(var(--lane) * 0.62), calc((var(--figure) - 8px) / 0.75)); }
+/* On a phone the followed name is as large as the others and its cover fills the band, as in the picture the owner chose; with more room it grows */
+.first-screen .lane-broad {
+  --free: calc(var(--flat) - var(--before) - var(--figure)); --gap: 0.5rem; --beside-full: calc(var(--free) - var(--full) - var(--gap)); --beside-small: calc(var(--free) - var(--small) - var(--gap));
+  --least: min(1.4375rem, calc(var(--one) * 0.58)); --good: var(--least); --most: var(--least); --two: calc(var(--lane) * 0.3); --three: 0rem;
+  --side: max(var(--small), min(var(--full), calc(var(--free) - var(--wide) - var(--gap))));
+}
+.first-screen .lane-broad.lane-tens { --figure: min(2.125rem, 10.5cqw); }
+.first-screen .lane-broad .lane-name { -webkit-line-clamp: 2; }
+.first-screen .lane-broad .lane-text { padding-right: calc(var(--gap) / 2); } /* the other half is for a name that is wider than reckoned */
 .first-screen .lane .lane-was { font-size: min(1.625rem, calc(var(--lane) * 0.62)); align-self: center; }
 .first-screen .lane-broad .lane-was { font-size: min(2.25rem, calc(var(--lane) * 0.62)); }
 .first-screen .lane-picture { align-items: center; }
@@ -31,6 +41,7 @@
 
 /* A low phone: the headline and the button give way so that all ten bands stay on the first screen */
 @media (max-width: 767px) and (max-height: 740px) {
+  .first-screen .bands { --press: 0px; }
   .hero-title > span { font-size: min(calc((100vw - 2 * var(--gutter)) / var(--fit)), max(9.5svh, 2.5rem)); }
   .hero-button { min-height: 3rem; margin: 1.125rem 0 0.75rem; }
 }
@@ -41,16 +52,25 @@
   .first-screen .bands { --date-row: 2.5rem; }
 }
 @media (min-width: 768px) and (max-height: 559px) { .hero-button { min-height: 3rem; margin: 1rem 0 0.75rem; font-size: 1.4375rem; } }
+/* With text twice as large on a phone no lane has room for its picture */
+@container (max-width: 15rem) { .first-screen .lane-broad { --full: 0rem; --small: 0rem; --side: 0rem; --least: min(1.4375rem, calc(var(--beside-small) / var(--half) / 0.4)); } .first-screen .lane-broad .cover { display: none; } .first-screen .lane-broad .lane-text { padding-right: 0; } }
+@container (width >= 37.5rem) {
+  .first-screen .lane { --figure: 3.25rem; }
+  .first-screen .lane-broad { --most: calc(var(--lane) * 0.48); --good: calc(var(--least) * 1.75); --gap: 1rem; }
+  .first-screen .lane-broad.lane-tens { --figure: 4.25rem; }
+  .first-screen .lane-broad .lane-rank, .first-screen .lane-broad.lane-tens .lane-rank { font-size: min(5rem, calc(var(--lane) * 0.62)); }
+}
 @container (width >= 62.5rem) {
   .first-screen .pan { --from: 27.8cqw; --pitch: 86.7cqw; --flat: 41cqw; }
-  .first-screen .lane { --figure: 4.25rem; padding-left: 3.125rem; }
-  .first-screen .col[data-first] .lane { --figure: 3.75rem; }
+  .first-screen .lane, .first-screen .lane-broad.lane-tens { --figure: 4.25rem; --before: 3.125rem; }
+  .first-screen .lane-broad { --least: min(1.75rem, calc(var(--one) * 0.6)); }
+  .first-screen .col[data-first] .lane, .first-screen .col[data-first] .lane-broad.lane-tens { --figure: 3.75rem; }
   .first-screen .lane-rank { font-size: min(1.875rem, calc(var(--lane) * 0.62)); }
   .first-screen .lane-name { --most: min(1.75rem, calc(var(--lane) * 0.6)); }
   .first-screen .col[data-first] .lane-name { --room: calc(27.8cqw - 7.5rem); }
   .first-screen .lane-broad .lane-rank { font-size: min(calc(var(--lane) * 0.72), 6.25rem); }
   .first-screen .lane-broad.lane-tens .lane-rank { font-size: min(calc(var(--lane) * 0.72), 3.75rem); }
-  .first-screen .lane-broad .lane-name { --most: calc(var(--lane) * 0.48); }
+  .first-screen .col[data-first] .lane-broad { --two: var(--least); --beside-full: calc(27.8cqw - 7.5rem); --beside-small: var(--beside-full); }
 }
 
 /* The top of the footer: what has to be said once */
