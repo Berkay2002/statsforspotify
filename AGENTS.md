@@ -18,25 +18,26 @@ scripts/stand-in/run.sh down
 
 `STAND_IN=2` in front of `run.sh` starts a separate copy; then also set `STAND_IN_PORT=4620` for `shoot.mjs`. Accounts: maja (a year of lists), first (first visit), empty, long (over a year), worst (long names, no pictures), expired, down (Spotify does not answer).
 
-Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, a production build against the stand-in, `shoot.mjs --check` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
+Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:player` if you touched the player, a production build against the stand-in, `shoot.mjs --check` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
 
 ## Do not edit
 
 - `lib/supabase/database.ts` and `supabase/schema/schema.sql`: written by a daily job from the database.
 - The rest of `supabase/`, and `scripts/ranking-storage/`: they run on real data. Change them only when that is the task.
+- The effect that runs when `components/ui/floating-player.tsx` goes away: it stops the music.
 
 ## The design: bands
 
 Every artist is a band of printed ink through time at the height of its rank. It crosses the others when it climbs, breaks when it is gone, and ends today with its cover.
 
 1. Ink means moved or followed. All else is unprinted (`--surface`): what stood still, a first visit.
-2. At most four inks in a view, for the largest moves. Bands are solid: nothing mixes where they cross. `chooseInks` does it. The strip "Your number ones" is the exception: every piece is printed, the same name keeps its ink, neighbours never share one, and the four inks repeat (`inkReigns`).
+2. At most four inks in a view, for the largest moves. Bands are solid: nothing mixes where they cross. `chooseInks` does it.
 3. One full band drawing per page. Only the overview has a second one, of the artist that is followed.
-4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes. Only "Your number ones" on a phone is thin, with the names above and below it.
+4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes. A steep bend keeps at least half of its breadth on a phone and 70 % on a computer (`bendOf`), and slants as far as the room beside the figures lets it: never an upright pillar. The start page's picture has the slope and the breadth of the one the owner chose. So tell `BandShapes` how wide a date is. The pictures change their layout at widths in rem, not px, so that large text gets the narrower one.
 5. A band means rank over time. None behind headings, none for decoration, and no small bends or bars as signs. Movement below the top ten is a word and a figure ("Up 3", "Down 1", "New", "Back") in the condensed type, as large as belongs to the name, and nothing where nothing moved.
-6. Bands run to the edge of the screen, and none is chopped off by the edge of its picture: it runs from a real row to a real row, below the ten if need be (`rowsOf`), or is cut straight on its own row. Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
+6. Bands run to the edge of the screen, and none is chopped off by the edge of its picture: it runs from a real row to a real row, below the ten if need be (`rowsOf`), or is cut straight on its own row. The more that has moved, the less is drawn: on a phone, and wherever `restless` says more than `RESTLESS`, today's ten are quiet whole lanes, and at most three bands come from their old rank over them (`calm`). Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
 7. Time runs forwards, left to right and with the scroll, and ends today.
-8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen. No name under one, nothing see-through over one.
+8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen, and are the link to Spotify: its logo stands once above the picture, not in the rows. No name under one, nothing see-through over one.
 9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge. Following someone is pressing their band, a real button; there is no select for it.
 10. A title is a name and one fact, and stands alone. Under it only what the law, Spotify or safety needs, or why something went wrong. Never say in words what the drawing beside it shows, and at most one fact under a name.
 11. Nothing pins, nothing moves by itself, and nothing fades into another drawing: bands are solid in every frame.
@@ -44,7 +45,7 @@ Every artist is a band of printed ink through time at the height of its rank. It
 13. On a phone the top bar keeps its width and stays solid. The floating bar is filled, stays clear of the bottom edge, and hides its labels while the page scrolls.
 14. Controls are words in the condensed type on a thick line, never filled grey boxes. Only the main action is filled. An action stands in one place per page: "Connect with Spotify" once, under the start page's headline.
 
-**The accent (`--accent`) is only for** the one main action in a view, the marker of the page you are on (on the list pages also of the period), and our mark. Not for errors (`--destructive`), links, or anything else.
+**The accent (`--accent`) is only for** the one main action in a view, the marker of the page you are on, and our mark. Not for errors (`--destructive`), links, or anything else.
 
 **Light and dark** follow the device until a person chooses. Every colour is written once, as `light-dark(day, night)`, and every page is finished in both.
 
@@ -58,22 +59,18 @@ Use these before you make anything new, and server components and CSS before Jav
 |---|---|
 | Colours, type, spacing | `app/globals.css` |
 | Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
-| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` its bands can be pressed; then and now `since-view.tsx` |
+| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` its bands can be pressed; it draws calmly by itself, and `WholePicture` never does; then and now `since-view.tsx` |
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
 | The start page's picture | `ExamplePicture` in `components/bands/example-picture.tsx`, its measures in `app/(public)/start.css` |
-| The same picture with time running down the page, a stop for each date | `BandsDown` in `components/bands/bands-down.tsx` |
-| Ink that follows the scroll up to a straight edge | `Printed` in `components/bands/printed.tsx`, round any picture nobody has to press |
+| The start page below its first screen | `app/(public)/below.tsx` and `below.css`, by themselves so that they can be replaced |
 | One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
-| Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest |
-| Top of a list page: large name and period, then who has been number one | `ListHeading` in `components/lists/list-heading.tsx`, `NumberOnes` in `components/lists/number-ones.tsx`, data from `lib/stats/number-ones.ts` |
+| Ranked row below the top ten | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">` |
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
 | Page heading with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx` |
 | Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx`; `LinkPending` in a link answers a tap at once while the next page is on its way |
-| The bar that shows and steers the person's own Spotify (nothing ever sounds from our page), and the dock that holds everything that floats | `lib/spotify/player-context.tsx`, `components/ui/floating-player.tsx`, `player.css`; put a new notice in `.dock` in `app/(protected)/layout.tsx` |
 | Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
 | Button, field, select, switch, radio, tabs, menu, dialog, toast, notice | `components/ui/` |
-| A setting: its answers or actions as large words | `Words` in `components/ui/words.tsx`, on a page `profile/setting.tsx` |
 | Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
 | Icons | `public/icon.svg`, then `node scripts/generate-icons.js` |
 

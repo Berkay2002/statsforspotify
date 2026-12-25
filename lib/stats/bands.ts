@@ -47,8 +47,27 @@ export function lanes(depth: number, broadRow?: number, much = BROAD, below = 0)
 
 const round = (n: number) => Math.round(n * 1000);
 
+/** What a bend has to keep of the band's breadth, in a picture `aspect` times as high as one date is wide. Its edges may reach `room` further than the crossing, both sides together. */
+export interface Bend { aspect: number; keep: number; room?: number }
+
+/**
+ * How a steep band bends. Its two edges are as far apart in height everywhere, so it would get thin: the edge that is outside the first turn starts `apart` before the other
+ * and ends as much before it, both measured in dates. What `room` cannot take makes the curves shorter, `wide`, and so steeper.
+ */
+export function bendOf(from: Lane, to: Lane, { aspect, keep, room = 0 }: Bend) {
+  const drop = Math.abs(to.top + to.height / 2 - from.top - from.height / 2) * aspect, least = Math.min(from.height, to.height) * aspect * keep, high = ((from.height + to.height) / 2) * aspect;
+  const width = (apart: number) => CROSSING - Math.max(0, apart - room);
+  let apart = 0;
+  for (let i = 0; i < 12; i++) { // each answer changes the width that is left for the curves, and so the next
+    const slope = (2 * drop) / width(apart) || 1e-9;
+    apart = (apart + Math.min(CROSSING * 0.5, Math.max(0, (least * Math.hypot(1, slope) - high) / slope))) / 2;
+  }
+  if (apart < 0.002) apart = 0;
+  return { apart, wide: width(apart), before: Math.min(apart, room) / 2 };
+}
+
 /** The outline of a band in a picture 1000 units high and 1000 wide per date, from its lane on each date. Without one it is cut. It comes in from before the first date when it was there then. */
-export function bandPath(places: (Lane | undefined)[]): string {
+export function bandPath(places: (Lane | undefined)[], bend: Bend = { aspect: 0, keep: 0 }): string {
   const at = (date: number) => [places[date]!.top, places[date]!.top + places[date]!.height - GAP];
   const pieces: string[] = [];
   for (let from = 0; from < places.length; from++) {
@@ -56,12 +75,15 @@ export function bandPath(places: (Lane | undefined)[]): string {
     let to = from;
     while (to + 1 < places.length && places[to + 1] !== undefined) to++;
     const run = Array.from({ length: to - from + 1 }, (_, i) => at(from + i));
-    const left = from ? from + CROSSING * 0.75 : -2, right = to === places.length - 1 ? to + 1 : to + 1.08, mid = CROSSING / 2;
+    const left = from ? from + CROSSING * 0.75 : -2, right = to === places.length - 1 ? to + 1 : to + 1.08;
     let upper = `M${round(left)} ${round(run[0][0])}`, lower = "";
     for (let i = 1; i < run.length; i++) {
-      const x = from + i, end = x + CROSSING;
-      upper += `H${round(x)}C${round(x + mid)} ${round(run[i - 1][0])} ${round(x + mid)} ${round(run[i][0])} ${round(end)} ${round(run[i][0])}`;
-      lower = `H${round(end)}C${round(x + mid)} ${round(run[i][1])} ${round(x + mid)} ${round(run[i - 1][1])} ${round(x)} ${round(run[i - 1][1])}` + lower;
+      const x = from + i, { apart, wide, before } = bendOf(places[x - 1]!, places[x]!, bend), rises = run[i][0] < run[i - 1][0];
+      // Where an edge starts and ends to bend, and its handles
+      const edge = (first: boolean) => { const a = x - before + (first ? 0 : apart); return [a, a + wide / 2, a + wide / 2, a + wide].map(round); };
+      const up = edge(rises), low = edge(!rises);
+      upper += `H${up[0]}C${up[1]} ${round(run[i - 1][0])} ${up[2]} ${round(run[i][0])} ${up[3]} ${round(run[i][0])}`;
+      lower = `H${low[3]}C${low[2]} ${round(run[i][1])} ${low[1]} ${round(run[i - 1][1])} ${low[0]} ${round(run[i - 1][1])}` + lower;
     }
     pieces.push(`${upper}H${round(right)}V${round(run.at(-1)![1])}${lower}H${round(left)}Z`);
     from = to;
@@ -83,6 +105,44 @@ export function chooseInks(items: Placed[], followed?: string): Map<string, numb
   const main = items.find((item) => item.id === followed);
   if (main && size(main) > 0) inks.set(main.id, 1);
   return inks;
+}
+
+/** On a computer, where both dates have names, more than so much between two lists is drawn calmly. In the stand-in a week apart is 3 at the most, nearly always, and a month or more is above it. */
+export const RESTLESS = 3;
+
+/** How much the unprinted bands do between two dates: every pair that crosses, and everyone who came into the ranks or left them. */
+export function restless(items: Placed[], depth: number, followed?: string): number {
+  const inks = chooseInks(items, followed), { at } = rowsOf(items, 2, depth, followed), plain = items.filter(({ id }) => !inks.has(id)).map(({ id }) => at.get(id)!);
+  const crossings = plain.reduce((sum, [then, now], i) => sum + plain.slice(i + 1).filter(([a, b]) => then !== undefined && now !== undefined && a !== undefined && b !== undefined && (then - a) * (now - b) < 0).length, 0);
+  const inside = (row?: number) => row !== undefined && row < depth;
+  return crossings + [...at.values()].filter(([then, now]) => inside(then) !== inside(now)).length;
+}
+
+/**
+ * The calm picture of two dates: the ranks of today are whole lanes from edge to edge, and only three bands at the most come from their old rank and cross over them.
+ * The followed one is always among them when it moved, then the largest moves. At most two come from below the ranks, on a row of their own there.
+ * One that would run beside a larger one all the way, and so be hidden behind it, makes room for the next.
+ * Without an old rank there is nowhere to come from: whoever is followed is then printed on its own lane.
+ */
+export function calm(items: Placed[], depth: number, followed?: string) {
+  const now = ({ places }: Placed) => places.at(-1) ?? Infinity, then = ({ places }: Placed) => places[0] ?? 0;
+  const today = items.filter((item) => now(item) <= depth), main = today.find(({ id }) => id === followed), still = !!main && then(main) === now(main);
+  const far = (item: Placed) => (then(item) ? Math.abs(then(item) - now(item)) : 0);
+  const start = (item: Placed) => Math.min(then(item), depth + 1), climb = (item: Placed) => start(item) - now(item);
+  const beside = (a: Placed, b: Placed) => climb(a) * climb(b) > 0 && Math.min(Math.abs(climb(a)), Math.abs(climb(b))) > 3 && Math.abs(start(a) - start(b)) < 3 && Math.abs(now(a) - now(b)) < 3;
+  const sweeping: Placed[] = [], most = main && !still && !far(main) ? 2 : 3; // the followed one that is new is the third
+  for (const item of today.filter(far).sort((a, b) => Number(b === main) - Number(a === main) || far(b) - far(a) || now(a) - now(b)))
+    if (sweeping.length < most && !sweeping.some((one) => beside(one, item)) && (then(item) <= depth || sweeping.filter((one) => then(one) > depth).length < 2)) sweeping.push(item);
+  sweeping.sort((a, b) => then(a) - then(b));
+  const below = sweeping.filter((item) => then(item) > depth), all = lanes(depth, main && now(main) - 1, still ? BROAD_STILL : BROAD, below.length);
+  const height = Math.min(...all.slice(0, depth).map((lane) => lane.height)); // the followed one is broad where it is now, and starts like the others
+  const old = (item: Placed) => { const lane = all[then(item) > depth ? depth + below.indexOf(item) : then(item) - 1]; return then(item) > depth ? lane : { top: lane.top + (lane.height - height) / 2, height }; };
+  const others = sweeping.filter((item) => item !== main).sort((a, b) => far(b) - far(a));
+  return {
+    today, still, below: below.length, lanes: all.slice(0, depth),
+    inks: new Map([...(main && !still ? [main] : []), ...others].map(({ id }, i) => [id, main && !still ? i + 1 : i + 2])),
+    at: new Map(today.map((item) => [item.id, [sweeping.includes(item) ? old(item) : undefined, all[now(item) - 1]] as const])),
+  };
 }
 
 /** Roughly how many letters wide a name is in the condensed face, so that CSS can fit it on its band without measuring. */

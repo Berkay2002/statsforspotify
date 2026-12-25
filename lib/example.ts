@@ -16,6 +16,9 @@ const saved: [date: string, topTen: string][] = [
   ["2026-10-17", "marta ferro juno harbor paper ines baptiste wren etta oda"],
 ];
 
+/** An invented friend of that person, with the same six artists on the last date. */
+export const exampleFriend: { name: string; topSix: string[] } = { name: "Iris", topSix: ["ferro", "marta", "harbor", "juno", "paper", "ines"] satisfies Key[] };
+
 /** The same shape as `Timeline` in lib/stats/timeline.ts, so one component can draw both. */
 export const exampleTimeline = {
   dates: saved.map(([date]) => `${date}T12:00:00.000Z`),
