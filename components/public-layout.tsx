@@ -9,12 +9,11 @@ import { APP_NAME } from "@/lib/constants";
 interface PublicLayoutProps {
   children: React.ReactNode;
   showBackButton?: boolean;
-  backHref?: string;
 }
 
 export const CONNECT = "/auth/callback?action=login";
 
-export function PublicLayout({ children, showBackButton = false, backHref = "/" }: PublicLayoutProps) {
+export function PublicLayout({ children, showBackButton = false }: PublicLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="cut skip">Skip to the content</a>
@@ -22,8 +21,8 @@ export function PublicLayout({ children, showBackButton = false, backHref = "/" 
         <Link href="/" className="brand"><Mark /><span>{APP_NAME}</span></Link>
         <div className="flex items-stretch">
           {showBackButton && (
-            <Link href={backHref} className="nav-link gap-2">
-              <ArrowLeft className="size-5" aria-hidden /> Start
+            <Link href="/" className="nav-link gap-2">
+              <ArrowLeft className="size-5" aria-hidden /> Home
             </Link>
           )}
           <PublicLinks />
