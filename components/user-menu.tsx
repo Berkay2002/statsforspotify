@@ -15,7 +15,7 @@ export type UserInfo = {
 
 export function UserMenu({ user }: { user: UserInfo }) {
   const { resolvedTheme, setTheme } = useTheme();
-  const { isAway, putAway } = useSpotifyPlayer();
+  const { isAway, bringBack } = useSpotifyPlayer();
   const isDarkTheme = resolvedTheme === "dark";
 
   return (
@@ -27,7 +27,7 @@ export function UserMenu({ user }: { user: UserInfo }) {
       <DropdownMenuContent align="end">
         {user.email && <p className="menu-text">{user.email}</p>}
         <DropdownMenuItem asChild><Link href="/profile"><Settings /> Profile and settings</Link></DropdownMenuItem>
-        {isAway && <DropdownMenuItem onSelect={() => putAway(false)}><AudioLines /> Show what’s playing</DropdownMenuItem>}
+        {isAway && <DropdownMenuItem onSelect={bringBack}><AudioLines /> Show what’s playing</DropdownMenuItem>}
         <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setTheme(isDarkTheme ? "light" : "dark"); }}>
           {isDarkTheme ? <Sun /> : <Moon />} {isDarkTheme ? "Light mode" : "Dark mode"}
         </DropdownMenuItem>

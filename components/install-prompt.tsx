@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Share } from "lucide-react"
 import { Toast } from "@/components/ui/toast"
 import { APP_NAME } from "@/lib/constants"
+import { changeAndFocus } from "@/lib/focus"
 import { recall, remember } from "@/lib/remember"
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void> }
@@ -32,8 +33,8 @@ export function InstallPrompt() {
   }, [])
 
   const dismiss = () => {
-    setMode(null)
     remember(DISMISSED_KEY, "true")
+    changeAndFocus(() => setMode(null), ".dock > .toast .toast-close")
   }
 
   const install = async () => {

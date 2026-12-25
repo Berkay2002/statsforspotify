@@ -72,6 +72,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | The bar that shows and steers the person's own Spotify (nothing ever sounds from our page), and the dock that holds everything that floats | `lib/spotify/player-context.tsx`, `components/ui/floating-player.tsx`, `player.css`; put a new notice in `.dock` in `app/(protected)/layout.tsx` |
 | Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
 | Button, field, select, switch, radio, tabs, menu, dialog, toast, notice | `components/ui/` |
+| Where the keyboard goes when a press takes its own button away | `changeAndFocus` in `lib/focus.ts` |
 | Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
 | Icons | `public/icon.svg`, then `node scripts/generate-icons.js` |
 

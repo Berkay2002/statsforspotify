@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { flushSync } from "react-dom";
-import { ChevronDown, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { Cover } from "@/components/bands/cover";
 import { Explicit } from "@/components/bands/band-picture";
 import { SpotifyIcon } from "@/components/spotify-logo";
+import { changeAndFocus } from "@/lib/focus";
 import { recall } from "@/lib/remember";
-import { positionOf, useSpotifyPlayer } from "@/lib/spotify/player-context";
+import { positionOf, useRest, useSpotifyPlayer } from "@/lib/spotify/player-context";
+import { clockOf } from "@/lib/spotify/player-state";
 import { widthOf } from "@/lib/stats/bands";
 
 const SETTLE_MS = 300;
@@ -15,30 +16,23 @@ const SETTLE_MS = 300;
 /** Tells the page how much room the bar takes above the floating bar, or at the bottom of a computer's screen. */
 function takeRoom(player: HTMLElement | null) {
   if (!player) return;
-  const page = document.documentElement;
-  const measure = () => {
-    const bar = document.getElementById("bottom-nav"); // both stand in the dock. Beside each other, the player takes no room of its own
+  const page = document.documentElement, dock = player.parentElement!, bar = document.getElementById("bottom-nav");
+  const measure = () => { // both stand in the dock. Beside each other, the player takes no room of its own
     const above = bar?.offsetHeight ? bar.offsetTop - player.offsetTop : player.offsetHeight;
     page.style.setProperty("--player", `${Math.max(0, Math.round(above))}px`);
+    page.style.setProperty("--player-room", `${window.innerHeight - (dock.offsetHeight - player.offsetTop - player.offsetHeight)}px`); // on a phone: from the top of the screen to its foot
   };
   const observer = new ResizeObserver(measure);
   observer.observe(player);
+  if (bar) observer.observe(bar);
   window.addEventListener("resize", measure);
   return () => {
     observer.disconnect();
     window.removeEventListener("resize", measure);
     page.style.removeProperty("--player");
+    page.style.removeProperty("--player-room");
   };
 }
-
-/** For a press that takes its own button away: the keyboard goes on at another place, and not at the top of the page. */
-function changeAndFocus(change: () => void, selector?: string) {
-  flushSync(change);
-  const place = (selector && document.querySelector<HTMLElement>(selector)) || document.getElementById("main");
-  place?.focus({ preventScroll: true });
-}
-
-const clockOf = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
 /** A button that stays reachable when Spotify does not allow it, so that it can say why. */
 function Key({ label, why, onPress, className = "", children, ...props }: { label: string; why?: string | false; onPress: () => void; className?: string; children: ReactNode; "aria-expanded"?: boolean }) {
@@ -59,6 +53,7 @@ export function FloatingPlayer() {
   const [open, setOpen] = useState(false);
   const [clock, setClock] = useState(0);
   const loudness = useRef(50); // to go back to after a mute
+  const rests = useRest();
   const isShown = !isHidden && !isAway, isPlaying = now?.isPlaying;
 
   useEffect(() => {
@@ -112,7 +107,9 @@ export function FloatingPlayer() {
         {!!item.artists.length && <p className="player-by" dir="auto">{item.artists.map((artist) => artist.name).join(", ")}</p>}
         {(open || isOnSpeaker) && deviceName && <p className="player-by player-where">On {deviceName}</p>}
       </div>
-      {!!duration && <p className="player-time" aria-hidden><span>{clockOf(time)}</span> <span>{clockOf(duration)}</span></p>}
+      {(!!duration || !open) && (
+        <p className="player-time" aria-hidden>{!!duration && <><span>{clockOf(time)}</span> <span>{clockOf(duration)}</span></>}{!open && <ChevronUp />}</p>
+      )}
     </>
   );
 
@@ -128,7 +125,7 @@ export function FloatingPlayer() {
                 disabled={!!why || !allowed.seek} onChange={(event) => { const position = Number(event.target.value); control("seek", { position }, { position }, SETTLE_MS); }}
               />
             )}
-            <Key label={isPlaying ? "Pause" : "Play"} why={whyNotToggle} onPress={press(isPlaying ? "pause" : "play", { isPlaying: !isPlaying })} className="player-play"><Glyph fill="currentColor" aria-hidden /></Key>
+            <Key label={isPlaying ? "Pause" : "Play"} why={whyNotToggle} onPress={() => { if (!rests()) control(isPlaying ? "pause" : "play", { isPlaying: !isPlaying }); }} className="player-play"><Glyph fill="currentColor" aria-hidden /></Key>
             {names}
             <div className="player-ink" aria-hidden>
               <span className="player-key player-play" aria-disabled={!!whyNotToggle || undefined}><Glyph fill="currentColor" /></span>
@@ -152,7 +149,7 @@ export function FloatingPlayer() {
           </div>
           {item.url && (
             <a className="player-link" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.name} in Spotify`}>
-              <SpotifyIcon /><Cover key={item.coverUrl} src={item.coverUrl} sizes={open ? "210px" : "110px"} eager />
+              <SpotifyIcon /><Cover key={item.coverUrl} src={item.coverUrl} sizes="210px" eager />
             </a>
           )}
         </div>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deviceToStartOn, toPlayback } from "./player-state";
+import { clockOf, deviceToStartOn, toPlayback } from "./player-state";
 
 const ID = "4uLU6hMCjMI75M1A2tKUQC";
 const song = {
@@ -35,6 +35,10 @@ test("only what Spotify or the device forbids is turned off", () => {
   assert.deepEqual(allowed, { play: true, pause: true, next: false, previous: true, seek: true, volume: false });
   const restricted = toPlayback({ ...playing, device: { ...laptop, is_restricted: true } }, []);
   assert(Object.values(restricted.allowed).every((can) => !can));
+});
+
+test("a time has hours only from an hour on", () => {
+  assert.deepEqual([0, 164_000, 3_599_999, 7_201_000, 11_525_000].map(clockOf), ["0:00", "2:44", "59:59", "2:00:01", "3:12:05"]);
 });
 
 test("only a speaker is named beside the song", () => {

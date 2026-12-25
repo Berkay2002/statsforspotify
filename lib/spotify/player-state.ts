@@ -124,3 +124,10 @@ export function toPlayback(now: ApiPlayback | null, devices: ApiDevice[]): Playb
     startsOn: deviceToStartOn(devices),
   };
 }
+
+/** 2:44, and from an hour on, as a podcast can be, 1:02:44. */
+export function clockOf(ms: number) {
+  const seconds = Math.floor(ms / 1000), hours = Math.floor(seconds / 3600), two = (n: number) => String(n).padStart(2, "0");
+  const minutes = Math.floor(seconds / 60) % 60;
+  return `${hours ? `${hours}:${two(minutes)}` : minutes}:${two(seconds % 60)}`;
+}

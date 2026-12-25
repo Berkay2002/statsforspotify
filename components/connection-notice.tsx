@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Toast } from "@/components/ui/toast";
+import { changeAndFocus } from "@/lib/focus";
 import { recall, remember } from "@/lib/remember";
 import { day } from "@/lib/stats/bands";
 
@@ -18,7 +19,7 @@ export function ConnectionNotice({ ends }: { ends: string }) {
   if (!shown) return null;
   const close = () => {
     remember(CLOSED_KEY, String(Date.now()));
-    setShown(false);
+    changeAndFocus(() => setShown(false), ".dock > .toast .toast-close"); // of the notice that waited behind this one
   };
   return (
     <Toast label="Connection to Spotify" onClose={close} action={<a href="/auth/callback?action=login">Connect again</a>}>
