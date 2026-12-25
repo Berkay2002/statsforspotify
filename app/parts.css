@@ -15,9 +15,6 @@
 .nav-link[aria-current]::before { transform: none; opacity: 1; }
 .user-button { display: flex; align-items: center; gap: 0.625rem; min-width: 44px; min-height: 2.75rem; align-self: center; font-weight: 500; user-select: none; -webkit-user-select: none; }
 .user-button > span:first-child { max-width: 10rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.menu-button { display: grid; place-items: center; width: 48px; height: 3rem; margin-right: -12px; align-self: center; }
-.public-sheet { position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; background: var(--background); color: inherit; overscroll-behavior: contain; }
-@media (min-width: 768px) { .public-sheet, button.menu-button[popovertarget]:not(.public-sheet *) { display: none; } }
 @media (max-width: 1023.9px) { .top-bar { column-gap: 0.5rem; } .nav-link { padding-inline: 0.5rem; } .nav-link::before { inset-inline: 0.5rem; } .user-button { justify-content: flex-end; } .user-button > span:first-child { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
 
 .floating { position: fixed; z-index: 40; inset: auto 0 0; padding: 0 var(--gutter) calc(0.875rem + env(safe-area-inset-bottom, 0px)); pointer-events: none; }

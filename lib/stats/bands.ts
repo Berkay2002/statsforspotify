@@ -6,7 +6,7 @@ export type Place = number | null | undefined;
 export interface Lane { top: number; height: number }
 
 /** One date is one unit wide: the first part is where bands cross, the rest is flat and carries the name. */
-const CROSSING = 0.36;
+export const CROSSING = 0.36;
 /** How much broader the followed band's lane is than it would have been. */
 const BROAD = 2;
 const GAP = 0.004;

@@ -1,92 +1,91 @@
 /* The start page. Only app/(public)/page.tsx uses it. */
 
-/* The start page: scrolling the page moves the picture forward through its dates ------------------------------------ */
-.reel { position: relative; }
-.reel-stage { --above: 3.25rem; --below: 4.75rem; }
-.reel-stage .bands { --date-row: 2.25rem; --h: clamp(24rem, calc(100svh - var(--bar) - var(--above) - var(--below) - 2.25rem), 52rem); overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--foreground) var(--surface); scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
-/* The ring lies inside, the picture reaches the edge of the screen */
-.reel-stage .bands:focus-visible { outline-offset: -3px; }
-.reel-stage .col { scroll-snap-align: end; }
-@media (max-width: 359px) { .reel-head { font-size: 0.875rem; } .reel-head .select select { width: min(8.75rem, 46vw); } }
-@media (max-width: 479.9px) { .reel-head .field-label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
-.reel-head .select select { max-width: 60vw; }
-.reel-head p { text-wrap: balance; }
-.reel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; height: var(--above); padding: 0 var(--gutter); font-weight: 500; line-height: 1.15; }
-.life { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--below); padding: 0.75rem var(--gutter) 0; font-size: 0.8125rem; }
-.life::before { content: ""; position: absolute; left: 0; right: 0; top: 0.25rem; height: 0.3125rem; background: var(--ink-1); transform-origin: 0 0; }
-.life b { display: block; font: 400 2rem/1 var(--font-poster); }
+/* The first screen is one piece: headline, button and bands down to the lower edge. It stays while the picture goes through its months ---- */
+.reel { display: flex; flex-direction: column; justify-content: flex-end; }
+.reel-stage { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar)); }
+.hero { flex: none; padding: 0.25rem 0 0; }
+.hero-title { padding: 0 var(--gutter); font: 400 1rem/0.9 var(--font-poster); white-space: nowrap; }
+.hero-title > span { display: block; font-size: calc((100vw - 2 * var(--gutter)) / var(--fit)); }
+.hero-button { display: flex; justify-content: center; margin: 0.875rem var(--gutter) 0; } /* exactly as wide as the headline: the two are one block */
+.hero-terms { padding: 0.5rem var(--gutter) 0; font-size: 0.875rem; line-height: 1.3; }
+
+/* --h is what is left of the screen */
+.reel .bands { --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); flex: 1 0 27rem; container-type: size; }
+.reel-note { position: absolute; z-index: 1; right: 0; top: 0; height: var(--date-row); display: flex; align-items: center; padding: 0 var(--gutter) 0 0.5rem; background: var(--background); font-size: min(0.875rem, 3.8cqw); }
+.reel-first { width: calc(var(--pitch) + 2px); }
+.reel-last { left: calc((var(--n) - 1 + var(--cross)) * var(--pitch) - 2px); width: calc((1 - var(--cross)) * var(--pitch) + 2px); }
+.reel-between { left: var(--pitch); width: calc((var(--n) - 2 + var(--cross)) * var(--pitch)); transform-origin: 0 0; }
+.reel .pan-bands { overflow: hidden; }
+/* Standing still, also for whoever wants less movement: the first date beside the last, one crossing between them */
+.reel-between { transform: scaleX(0.1071); }
+.reel-straight { background: var(--background); } /* hides the months until there is room for them */
+.reel-last, .reel .col[data-last] { transform: translateX(calc(-3 * var(--pitch))); }
+.reel .col:not([data-first], [data-last]) { visibility: hidden; }
+
 @media (min-height: 560px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    /* Four rests and three moves: 4 + 45 + 9 + 45 + 9 + 45 + 9 = 166 hundredths of a screen */
-    .reel { height: calc(100svh + 166svh); view-timeline: --reel block; }
-    .reel-stage { position: sticky; top: var(--bar); }
-    .reel-stage .bands { overflow: clip; }
-    .reel .pan { animation: pan-on 1ms linear both; animation-timeline: --reel; animation-range: contain 0% contain 100%; }
-    .life::before { animation: grow 1ms linear both; animation-timeline: --reel; animation-range: contain 0% contain 100%; }
+    /* One step takes the picture from one date to the next: never so short that it hurries on a low, wide screen */
+    .reel { --step: max(45svh, 30vw); view-timeline: --reel block; }
+    .reel::before { content: ""; flex: none; height: calc(5.06 * var(--step)); }
+    .reel-stage { position: sticky; bottom: 0; }
+    .reel :is(.pan, .reel-between, .reel-last, .col) { animation: 1ms linear both; animation-timeline: --reel; animation-range: contain calc(0% - var(--bar)) contain 100%; }
+    .reel .pan { animation-name: reel-pan; }
+    .reel .reel-between { animation-name: reel-stretch; }
+    .reel .reel-straight { animation-name: reel-stretch, reel-straight; }
+    .reel :is(.reel-last, .col[data-last]) { animation-name: reel-last; }
+    .reel .col:not([data-first], [data-last]) { visibility: visible; }
+    .reel .col:nth-child(6) { animation-name: reel-second; }
     /* Covers never move: they are there while a date stands still, and gone while the names change places */
-    .reel .lane-picture { opacity: 0; animation: shown 1ms linear; animation-timeline: --reel; animation-range: contain calc(-3.01% + 32.53% * (var(--i) - 1)) contain calc(2.41% + 32.53% * (var(--i) - 1)); }
-    .reel .col:nth-child(3) .lane-picture { animation-fill-mode: backwards; }
-    .reel .col[data-last] .lane-picture { animation-fill-mode: forwards; }
+    .reel .col:not([data-first]) .lane-picture { animation: reel-covers 1ms linear both; animation-timeline: --reel; animation-range: contain calc(0% - var(--bar)) contain 100%; }
+    .reel .col:nth-child(7) .lane-picture { animation-name: reel-covers-2; }
+    .reel .col:nth-child(8) .lane-picture { animation-name: reel-covers-3; }
+    .reel .col:nth-child(9) .lane-picture { animation-name: reel-covers-4; }
   }
 }
-@keyframes shown { from, to { opacity: 1; } }
-@keyframes grow { from { transform: scaleX(0.3); } to { transform: none; } }
-@keyframes pan-on {
-  0%, 2.41% { transform: none; animation-timing-function: var(--ease-scrub); }
-  29.52%, 34.94% { transform: translateX(calc(-1 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-  62.05%, 67.47% { transform: translateX(calc(-2 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-  94.58%, 100% { transform: translateX(calc(-3 * var(--pitch))); }
+/* Written by a small sum: the stretch grows evenly to the eye, so that nothing on the screen ever hurries */
+@keyframes reel-stretch {
+  0%, 0.79% { transform: scaleX(0.1071); } 3.05% { transform: scaleX(0.123); } 5.31% { transform: scaleX(0.1486); } 7.57% { transform: scaleX(0.1829); } 9.82% { transform: scaleX(0.2249); } 12.08% { transform: scaleX(0.2728); } 14.34% { transform: scaleX(0.3268); } 16.60% { transform: scaleX(0.3937); } 18.86% { transform: scaleX(0.4742); } 21.12% { transform: scaleX(0.5669); } 23.38% { transform: scaleX(0.6681); } 25.64% { transform: scaleX(0.7713); } 27.89% { transform: scaleX(0.8677); } 30.15% { transform: scaleX(0.9471); } 32.41%, 100% { transform: scaleX(1); }
 }
-
+@keyframes reel-last {
+  0%, 0.79% { transform: translateX(calc(-3 * var(--pitch))); } 3.05% { transform: translateX(calc(-2.9467 * var(--pitch))); } 5.31% { transform: translateX(calc(-2.8608 * var(--pitch))); } 7.57% { transform: translateX(calc(-2.7454 * var(--pitch))); } 9.82% { transform: translateX(calc(-2.6045 * var(--pitch))); } 12.08% { transform: translateX(calc(-2.4434 * var(--pitch))); } 14.34% { transform: translateX(calc(-2.2618 * var(--pitch))); } 16.60% { transform: translateX(calc(-2.0373 * var(--pitch))); } 18.86% { transform: translateX(calc(-1.7668 * var(--pitch))); } 21.12% { transform: translateX(calc(-1.4552 * var(--pitch))); } 23.38% { transform: translateX(calc(-1.1151 * var(--pitch))); } 25.64% { transform: translateX(calc(-0.7684 * var(--pitch))); } 27.89% { transform: translateX(calc(-0.4446 * var(--pitch))); } 30.15% { transform: translateX(calc(-0.1778 * var(--pitch))); } 32.41%, 100% { transform: translateX(calc(-0 * var(--pitch))); }
+}
+@keyframes reel-pan {
+  0%, 34.39% { transform: none; animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
+  54.15%, 56.13% { transform: translateX(calc(-1 * var(--pitch))); animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
+  75.89%, 77.87% { transform: translateX(calc(-2 * var(--pitch))); animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
+  97.63%, 100% { transform: translateX(calc(-3 * var(--pitch))); }
+}
+@keyframes reel-straight { 0%, 10.28% { opacity: 1; } 12.96%, 100% { opacity: 0; } }
+@keyframes reel-second { 0%, 23.56% { opacity: 0; } 30.83%, 100% { opacity: 1; } }
+@keyframes reel-covers { 0%, 30.63% { opacity: 0; } 31.03%, 35.77% { opacity: 1; } 36.17%, 100% { opacity: 0; } }
+@keyframes reel-covers-2 { 0%, 52.37% { opacity: 0; } 52.77%, 57.51% { opacity: 1; } 57.91%, 100% { opacity: 0; } }
+@keyframes reel-covers-3 { 0%, 74.11% { opacity: 0; } 74.51%, 79.25% { opacity: 1; } 79.64%, 100% { opacity: 0; } }
+@keyframes reel-covers-4 { 0%, 1.19% { opacity: 1; } 1.58%, 95.85% { opacity: 0; } 96.25%, 100% { opacity: 1; } }
 /* The rest of the page ---------------------------------------------------------------------------------------------- */
-.hero { padding: 0.25rem var(--gutter) 0.25rem; }
-.hero-title { font: 400 clamp(2.75rem, 14.6vw, 6rem) / 0.9 var(--font-poster); letter-spacing: -0.005em; text-wrap: balance; }
-.hero-text { margin-top: 0.625rem; font-size: 1.0625rem; line-height: 1.3; }
-.hero .band-button { margin-top: 0.75rem; }
-.hero-terms { margin-top: 0.625rem; font-size: 0.875rem; line-height: 1.3; color: var(--muted-foreground); }
-.hero-terms strong { font-weight: 600; color: var(--foreground); }
-.part { padding: 5rem var(--gutter) 0; scroll-margin-top: var(--bar); }
-.part-title { font: 400 clamp(2.75rem, 12.5vw, 4.25rem) / 0.94 var(--font-poster); max-width: 11em; text-wrap: balance; }
-.part-text { margin-top: 0.875rem; max-width: 34rem; font-size: 1.125rem; line-height: 1.4; }
-.part-visit .since { margin: 1rem calc(var(--gutter) * -1) 0; }
-.part-visit .bands { --h: 27rem; }
-
-/* Three lists as three rows of whole covers: nothing here looks like a date */
-.periods { display: grid; gap: 2.25rem; margin-top: 2rem; }
-.periods h3 { font: 400 1.75rem/1 var(--font-poster); }
-.periods ol { counter-reset: place; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
-.periods li { --side: 100%; counter-increment: place; min-width: 0; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
-.periods .cover { height: auto; }
-.periods li > span { display: block; margin-top: 0.5rem; }
-.periods li > span::before { content: counter(place) "\2002"; }
-
-.facts { display: grid; gap: 1.75rem; margin-top: 2.25rem; }
-.facts dt { font: 400 2.25rem/1 var(--font-poster); }
-.facts dd { margin-top: 0.375rem; max-width: 36rem; font-size: 1.125rem; line-height: 1.45; }
-
-.part-last { padding: 6rem 0 0; }
-.first-band { justify-content: space-between; width: 100%; min-height: 6.5rem; margin-top: 2rem; padding: 0 var(--gutter); font: 400 clamp(1.5rem, 7vw, 3.75rem)/1 var(--font-poster); }
-@media (max-width: 359px) { .first-band { flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.25rem; } }
+.part { padding-top: 6rem; scroll-margin-top: var(--bar); }
+.part-title { padding: 0 var(--gutter); font: 400 clamp(3rem, 13.6vw, 5rem) / 0.92 var(--font-poster); text-wrap: balance; }
+/* Three covers as large as the screen allows, each with its period and its number 1 beside or above it */
+.firsts { display: grid; margin-top: 1.5rem; }
+.firsts li { --side: 46vw; display: flex; align-items: center; gap: var(--gutter); font: 400 min(2.25rem, 9.4vw)/1 var(--font-poster); }
+.firsts li:nth-child(even) { flex-direction: row-reverse; justify-content: flex-start; padding-left: var(--gutter); }
+.firsts li > span { flex: 1; min-width: 0; }
+.firsts b { display: block; font-weight: 400; color: var(--muted-foreground); }
+.firsts .cover { border-radius: 0; }
+.promise { padding: 0 var(--gutter); font: 400 clamp(1.75rem, 7.8vw, 2.75rem) / 1.06 var(--font-poster); text-wrap: pretty; }
+.promise + .promise { margin-top: 1.25rem; }
+.part .hero-button { margin-top: 2.5rem; }
 
 @media (min-width: 768px) {
-  .hero { display: grid; grid-template-columns: 1fr minmax(17rem, 26rem); gap: 2.5rem; align-items: end; padding-block: 1rem 1.25rem; }
-  .hero-title { font-size: clamp(4rem, 8.4vw, 10rem); }
-  .hero-text { margin: 0; font-size: 1.1875rem; }
-  /* Beside the headline it runs out over the other edge */
-  .hero .band-button { display: flex; margin: 1.25rem calc(var(--gutter) * -1) 0 0; padding-left: 1.5rem; }
-  .hero .band-button::after { display: none; }
-  .part { padding-top: 8rem; }
-  .part-title { font-size: clamp(4rem, 6vw, 7rem); }
-  .part-text { font-size: 1.375rem; }
-  .part-visit .bands { --h: 32rem; }
-  .life { font-size: 1rem; }
-  .periods { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; margin-top: 3rem; }
-  .periods h3 { font-size: 2.75rem; }
-  .facts { gap: 0; margin-top: 3rem; }
-  .facts > div { display: grid; grid-template-columns: 2fr 3fr; gap: 2rem; align-items: baseline; padding-block: 1rem; }
-  .facts dt { font-size: clamp(3rem, 4.4vw, 5rem); }
-  .facts dd { margin: 0; font-size: 1.25rem; }
-  .part-last { padding-top: 8rem; }
-  .first-band { min-height: 9rem; }
+  .hero { padding: 0 0 0.375rem; }
+  .hero-button { min-height: 4.5rem; font-size: 2rem; }
+  .hero-title { font-size: calc((100vw - 2 * var(--gutter)) / var(--fit)); }
+  .hero-title > span { display: inline; font-size: inherit; }
+  .part { padding-top: 9rem; }
+  .part-title { font-size: clamp(5rem, 9vw, 11rem); }
+  .firsts { grid-template-columns: repeat(3, 1fr); margin-top: 2.5rem; }
+  .firsts li, .firsts li:nth-child(even) { --side: 100%; flex-direction: column-reverse; align-items: stretch; gap: 1rem; padding: 0; font-size: clamp(1.75rem, 3.6vw, 4.5rem); }
+  .firsts li > span { padding-left: var(--gutter); }
+  .firsts li + li > span { padding-left: 1rem; }
+  .firsts .cover { height: auto; }
+  .promise { max-width: 24em; font-size: clamp(2.5rem, 4.6vw, 6rem); line-height: 1.02; }
 }
-

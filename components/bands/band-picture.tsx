@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "./cover";
 import { SpotifyIcon } from "@/components/spotify-logo";
-import { bandPath, chooseInks, halfOf, lanes, widthOf, type Place } from "@/lib/stats/bands";
+import { bandPath, chooseInks, halfOf, lanes, widthOf, type Lane, type Place } from "@/lib/stats/bands";
+import { cn } from "@/lib/utils";
 
 export interface BandItem {
   id: string;
@@ -20,62 +21,85 @@ export interface BandItem {
 }
 export interface BandDate { key: string; label: ReactNode }
 
-/**
- * The top of the list as broad bands that change places from one date to the next, the latest at the right.
- * One band is followed: its lane is twice as broad, it lies on top, and its cover is the large one.
- * More dates than fit can scroll sideways: then give it a `label`, so that the keyboard reaches it.
- * On a phone it shows one date at a time and the end of the one before, on a computer two whole dates (see `.pan` in bands.css).
- */
-export function BandPicture({ dates, items, followed, depth = 10, eager, label }: { dates: BandDate[]; items: BandItem[]; followed?: string; depth?: number; eager?: boolean; label?: string }) {
-  const last = dates.length - 1, main = items.find(({ id }) => id === followed);
-  const inks = chooseInks(items, followed), lanesAt = dates.map((_, i) => lanes(depth, main?.places[i]));
-  const ink = ({ id }: BandItem) => (inks.has(id) ? `ink-${inks.get(id)}` : "unprinted");
-  const layers = [items.filter((item) => !inks.has(item.id)), items.filter((item) => inks.has(item.id) && item !== main), main && inks.has(main.id) ? [main] : []];
+/** Who has which ink, and what lies on top of what: the unprinted, the printed, and last the one that is followed. */
+export function inkOf(items: BandItem[], followed?: string) {
+  const inks = chooseInks(items, followed), main = items.find(({ id }) => id === followed);
+  return {
+    main,
+    ink: ({ id }: BandItem) => (inks.has(id) ? `ink-${inks.get(id)}` : "unprinted"),
+    layers: [items.filter((item) => !inks.has(item.id)), items.filter((item) => inks.has(item.id) && item !== main), main && inks.has(main.id) ? [main] : []],
+  };
+}
+type Inks = ReturnType<typeof inkOf>;
+
+/** The bands themselves. 1000 units are one date. */
+export function BandShapes({ inks, shape, from = 0, dates, className }: { inks: Inks; shape: (item: BandItem) => string; from?: number; dates: number; className?: string }) {
   return (
-    <div className="bands" {...(label && { role: "region", tabIndex: 0, "aria-label": label })} style={{ "--n": dates.length } as CSSProperties}>
-      <div className="pan">
-        <svg className="pan-bands" viewBox={`0 0 ${dates.length * 1000} 1000`} preserveAspectRatio="none" aria-hidden>
-          {layers.map((layer, i) => <g key={i}>{layer.map((item) => <path key={item.id} className={ink(item)} d={bandPath(item.places, lanesAt)} />)}</g>)}
-        </svg>
-        {dates.map((date, i) => (
-          <div className="col" key={date.key} style={{ "--i": i } as CSSProperties} data-last={i === last || undefined} data-first={i === 0 || undefined}>
-            <p className="col-date" id={`${date.key}-date`}>{date.label}</p>
-            <ol className="col-list" aria-labelledby={`${date.key}-date`}>
-              {items.filter((item) => (item.places[i] ?? 99) <= depth).sort((a, b) => a.places[i]! - b.places[i]!).map((item) => {
-                const rank = item.places[i]!, lane = lanesAt[i][rank - 1], now = i === last;
-                const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(item.name), "--half": halfOf(item.name) } as CSSProperties;
-                return (
-                  <li key={item.id} value={rank} className={`lane ${ink(item)}${item === main ? " lane-broad" : ""}${widthOf(item.name) > 32 ? " lane-long" : ""}`} style={style}>
-                    <span className="lane-rank" aria-hidden>{rank}</span>
-                    <LaneText href={now ? item.href : undefined}>
-                      <span className="lane-name" dir="auto" translate="no">{item.name}</span>
-                      {now && (item.by || item.move) && (
-                        <span className="lane-note">
-                          {item.explicit && <Explicit />}
-                          {item.by && <span className="lane-by" dir="auto">{item.by}</span>}
-                          {item.move && <span className={item.by ? "lane-move" : undefined}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
-                        </span>
-                      )}
-                    </LaneText>
-                    {(i > 0 || !last) && (
-                      now && item.spotifyUrl
-                        ? <a className="lane-picture lane-link" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${item.name}`}><SpotifyIcon /><Cover src={item.imageUrl} eager={eager} sizes={item === main ? "220px" : "80px"} /></a>
-                        : <span className="lane-picture"><Cover src={item.imageUrl} eager={eager} sizes={item === main ? "220px" : "80px"} /></span>
-                    )}
-                    {!now && <span className="lane-was" aria-hidden>{rank}</span>}
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        ))}
-      </div>
-    </div>
+    <svg className={cn("pan-bands", className)} viewBox={`${from * 1000} 0 ${dates * 1000} 1000`} preserveAspectRatio="none" aria-hidden>
+      {inks.layers.map((layer, i) => <g key={i}>{layer.map((item) => <path key={item.id} className={inks.ink(item)} d={shape(item)} />)}</g>)}
+    </svg>
   );
 }
 
-function LaneText({ href, children }: { href?: string; children: ReactNode }) {
-  return href ? <Link href={href} className="lane-text">{children}</Link> : <span className="lane-text">{children}</span>;
+interface Columns { dates: BandDate[]; items: BandItem[]; inks: Inks; lanesAt: Lane[][]; eager?: boolean; onFollow?: (id: string) => void }
+
+/** The words and covers on the bands, one list for each date. With `onFollow` every band can be pressed, and its name on the last date is the button. */
+export function BandColumns({ dates, items, inks, lanesAt, eager, onFollow }: Columns) {
+  const last = dates.length - 1;
+  return dates.map((date, i) => (
+    <div className="col" key={date.key} style={{ "--i": i } as CSSProperties} data-last={i === last || undefined} data-first={i === 0 || undefined} data-press={onFollow && ""}>
+      <p className="col-date" id={`${date.key}-date`}>{date.label}</p>
+      <ol className="col-list" aria-labelledby={`${date.key}-date`}>
+        {items.filter((item) => (item.places[i] ?? 99) <= lanesAt[i].length).sort((a, b) => a.places[i]! - b.places[i]!).map((item) => {
+          const rank = item.places[i]!, lane = lanesAt[i][rank - 1], now = i === last, main = item === inks.main;
+          const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(item.name), "--half": halfOf(item.name) } as CSSProperties;
+          const cover = <Cover src={item.imageUrl} eager={eager} sizes={main ? "220px" : "80px"} />;
+          const text = (
+            <>
+              <span className="lane-name" dir="auto" translate="no">{item.name}</span>
+              {now && (item.by || item.move) && (
+                <span className="lane-note">
+                  {item.explicit && <Explicit />}
+                  {item.by && <span className="lane-by" dir="auto">{item.by}</span>}
+                  {item.move && <span className={item.by ? "lane-move" : undefined}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
+                </span>
+              )}
+            </>
+          );
+          return (
+            <li key={item.id} value={rank} className={`lane ${inks.ink(item)}${main ? " lane-broad" : ""}${widthOf(item.name) > 32 ? " lane-long" : ""}`} style={style} onClick={onFollow && !now ? () => onFollow(item.id) : undefined}>
+              <span className="lane-rank" aria-hidden>{rank}</span>
+              {now && onFollow ? <button type="button" className="lane-text" aria-pressed={main} onClick={() => onFollow(item.id)}>{text}</button>
+                : now && item.href ? <Link href={item.href} className="lane-text">{text}</Link> : <span className="lane-text">{text}</span>}
+              {(i > 0 || !last) && (
+                now && item.spotifyUrl
+                  ? <a className="lane-picture lane-link" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${item.name}`}><SpotifyIcon />{cover}</a>
+                  : <span className="lane-picture">{cover}</span>
+              )}
+              {!now && <span className="lane-was" aria-hidden>{rank}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  ));
+}
+
+/**
+ * The top of the list as broad bands that change places from one date to the next, the latest at the right.
+ * One band is followed: its lane is twice as broad, it lies on top, and its cover is the large one.
+ * On a phone it shows the last date and the end of the one before, on a computer two whole dates (see `.pan` in bands.css).
+ */
+export function BandPicture({ followed, depth = 10, ...columns }: { followed?: string; depth?: number } & Omit<Columns, "inks" | "lanesAt">) {
+  const { dates, items } = columns, inks = inkOf(items, followed), lanesAt = dates.map((_, i) => lanes(depth, inks.main?.places[i]));
+  return (
+    <div className="bands" style={{ "--n": dates.length } as CSSProperties}>
+      <div className="pan">
+        <BandShapes inks={inks} dates={dates.length} shape={({ places }) => bandPath(places, lanesAt)} />
+        <BandColumns {...columns} inks={inks} lanesAt={lanesAt} />
+      </div>
+    </div>
+  );
 }
 
 export function Explicit() {

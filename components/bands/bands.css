@@ -51,6 +51,7 @@
 .lane-note { display: flex; align-items: baseline; gap: 0.6em; min-width: 0; font-size: min(0.8125rem, 3.8cqw); line-height: 1.2; }
 .lane-move { flex: none; position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } /* a phone only has room for the artist of a song */
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.reel .lane { --icon: 0rem; }
 .lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; height: 100%; }
 .cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; }
 .cover-none { background: linear-gradient(currentColor, currentColor) 0 62% / 100% 24% no-repeat, color-mix(in srgb, currentColor 22%, transparent); }
@@ -58,6 +59,13 @@
 .dark .spotify-icon { color: #fff; }
 [class*="ink-"] .spotify-icon { color: #fff; }
 .dark [class*="ink-"] .spotify-icon { color: #000; }
+/* A band that can be pressed: its name stands on a line like every other control, and the whole band answers */
+.col[data-press] .lane { cursor: pointer; }
+.col[data-press] .lane-text { text-align: left; }
+.col[data-press] button.lane-text::before { content: ""; position: absolute; inset: 0; }
+.col[data-press] .lane-picture:not(a) { pointer-events: none; }
+.col[data-press] .lane:not(.lane-broad) .lane-name { text-decoration: underline 0.09em; text-underline-offset: 0.13em; padding-bottom: 0.2em; margin-bottom: -0.2em; }
+@media (hover: hover) and (pointer: fine) { .col[data-press] .lane:not(.lane-broad):hover .lane-name { text-decoration-thickness: 0.18em; } }
 .explicit { flex: none; display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; font-size: 0.75em; line-height: 1; border-radius: 2px; background: currentColor; }
 .explicit > span:first-child { color: var(--ink, var(--background)); }
 
@@ -82,7 +90,6 @@
   .lane-broad.lane-long { --under: 5rem; }
   .lane-broad .lane-name { --room: calc(var(--flat) - 0.75rem); --most: 2.375rem; --two: 1.25rem; --three: 1.125rem; -webkit-line-clamp: 3; }
   .lane-broad .lane-was { font-size: 3rem; align-self: start; } /* behind the cover while that is shown */
-  .reel .lane { --icon: 0rem; }
   /* Then and now: last time is only a figure at the edge */
   .col[data-first]:not([data-last]) :is(.lane-text, .lane-picture) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 }
@@ -109,7 +116,7 @@
   .lane-was { display: none; }
   .lane-broad { --figure: min(calc(var(--lane) * 0.7), 8rem); }
   .lane-broad .lane-rank { font-size: calc(var(--lane) * 0.8); }
-  .lane-broad .lane-name { --most: min(4rem, calc(var(--lane) * 0.46)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.23); -webkit-line-clamp: 3; }
+  .lane-broad .lane-name { --most: min(5.5rem, calc(var(--lane) * 0.62)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.23); -webkit-line-clamp: 3; }
   .col-date { font-size: 1.75rem; }
 }
 

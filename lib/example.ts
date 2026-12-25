@@ -1,10 +1,10 @@
 /**
- * The example on the start page. Every artist, song, record and picture here is made up, and the page must say so.
+ * The example on the start page. Every artist and picture here is made up, and the page must say so.
  * Five saved lists of one invented person's top ten artists, oldest first.
  */
 const artists = {
   marta: "Marta Vey", paper: "The Paper Lions", oda: "Oda Rask", ferro: "Ferro Norte", ines: "Ines Calloway", sixfold: "Sixfold", harbor: "Harbor & Holm",
-  baptiste: "Baptiste Noir", etta: "Etta Longacre", wren: "Wren Abbott", teo: "Teo Marsh", juno: "Juno Halloran", ana: "Ana Tidewell",
+  baptiste: "Baptiste Noir", etta: "Etta Longacre", wren: "Wren Abbott", teo: "Teo Marsh", juno: "Juno Halloran",
 } as const;
 type Key = keyof typeof artists;
 
@@ -27,12 +27,6 @@ export const exampleTimeline = {
   })),
 };
 
-/** The same person's songs on the last date. */
-export const exampleTracks = [
-  { id: "glass-teeth", name: "Glass Teeth", by: "Marta Vey", album: "Glass Appetite", imageUrl: "/example/glass-appetite.webp", rank: 1, previousRank: 4 },
-  { id: "blanket-fort", name: "Blanket Fort", by: "Juno Halloran", album: "Phone Voice", imageUrl: "/example/phone-voice.webp", rank: 2, previousRank: 2 },
-  { id: "field-notes", name: "Field Notes", by: "Wren Abbott", album: "Field Notes", imageUrl: "/example/field-notes.webp", rank: 3, previousRank: null },
-  { id: "mapa-roto", name: "Mapa Roto", by: "Ferro Norte", album: "Costa Baja", imageUrl: "/example/costa-baja.webp", rank: 4, previousRank: 1 },
-  { id: "gull", name: "Gull", by: "Harbor & Holm", album: "Ferry Songs", imageUrl: "/example/ferry-songs.webp", rank: 5, previousRank: 3 },
-  { id: "snow-on-the-antenna", name: "Snow on the Antenna", by: "Oda Rask", album: "Vinterkart", imageUrl: "/example/vinterkart.webp", rank: 6, previousRank: 9 },
-];
+/** Who is number 1 on the same person's three lists on the last date. */
+export const exampleFirsts = [{ period: "4 weeks", id: "marta" }, { period: "6 months", id: "ferro" }, { period: "Year", id: "harbor" }]
+  .map(({ period, id }) => ({ period, ...exampleTimeline.items.find((item) => item.id === id)! }));
