@@ -36,7 +36,6 @@ async function visitor(viewport = { width: 1280, height: 900 }) {
     if (url.hostname === "i.scdn.co") return route.fulfill({ response: await context.request.get(standIn + url.pathname) });
     outside.add(url.origin + url.pathname); return route.abort();
   });
-  await context.addInitScript(() => localStorage.setItem("cookie-consent", "declined")); // the question covers buttons
   const page = await context.newPage();
   page.faults = [];
   page.on("pageerror", (error) => page.faults.push(String(error).slice(0, 200)));
@@ -424,6 +423,7 @@ const flows = {
     assert.deepEqual([...empty.faults, ...page.faults, ...again.faults], []);
   },
   async "export, privacy and delete data"() {
+    await behave("tomas", { elsewhere: false }); // the bar would cover the buttons on a phone
     const page = await signIn("tomas");
     await page.goto(`${base}/profile`);
     for (const format of ["JSON", "CSV"]) {
@@ -516,6 +516,32 @@ const flows = {
     await sheet.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByRole("heading", { name: "Spotify is not connected" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Disconnect" })).toBeFocused();
+  },
+  async "measuring visits"() {
+    const page = await visitor(), vercel = [], measured = () => page.locator("script[src*='_vercel'], script[src*='vercel-scripts']").count();
+    page.on("request", (request) => { if (/_vercel|vercel-(scripts|insights)/.test(request.url())) vercel.push(request.url()); });
+    const choice = (name) => page.getByRole("radiogroup", { name: "Measure my visits" }).getByRole("radio", { name });
+    for (const path of ["/", "/terms", "/privacy"]) {
+      await page.goto(base + path, { waitUntil: "networkidle" });
+      await expect(page.getByText("May we measure")).toHaveCount(0);
+    }
+    await expect(choice("Off")).toBeChecked();
+    assert.deepEqual([vercel, await measured()], [[], 0], "something of Vercel's loads before anybody turned it on");
+    await choice("On").click();
+    await expect.poll(measured).toBe(2);
+    assert(vercel.length > 0);
+    // The settings show the same choice, and off holds on the next page
+    await page.goto(`${base}/auth/callback?action=login`);
+    await page.click('[data-account="maja"]');
+    await page.waitForURL(`${base}/**`, { waitUntil: "commit" });
+    await page.goto(`${base}/profile`);
+    await expect(choice("On")).toBeChecked();
+    await choice("Off").click();
+    await expect(choice("Off")).toBeChecked();
+    vercel.length = 0;
+    await page.goto(`${base}/privacy`, { waitUntil: "networkidle" });
+    await expect(choice("Off")).toBeChecked();
+    assert.deepEqual([vercel, await measured()], [[], 0]);
   },
   async "disconnect with a long history"() {
     const page = await signIn("long");

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { APP_NAME } from "@/lib/constants";
 import { authenticateUser, serverErrorResponse, unauthorizedResponse } from "@/lib/api/utils";
 import type { Database, ArtistRanking, TrackRanking, AlbumRanking } from "@/lib/supabase/types";
 import { APP_NAME } from "@/lib/constants";
