@@ -3,9 +3,12 @@ import { day } from "./bands";
 /** One saved list: the rank on it, or null when the artist, song or album was not on it. */
 export interface Point { at: string; rank: number | null }
 
-/** The saved lists and then today's, which is on Spotify before we have saved it. A list saved today gives way: it may be half saved, or older than the one on the page. */
+/** The saved lists without one of today, which gives way to the live list: it may be half saved, or older than the one on the page. */
+export const beforeToday = <T extends { at: string }>(saved: T[], now: string): T[] => saved.filter(({ at }) => at.slice(0, 10) < now.slice(0, 10));
+
+/** The saved lists and then today's, which is on Spotify before we have saved it. */
 export function withToday(saved: Point[], rank: number | null, now = new Date().toISOString()): Point[] {
-  return [...saved.filter(({ at }) => at.slice(0, 10) < now.slice(0, 10)), { at: now, rank }];
+  return [...beforeToday(saved, now), { at: now, rank }];
 }
 
 /** Everything here is in a picture of 1000 by 1000. */

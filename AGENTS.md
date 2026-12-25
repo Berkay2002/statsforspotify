@@ -31,16 +31,16 @@ Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, `bun ru
 Every artist is a band of printed ink through time at the height of its rank. It crosses the others when it climbs, breaks when it is gone, and ends today with its cover.
 
 1. Ink means moved or followed. All else is unprinted (`--surface`): what stood still, a first visit.
-2. At most four inks in a view, for the largest moves. Bands are solid: nothing mixes where they cross. `chooseInks` does it.
+2. At most four inks in a view, for the largest moves. Bands are solid: nothing mixes where they cross. `chooseInks` does it. The strip "Your number ones" is the exception: every piece is printed, the same name keeps its ink, neighbours never share one, and the four inks repeat (`inkReigns`).
 3. One full band drawing per page. Only the overview has a second one, of the artist that is followed.
-4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes.
+4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes. Only "Your number ones" on a phone is thin, with the names above and below it.
 5. A band means rank over time. None behind headings, none for decoration, and no small bends or bars as signs. Movement below the top ten is a word and a figure ("Up 3", "Down 1", "New", "Back") in the condensed type, as large as belongs to the name, and nothing where nothing moved.
 6. Bands run to the edge of the screen. Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
 7. Time runs forwards, left to right and with the scroll, and ends today.
 8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen. No name under one, nothing see-through over one.
 9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge. Following someone is pressing their band, a real button; there is no select for it.
-10. A title is a name and one fact, and stands alone. Under it only what the law, Spotify or safety needs, or why something went wrong. Never say in words what the drawing beside it shows, and at most one fact under a name.
-11. Only the start page pins. Nothing moves by itself, and scrolling always gets an answer within 100 px.
+10. A title is a name and one fact, and stands alone. The list pages are called "Your artists", "Your songs", "Your albums" and "Your genres", very large. Under it only what the law, Spotify or safety needs, or why something went wrong. Never say in words what the drawing beside it shows, and at most one fact under a name.
+11. Only the start page pins, and on a computer the large number one beside its list. Nothing moves by itself, and scrolling always gets an answer within 100 px.
 12. Few words, large things. A page with little on it lets its rows grow until they fill the screen.
 13. On a phone the top bar keeps its width and stays solid. The floating bar is filled, stays clear of the bottom edge, and hides its labels while the page scrolls.
 14. Controls are words in the condensed type on a thick line, never filled grey boxes. Only the main action is filled. An action stands in one place per page: "Connect with Spotify" once, under the start page's headline.

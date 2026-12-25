@@ -133,7 +133,6 @@
 .history-wide { display: none; }
 @container (min-width: 900px) { .history-narrow { display: none; } .history-wide { display: block; } .history-rank { font-size: min(4rem, 5.6cqw); } .history-month { font-size: 1.0625rem; } }
 
-
 /* Ranked rows ------------------------------------------------------------------------------------------------------- */
 /* Picture, figure, name and what moved, from the edge of the screen. Two columns as soon as both are wide enough, read downwards */
 .rank-rows { container: rows / inline-size; columns: 2 28rem; column-gap: 3rem; padding-top: 0.75rem; }
@@ -182,7 +181,6 @@
 @media (min-width: 768px) {
   .bands { --h: 46rem; }
   .history { --tall: 24rem; --months: 3rem; }
-  .history-text { font-size: 1.25rem; }
   .rank-row { --side: 4.125rem; --figure: 3.25rem; --most: 2.5rem; --least: 1.75rem; }
   .rank-row-text { column-gap: 1rem; }
   .rank-row-rank { font-size: 2.5rem; }
