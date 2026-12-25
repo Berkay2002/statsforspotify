@@ -13,14 +13,14 @@ import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { fetchHistory, fetchSavedItem } from "@/lib/stats/detail";
 import { latestLists, maySee, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
-import { dayIndex, fetchDays, firstText, newToYou, sameMonths, whoFirst } from "@/lib/stats/friends-time";
+import { dayIndex, fetchDays, fetchProven, firstText, newToYou, sameMonths, whoFirst } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string; day?: string; item?: string; with?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: decodeURIComponent((await params).username) };
+  return { title: (await params).username }; // decoded already here, but not in the page below
 }
 
 export default async function FriendPage({ params, searchParams }: Props) {
@@ -112,16 +112,19 @@ export default async function FriendPage({ params, searchParams }: Props) {
   );
   if (!theirs) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
 
+  // Every name that both have on a list here: only where the lists prove who had it first does it lead to that page
+  const both10 = days.days.map(({ left, right }) => left.filter((at) => right.includes(at)).map((at) => days.names[at].id));
+  const proven = await fetchProven(supabase, friendId, rightId, kind, range, [...new Set([...both10.flat(), ...theirs.items.filter(({ id }) => yours.some((one) => one.id === id)).map(({ id }) => id)])]);
   const unknown = yours.length && !beside ? await newToYou(supabase, user.id, kind, theirs.items) : [];
   return page((
     <>
       {!friends && !quiet && <div className="friend-answer">{answer}</div>}
       <AnyDay
-        key={`${kind}${range}${rightId}`} data={days} start={dayIndex(days.days, search.day)} kind={kind} range={range} name={name} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})}
+        key={`${kind}${range}${rightId}`} data={days} start={dayIndex(days.days, search.day)} kind={kind} range={range} name={name} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})} proven={proven}
         choice={open.length > 0 && [{ name: "You", href: url({ whose: null }) }, ...open.map((one) => ({ name: one.display_name, href: url({ whose: one.user_id }) }))]}
       />
       <NewToYou kind={kind} items={unknown} theirHref={theirHref} />
-      <FurtherDown kind={kind} name={name} at={theirs.at} theirs={theirs.items} yours={yours} other={other} theirHref={theirHref} itemHref={(id) => url({ item: id })} />
+      <FurtherDown kind={kind} name={name} at={theirs.at} theirs={theirs.items} yours={yours} other={other} hrefOf={(id) => (proven.includes(id) ? url({ item: id }) : theirHref(id))} proven={proven} />
     </>
   ), tabs, true, theirs.items[0].id === yours[0]?.id ? theirs.items[0] : undefined);
 }

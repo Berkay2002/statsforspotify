@@ -74,6 +74,7 @@ test("a pause in somebody's lists is never taken for a time without the name", (
   check(lists(["2026-01-01", "."], ["2026-06-10", "333"]), lists(["2026-01-01", "."], ["2026-06-12", "4"]), null, "both came back in the same week");
   check(theirs, lists(["2026-01-01", none.repeat(4)], ["2026-05-10", "4".repeat(70)]), { first: "theirs", days: 69 }, "ten days do little to ten weeks");
   check(lists(["2026-01-01", none + "3".repeat(90)]), lists(["2026-01-01", none + ".........."], ["2026-02-20", "4".repeat(50)]), { first: "theirs", days: 0 }, "but much to three");
+  check(lists(["2026-01-01", none], ["2026-02-10", "3".repeat(60)]), lists(["2026-01-01", none + "..............44"]), null, "the first one's pause is longer than the lead");
   // The first day itself: an old list says nothing about it
   check(lists(["2025-01-01", "."], ["2026-06-12", "3"]), lists(["2026-06-01", "444444444444"]), null, "an old list without it, then a pause");
   check(lists(["2025-01-01", "3"], ["2026-06-12", "3"]), lists(["2026-06-01", "444444444444"]), null, "an old list with it, then a pause");

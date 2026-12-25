@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TabLinks, type TabLink } from "@/components/page-heading";
@@ -26,6 +26,8 @@ interface Props {
   leftId?: string; rightId?: string;
   /** The address of this page without a day or an item. */
   here: string;
+  /** The names where the lists prove who had it first. */
+  proven: string[];
   /** Who may stand at the right, when there is a choice. */
   choice: { name: string; href: string }[] | false;
 }
@@ -34,7 +36,7 @@ interface Props {
  * Their top ten down the left edge and yours down the right, on any day on which both have a saved list. What you share runs through as one
  * band, in ink; the rest stops on its own side. The bands glide to their places on the day under the finger, from wherever they are.
  */
-export function AnyDay({ data: { names, days, newest }, start, kind, range, name, other, leftId, rightId, here, choice }: Props) {
+export function AnyDay({ data: { names, days, newest }, start, kind, range, name, other, leftId, rightId, here, proven, choice }: Props) {
   const depth = useMemo(() => Math.max(...days.map(({ left, right }) => Math.max(left.length, right.length))), [days]);
   const closest = useMemo(() => closestDay(days), [days]);
   const look = (index: number, inksBefore?: ReadonlyMap<string, number>) => {
@@ -121,17 +123,17 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
     <ol className={n ? "two-side two-yours" : "two-side"} aria-label={n ? (other ? `${other}’s list` : "Your list") : `${name}’s list`}>
       {[...ids, ...(moved ? all.filter((item) => !ids.includes(item)) : [])].map((item) => {
         const { id, name: title, by } = names[item], lane = ids.indexOf(item), there = lane >= 0, shared = left.includes(item) && right.includes(item);
-        const back = shared ? (n ? left : right).indexOf(item) + 1 : 0;
+        const back = shared ? (n ? left : right).indexOf(item) + 1 : 0, first = shared && proven.includes(id);
         return (
           <li
             key={item} data-name={item} data-side={n} value={there ? lane + 1 : undefined} inert={!there} aria-hidden={!there || undefined}
             className={`two-lane ${ink(item)}`} style={{ transform: placeOf(there ? lane : depth), "--len": widthOf(title), "--half": halfOf(title) } as CSSProperties}
           >
             <span className="two-rank" aria-hidden>{there && lane + 1}</span>
-            <Link className="two-text" prefetch={false} href={shared ? `${here}&item=${id}` : statsDetailHref(kind, id, range, n ? rightId : leftId)}>
+            <Link className="two-text" prefetch={false} href={first ? `${here}&item=${id}` : statsDetailHref(kind, id, range, n ? rightId : leftId)}>
               <span className="two-name" dir="auto" translate="no">{title}</span>
               {by && <span className="two-by" dir="auto">{by}</span>}
-              {back > 0 && <span className="sr-only">, {n ? `number ${back} on ${other ? `${name}’s` : "theirs"}` : `number ${back} on ${other ? `${other}’s` : "yours"}`}. Who had it first</span>}
+              {back > 0 && <span className="sr-only">, {n ? `number ${back} on ${other ? `${name}’s` : "theirs"}` : `number ${back} on ${other ? `${other}’s` : "yours"}`}{first && ". Who had it first"}</span>}
             </Link>
           </li>
         );
@@ -221,13 +223,16 @@ function DayControl({ days, now, index, closest, here, onDay }: { days: Days["da
       <div className="day" style={{ "--x": at } as CSSProperties} data-held={held !== null || undefined}>
         <p className="day-date" aria-hidden><span>{says(index)}</span></p>
         <div
-          ref={track} className="day-track"
+          ref={track} className="day-track" style={{ "--n": fields.length } as CSSProperties}
           onPointerDown={(event) => { if (event.button) return; event.currentTarget.setPointerCapture(event.pointerId); follow(event); }}
           onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) follow(event); }}
           onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}
         >
           {fields.map(({ x, end, text }, i) => (
-            <span key={x} className="day-field" data-narrow={end - x < 0.095 || undefined} data-odd={(fields.length - i) % 2 === 0 || undefined} data-near={Math.abs((x + end) / 2 - at) < 0.135 || undefined} data-under={Math.abs((x + end) / 2 - at) < 0.055 || undefined} data-first={!i || undefined} data-last={i === fields.length - 1 || undefined} style={{ "--from": x, "--to": end } as CSSProperties}>{text}</span>
+            <Fragment key={x}>
+              <span className="day-field" data-first={!i || undefined} data-last={i === fields.length - 1 || undefined} style={{ "--from": x, "--to": end } as CSSProperties} />
+              <span className="day-name" style={{ "--from": x, "--to": end } as CSSProperties}>{text}</span>
+            </Fragment>
           ))}
           {closest && <span className="day-mark" style={{ "--from": places[closest.index] } as CSSProperties} />}
           <span className="day-grip" />

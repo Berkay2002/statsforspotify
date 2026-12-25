@@ -112,7 +112,21 @@ export function whoFirst(theirs: Point[], yours: Point[]): First | null {
   const sure = first.gap <= close && second.gap <= close && first.knows(start, first.came!) && second.knows(start, second.came!);
   // Somebody who had it on the first day may have had it long before that
   if (days < WEEK && first.came !== start && !first.earlier && sure) return { first: "together" };
+  if (days < Math.max(first.gap, second.gap)) return null; // a lead shorter than the days without a list says little
   return second.knows(start, first.came!) && second.hadNot(first.came!) ? { first: name, days: sure ? days : 0 } : null;
+}
+
+/** Of some names, those where the lists of the period prove who had it first. One question per person: every list with its places among these names. */
+export async function fetchProven(supabase: Client, leftId: string, rightId: string, kind: Kind, range: TimeRange, ids: string[]): Promise<string[]> {
+  if (!ids.length || leftId === rightId) return [];
+  const [left, right] = await Promise.all([leftId, rightId].map(async (userId) => {
+    const { data, error } = await supabase.from("snapshots").select(`created_at, places:${kind}_rankings(rank, id:${kind}_id)` as "created_at")
+      .eq("user_id", userId).eq("time_range", range).in(`places.${kind}_id`, ids).order("created_at", { ascending: false }).limit(1000);
+    if (error) throw error;
+    return (data as unknown as { created_at: string; places: { rank: number; id: string }[] }[]).reverse();
+  }));
+  const pointsOf = (lists: typeof left, id: string): Point[] => lists.map(({ created_at, places }) => ({ at: created_at, rank: places.find((one) => one.id === id)?.rank ?? null }));
+  return ids.filter((id) => whoFirst(pointsOf(left, id), pointsOf(right, id)));
 }
 
 /** "3 months", "2 weeks". Null when it is less than a week. */
