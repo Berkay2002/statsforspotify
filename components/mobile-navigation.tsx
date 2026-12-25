@@ -32,12 +32,12 @@ function useScrolling() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const onScroll = (event: Event) => {
-      if (!(event.target instanceof Element && event.target.closest("main"))) return; // the player can scroll inside itself
+      if (event.target !== document && !(event.target instanceof Element && event.target.closest("main"))) return; // the player can scroll inside itself
       setScrolling(true);
       clearTimeout(timer);
       timer = setTimeout(() => setScrolling(false), 250);
     };
-    document.addEventListener("scroll", onScroll, { capture: true, passive: true }); // <main> scrolls, not the window
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     return () => { clearTimeout(timer); document.removeEventListener("scroll", onScroll, { capture: true }); };
   }, []);
   return scrolling;
