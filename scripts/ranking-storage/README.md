@@ -53,7 +53,7 @@ python scripts/ranking-storage/test_rest.py
 
 `generate.py` regenerates forward and rollback SQL without connecting to any database. Re-run the migration rehearsal after changing its templates. JSON result summaries are written to the private artifact directory.
 
-Type generation was tested through postgres-meta v0.99.0 against the migrated local database, including `postgrest_version=14.5`. Both migrated and original generated types compile through `lib/supabase/types.ts`. The checked-in generated files continue to describe production; see [schema synchronization](../../docs/schema-sync.md).
+Type generation was tested through postgres-meta v0.99.0 against the migrated local database, including `postgrest_version=14.5`. Both migrated and original generated types compile through `lib/supabase/types.ts`. The checked-in generated files continue to describe production.
 
 ## Production rollout procedure
 

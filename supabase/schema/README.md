@@ -3,7 +3,7 @@
 `schema.sql` is the authoritative dump of the production database: tables, types, functions, triggers, indexes, and RLS policies.
 
 > [!WARNING]
-> Do not edit `schema.sql` by hand. It is regenerated daily by the [Sync Supabase Schema](../../.github/workflows/sync-supabase-schema.yml) workflow and any manual change is overwritten. See [Schema synchronization](../../docs/schema-sync.md).
+> Do not edit `schema.sql` by hand. It is regenerated daily by the [Sync Supabase Schema](../../.github/workflows/sync-supabase-schema.yml) workflow and any manual change is overwritten.
 
 ## Working with it
 
