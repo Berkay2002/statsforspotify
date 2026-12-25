@@ -1,351 +1,151 @@
 /* Bands: every artist is a broad strip of ink that runs through time at the height of its rank.
-   Geometry in lib/stats/bands.ts. One date is one --pitch wide; the bands are --h high. */
+   Geometry and the choice of ink in lib/stats/bands.ts. One date is one --pitch wide, the picture is --h high. */
 
 :root {
-  --ink-1: #3350d8; --ink-2: #b84a00; --ink-3: #00708a; --ink-4: #b01e4b; --ink-5: #7040a0; --ink-6: #5a3350;
+  /* 1 is always the band that is followed. 2 and 3 mix to a dull colour, so they never cross when it can be avoided. */
+  --ink-1: #2f49d1; --ink-2: #b04400; --ink-3: #00697f; --ink-4: #8a2a86;
   --on-ink: #fff3ee;
-  --unprinted: #f5b3c0; /* a band that nobody is on yet */
   --overprint: screen;
 }
 .dark {
-  --ink-1: #f49ab5; --ink-2: #f0a33c; --ink-3: #8fb2f2; --ink-4: #f3d9e6; --ink-5: #b48ad0; --ink-6: #cf9878;
+  --ink-1: #ff8fb3; --ink-2: #f0a33c; --ink-3: #b892dc; --ink-4: #f6e0c4;
   --on-ink: #2a0510;
-  --unprinted: #54182a;
   --overprint: multiply;
 }
-.ink-1 { --ink: var(--ink-1); } .ink-2 { --ink: var(--ink-2); } .ink-3 { --ink: var(--ink-3); }
-.ink-4 { --ink: var(--ink-4); } .ink-5 { --ink: var(--ink-5); } .ink-6 { --ink: var(--ink-6); }
-
-/* Buttons are cut from a band: square ends, no outline. The connect button is a band that runs in from the edge of the screen. */
-.cut, .band-button {
-  position: relative; display: inline-flex; align-items: center; gap: 0.75rem; min-height: 3rem; padding: 0 1.25rem; font-weight: 600;
-  user-select: none; -webkit-user-select: none; transition: transform 160ms var(--ease-out), opacity 160ms ease;
-}
-.cut { background: var(--unprinted); color: var(--foreground); }
-.cut:disabled { opacity: 0.5; }
-.band-button { min-height: 3.75rem; background: var(--primary); color: var(--primary-foreground); font-size: 1.25rem; }
-.cut:active, .band-button:active { transform: scale(0.98); transform-origin: 0 50%; }
-.band-button-start { margin-left: calc(var(--gutter) * -1); padding-left: var(--gutter); }
-/* Pointing at it pulls a little more band off the roll */
-.band-button-start::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 1rem; background: inherit; transition: transform 200ms var(--ease-out); }
-.nav-link { position: relative; display: inline-flex; min-height: 3rem; align-items: center; padding: 0 0.75rem; font-weight: 500; }
-/* Where you are: the end of a band hangs in from the edge */
-.nav-link::before { content: ""; position: absolute; inset: 0 0.75rem auto; height: 0.375rem; background: var(--primary); transform: translateY(-101%); opacity: 0; transition: transform 200ms var(--ease-out), opacity 200ms ease; }
-.nav-link[aria-current]::before { transform: none; opacity: 1; }
-@media (hover: hover) and (pointer: fine) {
-  .band-button-start:hover::after { transform: translateX(0.75rem); }
-  .cut:hover { background: color-mix(in srgb, var(--unprinted) 86%, var(--foreground)); }
-  .nav-link:hover { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
-}
-.public-sheet { position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; background: var(--background); color: inherit; overscroll-behavior: contain; }
-@media (prefers-reduced-motion: no-preference) {
-  .public-sheet { opacity: 1; transform: none; transition: transform 220ms var(--ease-out), opacity 160ms ease; @starting-style { opacity: 0; transform: translateY(-0.75rem); } }
-}
-@media (prefers-reduced-motion: reduce) { .pan-bands path, .cut, .band-button, .band-button-start::after, .nav-link::before { transition: none; } }
-
-.skip { position: fixed; z-index: 100; top: 0; left: 0; transform: translateY(-110%); }
-.skip:focus-visible { transform: none; }
+.ink-1 { --ink: var(--ink-1); } .ink-2 { --ink: var(--ink-2); } .ink-3 { --ink: var(--ink-3); } .ink-4 { --ink: var(--ink-4); }
+.unprinted { --ink: var(--surface); --on-ink: var(--foreground); }
 
 /* The picture ------------------------------------------------------------------------------------------------------ */
-.band-stage {
-  --h: 38rem; --icon: 27px; --pitch: 100cqw; --date-row: 3rem; --cross: 0.4;
-  container-type: inline-size; position: relative;
+.bands {
+  --h: 42rem; --date-row: 2.5rem; --cross: 0.36; --sliver: 2.75rem;
+  container-type: inline-size; position: relative; overflow: clip;
 }
-.pan { position: relative; flex: none; width: calc(var(--pitch) * var(--n)); }
-.pan-bands { position: absolute; left: 0; top: var(--date-row); display: block; width: 100%; height: var(--h); overflow: hidden; }
+/* A phone sees one date and the end of the one before; a computer sees two. The first pair is where the picture starts. */
+.pan {
+  --pitch: calc(100cqw - var(--sliver)); --flat: calc((1 - var(--cross)) * var(--pitch));
+  position: relative; width: calc(var(--pitch) * var(--n)); height: calc(var(--date-row) + var(--h));
+  margin-left: calc(100cqw - min(2, var(--n)) * var(--pitch));
+}
+.pan-bands { position: absolute; left: 0; top: var(--date-row); display: block; width: 100%; height: var(--h); overflow: visible; }
 .pan-bands g { isolation: isolate; }
-.pan-bands path { fill: var(--ink); mix-blend-mode: var(--overprint); transition: fill 200ms ease; }
-.unprinted { --ink: var(--unprinted); --on-ink: var(--foreground); }
-.lane.unprinted .spotify-icon { color: #000; }
-.dark .lane.unprinted .spotify-icon { color: #fff; }
-.pan-bands .unprinted { mix-blend-mode: normal; }
-.pan-bands .news { mix-blend-mode: normal; }
-/* Following one name: the others go back to unprinted */
-[data-following] .pan-bands path { fill: var(--follow, var(--unprinted)); mix-blend-mode: normal; }
-[data-following] .lane { color: var(--muted-foreground); }
+.pan-bands path { fill: var(--ink); transition: fill 200ms ease; }
+.pan-bands g:first-child path { stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; } /* so that unprinted bands that cross still have edges */
+.pan-bands g:nth-child(2) path { mix-blend-mode: var(--overprint); }
 .col { position: absolute; top: 0; left: calc(var(--i) * var(--pitch)); width: var(--pitch); height: 100%; }
-.pan { height: calc(var(--date-row) + var(--h) + var(--story, 0px)); }
-.col-date {
-  position: absolute; left: calc(var(--cross) * 100% - 0.75rem); right: 0.75rem; height: var(--date-row);
-  display: flex; align-items: center; font: 400 min(1.75rem, 7.2cqw)/1 var(--font-poster); white-space: nowrap; /* large text must not push two dates into each other */
-}
+.col-date { position: absolute; left: calc(var(--cross) * 100%); height: var(--date-row); display: flex; align-items: center; font: 400 min(1.5rem, 6.4cqw)/1 var(--font-poster); white-space: nowrap; }
 .col-list { position: absolute; inset: var(--date-row) 0 auto; height: var(--h); }
 .lane {
-  position: absolute; right: 0; left: calc(var(--cross) * 100% - 0.75rem); top: calc(var(--top) * 100%); height: calc(var(--share) * 100%);
-  display: flex; align-items: center; gap: 0.5rem; padding-right: 0.75rem; color: var(--on-ink);
-  --lane: calc(var(--share) * var(--h)); --picture: 0px;
-  --side: min(var(--lane), 25.5cqw); /* with very large text the lanes grow, and the covers leave room for the names */
+  --lane: calc(var(--share) * var(--h)); --side: min(calc(var(--lane) - 0.625rem), 24cqw); --figure: 1.875rem; --icon: 1.6875rem; --line: 0rem;
+  position: absolute; right: 0; left: calc(var(--cross) * 100%); top: calc(var(--top) * 100%); height: calc(var(--share) * 100% - 0.4%);
+  display: grid; grid-template-columns: var(--figure) minmax(0, 1fr) auto; align-items: center; padding-right: 0.3125rem; color: var(--on-ink);
 }
-.lane-cover { --picture: calc(var(--side) + 0.25rem); padding-right: 0; }
-.lane-link { --picture: calc(var(--side) + 0.25rem + var(--icon)); }
-.lane-link .lane-picture { width: var(--picture); align-items: center; justify-content: space-between; }
-.spotify-icon { flex: none; width: 21px; height: auto; color: #fff; }
-.dark .spotify-icon { color: #000; }
-.lane-text { flex: 1; align-self: stretch; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.lane-rank, .lane-was { font: 400 min(calc(var(--lane) * 0.62), 2.125rem)/1 var(--font-poster); font-variant-numeric: lining-nums; }
+.lane-text { align-self: stretch; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .lane-name {
-  --room: calc((1 - var(--cross)) * var(--pitch) - var(--picture) - 0.5rem);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere;
-  padding-bottom: 0.14em; margin-bottom: -0.14em; /* room for the tail of a y on tight lines */
-  font: 400 max(min(0.9375rem, 4.1cqw), min(calc(var(--lane) * var(--type, 0.62)), calc(var(--room) / var(--len) / 0.42))) / 1.12 var(--font-poster);
+  --room: calc(var(--flat) - var(--figure) - var(--side) - var(--icon) - 0.75rem); --most: 1.5rem; --two: 1.125rem;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; text-align: left;
+  padding-bottom: 0.1em; margin-bottom: -0.1em; /* room for the tail of a y */
+  /* One line when that is large enough, otherwise two */
+  font: 400 max(0.8125rem, min(var(--most), max(calc(var(--room) / var(--len) / 0.43), min(var(--two), calc(var(--room) / var(--half) / 0.43)))))/1.04 var(--font-poster);
 }
-.lane-noted .lane-name { font-size: max(min(0.9375rem, 4.1cqw), min(calc(var(--lane) * var(--type, 0.62)), calc((var(--lane) - var(--under)) / 1.14), calc(var(--room) / var(--len) / 0.42))); }
-/* On a phone a name on a tall lane takes two lines when that makes it bigger */
-@container (max-width: 699.9px) {
-  .lane-tall:not(.lane-two) .lane-name {
-    --high: calc(var(--lane) - var(--over, 0rem)); -webkit-line-clamp: 2; line-height: 1; text-wrap: balance;
-    font-size: max(min(calc(var(--high) * 0.62), calc(var(--room) / var(--len) / 0.42)), min(calc(var(--high) * 0.42), calc(var(--room) / var(--half) / 0.42)));
-  }
-  .lane-tall.lane-noted { --over: 1.3rem; }
-}
-/* A long name on a tall lane takes two lines */
-.lane-long .lane-name { padding-bottom: 0.04em; margin-bottom: 0; } /* a cut name must not show the top of its next line */
-.lane-two .lane-name { -webkit-line-clamp: 2; line-height: 1; font-size: max(min(0.9375rem, 4.1cqw), min(calc(var(--lane) * 0.27), calc(var(--room) / var(--len) / 0.24))); }
-.lane-note { display: flex; align-items: baseline; gap: 0.35em; min-width: 0; font-size: min(0.8125rem, 4.1cqw); line-height: 1.15; }
+.lane-note { display: flex; align-items: baseline; gap: 0.6em; min-width: 0; font-size: min(0.8125rem, 3.8cqw); line-height: 1.2; }
+.lane-move { flex: none; position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } /* a phone only has room for the artist of a song */
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.lane-by + .lane-move { flex: none; font-weight: 600; }
-.lane-by + .lane-move .lane-rest { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-.lane-move { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-@container (max-width: 22rem) { .lane-rest { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } } /* "Up 3" is enough on the smallest phones and with large text */
-.lane-picture { flex: none; width: calc(var(--side) + 0.25rem); height: var(--side); padding: 0.25rem 0.25rem calc(0.25rem + var(--h) * 0.006); display: flex; justify-content: flex-end; }
-.cover { display: block; height: 100%; width: auto; aspect-ratio: 1; border-radius: 4px; }
+.lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; height: 100%; }
+.cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; }
 .cover-none { background: linear-gradient(currentColor, currentColor) 0 62% / 100% 24% no-repeat, color-mix(in srgb, currentColor 22%, transparent); }
+.spotify-icon { flex: none; width: 21px; height: auto; color: #000; }
+.dark .spotify-icon { color: #fff; }
+[class*="ink-"] .spotify-icon { color: #fff; }
+.dark [class*="ink-"] .spotify-icon { color: #000; }
 .explicit { flex: none; display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; font-size: 0.75em; line-height: 1; border-radius: 2px; background: currentColor; }
-.explicit > span:first-child { color: var(--ink-behind, var(--background)); }
-.lane .explicit, .move .explicit { --ink-behind: var(--ink); }
-.lane-name, .move-name { text-align: left; } /* a name written from the right starts at the same edge as the others */
+.explicit > span:first-child { color: var(--ink, var(--background)); }
 
-@media (min-width: 1024px) { .cover { border-radius: 8px; } }
+/* The rank of the date before, at the left edge */
+.col[data-first]:not([data-last]) :is(.lane, .col-date) { left: calc(max(0px, 2 * var(--pitch) - 100cqw) + var(--gutter)); }
+.lane-was { position: absolute; right: 0; width: calc(var(--sliver) - var(--gutter)); }
+.col[data-first] .lane-was { display: none; }
 
-/* The window that a wide picture is seen through: it scrolls sideways, from today and back ---------------------------- */
-.reel-view { display: flex; flex-direction: row-reverse; overflow: auto hidden; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; }
-.reel-view::-webkit-scrollbar { display: none; }
-.reel-view .col { scroll-snap-align: end; }
-.reel-tools { display: flex; flex-wrap: wrap; gap: 0.25rem; min-height: 4.25rem; padding: 0.75rem var(--gutter) 0.5rem; }
-.reel-buttons { display: flex; gap: 0.25rem; }
-.reel-view [data-band] { cursor: pointer; }
-.follow { min-width: 0; padding-right: 0.75rem; font-weight: 500; }
-.follow select { appearance: none; min-width: 0; max-width: 11rem; height: 3rem; padding-right: 1.5rem; font-weight: 600; font-size: 1rem; text-overflow: ellipsis; background: transparent; cursor: pointer; outline: none; }
-.follow svg { flex: none; width: 1.25rem; height: 1.25rem; margin-left: -2rem; pointer-events: none; }
-.follow select option { background: var(--background); color: var(--foreground); }
-.follow:has(select:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
-.reel-story { min-height: 3.25rem; padding: 0 var(--gutter); font: 400 1.5rem/1.08 var(--font-poster); max-width: 34rem; text-wrap: balance; }
-@container (min-width: 1000px) { .pan { --pitch: clamp(30rem, 47cqw, 60rem); } }
-
-/* Two dates side by side: last time at the left edge, now at the right */
-.since-view { display: flex; flex-direction: row-reverse; overflow: clip; }
-.since-view .pan { --type: 0.5; --under: 1.3rem; }
-/* On a phone last time is a narrow column of names at the left edge, and the bands change places right beside it */
-@container (max-width: 799.9px) {
-  .since-view .col { left: var(--pitch); }
-  .since-view .pan { --pitch: 100cqw; --cross: 0.415; }
-  .since-view .pan-bands { overflow: visible; width: calc(var(--n) * 52.5cqw); left: calc(var(--pitch) + 19.5cqw - (var(--n) - 1) * 52.5cqw); }
-  .since-view .col:not(:last-child) :is(.lane, .col-date) { left: var(--gutter); right: auto; width: calc(25cqw - var(--gutter)); }
-  .since-view .col:not(:last-child) .lane { padding: 0 1.75cqw 0 0; }
-  .since-view .col:not(:last-child) .lane-name { -webkit-line-clamp: 2; line-height: 1.05; font-size: max(min(0.6875rem, 3.5cqw), min(1.1875rem, calc((23.25cqw - var(--gutter)) / var(--half) / 0.485))); }
-  .since-view .col:not(:last-child) .lane:nth-child(-n + 6) .lane-name { -webkit-line-clamp: 3; }
-  .since-view .col:not(:last-child) .col-date { font-size: min(1.1875rem, 4.9cqw); }
-  .since-view .col:not(:last-child) .lane-long .lane-name.lane-name { -webkit-line-clamp: 3; line-height: 1; font-size: min(0.84375rem, 4.2cqw); }
-  .first-visit .since-view .col { left: 0; }
-  .first-visit .since-view .pan-bands { left: 0; width: 100%; }
+/* On a phone the followed band carries its name under its figure and its large cover */
+@container (max-width: 999.9px) {
+  .lane-broad { --figure: 0rem; --icon: 0rem; --side: min(calc(var(--lane) - 3.25rem), 27cqw); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: start; padding-block: 0.3125rem 0.25rem; }
+  .lane-broad .lane-rank { font-size: min(calc(var(--lane) * 0.56), 5rem); line-height: 0.86; }
+  .lane-broad .lane-picture { grid-area: 1 / 2; align-items: flex-start; }
+  .lane-broad .lane-text { grid-area: 2 / 1 / auto / span 2; }
+  .lane-broad .lane-name { --room: calc(var(--flat) - 0.75rem); --most: 2.375rem; --two: 1.25rem; }
+  .lane-broad .lane-was { font-size: 3rem; align-self: center; }
+  .reel .lane { --icon: 0rem; }
+  /* Then and now: last time is only a figure at the edge */
+  .col[data-first]:not([data-last]) :is(.lane-text, .lane-picture) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 }
-@container (min-width: 700px) { .pan .example-note { width: auto; white-space: nowrap; } }
-@container (min-width: 800px) {
-  .since-view .pan { --pitch: calc((100cqw - 3.25rem) / 1.6); --type: 0.56; --under: 1.65rem; }
+@container (min-width: 1000px) {
+  .pan { --pitch: 50cqw; }
+  .since .pan { --pitch: 58cqw; }
+  .lane { --figure: 3rem; --side: calc(var(--lane) - 0.75rem); }
+  .lane-rank { font-size: min(calc(var(--lane) * 0.66), 3rem); }
+  .lane-name { --most: min(2.25rem, calc(var(--lane) * 0.5)); --two: 1.375rem; }
   .lane-note { font-size: 1rem; }
-  .lane-by + .lane-move .lane-rest { position: static; clip-path: none; }
+  .lane-move { position: static; clip-path: none; width: auto; height: auto; }
+  .lane-was { display: none; }
+  .lane-broad { --figure: min(calc(var(--lane) * 0.62), 7rem); }
+  .lane-broad .lane-rank { font-size: calc(var(--lane) * 0.8); }
+  .lane-broad .lane-name { --most: min(4rem, calc(var(--lane) * 0.46)); --two: min(3rem, calc(var(--lane) * 0.36)); }
+  .col-date { font-size: 1.75rem; }
 }
 
-/* The signature movement: scrolling the page rolls the picture back through its eight dates ------------------------- */
-.reel { position: relative; }
-.reel .band-stage { --story: 4.5rem; --h: clamp(24rem, min(100svh - var(--bar) - var(--date-row) - var(--story) - 4.25rem, 150cqw), 56rem); }
-.reel [data-following] .col-story { visibility: hidden; }
-.col-story { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(var(--date-row) + var(--h) + 0.875rem); font: 400 min(1.75rem, 7.2cqw)/1.05 var(--font-poster); text-wrap: balance; }
-.reel-covers { display: none; }
+/* One band through all its saved lists ------------------------------------------------------------------------------- */
+.history { --tall: 15rem; --months: 2.25rem; container-type: inline-size; }
+.history-band { position: relative; height: calc(var(--tall) + var(--months)); color: var(--on-ink); touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.history-band svg { display: block; width: 100%; height: var(--tall); fill: var(--ink); overflow: visible; }
+.history-band .history-guessed { fill: var(--surface); }
+.history-rank { position: absolute; left: calc(var(--x) * 0.1%); top: calc(var(--y) * var(--tall) / 1000); transform: translate(-50%, -50%); font: 400 min(3rem, 11cqw)/1 var(--font-poster); }
+.history-month { position: absolute; left: calc(var(--x) * 0.1%); bottom: 0; transform: translateX(-50%); font-size: min(0.9375rem, 3.8cqw); font-weight: 500; white-space: nowrap; color: var(--foreground); }
+.history-line { position: absolute; left: calc(var(--x) * 0.1%); top: -0.5rem; height: calc(var(--tall) + 1rem); width: 2px; margin-left: -1px; background: var(--foreground); outline: 1px solid var(--background); }
+.history-band input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.history-band:has(input:focus-visible) { outline: 3px solid var(--foreground); outline-offset: -3px; }
+.history-text { min-height: 3.75rem; max-width: 40rem; padding: 0.75rem var(--gutter) 0; font-size: 1.125rem; line-height: 1.4; }
+.history-wide { display: none; }
+@container (min-width: 900px) { .history-narrow { display: none; } .history-wide { display: block; } .history-rank { font-size: 4rem; } .history-month { font-size: 1.0625rem; } }
 
-@media (min-height: 560px) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    /* 8 rests of 0.4 and 7 moves of 0.6, each date 0.7 of a screen */
-    .reel { height: calc(100svh + 7.4 * 70svh); view-timeline: --reel block; }
-    .reel .band-stage { position: sticky; top: var(--bar); overflow: clip; }
-    .reel .reel-view { overflow: visible; }
-    .reel .reel-buttons { display: none; }
-    /* The sentence about the one you follow takes the place of the sentence about the date */
-    .reel .reel-story { position: absolute; left: 0; top: calc(var(--date-row) + var(--h) + 0.875rem); min-height: 0; font-size: min(1.5rem, 6.2cqw); }
-    .reel .pan { animation: pan-back 1ms linear both; animation-timeline: --reel; animation-range: contain 0% contain 100%; }
-    .reel .reel-view .lane-picture { visibility: hidden; }
-    .reel .reel-covers .lane-picture { padding-right: 0; }
-    .reel .reel-covers { display: block; position: absolute; right: 0; top: var(--date-row); height: var(--h); pointer-events: none; }
-    /* Covers never move. One stands still in each lane and gives way to the next when the names have changed places. */
-    .reel-cover { position: absolute; right: 0; --lane: calc(var(--share) * var(--h)); --side: min(var(--lane), 25.5cqw); top: calc(var(--top) * 100% + (var(--lane) - var(--side)) / 2); opacity: 0; animation: shown 1ms linear; animation-timeline: --reel; }
-  }
-}
-@keyframes shown { from, to { opacity: 1; } }
-@keyframes pan-back {
-  0% { transform: translateX(calc(0 * var(--pitch))); }
-  5.405% { transform: translateX(calc(0 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-  13.514% { transform: translateX(calc(1 * var(--pitch))); }
-  18.919% { transform: translateX(calc(1 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-  27.027% { transform: translateX(calc(2 * var(--pitch))); }
-  32.432% { transform: translateX(calc(2 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-  40.541% { transform: translateX(calc(3 * var(--pitch))); }
-  45.946% { transform: translateX(calc(3 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-  54.054% { transform: translateX(calc(4 * var(--pitch))); }
-  59.459% { transform: translateX(calc(4 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-  67.568% { transform: translateX(calc(5 * var(--pitch))); }
-  72.973% { transform: translateX(calc(5 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-  81.081% { transform: translateX(calc(6 * var(--pitch))); }
-  86.486% { transform: translateX(calc(6 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-  94.595% { transform: translateX(calc(7 * var(--pitch))); }
-  100% { transform: translateX(calc(7 * var(--pitch))); animation-timing-function: var(--ease-scrub); }
-}
+.follow { --side: 5rem; display: flex; align-items: center; gap: 1rem; padding: 1.25rem var(--gutter) 1.25rem; }
+.follow > div { min-width: 0; }
+.follow-name { position: relative; display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font: 400 2rem/1 var(--font-poster); }
+.follow-name > span:not(.sr-only) { overflow-wrap: anywhere; }
+.follow-name svg { flex: none; width: 1.75rem; height: 1.75rem; }
+.follow-name select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+.follow-name:has(select:focus-visible) { outline: 3px solid var(--foreground); outline-offset: 3px; }
+.follow-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
 
-/* Start page ------------------------------------------------------------------------------------------------------- */
-.text-link { text-decoration: underline; text-underline-offset: 0.2em; }
-.hero { padding: 0.5rem var(--gutter) 0.75rem; }
-.hero-title { font: 400 clamp(3rem, 15.6vw, 6rem) / 0.9 var(--font-poster); letter-spacing: -0.005em; }
-.hero-title span { display: block; }
-.hero-side { margin-top: 0.875rem; }
-.example-note { position: absolute; right: calc(100% + 0.75rem); width: calc(var(--pitch) * var(--cross) - 2.25rem); font: 500 min(0.875rem, 3.6vw)/1.2 var(--font-sans); white-space: normal; text-wrap: balance; }
-.part { padding: 5rem var(--gutter) 0; scroll-margin-top: var(--bar); }
-.part-title { font: 400 clamp(2.75rem, 12.5vw, 4.25rem) / 0.94 var(--font-poster); max-width: 11em; text-wrap: balance; }
-.part-text { margin-top: 0.875rem; max-width: 34rem; font-size: 1.125rem; line-height: 1.4; }
-
-/* Three lists side by side. The first name starts at the margin, so the crossing before it falls outside. */
-.periods { --h: 20rem; overflow: clip; margin: 1.5rem calc(var(--gutter) * -1) 0; }
-.periods .pan { --cross: 0.38; --pitch: calc((100cqw - var(--gutter) - 0.75rem) / (3 - var(--cross))); margin-left: calc(var(--gutter) + 0.75rem - var(--cross) * var(--pitch)); }
-.periods-note { margin-top: 0.75rem; font-weight: 500; }
-@container (max-width: 1023.9px) { .periods .lane { --picture: 0px; } .periods .lane-picture { display: none; } }
-@container (max-width: 699.9px) { .periods .pan { --cross: 0.47; } .periods .col-date { white-space: normal; font-size: min(1.25rem, 5cqw); } }
-
-.part-visit .since-view-stage { margin: 1rem calc(var(--gutter) * -1) 0; --h: 26rem; }
-
-.facts { margin: 2.25rem calc(var(--gutter) * -1) 0; display: grid; gap: 2rem; }
-.facts dt { position: relative; height: 4.5rem; display: flex; align-items: center; padding-left: var(--gutter); font: 400 2.25rem/1 var(--font-poster); color: var(--on-ink); }
-.facts dt > span { position: relative; }
-.facts svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--unprinted); isolation: isolate; }
-.facts svg path[class] { fill: var(--ink); mix-blend-mode: var(--overprint); }
-.fact-unprinted.fact-unprinted { color: var(--foreground); }
-.fact-tall dt { height: 8rem; align-items: flex-start; padding-top: 0.75rem; }
-.facts dd { margin-top: 0.875rem; padding: 0 var(--gutter); font-size: 1.125rem; line-height: 1.45; max-width: 34rem; }
-.facts > div:last-child dd { margin-top: 2.25rem; }
-
-.part-last { padding: 6rem 0 0; }
-.first-band { display: flex; justify-content: space-between; min-height: 6.5rem; margin-top: 2rem; padding: 0 var(--gutter); font: 400 clamp(1.5rem, 7vw, 3.75rem)/1 var(--font-poster); }
-.broken-band { display: block; width: 100%; height: 3.5rem; fill: var(--ink-1); }
-
-@media (min-width: 768px) {
-  .hero-title { font-size: 13vw; }
-  .hero-side { max-width: 34rem; }
-  .part { padding-top: 9rem; }
-  .part-title { font-size: clamp(4rem, 6vw, 7rem); }
-  .part-text { font-size: 1.375rem; }
-  .col-story { left: calc(var(--cross) * 100% - 0.75rem); }
-  .part-visit .since-view-stage { --h: 34rem; }
-  .facts { gap: 1.25rem; }
-  .facts > div { display: grid; grid-template-columns: 7fr 6fr; gap: 3rem; align-items: center; }
-  .facts dt { height: 7rem; font-size: clamp(3rem, 4.4vw, 5rem); }
-  .fact-tall dt { height: 13rem; padding-top: 1.125rem; }
-  .facts dd { font-size: 1.25rem; margin: 0; padding-left: 0; }
-  .facts > div:last-child dd { margin: 0; }
-  .part-last { padding-top: 10rem; }
-  .first-band { min-height: 9rem; }
-}
-
-@media (min-width: 1024px) {
-  .hero { display: grid; grid-template-columns: 1fr minmax(20rem, 26rem); gap: 3rem; align-items: end; padding-top: 2rem; padding-bottom: 1.5rem; }
-  .hero-title { font-size: clamp(4.5rem, 8.6vw, 10rem); }
-  .hero-side { margin: 0; }
-  .hero-side .band-button { margin-left: 0; margin-right: calc(var(--gutter) * -1); padding-left: 1.5rem; display: flex; }
-  .hero-side .band-button::after { display: none; }
-  .dash-head { display: grid; grid-template-columns: 1fr minmax(20rem, 27rem); gap: 3rem; align-items: end; }
-}
-
-/* Dashboard -------------------------------------------------------------------------------------------------------- */
-.dash { margin: -1rem -1rem 0; }
-.dash-bar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; justify-content: space-between; min-height: var(--bar); padding: env(safe-area-inset-top, 0px) calc(var(--gutter) - 0.75rem) 0; background: var(--background); }
-.list-tab { min-height: 3.5rem; min-width: 2.75rem; padding: 0 0.4375rem; font-size: 0.9375rem; color: var(--muted-foreground); }
-.list-tab::before { inset-inline: 0.4375rem; }
-.list-tab { white-space: nowrap; }
-.nav-link.list-tab::before { background: currentColor; }
-.list-tab[aria-current] { color: var(--foreground); font-weight: 600; }
-.dash-bar nav:first-child .list-tab { padding: 0 0.625rem; font-size: 1.125rem; }
-.dash-bar nav:first-child .list-tab::before { inset-inline: 0.625rem; }
-@media (max-width: 359px) { .example-note { font-size: 0.75rem; } .first-band { flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.25rem; } .row { column-gap: 0.5rem; } .row-rank { width: 1.5rem; } .row-move { width: 3.25rem; } .dash-bar .list-tab.list-tab { padding-inline: 0.3rem; } .dash-bar .list-tab.list-tab::before { inset-inline: 0.3rem; } .dash-bar { justify-content: flex-start; column-gap: 0.5rem; } }
-.tab-label { transition: opacity 160ms ease; }
-.tab-label[data-pending] { opacity: 0.5; }
-.dash-head { padding: 0.75rem var(--gutter) 1rem; }
-.dash-title { font: 400 clamp(2rem, calc(90vw / var(--len, 24) * 4.4), 3.5rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
-.dash-facts { margin-top: 0.75rem; max-width: 34rem; line-height: 1.4; }
-.tally { display: flex; flex-wrap: wrap; gap: 0.5rem min(1.25rem, 3.4vw); margin-top: 0.75rem; }
-.tally li { display: grid; gap: 0.25rem; white-space: nowrap; }
-.tally li[data-none] { display: none; }
-.tally b { font-weight: 600; }
-.band-glyph { flex: none; width: 1.75rem; height: 1.125rem; fill: currentColor; }
-.since-view-stage { --date-row: 2.5rem; }
-.credit { position: absolute; z-index: 1; top: 0; right: var(--gutter); height: var(--date-row); display: flex; align-items: center; gap: 0.75rem; font-size: 0; }
-.credit a { flex: none; display: flex; align-items: center; min-height: 2.75rem; color: #000; }
-.dark .credit a { color: #fff; }
-.credit svg { width: min(5.25rem, 26.25cqw); height: auto; }
-.dash-part { padding-top: 3.5rem; }
-.dash-subtitle { padding: 0 var(--gutter); font: 400 2.25rem/1 var(--font-poster); text-wrap: balance; }
-
-.moves { margin-top: 1.25rem; }
-.move { position: relative; display: flex; align-items: center; height: 4rem; padding: 0.25rem 0.375rem 0.25rem 30%; overflow: clip; color: var(--on-ink); }
-.move > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--ink); }
-.move-text { position: relative; flex: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-right: 0.5rem; }
-.move-name { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; font: 400 min(1.625rem, 6.7vw)/1.12 var(--font-poster); }
-.move-note { display: flex; align-items: baseline; gap: 0.5em; font-size: min(0.875rem, 4.1vw); line-height: 1.2; }
-.move-note strong { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
-.move-note .truncate + strong { flex: none; }
-@media (max-width: 767.9px) { .move-rest { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
-.move-picture { position: relative; flex: none; display: flex; align-items: center; gap: 0.375rem; height: 100%; max-height: 17.5vw; padding: 0.25rem 0; }
-.move-left { padding-right: 14%; padding-left: var(--gutter); }
-.move-left > svg { width: 88%; }
-
-.rows { margin-top: 1rem; padding: 0 var(--gutter); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; min-height: 4rem; }
-.row-rank { flex: none; width: min(2rem, 9vw); font: 400 1.625rem/1 var(--font-poster); }
-.row-picture { flex: none; display: flex; align-items: center; gap: 0.5rem; height: min(3.5rem, 15vw); padding: 0.125rem 0; }
-.row .spotify-icon { color: #000; }
-.dark .row .spotify-icon { color: #fff; }
-.row-name { flex: 1 1 5em; min-width: 0; min-height: 3rem; display: flex; flex-direction: column; justify-content: center; font-weight: 600; font-size: 1.0625rem; line-height: 1.2; overflow-wrap: anywhere; }
-.row-by { font-weight: 400; font-size: 0.9375rem; color: var(--muted-foreground); }
-.row-by .explicit { --ink-behind: var(--background); }
-.row-move { flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.125rem; width: min(3.75rem, 16vw); font-size: min(0.875rem, 3.8vw); font-weight: 500; }
-.row-move[data-shape="same"] { color: var(--muted-foreground); font-weight: 400; }
-.row-move[data-shape="same"] .band-glyph { opacity: 0.6; }
-.more-rows summary { margin: 1rem var(--gutter) 0; list-style: none; cursor: pointer; }
+/* Ranked rows below the top ten ------------------------------------------------------------------------------------- */
+.rank-rows { padding: 0.75rem var(--gutter) 0; }
+.rank-row { --side: 3.25rem; display: flex; align-items: center; gap: 0.75rem; min-height: 4.25rem; break-inside: avoid; }
+.rank-row-rank { flex: none; width: 1.75rem; font: 400 1.75rem/1 var(--font-poster); }
+.rank-row-text { flex: 1 1 0; min-width: 0; min-height: 3rem; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; overflow-wrap: anywhere; }
+.rank-row-name { font-size: 1.0625rem; font-weight: 600; }
+.rank-row-by { display: flex; align-items: baseline; gap: 0.35em; color: var(--muted-foreground); font-size: 0.9375rem; }
+.rank-row-move { flex: none; display: grid; justify-items: center; gap: 0.125rem; width: 3.5rem; font-size: 0.8125rem; line-height: 1; white-space: nowrap; }
+.rank-row-move svg { width: 2rem; height: 1.375rem; fill: currentColor; }
+.rank-row-picture { flex: none; display: flex; align-items: center; gap: 0.375rem; min-height: 3.5rem; }
+.more-rows summary { margin: 0.75rem var(--gutter) 0; list-style: none; }
 .more-rows summary::-webkit-details-marker { display: none; }
 .more-rows[open] summary { display: none; }
+.more-rows .rank-rows { padding-top: 0; }
+@media (max-width: 22em) { .rank-row { gap: 0.5rem; flex-wrap: wrap; } .rank-row-text { flex-basis: 45%; } }
 
-.first-visit .pan-bands g { mix-blend-mode: normal; }
-.first-day { position: absolute; z-index: 1; left: var(--gutter); top: calc(var(--date-row) + 0.75rem); font: 400 1.5rem/1 var(--font-poster); }
-.first-day span { display: block; font-size: 4.5rem; line-height: 0.85; }
-.empty-lanes { position: relative; margin-top: 1rem; height: 38rem; }
-.empty-lanes > svg { width: 100%; height: 100%; fill: var(--unprinted); }
-.empty-lanes > p { position: absolute; left: var(--gutter); top: 0; height: 19%; display: flex; align-items: center; font: 400 2.5rem/1 var(--font-poster); }
-.empty-lanes > .band-button { position: absolute; left: 0; top: 20%; height: 19%; min-width: 60%; padding-left: var(--gutter); }
-.no-answer > svg { display: block; width: 100%; height: 8rem; margin: 0.5rem 0 2rem; fill: var(--ink-1); }
-.no-answer .band-button { padding-inline: var(--gutter) 2rem; }
-.loading-title { width: 70%; height: 6rem; background: var(--unprinted); }
+/* Whose ranks these are */
+.spotify-credit { display: flex; align-items: center; gap: 0.625rem; }
+.spotify-credit a { display: flex; align-items: center; min-height: 2.75rem; color: #000; }
+.dark .spotify-credit a { color: #fff; }
+.spotify-credit svg { width: 5.25rem; min-width: 70px; height: auto; }
+.since { position: relative; }
+.since > .spotify-credit { position: absolute; z-index: 1; top: 0; right: var(--gutter); height: 2.5rem; }
+@media (max-width: 767.9px) { .since > .spotify-credit > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
 
 @media (min-width: 768px) {
-  .dash { margin: -1.5rem -1.5rem 0; }
-  .dash-bar { padding-inline: calc(var(--gutter) - 0.75rem); }
-  .list-tab, .dash-bar nav:first-child .list-tab { padding: 0 0.75rem; font-size: 1.125rem; }
-  .list-tab::before, .dash-bar nav:first-child .list-tab::before { inset-inline: 0.75rem; }
-  .dash-head { padding-block: 1.5rem 1.25rem; }
-  .dash-title { font-size: clamp(3rem, calc(56vw / var(--len, 24) * 4), 8rem); }
-  .dash-facts { font-size: 1.125rem; }
-  .dash .since-view-stage { --h: 44rem; }
-  .empty-lanes > .band-button { min-width: 26rem; }
-  .dash-subtitle { font-size: clamp(3rem, 4.4vw, 5rem); }
-  .dash-part { padding-top: 6rem; }
-  .moves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375rem 2.5rem; }
-  .move { height: 5rem; }
-  .move-name { font-size: 1.875rem; }
-  .credit { font-size: 1rem; }
-  .credit svg { width: 6rem; }
-  .rows { columns: 2; column-gap: 4rem; }
-  .row { break-inside: avoid; }
+  .bands { --h: 46rem; }
+  .history { --tall: 24rem; --months: 3rem; }
+  .history-text { font-size: 1.25rem; }
+  .follow { --side: 7rem; gap: 1.5rem; padding-block: 1.75rem; }
+  .follow-name { font-size: 3.5rem; }
+  .rank-rows { columns: 2; column-gap: 4rem; }
 }

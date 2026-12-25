@@ -1,209 +1,65 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-@import "../components/ui/pip-player.css";
+@import "./parts.css";
 @import "../components/bands/bands.css";
+@import "../components/ui/pip-player.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /* Wine-red ground and light inks at night, pink paper and deep inks by day. The bands' own inks are in components/bands/bands.css.
-   --primary is the only accent: the connect button, the one main action of a view, and the band end that marks where you are. */
+   --accent is only for the one main action in a view, the marker of the page you are on, and the mark. AGENTS.md has the list. */
 :root {
   --background: #ffc9d3;
   --foreground: #35091a;
-  --card: #ffd9e0;
-  --card-foreground: var(--foreground);
-  --popover: #ffd9e0;
-  --popover-foreground: var(--foreground);
-  --primary: #d42a12;
-  --primary-foreground: #fff3ee;
-  --secondary: #f5b3c0;
-  --secondary-foreground: var(--foreground);
-  --muted: #f5b3c0;
   --muted-foreground: #6e2b3e;
-  --accent: #f5b3c0;
-  --accent-foreground: var(--foreground);
-  --destructive: #a11226;
+  --surface: #f3a9b9; /* what can be pressed or filled in, and a band that has not moved */
+  --border: #dd8fa1;
+  --accent: #d42a12;
+  --accent-foreground: #fff3ee;
+  --destructive: #9b0f22;
   --destructive-foreground: #fff3ee;
-  --border: #e397a8;
-  --input: #ffd9e0;
-  --ring: var(--foreground);
-  --chart-1: #3350d8;
-  --chart-2: #b01e4b;
-  --chart-3: #b84a00;
-  --chart-4: #7040a0;
-  --chart-5: #00708a;
-  --chart-amber: #8c5e00;
   --font-sans: var(--font-text), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-poster: var(--font-condensed), "Arial Narrow", "Helvetica Neue Condensed", system-ui, sans-serif;
-  --radius: 0.25rem;
-  --shadow-color: 53 9 26;
-  --shadow-island: 0 1px 2px rgb(var(--shadow-color) / 0.1), 0 12px 32px rgb(var(--shadow-color) / 0.16);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-scrub: cubic-bezier(0.4, 0, 0.6, 1);
-  --ease-glass: cubic-bezier(0.2, 0.8, 0.2, 1);
   --gutter: 1rem;
-  --bar: calc(3.5rem + env(safe-area-inset-top, 0px)); /* the top toolbar */
+  --bar: calc(3.5rem + env(safe-area-inset-top, 0px)); /* the bar at the top */
 }
-
 .dark {
   --background: #3a0a18;
   --foreground: #ffe9e4;
-  --card: #4b1224;
-  --popover: #4b1224;
-  --primary: #ff5a36;
-  --primary-foreground: #2a0510;
-  --secondary: #54182a;
-  --muted: #54182a;
   --muted-foreground: #ddb4b4;
-  --accent: #54182a;
-  --destructive: #ff8a7a;
+  --surface: #5d1d30;
+  --border: #7d3a50;
+  --accent: #ff5a36;
+  --accent-foreground: #2a0510;
+  --destructive: #ff9d8f;
   --destructive-foreground: #2a0510;
-  --border: #75324a;
-  --input: #54182a;
-  --chart-1: #f49ab5;
-  --chart-2: #f0a33c;
-  --chart-3: #8fb2f2;
-  --chart-4: #efdcc3;
-  --chart-5: #b48ad0;
-  --chart-amber: #cf9878;
-  --shadow-color: 20 2 8;
-  --shadow-island: 0 1px 2px rgb(var(--shadow-color) / 0.4), 0 12px 32px rgb(var(--shadow-color) / 0.5);
 }
-
 @media (min-width: 768px) { :root { --gutter: 2.5rem; --bar: 4.5rem; } }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-chart-amber: var(--chart-amber);
-  --color-page: var(--background);
-  --color-line: var(--border);
-  --color-brand-50: var(--secondary);
-  --color-brand-600: var(--primary);
-
   --font-sans: var(--font-sans);
   --font-poster: var(--font-poster);
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-
+  /* Everything is square */
+  --radius-sm: 0px; --radius-md: 0px; --radius-lg: 0px; --radius-xl: 0px; --radius-2xl: 0px; --radius-3xl: 0px; --radius-4xl: 0px;
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
+  * { border-color: var(--border); }
+  body { background: var(--background); color: var(--foreground); }
 }
-
-/* Liquid Glass chrome. Glass is for bars/menus only; content stays opaque. Never nest .glass in .glass.
-   Unlayered on purpose: the material must win over background and shadow utilities on the same element. */
-.glass {
-  background: color-mix(in srgb, var(--color-card) 72%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), var(--shadow-island);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-}
-.dark .glass {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--shadow-island);
-}
-/* Tinted lens behind the active tab. No blur: it lives inside .glass. */
-.lens {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-brand-50) 90%, white), var(--color-brand-50));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    inset 0 -1px 0 color-mix(in srgb, var(--color-brand-600) 12%, transparent),
-    0 2px 6px color-mix(in srgb, var(--color-brand-600) 14%, transparent);
-}
-.dark .lens {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-brand-50) 80%, white), var(--color-brand-50));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-.press {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition: color 200ms var(--ease-glass), background-color 150ms, transform 200ms var(--ease-glass);
-}
-.press:active { transform: scale(0.97); }
-.press-tab:active { transform: scale(0.9); }
-/* Scroll-edge fades: inside a pointer-events-none fixed/sticky wrapper. */
-.fade-up {
-  position: absolute; inset-inline: 0; bottom: 0; z-index: -1; height: 8rem; pointer-events: none;
-  background: linear-gradient(to top, var(--color-page), color-mix(in srgb, var(--color-page) 70%, transparent), transparent);
-}
-.fade-down {
-  position: absolute; inset-inline: 0; top: 0; bottom: -1.5rem; z-index: -1; pointer-events: none;
-  background: linear-gradient(to bottom, var(--color-page), color-mix(in srgb, var(--color-page) 70%, transparent), transparent);
-}
-.safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-.safe-top { padding-top: env(safe-area-inset-top, 0px); }
-.animate-pop-up { animation: pop-up 220ms var(--ease-glass); }
-/* Tabs whose list is glass: the sliding highlight becomes the lens. */
-.glass [data-slot="motion-highlight"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-brand-50) 90%, white), var(--color-brand-50));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    inset 0 -1px 0 color-mix(in srgb, var(--color-brand-600) 12%, transparent),
-    0 2px 6px color-mix(in srgb, var(--color-brand-600) 14%, transparent);
-  --tw-ring-shadow: 0 0 #0000;
-}
-.dark .glass [data-slot="motion-highlight"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-brand-50) 80%, white), var(--color-brand-50));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-@keyframes pop-up {
-  from { opacity: 0; transform: translateY(16px) scale(0.9); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .glass { background: var(--color-card); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-@media (prefers-contrast: more) {
-  .glass { background: color-mix(in srgb, var(--color-card) 92%, transparent); border-color: var(--color-line); }
-}
-@supports not (backdrop-filter: blur(1px)) {
-  .glass { background: var(--color-card); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lens, .press { transition: none; }
-  .animate-pop-up { animation: none; }
-}
-
 
 html, main { scrollbar-width: none; }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 html::-webkit-scrollbar, main::-webkit-scrollbar { display: none; }
-a, button { touch-action: manipulation; }
-:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
-
-.tab-mark { position: absolute; top: 0; left: 0.375rem; pointer-events: none; transition: transform 300ms var(--ease-glass); }
-.tab-mark::before { content: ""; display: block; width: 2rem; height: 0.3125rem; margin: 0 auto; background: var(--primary); }
-@media (prefers-reduced-motion: reduce) { .tab-mark { transition: none; } }
+a, button, summary { touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }

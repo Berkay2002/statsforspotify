@@ -224,7 +224,7 @@ function ArtistDetailPageContent() {
               <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/60 to-background" />
             </>
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-b from-muted to-background" />
+            <div className="absolute inset-0 bg-gradient-to-b from-surface to-background" />
           )}
         </div>
 
@@ -272,8 +272,8 @@ function ArtistDetailPageContent() {
           />
           <Button
             variant={isFollowing ? "secondary" : "outline"}
-            size="lg"
-            className="rounded-full px-8"
+            
+            className="px-8"
             onClick={handleFollowToggle}
             disabled={followLoading}
           >
@@ -316,7 +316,7 @@ function ArtistDetailPageContent() {
               : displayedTracks.map((track) => (
                   <div
                     key={track.id}
-                    className="rounded-lg hover:bg-accent/50 transition-colors cursor-pointer bg-transparent"
+                    className="rounded-lg hover:bg-surface transition-colors cursor-pointer bg-transparent"
                   >
                     <div className="p-5">
                       <div className="flex items-center gap-5">
@@ -335,7 +335,7 @@ function ArtistDetailPageContent() {
                             className="rounded object-cover"
                           />
                         ) : (
-                          <div className="h-16 w-16 rounded bg-muted" />
+                          <div className="h-16 w-16 rounded bg-surface" />
                         )}
 
                         <div className="flex-1 min-w-0">

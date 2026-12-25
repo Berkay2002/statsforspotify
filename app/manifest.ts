@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next'
+import { APP_DESCRIPTION, APP_NAME } from '@/lib/constants'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Stats for Spotify',
+    name: APP_NAME,
     short_name: 'Stats',
-    description: 'Saves your Spotify top lists every day, and shows who climbed, who fell and who came back.',
+    description: APP_DESCRIPTION,
     start_url: '/?source=pwa',
     display: 'standalone',
     scope: '/',

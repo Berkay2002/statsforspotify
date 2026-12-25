@@ -42,9 +42,8 @@ export function TimeRangeQueryTabs({
   );
 
   return (
-    // "contents" so the sticky bar is constrained by the page, not by this wrapper.
     <Tabs value={value} onValueChange={(nextValue) => handleValueChange(nextValue as TimeRange)} className="contents">
-      <StickyBar leading={leading} className="mx-0 mt-0 -mb-[calc(4.5rem+env(safe-area-inset-top,0px))] md:mx-0 md:mt-0 md:-mb-20">
+      <StickyBar leading={leading}>
         <TimeRangeTabsList />
       </StickyBar>
     </Tabs>

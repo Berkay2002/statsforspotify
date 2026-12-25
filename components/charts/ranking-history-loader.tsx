@@ -5,7 +5,7 @@ import { motion, type Variants } from "framer-motion";
 import { RankingChart } from "@/components/charts/ranking-chart";
 import { RankingBadge } from "@/components/charts/ranking-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { RankingHistoryResponse } from "@/lib/spotify/types";
 import type { TimeRange } from "@/lib/spotify/types";
@@ -164,25 +164,20 @@ export function RankingHistoryLoader({
           {/* Inline legend — hidden on mobile */}
           <div className="hidden sm:flex items-center gap-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block size-2 rounded-full bg-chart-amber" />
+              <span className="inline-block size-2 bg-(--ink-2)" />
               Top 5 streak
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block size-2 rounded-full bg-primary" />
+              <span className="inline-block size-2 bg-foreground" />
               Rank line
             </span>
           </div>
 
           {showTimeRangeSelect && (
-            <Select value={timeRange} onValueChange={(value: string) => handleTimeRangeChange(value as TimeRange)}>
-              <SelectTrigger className="w-[160px]">
-                <SelectValue placeholder="Time range" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="short_term">Past 4 weeks</SelectItem>
-                <SelectItem value="medium_term">Past 6 months</SelectItem>
-                <SelectItem value="long_term">All time</SelectItem>
-              </SelectContent>
+            <Select aria-label="Period" value={timeRange} onChange={(event) => handleTimeRangeChange(event.target.value as TimeRange)}>
+              <option value="short_term">About 4 weeks</option>
+              <option value="medium_term">About 6 months</option>
+              <option value="long_term">About a year</option>
             </Select>
           )}
         </div>
@@ -210,7 +205,7 @@ export function RankingHistoryLoader({
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-bold">#{rankingHistoryResponse.metadata.peakRank}</span>
               {rankingHistoryResponse.metadata.currentRank === rankingHistoryResponse.metadata.peakRank && (
-                <span className="text-xs font-medium text-chart-amber">Current</span>
+                <span className="text-xs font-medium text-(--ink-2)">Current</span>
               )}
             </div>
           </motion.div>

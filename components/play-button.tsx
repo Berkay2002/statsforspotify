@@ -17,7 +17,7 @@ interface PlayButtonProps {
   title?: string;
 }
 
-const look = { size: "lg", className: "rounded-full h-14 w-14 p-0" } as const;
+const look = { size: "icon", className: "size-14" } as const;
 
 export function PlayButton({ what, name, url, disabled, title }: PlayButtonProps) {
   const { status, prepare, play, isPWA, playbackPreference } = useSpotifyPlayer();

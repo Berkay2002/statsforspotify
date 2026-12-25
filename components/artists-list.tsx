@@ -42,7 +42,7 @@ export function ArtistsList({ artistsByTimeRange, userId, timeRange, leading }: 
       renderItems={(artists, sparklines, loading, timeRange) => (
         <div className="grid grid-cols-2 gap-2 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {artists.map((artist, index) => (
-            <Card key={artist.id} className="group overflow-hidden transition-all hover:shadow-lg flex flex-col p-0">
+            <Card key={artist.id} className="group overflow-hidden transition-all flex flex-col p-0">
               <Link href={statsDetailHref("artist", artist.id, timeRange, userId)} className="relative h-32 sm:h-64 w-full shrink-0 block">
                 {artist.imageUrl ? (
                   <>
@@ -57,10 +57,10 @@ export function ArtistsList({ artistsByTimeRange, userId, timeRange, leading }: 
                       placeholder="blur"
                       blurDataURL={BLUR_DATA_URL.MEDIUM}
                     />
-                    <div className="absolute inset-0 bg-linear-to-b from-transparent from-30% via-card/40 via-60% to-card" />
+                    <div className="absolute inset-0 bg-linear-to-b from-transparent from-30% via-surface/40 via-60% to-surface" />
                   </>
                 ) : (
-                  <div className="h-full w-full bg-muted" />
+                  <div className="h-full w-full bg-surface" />
                 )}
               </Link>
               <CardContent className="px-4 pt-0 pb-1 flex flex-col flex-1">

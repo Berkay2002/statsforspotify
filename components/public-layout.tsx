@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Footer } from "@/components/footer";
 import { Mark } from "@/components/mark";
 import { PublicMenu } from "@/components/public-menu";
+import { APP_NAME } from "@/lib/constants";
 
 interface PublicLayoutProps {
   children: React.ReactNode;
@@ -16,13 +17,10 @@ export function PublicLayout({ children, showBackButton = false, backHref = "/" 
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="cut skip">Skip to the content</a>
-      <header className="sticky top-0 z-40 flex h-(--bar) items-center justify-between bg-background pr-[calc(var(--gutter)-0.75rem)] pl-(--gutter) pt-[env(safe-area-inset-top,0px)]">
-        <Link href="/" className="press flex h-12 items-center gap-2.5 text-lg font-semibold tracking-tight">
-          <Mark className="size-7" />
-          Stats for Spotify
-        </Link>
+      <header className="top-bar sticky top-0 z-40">
+        <Link href="/" className="brand"><Mark /><span>{APP_NAME}</span></Link>
         {showBackButton ? (
-          <Link href={backHref} className="press flex h-12 items-center gap-2 px-3 font-medium">
+          <Link href={backHref} className="nav-link gap-2">
             <ArrowLeft className="size-5" aria-hidden /> Start
           </Link>
         ) : (

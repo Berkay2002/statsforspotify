@@ -143,10 +143,10 @@ export default async function ProfilePage() {
     <div className="mx-auto max-w-3xl space-y-6 py-6">
       {/* Profile Card */}
       <Card className="overflow-hidden">
-        <div className="h-20 bg-linear-to-r from-[#1DB954]/20 to-primary/20" />
+        <div className="h-20 bg-linear-to-r from-[#1DB954]/20 to-surface/20" />
         <CardContent className="-mt-10 pb-6">
           <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-            <Avatar className="h-20 w-20 border-4 border-background shadow-lg">
+            <Avatar className="h-20 w-20 border-4 border-background">
               <AvatarImage src={userInfo.avatarUrl} alt={userInfo.name} />
               <AvatarFallback className="text-2xl">
                 {userInfo.name?.charAt(0)?.toUpperCase() ?? "U"}
@@ -185,7 +185,7 @@ export default async function ProfilePage() {
                     <span>{daysSinceFirstSnapshot} {daysSinceFirstSnapshot === 1 ? 'day' : 'days'} tracked</span>
                   </div>
                 )}
-                <Separator orientation="vertical" className="h-4" />
+                <span aria-hidden className="mx-2" />
                 <div className="flex items-center gap-1.5 font-medium">
                   <Users className="h-4 w-4" />
                   <span>{followersCount || 0} {followersCount === 1 ? 'Follower' : 'Followers'}</span>
@@ -202,7 +202,7 @@ export default async function ProfilePage() {
 
       {/* Data Stats Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="transition-all hover:shadow-md">
+        <Card className="transition-all">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <Database className="h-5 w-5 text-muted-foreground" />
@@ -220,7 +220,7 @@ export default async function ProfilePage() {
           </CardContent>
         </Card>
 
-        <Card className="transition-all hover:shadow-md">
+        <Card className="transition-all">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <Music className="h-5 w-5 text-muted-foreground" />
@@ -238,7 +238,7 @@ export default async function ProfilePage() {
           </CardContent>
         </Card>
 
-        <Card className="transition-all hover:shadow-md">
+        <Card className="transition-all">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <Calendar className="h-5 w-5 text-muted-foreground" />
@@ -260,7 +260,7 @@ export default async function ProfilePage() {
           </CardContent>
         </Card>
 
-        <Card className="transition-all hover:shadow-md">
+        <Card className="transition-all">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <Calendar className="h-5 w-5 text-muted-foreground" />

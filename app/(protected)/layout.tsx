@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/toast";
 import { getCurrentUser } from "@/lib/spotify/api";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { MobileNavigation } from "@/components/mobile-navigation";
@@ -38,19 +38,18 @@ export default async function ProtectedLayout({
 
   return (
     <ErrorBoundary>
-      <TooltipProvider>
         <div className="flex h-dvh flex-col overflow-hidden">
           <a href="#main" className="cut skip">Skip to the content</a>
-          <TopNavigation user={userInfo} className="hidden md:flex" />
+          <TopNavigation user={userInfo} />
           <main id="main" tabIndex={-1} className="outline-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
             {/* Room for the floating tab bar on phones */}
-            <div className="p-4 pb-28 md:p-6">{children}</div>
+            <div className="page">{children}</div>
           </main>
           <MobileNavigation className="md:hidden" />
           <InstallPrompt />
           <FloatingPlayer />
+          <Toaster />
         </div>
-      </TooltipProvider>
     </ErrorBoundary>
   );
 }

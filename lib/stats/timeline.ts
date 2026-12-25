@@ -3,7 +3,7 @@ import type { Database } from "@/lib/supabase/types";
 import type { TimeRange } from "@/lib/spotify/types";
 import type { StatsItemType } from "./navigation";
 
-/** The top of the list on a handful of saved dates, oldest first. `ranks` has one place per date; null means not in the top. */
+/** A few names on many saved dates, oldest first. `ranks` has one place per date; null means not on that list. */
 export interface Timeline {
   dates: string[];
   items: { id: string; name: string; imageUrl: string | null; ranks: (number | null)[] }[];
@@ -31,20 +31,20 @@ export async function fetchTimeline(
   userId: string,
   type: StatsItemType,
   timeRange: TimeRange,
-  { points = 8, depth = 10, days = 120 }: { points?: number; depth?: number; days?: number } = {},
+  ids: string[],
+  points = 60, // times ten names is well under the 1000 rows one answer holds
 ): Promise<Timeline> {
-  const since = new Date(Date.now() - days * 86_400_000).toISOString();
   const { data: snapshots, error } = await supabase.from("snapshots").select("id, created_at")
-    .eq("user_id", userId).eq("time_range", timeRange).gte("created_at", since)
-    .order("created_at", { ascending: false }).limit(400);
+    .eq("user_id", userId).eq("time_range", timeRange)
+    .order("created_at", { ascending: false }).limit(1000);
   if (error) throw error;
   const chosen = spreadDates((snapshots ?? []).toReversed(), points);
-  if (!chosen.length) return { dates: [], items: [] };
+  if (!chosen.length || !ids.length) return { dates: [], items: [] };
   const at = new Map(chosen.map((snapshot, index) => [snapshot.id, index]));
   const image = type === "track" ? "track_image_url" : type === "album" ? "album_image_url" : "artist_image_url";
   const { data, error: rowsError } = await supabase.from(`${type}_rankings` as "artist_rankings")
     .select(`snapshot_id, rank, id:${type}_id, name:${type}_name, image:${image}` as "*")
-    .in("snapshot_id", [...at.keys()]).lte("rank", depth).order("rank");
+    .in("snapshot_id", [...at.keys()]).in(`${type}_id` as "artist_id", ids).order("rank");
   if (rowsError) throw rowsError;
   const items = new Map<string, Timeline["items"][number]>();
   for (const row of (data ?? []) as unknown as { snapshot_id: string; rank: number; id: string; name: string; image: string | null }[]) {

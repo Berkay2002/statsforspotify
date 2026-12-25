@@ -1,6 +1,6 @@
 /**
  * The example on the start page. Every artist, song, record and picture here is made up, and the page must say so.
- * Eight saved lists of one invented person's top ten artists, oldest first.
+ * Five saved lists of one invented person's top ten artists, oldest first.
  */
 const artists = {
   marta: "Marta Vey", paper: "The Paper Lions", oda: "Oda Rask", ferro: "Ferro Norte", ines: "Ines Calloway", sixfold: "Sixfold", harbor: "Harbor & Holm",
@@ -9,14 +9,11 @@ const artists = {
 type Key = keyof typeof artists;
 
 const saved: [date: string, topTen: string][] = [
-  ["2026-01-10", "ferro paper harbor ines sixfold baptiste teo etta oda ana"],
-  ["2026-02-14", "ferro harbor paper ines baptiste sixfold etta teo marta oda"],
-  ["2026-03-21", "harbor ferro paper baptiste ines marta sixfold etta oda teo"],
-  ["2026-05-02", "harbor ferro baptiste marta paper ines etta juno sixfold oda"],
-  ["2026-06-13", "ferro marta harbor baptiste juno paper etta ines oda wren"],
-  ["2026-07-25", "marta ferro juno harbor baptiste etta wren paper oda ines"],
-  ["2026-09-05", "marta juno ferro wren harbor etta baptiste oda paper teo"],
-  ["2026-10-17", "marta juno wren ferro harbor oda baptiste etta paper ana"],
+  ["2026-02-14", "juno ferro ines harbor paper sixfold baptiste etta marta oda"],
+  ["2026-05-02", "harbor ines juno ferro paper marta baptiste etta sixfold oda"],
+  ["2026-07-04", "ferro juno harbor marta paper ines baptiste etta sixfold oda"],
+  ["2026-09-05", "harbor marta ferro juno paper ines baptiste etta oda teo"],
+  ["2026-10-17", "marta ferro juno harbor paper ines baptiste wren etta oda"],
 ];
 
 /** The same shape as `Timeline` in lib/stats/timeline.ts, so one component can draw both. */

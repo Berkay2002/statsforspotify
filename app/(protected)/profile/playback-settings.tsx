@@ -42,7 +42,7 @@ export function PlaybackSettings() {
           <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="flex items-center gap-3">
               {isPlayerVisible ? (
-                <Eye className="h-5 w-5 text-green-500" />
+                <Eye className="h-5 w-5 " />
               ) : (
                 <EyeOff className="h-5 w-5 text-muted-foreground" />
               )}
@@ -81,18 +81,18 @@ export function PlaybackSettings() {
     >
       <div
         className={cn(
-          "relative flex items-start space-x-3 rounded-lg border p-4 cursor-pointer transition-all hover:bg-accent/50",
-          localPreference === 'in-app' && "border-primary bg-accent/30"
+          "relative flex items-start space-x-3 rounded-lg border p-4 cursor-pointer transition-all hover:bg-surface",
+          localPreference === 'in-app' && "border-foreground bg-surface"
         )}
         onClick={() => handlePreferenceChange('in-app')}
       >
         <RadioGroupItem value="in-app" id="in-app" className="mt-0.5" />
         <div className="flex-1 space-y-1">
           <Label htmlFor="in-app" className="cursor-pointer font-medium flex items-center gap-2">
-            <Music className="h-4 w-4 text-green-500" />
+            <Music className="h-4 w-4 " />
             Play in Stats for Spotify
             {localPreference === 'in-app' && (
-              <Check className="h-4 w-4 text-primary ml-auto" />
+              <Check className="h-4 w-4 text-foreground ml-auto" />
             )}
           </Label>
           <p className="text-xs text-muted-foreground">
@@ -103,18 +103,18 @@ export function PlaybackSettings() {
 
       <div
         className={cn(
-          "relative flex items-start space-x-3 rounded-lg border p-4 cursor-pointer transition-all hover:bg-accent/50",
-          localPreference === 'spotify-app' && "border-primary bg-accent/30"
+          "relative flex items-start space-x-3 rounded-lg border p-4 cursor-pointer transition-all hover:bg-surface",
+          localPreference === 'spotify-app' && "border-foreground bg-surface"
         )}
         onClick={() => handlePreferenceChange('spotify-app')}
       >
         <RadioGroupItem value="spotify-app" id="spotify-app" className="mt-0.5" />
         <div className="flex-1 space-y-1">
           <Label htmlFor="spotify-app" className="cursor-pointer font-medium flex items-center gap-2">
-            <Smartphone className="h-4 w-4 text-green-500" />
+            <Smartphone className="h-4 w-4 " />
             Open Spotify
             {localPreference === 'spotify-app' && (
-              <Check className="h-4 w-4 text-primary ml-auto" />
+              <Check className="h-4 w-4 text-foreground ml-auto" />
             )}
           </Label>
           <p className="text-xs text-muted-foreground">

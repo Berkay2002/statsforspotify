@@ -44,7 +44,7 @@ export function GenresPageClient({ genresByTimeRange }: GenresPageProps) {
       <TimeRangeTabs value={timeRange} onValueChange={setTimeRange} className="w-full"
         leading={<PageTitle title="Top Genres" description="The sounds you keep coming back to" />}
         rightContent={hasSlides && !reducedMotion ? (
-          <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setPaused(!paused)}
+          <Button variant="ghost" size="sm" onClick={() => setPaused(!paused)}
             aria-label={paused ? "Play artist slideshow" : "Pause artist slideshow"}>
             {paused ? <Play /> : <Pause />}
             {paused ? "Play artwork" : "Pause artwork"}
@@ -65,7 +65,7 @@ export function GenresPageClient({ genresByTimeRange }: GenresPageProps) {
                       className={`transition-opacity duration-1000 motion-reduce:transition-none ${index === frame % genre.artistImages.length ? "opacity-100" : "opacity-0"}`} />
                   ))}
                   <div className="relative flex items-center justify-between gap-3 text-xs font-medium text-white/90">
-                    <span className="flex size-9 items-center justify-center rounded-full border border-white/30">{genre.rank}</span>
+                    <span className="flex size-9 items-center justify-center border border-white/30">{genre.rank}</span>
                     <span>{genre.artistCount} {genre.artistCount === 1 ? "artist" : "artists"}</span>
                   </div>
                   <div className="relative min-w-0 pt-16">
@@ -74,7 +74,7 @@ export function GenresPageClient({ genresByTimeRange }: GenresPageProps) {
                     {genre.artistImages.length > 1 && (
                       <div aria-hidden="true" className="mt-5 flex gap-1.5">
                         {genre.artistImages.map((artist, index) => (
-                          <span key={artist.id} className={`h-1 w-5 rounded-full ${index === frame % genre.artistImages.length ? "bg-white" : "bg-white/30"}`} />
+                          <span key={artist.id} className={`h-1 w-5  ${index === frame % genre.artistImages.length ? "bg-white" : "bg-white/30"}`} />
                         ))}
                       </div>
                     )}

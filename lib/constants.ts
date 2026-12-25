@@ -1,3 +1,7 @@
+/** The name of the app, everywhere it is written. */
+export const APP_NAME = "Stats for Spotify";
+export const APP_DESCRIPTION = "Saves your Spotify top lists every day, and shows who climbed, who fell and who came back.";
+
 /** False while Spotify only lets in the people the owner has added. The start page then says so beside the connect button. */
 export const OPEN_TO_EVERYONE = false;
 

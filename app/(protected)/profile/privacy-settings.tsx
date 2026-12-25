@@ -43,7 +43,7 @@ export function PrivacySettings({ currentVisibility }: PrivacySettingsProps) {
   return (
     <div className="space-y-4">
       <RadioGroup value={visibility} onValueChange={setVisibility}>
-        <div className="flex items-start space-x-3 space-y-0 rounded-lg border p-4 transition-colors hover:bg-accent/50">
+        <div className="flex items-start space-x-3 space-y-0 rounded-lg border p-4 transition-colors hover:bg-surface">
           <RadioGroupItem value="public" id="public" />
           <Label htmlFor="public" className="flex-1 cursor-pointer font-normal">
             <div className="flex items-center justify-between">
@@ -57,7 +57,7 @@ export function PrivacySettings({ currentVisibility }: PrivacySettingsProps) {
           </Label>
         </div>
         
-        <div className="flex items-start space-x-3 space-y-0 rounded-lg border p-4 transition-colors hover:bg-accent/50">
+        <div className="flex items-start space-x-3 space-y-0 rounded-lg border p-4 transition-colors hover:bg-surface">
           <RadioGroupItem value="followers" id="followers" />
           <Label htmlFor="followers" className="flex-1 cursor-pointer font-normal">
             <div className="flex items-center justify-between">
@@ -71,7 +71,7 @@ export function PrivacySettings({ currentVisibility }: PrivacySettingsProps) {
           </Label>
         </div>
         
-        <div className="flex items-start space-x-3 space-y-0 rounded-lg border p-4 transition-colors hover:bg-accent/50">
+        <div className="flex items-start space-x-3 space-y-0 rounded-lg border p-4 transition-colors hover:bg-surface">
           <RadioGroupItem value="private" id="private" />
           <Label htmlFor="private" className="flex-1 cursor-pointer font-normal">
             <div className="flex items-center justify-between">

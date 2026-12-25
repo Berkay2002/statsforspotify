@@ -54,7 +54,7 @@ export function TopTracksSection({
         {displayedTracks.map((track) => (
           <div
             key={track.id}
-            className="rounded-lg hover:bg-accent/50 transition-colors cursor-pointer bg-transparent"
+            className="rounded-lg hover:bg-surface transition-colors cursor-pointer bg-transparent"
           >
             <div className="p-5">
               <div className="flex items-center gap-5">
@@ -73,7 +73,7 @@ export function TopTracksSection({
                     className="rounded object-cover"
                   />
                 ) : (
-                  <div className="h-16 w-16 rounded bg-muted" />
+                  <div className="h-16 w-16 rounded bg-surface" />
                 )}
 
                 <div className="flex-1 min-w-0">

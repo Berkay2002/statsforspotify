@@ -16,8 +16,8 @@ export function FriendDashboardLoading() {
             <Skeleton className="h-9 w-36 max-w-full" />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Skeleton className="h-9 w-36 rounded-full" />
-            <Skeleton className="h-9 w-36 rounded-full" />
+            <Skeleton className="h-9 w-36" />
+            <Skeleton className="h-9 w-36" />
           </div>
         </div>
       </div>

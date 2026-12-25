@@ -15,7 +15,7 @@ export function RankingBadge({
     return (
       <Badge
         variant="default"
-        className={`bg-green-500/10 text-green-600 border-green-500/20 ${className || ""}`}
+        className={`bg-surface text-green-600 border-green-500/20 ${className || ""}`}
       >
         🆕 New Entry
       </Badge>

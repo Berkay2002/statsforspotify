@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ChevronDown, LogOut, Moon, Sun, User } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { LogOut, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 
@@ -23,29 +18,18 @@ export function UserMenu({ user }: { user: UserInfo }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="press flex min-w-0 items-center gap-2 self-center px-2 py-3 font-medium" suppressHydrationWarning>
-        <span className="max-w-40 truncate" dir="auto">{user.name}</span>
-        <ChevronDown className="size-4 shrink-0" aria-hidden />
+      <DropdownMenuTrigger className="user-button" suppressHydrationWarning>
+        <span dir="auto">{user.name}</span>
+        <Avatar className="size-8"><AvatarImage src={user.avatarUrl} alt="" /><AvatarFallback>{[...user.name][0]?.toUpperCase()}</AvatarFallback></Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56 rounded-sm">
-        <p className="max-w-64 truncate px-3 py-2 text-sm text-muted-foreground">{user.email}</p>
-        <DropdownMenuItem asChild>
-          <Link href="/profile" className="min-h-11 rounded-none cursor-pointer"><User className="size-4" /> Profile and settings</Link>
+      <DropdownMenuContent align="end">
+        {user.email && <p className="menu-text">{user.email}</p>}
+        <DropdownMenuItem asChild><Link href="/profile"><Settings /> Profile and settings</Link></DropdownMenuItem>
+        <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setTheme(isDarkTheme ? "light" : "dark"); }}>
+          {isDarkTheme ? <Sun /> : <Moon />} {isDarkTheme ? "Light mode" : "Dark mode"}
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={(event) => {
-            event.preventDefault();
-            setTheme(isDarkTheme ? "light" : "dark");
-          }}
-          className="min-h-11 rounded-none cursor-pointer"
-        >
-          {isDarkTheme ? <Sun className="size-4" /> : <Moon className="size-4" />} {isDarkTheme ? "Light mode" : "Dark mode"}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
         <form action="/auth/signout" method="POST">
-          <DropdownMenuItem asChild>
-            <button type="submit" className="min-h-11 rounded-none w-full cursor-pointer"><LogOut className="size-4" /> Sign out</button>
-          </DropdownMenuItem>
+          <DropdownMenuItem asChild><button type="submit"><LogOut /> Sign out</button></DropdownMenuItem>
         </form>
       </DropdownMenuContent>
     </DropdownMenu>

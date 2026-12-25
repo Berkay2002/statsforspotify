@@ -101,15 +101,15 @@ export function StatsViewControls({ itemType, itemId, itemName }: {
     router.push(`${pathname}?${next}`, { scroll: false });
   };
 
-  // One glass group for the related view actions; the label survives only where there is room.
+  // One  group for the related view actions; the label survives only where there is room.
   return (
     <>
-      <div className="glass flex h-11 items-center gap-0.5 rounded-full p-1">
-        <Link href={backHref} aria-label="Back" className="press flex size-9 items-center justify-center rounded-full">
+      <div className="flex h-11 items-center gap-0.5 p-1">
+        <Link href={backHref} aria-label="Back" className="flex size-9 items-center justify-center">
           <ArrowLeft className="size-5" />
         </Link>
         {owner.userId !== viewer.userId && (
-          <button type="button" onClick={switchView} className="press h-9 rounded-full px-3 text-sm font-medium">
+          <button type="button" onClick={switchView} className="h-9 px-3 text-sm font-medium">
             {isOwn ? `View ${owner.displayName}'s` : "View mine"}
           </button>
         )}
@@ -118,7 +118,7 @@ export function StatsViewControls({ itemType, itemId, itemName }: {
             type="button"
             onClick={() => setComparisonOpen(true)}
             aria-label="Compare with friends"
-            className="press flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium"
+            className="flex h-9 items-center gap-1.5 px-2.5 text-sm font-medium"
           >
             <Users className="size-5" />
             <span className="hidden sm:inline">Compare</span>

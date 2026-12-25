@@ -21,7 +21,7 @@ export function RecapItemImage(props: {
   if (!imageUrl) {
     return (
       <div
-        className={["bg-muted shrink-0", className].filter(Boolean).join(" ")}
+        className={["bg-surface shrink-0", className].filter(Boolean).join(" ")}
         style={{ width: size, height: size }}
         aria-hidden
       />

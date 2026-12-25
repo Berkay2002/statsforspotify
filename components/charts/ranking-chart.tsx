@@ -323,14 +323,14 @@ function HoverCursor({
           {/* Glow dot */}
           <motion.circle
             r={8}
-            fill="var(--primary)"
+            fill="var(--ink-1)"
             opacity={0.2}
             style={{ cx: tooltipX, cy: tooltipY }}
           />
           {/* Fix #6: Spring-animated solid dot */}
           <motion.circle
             r={5}
-            fill="var(--primary)"
+            fill="var(--ink-1)"
             stroke="var(--background)"
             strokeWidth={2.5}
             style={{ cx: tooltipX, cy: tooltipY }}
@@ -347,14 +347,14 @@ function HoverCursor({
             style={{ pointerEvents: "none", overflow: "visible" }}
           >
             <div className="flex flex-col items-center">
-              <div className="rounded-lg border bg-popover px-3 py-2 shadow-lg text-popover-foreground text-center">
+              <div className="rounded-lg border bg-background px-3 py-2 text-foreground text-center">
                 <div className="flex items-center justify-center gap-1.5 text-sm font-bold">
                   <span>#{hovered.rank}</span>
                   {hovered.rankChange !== 0 && (
                     <span
                       className={
                         hovered.rankChange > 0
-                          ? "text-chart-1"
+                          ? "text-(--ink-1)"
                           : "text-destructive"
                       }
                     >
@@ -363,7 +363,7 @@ function HoverCursor({
                     </span>
                   )}
                   {hovered.isPeak && (
-                    <span className="text-xs text-chart-amber font-semibold">
+                    <span className="text-xs text-(--ink-2) font-semibold">
                       PEAK
                     </span>
                   )}
@@ -477,9 +477,9 @@ export function RankingChart({
               x2="100%"
               y2="0%"
             >
-              <stop offset="0%" stopColor="var(--chart-4)" />
-              <stop offset="50%" stopColor="var(--primary)" />
-              <stop offset="100%" stopColor="var(--chart-1)" />
+              <stop offset="0%" stopColor="var(--ink-4)" />
+              <stop offset="50%" stopColor="var(--ink-1)" />
+              <stop offset="100%" stopColor="var(--ink-1)" />
             </linearGradient>
             <linearGradient
               id="ranking-area-grad"
@@ -490,12 +490,12 @@ export function RankingChart({
             >
               <stop
                 offset="0%"
-                stopColor="var(--primary)"
+                stopColor="var(--ink-1)"
                 stopOpacity={0.15}
               />
               <stop
                 offset="100%"
-                stopColor="var(--primary)"
+                stopColor="var(--ink-1)"
                 stopOpacity={0}
               />
             </linearGradient>
@@ -508,12 +508,12 @@ export function RankingChart({
             >
               <stop
                 offset="0%"
-                stopColor="var(--chart-amber)"
+                stopColor="var(--ink-2)"
                 stopOpacity={0.12}
               />
               <stop
                 offset="100%"
-                stopColor="var(--chart-amber)"
+                stopColor="var(--ink-2)"
                 stopOpacity={0}
               />
             </linearGradient>
@@ -622,7 +622,7 @@ export function RankingChart({
             <motion.text
               x={margin.left + chartData.chartWidth + 4}
               y={margin.top + chartData.yScale(3)}
-              fill="var(--chart-amber)"
+              fill="var(--ink-2)"
               fontSize={10}
               fontFamily="var(--font-mono)"
               fontWeight={600}
@@ -642,7 +642,7 @@ export function RankingChart({
                 x2={margin.left + chartData.chartWidth}
                 y1={margin.top + chartData.yScale(metadata.peakRank)}
                 y2={margin.top + chartData.yScale(metadata.peakRank)}
-                stroke="var(--chart-amber)"
+                stroke="var(--ink-2)"
                 strokeWidth={1}
                 strokeDasharray="6 4"
                 initial={reducedMotion ? { opacity: 0.5 } : { opacity: 0 }}
@@ -672,7 +672,7 @@ export function RankingChart({
               cx={chartData.points[0].x}
               cy={chartData.points[0].y}
               r={6}
-              fill="var(--primary)"
+              fill="var(--ink-1)"
               stroke="var(--background)"
               strokeWidth={2.5}
               initial={reducedMotion ? { scale: 1 } : { scale: 0 }}

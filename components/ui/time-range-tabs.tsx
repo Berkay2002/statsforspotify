@@ -5,24 +5,15 @@ import { StickyBar } from "@/components/ui/sticky-bar";
 import type { TimeRange } from "@/lib/spotify/types";
 import type { ReactNode } from "react";
 
-const ranges: { value: TimeRange; label: string; short: string }[] = [
-  { value: "short_term", label: "Last 4 Weeks", short: "4 Weeks" },
-  { value: "medium_term", label: "Last 6 Months", short: "6 Months" },
-  { value: "long_term", label: "All Time", short: "All" },
+const ranges: { value: TimeRange; label: string }[] = [
+  { value: "short_term", label: "4 weeks" },
+  { value: "medium_term", label: "6 months" },
+  { value: "long_term", label: "Year" },
 ];
 
-/** The three time-range triggers as a glass pill, compact on phones. Must sit inside a <Tabs>. */
+/** The three periods. Must sit inside a <Tabs>. */
 export function TimeRangeTabsList({ className }: { className?: string }) {
-  return (
-    <TabsList className={className ? `glass ${className}` : "glass"}>
-      {ranges.map((r) => (
-        <TabsTrigger key={r.value} value={r.value}>
-          <span className="md:hidden">{r.short}</span>
-          <span className="hidden md:inline">{r.label}</span>
-        </TabsTrigger>
-      ))}
-    </TabsList>
-  );
+  return <TabsList aria-label="Period" className={className}>{ranges.map((r) => <TabsTrigger key={r.value} value={r.value}>{r.label}</TabsTrigger>)}</TabsList>;
 }
 
 interface TimeRangeTabsProps {

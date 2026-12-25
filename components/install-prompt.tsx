@@ -1,9 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Image from "next/image"
-import { Share, X } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Share } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Toast } from "@/components/ui/toast"
+import { APP_NAME } from "@/lib/constants"
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void> }
 
@@ -43,53 +44,8 @@ export function InstallPrompt() {
   if (!mode || (mode === "install" && !installEvent)) return null
 
   return (
-    <div
-      role="dialog"
-      aria-label="Install Stats for Spotify"
-      className={cn(
-        "animate-pop-up fixed inset-x-4 z-50 origin-bottom md:inset-x-auto md:right-4 md:bottom-4 md:w-96",
-        "bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))]",
-        "rounded-3xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-island)]",
-      )}
-    >
-      <div className="flex items-center gap-3">
-        <Image
-          src="/icon-192x192.png"
-          alt=""
-          width={48}
-          height={48}
-          className="size-12 shrink-0 rounded-xl shadow-md ring-1 ring-primary/30"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold">Stats for Spotify</p>
-          <p className="text-xs text-muted-foreground">
-            {mode === "ios" ? "Add to your Home Screen" : "Install for quick, full-screen access"}
-          </p>
-        </div>
-        {mode === "install" && (
-          <button
-            type="button"
-            onClick={install}
-            className="press shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-bold text-black"
-          >
-            Install
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="Dismiss"
-          className="press -mr-1 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-        >
-          <X className="size-4" />
-        </button>
-      </div>
-      {mode === "ios" && (
-        <p className="mt-3 flex items-center gap-1.5 rounded-2xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-          Tap <Share className="size-4 text-primary" aria-label="Share" /> then{" "}
-          <span className="font-semibold text-foreground">Add to Home Screen</span>
-        </p>
-      )}
-    </div>
+    <Toast label={`Install ${APP_NAME}`} onClose={dismiss} action={mode === "install" && <Button onClick={install}>Install</Button>}>
+      {mode === "ios" ? <>To keep it on your phone, tap <Share className="inline size-5 align-[-0.2em]" aria-label="Share" /> and then <b>Add to Home Screen</b></> : <>Keep {APP_NAME} as an app on this device</>}
+    </Toast>
   )
 }

@@ -12,7 +12,7 @@ import { Search, Users, UserPlus, UserCheck, Clock, Loader2, ArrowUpRight, UserX
 import { useDebounce } from "@/hooks/use-debounce";
 import Link from "next/link";
 import { toast } from "sonner";
-import { SpotifyLogo } from "@/components/spotify-stats-logo";
+import { SpotifyLogo } from "@/components/spotify-logo";
 
 interface Friend {
   userId: string;
@@ -173,7 +173,7 @@ export default function FriendsPage() {
         )}
       </header>
 
-      <section className="rounded-3xl border bg-card p-6 sm:p-8" aria-labelledby="find-friends-title">
+      <section className="rounded-3xl border bg-surface p-6 sm:p-8" aria-labelledby="find-friends-title">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div>
             <h2 id="find-friends-title" className="text-lg font-semibold tracking-tight">Find your people</h2>
@@ -183,7 +183,7 @@ export default function FriendsPage() {
             <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Search people by display name" placeholder="Search for someone..."
               value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-12 rounded-full border-border bg-background pl-12 pr-5 shadow-none" />
+              className="h-12 border-border bg-background pl-12 pr-5" />
           </div>
         </div>
         {searchQuery && !searchReady && (
@@ -225,7 +225,7 @@ export default function FriendsPage() {
             ) : friendsError ? (
               <div role="alert" className="rounded-3xl border p-8 text-center">
                 <p>We couldn&apos;t load your friends.</p>
-                <Button variant="outline" className="mt-4 rounded-full" onClick={() => queryClient.invalidateQueries({ queryKey: ["friends", "list"] })}>Try again</Button>
+                <Button variant="outline" className="mt-4" onClick={() => queryClient.invalidateQueries({ queryKey: ["friends", "list"] })}>Try again</Button>
               </div>
             ) : friends.length === 0 ? (
               <div className="rounded-3xl border border-dashed px-6 py-16 text-center">
@@ -244,7 +244,7 @@ export default function FriendsPage() {
             {isLoadingPending ? <FriendRowLoading label="Loading friend requests" /> : pendingError ? (
               <div role="alert" className="rounded-3xl border p-8 text-center">
                 <p>We couldn&apos;t load your requests.</p>
-                <Button variant="outline" className="mt-4 rounded-full" onClick={() => queryClient.invalidateQueries({ queryKey: ["friends", "pending"] })}>Try again</Button>
+                <Button variant="outline" className="mt-4" onClick={() => queryClient.invalidateQueries({ queryKey: ["friends", "pending"] })}>Try again</Button>
               </div>
             ) : pendingRequests.length === 0 ? (
               <div className="rounded-3xl border border-dashed px-6 py-16 text-center">
@@ -281,8 +281,8 @@ function SearchResultCard({ user, onSendRequest, isLoading }: SearchResultCardPr
   const canView = user.canViewStats !== false;
   
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-2xl border p-4 transition-colors hover:bg-muted/30 bg-background">
-      <Avatar className="h-14 w-14 border-2 border-muted">
+    <div className="flex flex-wrap items-center gap-4 rounded-2xl border p-4 transition-colors hover:bg-surface bg-background">
+      <Avatar className="h-14 w-14 border-2 border-border">
         <AvatarImage src={user.avatarUrl || undefined} alt={user.displayName} />
         <AvatarFallback className="text-lg font-medium">
           {user.displayName.charAt(0).toUpperCase()}
@@ -296,19 +296,19 @@ function SearchResultCard({ user, onSendRequest, isLoading }: SearchResultCardPr
         </p>
         <div className="flex items-center gap-2 mt-1.5">
           {isFriend && (
-            <Badge variant="secondary" className="text-xs rounded-full">
+            <Badge variant="secondary" className="text-xs">
               <UserCheck className="h-3 w-3 mr-1" />
               Friends
             </Badge>
           )}
           {isPending && !user.isPendingIncoming && (
-            <Badge variant="outline" className="text-xs rounded-full">
+            <Badge variant="outline" className="text-xs">
               <Clock className="h-3 w-3 mr-1" />
               Pending
             </Badge>
           )}
           {user.isPendingIncoming && (
-            <Badge className="text-xs rounded-full">
+            <Badge className="text-xs">
               Wants to be friends
             </Badge>
           )}
@@ -321,7 +321,7 @@ function SearchResultCard({ user, onSendRequest, isLoading }: SearchResultCardPr
             size="sm"
             onClick={onSendRequest}
             disabled={isLoading}
-            className="gap-1.5 rounded-full"
+            className="gap-1.5"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -335,7 +335,7 @@ function SearchResultCard({ user, onSendRequest, isLoading }: SearchResultCardPr
         )}
         
         {canView && (
-          <Button size="sm" variant="outline" asChild className="gap-1.5 rounded-full">
+          <Button size="sm" variant="outline" asChild className="gap-1.5">
             <Link href={`/dashboard/friends/${encodeURIComponent(user.displayName)}/${user.discriminator}`}>
               <ArrowUpRight className="h-4 w-4" />
               View
@@ -359,10 +359,10 @@ function PendingRequestCard({ request, onAccept, onReject, isAccepting, isReject
   const timeAgo = getTimeAgo(request.createdAt);
   
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-3xl border bg-card p-5 sm:p-6">
-      <Avatar className="h-14 w-14 border-2 border-primary/30">
+    <div className="flex flex-wrap items-center gap-4 rounded-3xl border bg-surface p-5 sm:p-6">
+      <Avatar className="h-14 w-14 border-2 border-foreground">
         <AvatarImage src={request.avatarUrl || undefined} alt={request.displayName} />
-        <AvatarFallback className="text-lg font-medium bg-primary/10">
+        <AvatarFallback className="text-lg font-medium bg-surface">
           {request.displayName.charAt(0).toUpperCase()}
         </AvatarFallback>
       </Avatar>
@@ -383,7 +383,7 @@ function PendingRequestCard({ request, onAccept, onReject, isAccepting, isReject
           size="sm"
           onClick={onAccept}
           disabled={isAccepting || isRejecting}
-          className="gap-1.5 rounded-full"
+          className="gap-1.5"
         >
           {isAccepting ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -397,7 +397,7 @@ function PendingRequestCard({ request, onAccept, onReject, isAccepting, isReject
         <Button
           size="sm"
           variant="outline"
-          className="rounded-full"
+         
           onClick={onReject}
           disabled={isAccepting || isRejecting}
         >
@@ -436,7 +436,7 @@ function FriendCard({ friend }: FriendCardProps) {
   const canView = friend.statsVisibility !== "private";
   const friendsSince = friend.friendsSince ? new Date(friend.friendsSince).toLocaleDateString() : null;
   
-  const actionClassName = "h-11 min-w-0 rounded-full border-white/25 bg-black/35 px-2 text-xs text-white shadow-none hover:bg-white/15 hover:text-white dark:bg-black/35 dark:hover:bg-white/15 focus-visible:ring-white/60";
+  const actionClassName = "h-11 min-w-0  border-white/25 bg-black/35 px-2 text-xs text-white  hover:bg-white/15 hover:text-white dark:bg-black/35 dark:hover:bg-white/15 focus-visible:ring-white/60";
 
   return (
     <article className="group relative isolate flex min-h-96 min-w-0 flex-col justify-end overflow-hidden rounded-3xl bg-neutral-900 text-white ring-1 ring-inset ring-white/10">

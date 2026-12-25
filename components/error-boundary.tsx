@@ -1,9 +1,7 @@
 "use client";
 
 import { Component, type ReactNode, type ErrorInfo } from "react";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import { Trouble } from "@/components/trouble";
 import { spotifyMessageFromDigest } from "@/lib/spotify/errors";
 
 interface Props {
@@ -36,23 +34,7 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
-      return (
-        <div className="flex min-h-screen items-center justify-center p-4">
-          <Alert variant="destructive" className="max-w-lg">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Something went wrong</AlertTitle>
-            <AlertDescription className="mt-2 space-y-4">
-              <p>{spotifyMessageFromDigest(this.state.error?.digest) ?? this.state.error?.message ?? "An unexpected error occurred"}</p>
-              <Button
-                onClick={() => this.setState({ hasError: false, error: null })}
-                variant="outline"
-              >
-                Try again
-              </Button>
-            </AlertDescription>
-          </Alert>
-        </div>
-      );
+      return <Trouble message={spotifyMessageFromDigest(this.state.error?.digest)} retry={() => this.setState({ hasError: false, error: null })} />;
     }
 
     return this.props.children;

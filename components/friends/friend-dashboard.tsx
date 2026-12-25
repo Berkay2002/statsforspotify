@@ -9,7 +9,7 @@ import { TracksList } from "@/components/tracks-list";
 import { AlbumsList } from "@/components/albums-list";
 import { HeroBanner } from "@/components/dashboard/hero-banner";
 import { FriendFollowButton } from "@/components/friend-follow-button";
-import { SpotifyAttribution, SpotifyLogo } from "@/components/spotify-stats-logo";
+import { SpotifyCredit, SpotifyLogo } from "@/components/spotify-logo";
 import { ArtworkBackground } from "@/components/ui/artwork-background";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,7 @@ export function FriendDashboard({ profile, friendshipStatus, artists, tracks, al
           <Link href="/dashboard/friends" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="size-4" /> All friends
           </Link>
-          <SpotifyAttribution className="hidden md:flex" />
+          <SpotifyCredit />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="flex min-w-0 items-center gap-4">
@@ -84,7 +84,7 @@ export function FriendDashboard({ profile, friendshipStatus, artists, tracks, al
           </div>
           <div className="flex flex-wrap items-center gap-3 [&_button]:rounded-full">
             {profile.spotifyUserId && (
-              <Button variant="outline" asChild className="rounded-full">
+              <Button variant="outline" asChild>
                 <a href={`https://open.spotify.com/user/${encodeURIComponent(profile.spotifyUserId)}`} target="_blank" rel="noopener noreferrer">
                   <SpotifyLogo showWordmark={false} className="size-4" /> Spotify profile
                 </a>
@@ -97,7 +97,7 @@ export function FriendDashboard({ profile, friendshipStatus, artists, tracks, al
 
       <Tabs ref={navigationRef} value={section} onValueChange={value => selectSection(value as Section)} className="min-h-0 flex-1 gap-4">
         <StickyBar className="-mx-1 shrink-0 px-1">
-          <TabsList aria-label="Friend stats sections" className="glass w-full sm:w-fit">
+          <TabsList aria-label="Friend stats sections" className="w-full sm:w-fit">
             {sections.map((value, index) => (
               <TabsTrigger key={value} value={value} id={`${id}-${value}`} aria-controls={`${id}-panel`} tabIndex={section === value ? 0 : -1}
                 className="px-2 sm:px-4"
@@ -119,7 +119,7 @@ export function FriendDashboard({ profile, friendshipStatus, artists, tracks, al
           </TimeRangeTabs>
         </StickyBar>
 
-        <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${section}`} tabIndex={0} className="min-h-0 min-w-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${section}`} tabIndex={0} className="min-h-0 min-w-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-foreground">
           {section === "Overview" ? (
             <div className={`grid gap-4 ${styles.overviewGrid}`}>
               {artist ? (
@@ -144,7 +144,7 @@ export function FriendDashboard({ profile, friendshipStatus, artists, tracks, al
                         <p className="relative mt-2 text-sm text-white/90">by {item.artistName}</p>
                       </> : <p className="relative text-sm text-white/80">No {destination.toLowerCase()} saved for this period.</p>}
                       <button onClick={() => { selectSection(destination); document.getElementById(`${id}-${destination}`)?.focus(); }}
-                        className="relative z-20 mt-3 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/25 bg-black/25 px-4 text-sm hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">
+                        className="relative z-20 mt-3 inline-flex min-h-10 items-center gap-2 border border-white/25 bg-black/25 px-4 text-sm hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">
                         View all {destination.toLowerCase()} <ArrowUpRight className="size-4" />
                       </button>
                     </div>

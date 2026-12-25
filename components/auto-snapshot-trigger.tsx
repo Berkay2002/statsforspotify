@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { toast } from "sonner";
 import { nextVisitCookie, VISIT_COOKIE } from "@/lib/stats/since";
 import { SPARKLINE_CACHE_INVALIDATION_EVENT_NAME } from "@/components/charts/sparkline-cache";
 
@@ -34,12 +33,6 @@ export function AutoSnapshotTrigger() {
         if (snapshotResult.success && !snapshotResult.skipped) {
           // Invalidate sparkline cache
           window.dispatchEvent(new CustomEvent(SPARKLINE_CACHE_INVALIDATION_EVENT_NAME));
-          
-          // Show success notification
-          toast.success("Stats updated!", {
-            duration: 3000,
-            description: `Updated ${snapshotResult.succeeded || "all"} time ranges`,
-          });
         }
       })
       .catch((caughtError) => {

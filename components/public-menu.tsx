@@ -18,12 +18,12 @@ export function PublicMenu({ connect }: { connect: string }) {
         {links.map((link) => <a key={link.href} href={link.href} className="nav-link">{link.label}</a>)}
         <a href={connect} className="nav-link">Connect</a>
       </nav>
-      <button type="button" popoverTarget="menu" className="press flex size-12 items-center justify-center md:hidden" aria-label="Menu">
+      <button type="button" popoverTarget="menu" className="menu-button md:hidden" aria-label="Menu">
         <Menu className="size-6" aria-hidden />
       </button>
       <nav ref={sheet} id="menu" popover="auto" aria-label="Menu" className="public-sheet">
-        <div className="flex h-(--bar) items-center justify-end pr-1 pt-[env(safe-area-inset-top,0px)]">
-          <button type="button" popoverTarget="menu" popoverTargetAction="hide" className="press flex size-12 items-center justify-center" aria-label="Close menu">
+        <div className="flex h-(--bar) items-center justify-end pr-(--gutter) pt-[env(safe-area-inset-top,0px)]">
+          <button type="button" popoverTarget="menu" popoverTargetAction="hide" className="menu-button" aria-label="Close menu">
             <X className="size-6" aria-hidden />
           </button>
         </div>

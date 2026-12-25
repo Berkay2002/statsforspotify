@@ -45,7 +45,7 @@ export const PlaybackPreferenceDialog: React.FC<PlaybackPreferenceDialogProps> =
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Choose Playback Method</DialogTitle>
           <DialogDescription>
@@ -57,11 +57,11 @@ export const PlaybackPreferenceDialog: React.FC<PlaybackPreferenceDialogProps> =
           <Button
             onClick={handlePlayInApp}
             variant="outline"
-            className="h-auto flex-col items-start p-4 hover:bg-accent"
+            className="h-auto flex-col items-start p-4 hover:bg-surface"
           >
             <div className="flex items-center gap-3 w-full">
-              <div className="p-2 rounded-lg bg-green-500/10">
-                <Music className="h-5 w-5 text-green-500" />
+              <div className="p-2 rounded-lg bg-surface">
+                <Music className="h-5 w-5 " />
               </div>
               <div className="flex-1 text-left">
                 <div className="font-semibold">Play in Stats for Spotify</div>
@@ -75,12 +75,12 @@ export const PlaybackPreferenceDialog: React.FC<PlaybackPreferenceDialogProps> =
           <Button
             asChild
             variant="outline"
-            className="h-auto flex-col items-start p-4 hover:bg-accent"
+            className="h-auto flex-col items-start p-4 hover:bg-surface"
           >
             <a href={url} target="_blank" rel="noopener noreferrer" onClick={handleOpenSpotify}>
             <div className="flex items-center gap-3 w-full">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Smartphone className="h-5 w-5 text-primary" />
+              <div className="p-2 rounded-lg bg-surface">
+                <Smartphone className="h-5 w-5 text-foreground" />
               </div>
               <div className="flex-1 text-left">
                 <div className="font-semibold">Open Spotify</div>

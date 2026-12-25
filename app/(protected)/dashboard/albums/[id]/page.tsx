@@ -127,7 +127,7 @@ function AlbumDetailPageContent() {
               <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/60 to-background" />
             </>
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-b from-muted to-background" />
+            <div className="absolute inset-0 bg-gradient-to-b from-surface to-background" />
           )}
         </div>
 
@@ -166,8 +166,8 @@ function AlbumDetailPageContent() {
           />
           <Button
             variant="outline"
-            size="lg"
-            className="rounded-full px-8"
+            
+            className="px-8"
             asChild
           >
             <Link href={detailHref("artist", primaryArtistId)}>View Artist</Link>

@@ -80,7 +80,7 @@ export function HeroBanner({ artist, timeRange, userId, label = "Your #1 Artist"
         )}
         {onViewAll && (
           <button onClick={onViewAll}
-            className="pointer-events-auto mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/25 bg-black/25 px-4 text-sm hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">
+            className="pointer-events-auto mt-4 inline-flex min-h-10 items-center gap-2 border border-white/25 bg-black/25 px-4 text-sm hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">
             View all artists <ArrowUpRight className="size-4" />
           </button>
         )}

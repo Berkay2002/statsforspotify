@@ -20,14 +20,14 @@ const SparklineChart = React.memo(
     data,
     width = 64,
     height = 24,
-    color = "var(--primary)",
+    color = "var(--ink-1)",
     showTrend = true,
     invertRankForDisplay = true,
   }: SparklineChartProps) => {
     if (!data || data.length === 0) {
       return (
         <div style={{ width, height }} className="flex items-center justify-center">
-          <div className="w-full h-px bg-muted" />
+          <div className="w-full h-px bg-surface" />
         </div>
       );
     }
@@ -45,7 +45,7 @@ const SparklineChart = React.memo(
       });
 
       if (movement?.movement === "improved") {
-        strokeColor = "var(--chart-1)";
+        strokeColor = "var(--ink-1)";
       } else if (movement?.movement === "declined") {
         strokeColor = "var(--destructive)";
       } else if (movement?.movement === "unchanged") {

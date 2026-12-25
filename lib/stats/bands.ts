@@ -1,32 +1,36 @@
 import type { ChangedList } from "./lists";
-import type { Timeline } from "./timeline";
+import type { Point } from "./history";
 
 /** Where a band is on one date: a rank, null for further down than the picture shows, undefined for not on the list at all. */
 export type Place = number | null | undefined;
+export interface Lane { top: number; height: number }
 
 /** One date is one unit wide: the first part is where bands cross, the rest is flat and carries the name. */
-export const CROSSING = 0.4;
-const CUT = 0.3; // where a band that starts on a date is cut
-export const INKS = 6;
+const CROSSING = 0.36;
+/** How much broader the followed band's lane is than it would have been. */
+const BROAD = 2;
+const GAP = 0.004;
 
-/** The higher the rank, the broader the band. Shares of the picture's height. */
-const WEIGHTS = [1.75, 1.42, 1.2, 1.06, 0.96, 0.88, 0.83, 0.8, 0.78, 0.76];
-const GAP = 0.006;
-
-export function lanes(depth = 10): { top: number; height: number }[] {
-  const weights = WEIGHTS.slice(0, depth), sum = weights.reduce((a, b) => a + b, 0);
+/** The lanes on one date, as shares of the picture's height. All are broad enough for a name, a higher rank a little broader, and the one of the band that is followed twice as broad. */
+export function lanes(depth: number, broad: Place): Lane[] {
+  const weights = Array.from({ length: depth }, (_, i) => (1.25 - (0.4 * i) / Math.max(1, depth - 1)) * (i + 1 === broad ? BROAD : 1));
+  const all = weights.reduce((sum, weight) => sum + weight, 0);
   let top = 0;
-  return weights.map((weight) => { const lane = { top, height: weight / sum }; top += lane.height; return lane; });
+  return weights.map((weight) => {
+    const lane = { top, height: weight / all };
+    top += lane.height;
+    return lane;
+  });
 }
 
 const round = (n: number) => Math.round(n * 1000);
 
-/** The outline of a band in a picture 1000 units high and 1000 wide per date. `open`: it comes in from before the first date and runs on after the last. */
-export function bandPath(places: Place[], depth = 10, open = false): string {
-  const lane = lanes(depth);
-  const at = (place: number | null) => {
-    if (place === null || place > depth) return [1.03, 1.03 + lane[depth - 1].height];
-    const { top, height } = lane[place - 1];
+/** The outline of a band in a picture 1000 units high and 1000 wide per date. It comes in from before the first date when it was there then. */
+export function bandPath(places: Place[], lanesAt: Lane[][]): string {
+  const at = (date: number) => {
+    const place = places[date], list = lanesAt[date];
+    if (place == null || place > list.length) return [1.03, 1.03 + list.at(-1)!.height];
+    const { top, height } = list[place - 1];
     return [top, top + height - GAP];
   };
   const pieces: string[] = [];
@@ -34,9 +38,8 @@ export function bandPath(places: Place[], depth = 10, open = false): string {
     if (places[from] === undefined) continue;
     let to = from;
     while (to + 1 < places.length && places[to + 1] !== undefined) to++;
-    const run = places.slice(from, to + 1).map((place) => at(place as number | null));
-    const left = from === 0 && open ? 0 : from + CUT, right = to === places.length - 1 ? to + (open ? 4 : 1) : to + 1.12;
-    const mid = CROSSING / 2;
+    const run = Array.from({ length: to - from + 1 }, (_, i) => at(from + i));
+    const left = from ? from + CROSSING * 0.75 : -2, right = to === places.length - 1 ? to + 1 : to + 1.08, mid = CROSSING / 2;
     let upper = `M${round(left)} ${round(run[0][0])}`, lower = "";
     for (let i = 1; i < run.length; i++) {
       const x = from + i, end = x + CROSSING;
@@ -49,39 +52,29 @@ export function bandPath(places: Place[], depth = 10, open = false): string {
   return pieces.join("");
 }
 
-/** Inks that turn grey where they cross, in both themes: ink 3 (blue or teal) with orange and brown. */
-export const muddy = (a: number, b: number) => (a === 3 && (b === 2 || b === 6)) || (b === 3 && (a === 2 || a === 6));
-
 /** Whether two bands change places on the way to date `i`. Null is below the picture, undefined is no band at all. */
 export function crosses(a: Place[], b: Place[], i: number): boolean {
   if (!i || [a[i], a[i - 1], b[i], b[i - 1]].includes(undefined)) return false;
   return ((a[i - 1] ?? 99) - (b[i - 1] ?? 99)) * ((a[i] ?? 99) - (b[i] ?? 99)) < 0;
 }
 
-/** An ink (1 to INKS) for each item: its own by its id when that is free, never a neighbour's, and clean where it crosses another. */
-export function assignInks(items: { id: string; places: Place[] }[]): Map<string, number> {
-  const inks = new Map<string, number>();
-  const best = (item: { places: Place[] }) => Math.min(...item.places.map((place) => place ?? 99));
-  const sorted = items.toSorted((a, b) => best(a) - best(b));
-  // The first round gives everyone an ink; the next ones let each choose again, now that all the others have theirs.
-  for (let round = 0; round < 4; round++) for (const item of sorted) {
-    const cost = new Array<number>(INKS + 1).fill(0);
-    for (const other of items) {
-      const taken = inks.get(other.id);
-      if (!taken || other === item) continue;
-      cost[taken] += 3; // use them all
-      item.places.forEach((place, i) => {
-        const beside = other.places[i], weight = i === item.places.length - 1 ? 100 : 1;
-        const apart = place != null && beside != null ? Math.abs(place - beside) : 9;
-        if (apart <= 2) cost[taken] += (apart === 2 ? 1 : 10) * weight;
-        if (crosses(item.places, other.places, i)) for (let ink = 1; ink <= INKS; ink++) if (muddy(ink, taken)) cost[ink] += 6 * weight;
-      });
-    }
-    const own = [...item.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % INKS;
-    // The last ink is the quietest one, so it only steps in when the others are taken.
-    const order = Array.from({ length: INKS }, (_, i) => ((own + i) % INKS) + 1).sort((a, b) => cost[a] - cost[b] || +(a === INKS) - +(b === INKS));
-    inks.set(item.id, order[0]);
-  }
+/**
+ * Ink is for what moved, four at the most: number 1 for the band that is followed, 2 to 4 for the largest other moves.
+ * Whoever is missing from the answer is unprinted. Inks 2 and 3 mix to a dull colour, so they go to bands that don't cross.
+ */
+export function chooseInks(items: { id: string; places: Place[] }[], followed?: string): Map<string, number> {
+  const far = (place: Place) => place ?? 11;
+  const size = ({ places }: { places: Place[] }) => places.reduce<number>((sum, place, i) => (i ? sum + Math.abs(far(place) - far(places[i - 1])) : 0), 0);
+  const others = items.filter((item) => item.id !== followed && size(item) > 0)
+    .sort((a, b) => size(b) - size(a) || far(a.places.at(-1)) - far(b.places.at(-1))).slice(0, 3);
+  const dull = (order: number[]) => {
+    const a = others[order.indexOf(2)], b = others[order.indexOf(3)];
+    return a && b ? a.places.filter((_, i) => crosses(a.places, b.places, i)).length : 0;
+  };
+  const best = [[2, 3, 4], [2, 4, 3], [4, 2, 3]].reduce((a, b) => (dull(b) < dull(a) ? b : a));
+  const inks = new Map(others.map((item, i) => [item.id, best[i]]));
+  const main = items.find((item) => item.id === followed);
+  if (main && size(main) > 0) inks.set(main.id, 1);
   return inks;
 }
 
@@ -100,27 +93,16 @@ export function halfOf(name: string): number {
 
 export const day = (iso: string | Date, month: "long" | "short" = "long") => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
 
-/** One sentence for each date of a timeline: what moved most since the date before it. */
-export function storyOf({ items }: Timeline, date: number): string {
-  if (date === 0) return "The first saved list. Nothing to compare with yet.";
-  const moved = items.flatMap(({ name, ranks }) => {
-    const now = ranks[date], before = ranks[date - 1];
-    return now && before && now < before ? [{ name, now, before }] : [];
-  }).sort((a, b) => b.before - b.now - (a.before - a.now) || a.now - b.now);
-  if (moved[0]) return `${moved[0].name} climbed from ${moved[0].before} to ${moved[0].now}.`;
-  return "Nothing climbed since the list before.";
-}
-
-/** One artist or song through a whole timeline, in a sentence or two. */
-export function lifeOf({ dates, items }: Timeline, id: string): string {
-  const { name, ranks } = items.find((item) => item.id === id)!;
-  const first = ranks.findIndex(Boolean), last = ranks.findLastIndex(Boolean), best = Math.min(...ranks.map((rank) => rank ?? 99));
-  const came = first ? `${name} came in at ${ranks[first]} on ${day(dates[first])}` : `${name} was number ${ranks[0]} on ${day(dates[0])}`;
-  if (last < dates.length - 1) return `${came}${best < ranks[first]! ? `, got as high as ${best}` : ""} and was last seen on ${day(dates[last])}.`;
-  const now = ranks[last]!;
+/** One artist or song through all saved lists, oldest first, in a sentence. */
+export function lifeOf(name: string, points: Point[]): string {
+  const first = points.findIndex(({ rank }) => rank), last = points.findLastIndex(({ rank }) => rank);
+  if (first < 0) return `${name} is not on any saved list.`;
+  const best = Math.min(...points.map(({ rank }) => rank ?? 99)), then = points[first].rank!, now = points[last].rank!;
+  const came = first ? `${name} came in at ${then} on ${day(points[first].at)}` : `${name} was number ${then} on ${day(points[0].at)}`;
+  if (last < points.length - 1) return `${came}${best < then ? `, got as high as ${best}` : ""} and was last seen on ${day(points[last].at)}.`;
   if (first === last) return `${came}, on the latest list.`;
-  if (ranks.every((rank) => rank === now)) return `${name} has been number ${now} on every list since ${day(dates[0])}.`;
-  return `${came}${best < now && best < ranks[first]! ? `, got as high as ${best}` : ""} and is now ${now}.`;
+  if (points.every(({ rank }) => rank === now)) return `${name} has been number ${now} on every list since ${day(points[0].at)}.`;
+  return `${came}${best < now && best < then ? `, got as high as ${best}` : ""} and is now ${now}.`;
 }
 
 /** The dashboard's headline: the one thing you would tell a friend. When nothing is worth that, the number 1 is. `id` is the band it is about. */

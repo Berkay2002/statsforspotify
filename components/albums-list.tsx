@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { TimeRange } from "@/lib/spotify/types";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import Link from "next/link";
-import { SpotifyIcon } from "@/components/ui/spotify-icon";
+import { SpotifyIcon } from "@/components/spotify-logo";
 import { InlineSparkline } from "@/components/charts/sparkline-loader";
 import RankBadgeInline from "@/components/charts/rank-badge-inline";
 import { TimeRangeList } from "@/components/time-range-list";
@@ -43,7 +43,7 @@ export function AlbumsList({ albumsByTimeRange, userId, timeRange, leading }: Al
       renderItems={(albums, sparklines, loading, timeRange) => (
         <div className="space-y-2">
           {albums.map((album, index) => (
-            <div key={album.id} className="bg-transparent transition-colors hover:bg-muted/30 rounded-md">
+            <div key={album.id} className="bg-transparent transition-colors hover:bg-surface rounded-md">
               <div className="p-3 px-0">
                 <div className="flex items-center gap-3">
                   <div className="w-8 flex flex-col items-center justify-center shrink-0">
@@ -70,7 +70,7 @@ export function AlbumsList({ albumsByTimeRange, userId, timeRange, leading }: Al
                         blurDataURL={BLUR_DATA_URL.SMALL}
                       />
                     ) : (
-                      <div className="h-16 w-16 rounded-lg bg-muted shrink-0" />
+                      <div className="h-16 w-16 rounded-lg bg-surface shrink-0" />
                     )}
                     <div className="flex-1 min-w-0 overflow-hidden">
                       <div className="flex items-center gap-2 min-w-0">
