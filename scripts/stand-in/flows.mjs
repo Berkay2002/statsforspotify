@@ -65,6 +65,7 @@ const endsAtStart = async (page, code) => { await page.waitForURL(`${base}/?erro
 
 const barOf = (page) => page.getByRole("region", { name: "Your Spotify" });
 const songAt = (n) => `https://open.spotify.com${track(n).replace("/dashboard/tracks", "/track")}`;
+const asksOf = async (key) => (await behave(key)).calls["GET /me/player"] ?? 0;
 /** As if the person comes back to the page from another one. */
 const look = (page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
@@ -204,8 +205,14 @@ const flows = {
     await expect(player).not.toContainText(name);
     await expect.poll(async () => (await state()).item.name).not.toBe(name);
 
-    await button("Show more").click();
+    await expect(player).not.toContainText("On Test phone"); // no news while it is the phone in the hand
+    await expect(button("Show more")).toHaveAttribute("aria-expanded", "false");
+    await button("Show more").press("Enter");
+    await expect(button("Show less")).toBeFocused();
     await expect(player).toContainText("On Test phone");
+    await page.keyboard.press("Escape");
+    await expect(button("Show more")).toBeFocused();
+    await button("Show more").press("Enter");
     await expect(player.getByRole("slider", { name: "Volume" })).toHaveCount(0); // a phone keeps that for its own buttons
     await behave("stranger", { plays: 7, disallows: { skipping_next: true } }); // started in Spotify itself, on the speaker
     await look(page);
@@ -216,11 +223,35 @@ const flows = {
     await expect.poll(async () => (await state()).volume).toBe(20);
     await shot(page, "opened");
     await behave("stranger", { disallows: null });
+    await button("Show less").click();
+    await expect(player).toContainText("On Kitchen"); // on a speaker the closed bar says so too
 
-    await button("Put away").click();
+    await behave("stranger", { plays: "advert" });
+    await look(page);
+    await expect(player).toContainText("Advert");
+    await page.waitForTimeout(1000); // what was already asked
+    const asks = await asksOf("stranger");
+    await page.waitForTimeout(4000);
+    assert.equal(await asksOf("stranger"), asks, "an advert has no length, and is no reason to ask faster");
+
+    await button("Show more").click();
+    await button("Put away").press("Enter");
     await expect(player).toHaveCount(0);
+    await expect(page.locator("#main")).toBeFocused();
+    await page.getByRole("button", { name: "Majken Strand" }).click();
+    await page.getByRole("menuitem", { name: "Show what’s playing" }).click();
+    await expect(player).toBeVisible();
+    await button("Show more").click();
+    await button("Put away").click();
     await start.click(); // and the next song brings it back
     await expect(player).toContainText(name);
+    await page.waitForTimeout(600);
+    const count = async (command) => (await behave("stranger")).calls[`PUT /me/player/${command}`] ?? 0, plays = await count("play"), pauses = await count("pause");
+    await page.getByRole("button", { name: `Pause ${name}` }).dblclick(); // is one press
+    await page.waitForTimeout(1500);
+    assert.deepEqual([await count("play") - plays, await count("pause") - pauses, (await state()).is_playing], [0, 1, false]);
+    await start.click();
+    await expect(button("Pause")).toBeVisible();
     if (option("norenew") === undefined) { // a new key by itself
       await behave("stranger", { expire: true });
       await page.waitForTimeout(600);
@@ -256,6 +287,27 @@ const flows = {
     await page.getByRole("button", { name: /^Play / }).first().click();
     await expect(barOf(page)).toBeVisible();
     await shot(page, "phone-playing");
+
+    await page.waitForTimeout(600);
+    await page.getByRole("button", { name: /^Pause / }).first().click();
+    await expect.poll(async () => (await behave("tomas")).playing.is_playing).toBe(false);
+    await page.waitForTimeout(1200); // until the page has seen the pause
+    await behave("tomas", { open: [] }); // Spotify is closed, and then the song's button goes on
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await alertSays(page, "Spotify did not start it");
+    await expect(page.getByRole("link", { name: "Open in Spotify", exact: true })).toHaveAttribute("href", songAt(3));
+    await page.getByRole("button", { name: "Close", exact: true }).press("Enter");
+    await expect(page.locator("#main")).toBeFocused();
+    await expect(link).toBeVisible();
+
+    await behave("tomas", { open: ["kitchen"], plays: 3, stopped: true }); // a speaker that somebody left hours ago is not in use
+    await look(page);
+    await page.waitForTimeout(1000);
+    await expect(link).toBeVisible();
+    await behave("tomas", { open: ["kitchen", "phone"], plays: 3, stopped: true });
+    await look(page);
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await expect.poll(async () => { const { is_playing, device } = (await behave("tomas")).playing; return [is_playing, device]; }).toEqual([true, "phone"]);
   },
   async "play without Premium"() {
     await behave("noah", { open: ["phone"] });
@@ -283,7 +335,21 @@ const flows = {
     await expect(page.getByRole("button", { name: /^Starting / })).toBeVisible({ timeout: 300 }); // answers at once
     await expect(barOf(page)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole("button", { name: /^Starting / })).toHaveCount(0);
+    await behave("first", { slow: 9000 }); // longer than the page waits, and it starts all the same
+    await page.goto(base + track(11));
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await expect(barOf(page)).toContainText((await page.getByRole("button", { name: /^Starting / }).getAttribute("aria-label")).slice(9), { timeout: 15_000 });
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
     await behave("first", { slow: 0 });
+
+    await page.goto(base + track(12));
+    await expect(page.getByRole("button", { name: /^Play / }).first()).toBeVisible();
+    await page.route("**/api/spotify/player/**", (route) => route.abort());
+    await page.getByRole("button", { name: /^Play / }).first().click();
+    await alertSays(page, "Spotify is not answering");
+    await page.unroute("**/api/spotify/player/**");
+    await behave("first", { plays: 12 }); // it started after all, so the message was untrue
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0, { timeout: 20_000 });
 
     for (const [n, rule] of [[7, { status: 403 }], [8, { status: 502 }], [9, { status: 404, reason: "NO_ACTIVE_DEVICE" }]]) {
       await behave("first", { api: { path: "/me/player/play", ...rule } });
