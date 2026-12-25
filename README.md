@@ -157,7 +157,7 @@ proxy.ts        Auth middleware for protected routes
 | `bun run validate:schema-sync` | Check generated types match the schema |
 
 > [!TIP]
-> `lib/supabase/database.ts` is generated from the database — don't edit it by hand. A daily GitHub Action keeps it and `schema.sql` in sync; see [docs/schema-sync.md](docs/schema-sync.md).
+> `lib/supabase/database.ts` is generated from the database — don't edit it by hand. A daily GitHub Action keeps it and `schema.sql` in sync.
 
 ## Deploying
 

@@ -33,8 +33,6 @@ echo "✅ Schema file exists"
 
 # Check if documentation exists
 DOCS=(
-    "docs/schema-sync.md"
-    "docs/github-actions.md"
     "supabase/schema/README.md"
 )
 
@@ -119,7 +117,7 @@ echo "✅ All validation checks passed!"
 echo "================================"
 echo ""
 echo "Next steps:"
-echo "1. Configure GitHub secrets (see docs/github-actions.md)"
+echo "1. Configure GitHub secrets"
 echo "2. Manually trigger the workflow from GitHub Actions UI"
 echo "3. Verify the schema dump is correct"
 echo "4. Set up scheduled runs (already configured in workflow)"
