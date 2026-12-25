@@ -8,6 +8,7 @@ import { FloatingPlayer } from "@/components/ui/floating-player";
 import { InstallPrompt } from "@/components/install-prompt";
 import { APP_NAME } from "@/lib/constants";
 import { ConnectionNotice } from "@/components/connection-notice";
+import { Dock } from "@/components/dock";
 import { KeepPlace } from "@/components/keep-place";
 import { SpotifyPlayerProvider } from "@/lib/spotify/player-context";
 import { reconnectBefore } from "@/lib/spotify/connection-end";
@@ -53,12 +54,12 @@ export default async function ProtectedLayout({
           {children}
         </div>
       </main>
-      <div className="dock">
+      <Dock>
         {connectionEnds && connectionEnds > new Date() && <ConnectionNotice ends={connectionEnds.toISOString()} />}
         <InstallPrompt />
         <FloatingPlayer />
         <MobileNavigation className="md:hidden" />
-      </div>
+      </Dock>
       <Toaster />
     </div>
     </SpotifyPlayerProvider>

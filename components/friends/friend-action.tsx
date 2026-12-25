@@ -12,7 +12,7 @@ const FAILED = "That didn’t work, and nothing has changed. Try again in a mome
 const DONE = { follow: "Asked", accept: "You are friends now", reject: "Declined", unfollow: "Done" };
 type To = keyof typeof DONE;
 
-/** What accepting means, said where it is done. */
+/** What accepting means, said before it is done. */
 export const OpensLists = () => <span className="friend-opens">Friends see all your saved lists</span>;
 
 /** Where screen readers hear what a press has done. It has to stand on the page before that. */
@@ -59,7 +59,7 @@ export function Unfriend({ userId, name }: { userId: string; name: string }) {
       <AlertDialogContent onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}>
         <AlertDialogHeader>
           <AlertDialogTitle>Unfriend {name}?</AlertDialogTitle>
-          <AlertDialogDescription>Lists that are only for friends close on both sides.</AlertDialogDescription>
+          <AlertDialogDescription>You will no longer see each other’s lists, unless they are open to everyone.</AlertDialogDescription>
         </AlertDialogHeader>
         {error && <p role="alert" className="alert">{error}</p>}
         <AlertDialogFooter>

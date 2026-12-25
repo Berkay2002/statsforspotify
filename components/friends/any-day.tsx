@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TabLinks, type TabLink } from "@/components/page-heading";
 import type { TimeRange } from "@/lib/spotify/types";
@@ -140,12 +140,20 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
       })}
     </ol>
   );
+  // How far below the top of the page's content the lanes begin, for the strip that covers whole lanes only
+  useBeforePaint(() => {
+    const time = root.current!.parentElement!, page = time.closest(".page")!, lanes = time.querySelector(".two-lanes")!;
+    const observer = new ResizeObserver(() => time.style.setProperty("--above", `${lanes.getBoundingClientRect().top - page.getBoundingClientRect().top}px`));
+    for (let part = time.previousElementSibling; part; part = part.previousElementSibling) observer.observe(part); // only what stands above: nothing here changes its size
+    return () => observer.disconnect();
+  }, []);
+  const shared = inCommon(days[index]);
   const date = (at: string | null) => index === today && at && !isNow(at) && <span className="two-date">{when(at)}</span>;
   const head = (whose: string, at: string | null) => <p className="two-whose"><span>{whose}</span>{date(at)}</p>;
   return (
-    <div className="two-time">
-      <div ref={root} className={alone ? "two two-alone" : "two"} style={{ "--depth": depth } as CSSProperties}>
-        <div className="two-heads">{head(`${name}’s list`, newest[0])}{choice ? <Beside choice={choice} whose={alone ? "Compare" : other ? `${other}’s` : "Yours"}>{!alone && date(newest[1])}</Beside> : !alone && head("Yours", newest[1])}</div>
+    <div className="two-time" style={{ "--depth": depth } as CSSProperties}>
+      <div ref={root} className={alone ? "two two-alone" : "two"}>
+        <div className="two-heads">{head(`${name}’s list`, newest[0])}{!alone && <p className="two-shared">{shared || "None"} in common</p>}{choice ? <Beside choice={choice} whose={alone ? "Compare" : other ? `${other}’s` : "Yours"}>{!alone && date(newest[1])}</Beside> : !alone && head("Yours", newest[1])}</div>
         <div className="two-lanes">
           {/* Unprinted first, then ink, the first ink on top. Always solid: a band may move, but never fade or show another through */}
           <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden>
@@ -201,6 +209,7 @@ function fieldsOf(from: number, to: number): { x: number; end: number; text: str
 /** Takes the picture to any day: drag the grip, press the track, use the arrow keys, or follow the links. */
 function DayControl({ days, now, index, closest, here, onDay }: { days: Days["days"]; now: boolean; index: number; closest: ReturnType<typeof closestDay>; here: string; onDay: (day: number) => void }) {
   const [held, setHeld] = useState<number | null>(null); // where the finger holds the grip
+  const from = useRef(0); // how far from the middle of the grip the finger took it
   const track = useRef<HTMLDivElement>(null), today = days.length - 1;
   const { places, fields } = useMemo(() => {
     const times = days.map(({ day }) => Date.parse(day)), length = times[times.length - 1] - times[0];
@@ -208,9 +217,14 @@ function DayControl({ days, now, index, closest, here, onDay }: { days: Days["da
   }, [days]);
   const says = (day: number) => (day < today ? when(days[day].day) : now ? "Today" : "Latest"); // an old list is not today's
   const at = held ?? places[index];
+  const [on, year] = index < today ? [new Date(days[index].day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }), when(days[index].day).match(/\d{4}$/)?.[0]] : [says(index)];
+  const take = ({ clientX }: PointerEvent) => {
+    const { left, right } = track.current!.querySelector(".day-grip")!.getBoundingClientRect();
+    from.current = clientX >= left && clientX <= right ? clientX - (left + right) / 2 : 0;
+  };
   const follow = ({ clientX }: PointerEvent) => {
     const { left, width } = track.current!.getBoundingClientRect(), grip = track.current!.querySelector<HTMLElement>(".day-grip")!.offsetWidth;
-    const x = Math.min(1, Math.max(0, (clientX - left - grip / 2) / (width - grip)));
+    const x = Math.min(1, Math.max(0, (clientX - from.current - left - grip / 2) / (width - grip)));
     setHeld(x);
     onDay(places.reduce((best, place, i) => (Math.abs(place - x) <= Math.abs(places[best] - x) ? i : best), 0));
   };
@@ -221,26 +235,21 @@ function DayControl({ days, now, index, closest, here, onDay }: { days: Days["da
   return (
     <>
       <div className="day" style={{ "--x": at } as CSSProperties} data-held={held !== null || undefined}>
-        <p className="day-date" aria-hidden><span>{says(index)}</span></p>
         <div
           ref={track} className="day-track" style={{ "--n": fields.length } as CSSProperties}
-          onPointerDown={(event) => { if (event.button) return; event.currentTarget.setPointerCapture(event.pointerId); follow(event); }}
+          onPointerDown={(event) => { if (event.button) return; event.currentTarget.setPointerCapture(event.pointerId); take(event); follow(event); }}
           onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) follow(event); }}
           onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}
         >
-          {fields.map(({ x, end, text }, i) => (
-            <Fragment key={x}>
-              <span className="day-field" data-first={!i || undefined} data-last={i === fields.length - 1 || undefined} style={{ "--from": x, "--to": end } as CSSProperties} />
-              <span className="day-name" style={{ "--from": x, "--to": end } as CSSProperties}>{text}</span>
-            </Fragment>
-          ))}
-          {closest && <span className="day-mark" style={{ "--from": places[closest.index] } as CSSProperties} />}
-          <span className="day-grip" />
+          {fields.map(({ x, end }, i) => <span key={x} className="day-field" data-first={!i || undefined} data-last={i === fields.length - 1 || undefined} style={{ "--from": x, "--to": end } as CSSProperties} />)}
+          {fields.map(({ x, text }, i) => <span key={x} className="day-name" data-first={!i || undefined} style={{ "--from": x, "--every": [8, 1, 2, 1, 4, 1, 2, 1][i % 8] } as CSSProperties}>{text}</span>)}
+          {closest && <span className="day-mark" aria-hidden data-late={places[closest.index] > 0.5 || undefined} style={{ "--from": places[closest.index] } as CSSProperties}>Most in common</span>}
+          <span className="day-grip" aria-hidden><ChevronLeft viewBox="6 4 12 16" data-off={!index || undefined} /><span>{on}{year && <small>{year}</small>}</span><ChevronRight viewBox="6 4 12 16" data-off={index === today || undefined} /></span>
           <input type="range" min={0} max={today} value={index} onChange={(event) => onDay(Number(event.target.value))} aria-label="Day" aria-valuetext={`${says(index)}, ${inCommon(days[index])} in common`} />
         </div>
       </div>
       <div className="day-jumps">
-        {closest && link(closest.index, `Closest: ${says(closest.index)}, ${closest.count} in common`)}
+        {closest && link(closest.index, `Most in common: ${says(closest.index)}`)}
         {index < today && link(today, says(today))}
       </div>
       <noscript><div className="day-jumps day-plain">{fields.map(({ end, text }) => {
