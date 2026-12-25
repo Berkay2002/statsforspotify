@@ -64,6 +64,7 @@ async function handle(req, res) {
   if (path === "/auth/v1/authorize") { // Spotify's consent page: choose who you are
     const back = url.searchParams.get("redirect_to");
     const to = (code) => `${back}${back.includes("?") ? "&" : "?"}${code}`;
+    if (process.env.STAND_IN_ACCOUNT && !url.searchParams.get("account")) url.searchParams.set("account", process.env.STAND_IN_ACCOUNT); // the preview: straight in, as after Spotify's own page
     if (url.searchParams.get("account")) { res.writeHead(302, { location: to(`code=${url.searchParams.get("account")}`) }); return res.end(); }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     return res.end(`<!doctype html><meta name=viewport content="width=device-width"><title>Stand-in sign-in</title><body style="font:16px/1.5 system-ui;max-width:34rem;margin:3rem auto;padding:0 1rem"><h1>Stand-in sign-in</h1><p>This is not Spotify. Choose a made-up account.</p><ul style="padding:0;list-style:none">${accounts.map((a) => `<li style="margin:.6rem 0"><a data-account="${a.key}" href="${to(`code=${a.key}`)}"><b>${a.name}</b></a><br>${a.note}`).join("")}<li style="margin:.6rem 0"><a data-account="cancel" href="${to("error=access_denied&error_description=User+denied+access")}">Cancel, as if you pressed no</a><li style="margin:.6rem 0"><a data-account="not-invited" href="${to("error=server_error&error_code=unexpected_failure&error_description=Error+getting+user+profile+from+external+provider")}">Sign in with an account that is not invited</a></ul>`);
