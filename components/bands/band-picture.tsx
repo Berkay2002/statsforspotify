@@ -16,7 +16,7 @@ export interface BandItem {
   href?: string;
   by?: string | null;
   explicit?: boolean;
-  /** What happened to it: the short words are written, the rest is only spoken, since the old rank is in the picture. */
+  /** What happened to it. The bands draw a climb and a fall, so that is only spoken; whether someone is new or back is written, unless the artist of a song stands there. */
   move?: { short: string; rest: string };
 }
 export interface BandDate { key: string; label: ReactNode }
@@ -51,19 +51,14 @@ export function BandColumns({ dates, items, inks, lanesAt, eager, onFollow }: Co
       <p className="col-date" id={`${date.key}-date`}>{date.label}</p>
       <ol className="col-list" aria-labelledby={`${date.key}-date`}>
         {items.filter((item) => (item.places[i] ?? 99) <= lanesAt[i].length).sort((a, b) => a.places[i]! - b.places[i]!).map((item) => {
-          const rank = item.places[i]!, lane = lanesAt[i][rank - 1], now = i === last, main = item === inks.main, press = onFollow && (item.places[last] ?? 99) <= lanesAt[last].length ? () => onFollow(item.id) : undefined;
+          const rank = item.places[i]!, lane = lanesAt[i][rank - 1], now = i === last, main = item === inks.main, arrived = !item.by && item.places[0] === undefined, press = onFollow && (item.places[last] ?? 99) <= lanesAt[last].length ? () => onFollow(item.id) : undefined;
           const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(item.name), "--half": halfOf(item.name) } as CSSProperties;
           const cover = <Cover src={item.imageUrl} eager={eager} sizes={main ? "220px" : "80px"} />;
           const text = (
             <>
               <span className="lane-name" dir="auto" translate="no">{item.name}</span>
-              {now && (item.by || item.move) && (
-                <span className="lane-note">
-                  {item.explicit && <Explicit />}
-                  {item.by && <span className="lane-by" dir="auto">{item.by}</span>}
-                  {item.move && <span className={item.by ? "lane-move" : undefined}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
-                </span>
-              )}
+              {now && item.by && <span className="lane-note">{item.explicit && <Explicit />}<span className="lane-by" dir="auto">{item.by}</span></span>}
+              {now && item.move && <span className={arrived ? "lane-note" : "sr-only"}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
             </>
           );
           return (

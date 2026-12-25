@@ -97,19 +97,26 @@ export function lifeOf(name: string, points: Point[]): string {
   return `${came}${best < now && best < then ? `, got as high as ${best}` : ""} and is now ${now}.`;
 }
 
-/** The dashboard's headline: the one thing you would tell a friend. When nothing is worth that, the number 1 is. `id` is the band it is about. */
+/** A name for a title. One that would fill several lines is cut after a whole word: its band has all of it. */
+export function shortName(name: string): string {
+  const letters = Array.from(name);
+  if (letters.length <= 32) return name;
+  const start = letters.slice(0, 32).join(""), word = letters[32] === " " ? start : start.replace(/\s+\S*$/, "");
+  return `${word.replace(/[\s\p{P}]+$/u, "") || start}…`;
+}
+
+/** The dashboard's headline: a name and the one thing that happened, never more, since the bands show the rest. When nothing did, it is the number 1. `id` is the band it is about. */
 export function headlineOf({ items, comparedWith }: Pick<ChangedList, "items" | "comparedWith">): { text: string; id?: string } {
   const first = items[0], top = items.filter((item) => item.rank <= 10);
   if (!comparedWith || !first) return { text: "" };
-  if (first.movement === "up") return { text: `${first.name} is your new number\u00a01`, id: first.id };
-  if (first.movement !== "same") return { text: `${first.name} is ${first.movement === "back" ? "back" : "new"}, straight in at number\u00a01`, id: first.id };
+  if (first.movement === "up") return { text: `${shortName(first.name)} is your new number\u00a01`, id: first.id };
   const arrival = top.find((item) => item.movement === "new" || item.movement === "back");
-  if (arrival) return { text: `${arrival.name} is ${arrival.movement} at number\u00a0${arrival.rank}`, id: arrival.id };
+  if (arrival) return { text: `${shortName(arrival.name)} is ${arrival.movement} at number\u00a0${arrival.rank}`, id: arrival.id };
   const climbers = top.filter((item) => item.movement === "up").sort((a, b) => b.previousRank! - b.rank - (a.previousRank! - a.rank));
   const entered = climbers.find((item) => item.previousRank! > 10);
-  if (entered) return { text: `${entered.name} climbed into your top\u00a0ten`, id: entered.id };
-  if (climbers[0] && climbers[0].previousRank! - climbers[0].rank > 1) return { text: `${climbers[0].name} climbed\u00a0${climbers[0].previousRank! - climbers[0].rank}, to number\u00a0${climbers[0].rank}`, id: climbers[0].id };
+  if (entered) return { text: `${shortName(entered.name)} climbed into your top\u00a0ten`, id: entered.id };
+  if (climbers[0] && climbers[0].previousRank! - climbers[0].rank > 1) return { text: `${shortName(climbers[0].name)} climbed\u00a0${climbers[0].previousRank! - climbers[0].rank}`, id: climbers[0].id };
   const returned = items.find((item) => item.movement === "back");
-  if (returned) return { text: `${returned.name} is back on your list`, id: returned.id };
-  return { text: `${first.name} is still your number\u00a01`, id: first.id };
+  if (returned) return { text: `${shortName(returned.name)} is back`, id: returned.id };
+  return { text: `${shortName(first.name)} is still your number\u00a01`, id: first.id };
 }

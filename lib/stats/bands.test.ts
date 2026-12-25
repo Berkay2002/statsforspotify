@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exampleTimeline } from "@/lib/example";
-import { bandPath, chooseInks, halfOf, headlineOf, lanes, lifeOf, widthOf } from "./bands";
+import { bandPath, chooseInks, halfOf, headlineOf, lanes, lifeOf, shortName, widthOf } from "./bands";
 import type { ListItem } from "./lists";
 
 const item = (rank: number, previousRank: number | null, movement: ListItem["movement"], name = `N${rank}`): ListItem =>
@@ -43,14 +43,21 @@ test("the example has the inks of the start page: Marta's first, then Ferro, Jun
 test("the headline says the most important change", () => {
   const say = (...items: ListItem[]) => headlineOf({ items, comparedWith: "2026-12-20" }).text.replaceAll("\u00a0", " ");
   assert.equal(say(item(1, 3, "up"), item(2, 1, "down")), "N1 is your new number 1");
-  assert.equal(say(item(1, null, "new")), "N1 is new, straight in at number 1");
-  assert.equal(say(item(1, 1, "same"), item(2, 3, "up"), item(3, 9, "up")), "N3 climbed 6, to number 3");
+  assert.equal(say(item(1, null, "new")), "N1 is new at number 1");
+  assert.equal(say(item(1, 1, "same"), item(2, 3, "up"), item(3, 9, "up")), "N3 climbed 6");
   assert.equal(say(item(1, 1, "same"), item(2, null, "back")), "N2 is back at number 2");
   assert.equal(say(item(1, 1, "same"), item(9, 14, "up")), "N9 climbed into your top ten");
   assert.equal(say(item(1, 1, "same"), item(2, 3, "up"), item(13, 25, "up")), "N1 is still your number 1");
-  assert.equal(say(item(1, 1, "same"), item(40, null, "back")), "N40 is back on your list");
+  assert.equal(say(item(1, 1, "same"), item(40, null, "back")), "N40 is back");
   assert.equal(say(item(1, 1, "same")), "N1 is still your number 1");
   assert.equal(headlineOf({ items: [item(1, null, null)], comparedWith: null }).text, "");
+});
+
+test("a name that would fill several lines is cut after a whole word in the headline", () => {
+  assert.equal(shortName("Marta Vey"), "Marta Vey");
+  assert.equal(shortName("The Extraordinarily Long-Winded Orchestra of the North"), "The Extraordinarily Long-Winded…");
+  assert.equal(shortName("Something to Say About This, (Remastered 2009)"), "Something to Say About This…");
+  assert.equal(shortName("L".repeat(58)), `${"L".repeat(32)}…`);
 });
 
 test("the headline knows whose band it is about", () => {

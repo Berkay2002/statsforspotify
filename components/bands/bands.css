@@ -31,9 +31,9 @@
 .col-date { position: absolute; left: calc(var(--cross) * 100%); height: var(--date-row); display: flex; align-items: center; font: 400 min(1.5rem, 6.4cqw)/1 var(--font-poster); white-space: nowrap; }
 .col-list { position: absolute; inset: var(--date-row) 0 auto; height: var(--h); }
 .lane {
-  --lane: calc(var(--share) * var(--h)); --side: min(calc(var(--lane) - 0.625rem), 24cqw); --figure: 1.875rem; --icon: 1.6875rem; --line: 0rem;
+  --lane: calc(var(--share) * var(--h)); --side: min(calc(var(--lane) - 0.004 * var(--h)), 24cqw); --figure: 1.875rem; --icon: 1.6875rem; --line: 0rem;
   position: absolute; right: 0; left: calc(var(--cross) * 100%); top: calc(var(--top) * 100%); height: calc(var(--share) * 100% - 0.4%);
-  display: grid; grid-template-columns: var(--figure) minmax(0, 1fr) auto; align-items: center; padding-right: 0.3125rem; color: var(--on-ink);
+  display: grid; grid-template-columns: var(--figure) minmax(0, 1fr) auto; align-items: center; color: var(--on-ink);
 }
 .lane-rank, .lane-was { font: 400 min(calc(var(--lane) * 0.62), 2.125rem)/1 var(--font-poster); font-variant-numeric: lining-nums; }
 .lane-text { align-self: stretch; min-width: 0; padding-right: 0.25rem; display: flex; flex-direction: column; justify-content: center; }
@@ -46,7 +46,6 @@
   font: 400 max(min(0.8125rem, 5.6vw), min(var(--most), max(calc(var(--room) / var(--len) / 0.43), min(var(--two), calc(var(--room) / var(--half) / 0.43)), min(var(--three), calc(var(--room) / var(--len) / 0.16)))))/1.16 var(--font-poster); margin-block: -0.06em; /* high enough for the tail of a y: in a padding the cut third line would show */
 }
 .lane-note { display: flex; align-items: baseline; gap: 0.6em; min-width: 0; font: 400 min(1rem, 4.6cqw)/1.15 var(--font-poster); }
-.lane-move { flex: none; position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } /* a phone only has room for the artist of a song */
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .reel .lane { --icon: 0rem; }
 .lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; height: 100%; }
@@ -56,13 +55,12 @@
 .dark .spotify-icon { color: #fff; }
 [class*="ink-"] .spotify-icon { color: #fff; }
 .dark [class*="ink-"] .spotify-icon { color: #000; }
-/* A band that can be pressed: its name stands on a line like every other control, and the whole band answers */
+/* A band that can be pressed: the whole of it answers */
 .lane-press { cursor: pointer; }
 .lane-press .lane-text { text-align: left; }
-.lane-press button.lane-text::before { content: ""; position: absolute; inset: 0; }
+:is(button, a).lane-text::before { content: ""; position: absolute; inset: 0; }
 .lane-press .lane-picture:not(a) { pointer-events: none; }
-.col[data-last] .lane-press:not(.lane-broad) .lane-name { text-decoration: underline 0.09em; text-underline-offset: 0.12em; }
-@media (hover: hover) and (pointer: fine) { .lane-press:not(.lane-broad):hover .lane-name { text-decoration: underline 0.18em; text-underline-offset: 0.12em; } }
+@media (hover: hover) and (pointer: fine) { .lane-press:not(.lane-broad):hover .lane-name { text-decoration: underline 0.09em; text-underline-offset: 0.12em; } }
 .explicit { flex: none; display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; font-size: 0.75em; line-height: 1; border-radius: 2px; background: currentColor; }
 .explicit > span:first-child { color: var(--ink, var(--background)); }
 
@@ -76,8 +74,8 @@
 
 /* On a phone the followed band carries its name under its figure and its large cover */
 @container (max-width: 999.9px) {
-  .lane-broad { --under: 3.25rem; --figure: 0rem; --icon: 0rem; --side: min(calc(var(--lane) - var(--under)), 27cqw); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: start; padding-block: 0.3125rem 0.25rem; }
-  .lane-broad .lane-rank { font-size: min(calc((var(--lane) - var(--under)) * 1.2), 5rem); line-height: 0.86; }
+  .lane-broad { --under: 3.25rem; --figure: 0rem; --icon: 0rem; --side: min(calc(var(--lane) - var(--under)), 27cqw); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: start; padding-bottom: 0.25rem; }
+  .lane-broad .lane-rank { font-size: min(calc((var(--lane) - var(--under)) * 1.2), 5rem); line-height: 0.86; padding-top: 0.3125rem; }
   .lane-broad .lane-rank { grid-area: 1 / 1; }
   .lane-broad .lane-picture { grid-area: 1 / 2; align-items: flex-start; }
   .lane-broad .lane-text { grid-area: 1 / 1 / 3 / 3; justify-content: flex-end; } /* the whole band is the link */
@@ -90,16 +88,18 @@
   /* Then and now: last time is only a figure at the edge */
   .col[data-first]:not([data-last]) :is(.lane-text, .lane-picture) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 }
+/* A song also has its artist, and its name may need two lines */
+@media (max-width: 767px) { .since .bands:has(.lane-by) { --h: 48rem; } }
 /* A followed band that has not moved fills its height */
 @container (max-width: 599.9px) { .bands[data-still] .lane-broad { --side: min(calc(var(--lane) - var(--under)), 46cqw); } .bands[data-still] .lane-broad .lane-rank { font-size: min(calc((var(--lane) - var(--under)) * 1.1), 9rem); } }
 /* Text twice as large on a phone: the names need the room of the covers, and Spotify's mark is still the way to Spotify */
 @container (max-width: 15rem) {
-  .lane:not(.lane-broad) { --figure: 1.375rem; --side: 0rem; --icon: 44px; padding-right: 0; }
+  .lane:not(.lane-broad) { --figure: 1.375rem; --side: 0rem; --icon: 44px; }
   .lane:not(.lane-broad) .cover { display: none; }
   .lane:not(.lane-broad) .lane-link { justify-content: center; width: 44px; }
 }
 @container (min-width: 600px) and (max-width: 999.9px) {
-  .lane-broad { --side: calc(var(--lane) - 0.75rem); }
+  .lane-broad { --side: calc(var(--lane) - 0.004 * var(--h)); padding-bottom: 0; }
   .lane-broad .lane-picture { grid-area: 1 / 2 / 3 / 3; }
   .lane-broad .lane-text { grid-area: 1 / 1 / 3 / 2; }
   .lane-broad .lane-name { --room: calc(var(--flat) - var(--side) - 3rem); }
@@ -107,14 +107,14 @@
 @container (min-width: 1000px) {
   .pan { --pitch: 50cqw; }
   .since .pan { --pitch: 58cqw; }
-  .lane { --figure: 3rem; --side: min(calc(var(--lane) - 0.75rem), calc(var(--flat) * 0.36)); }
+  .lane { --figure: 3rem; --side: min(calc(var(--lane) - 0.004 * var(--h)), calc(var(--flat) * 0.36)); }
   .lane-rank { font-size: min(calc(var(--lane) * 0.66), 3rem); }
   .lane-name { --most: min(2.25rem, calc(var(--lane) * 0.5)); --two: 1.375rem; }
   .lane-note { font-size: 1.1875rem; }
   .lane-broad .lane-note { font-size: min(1.75rem, calc(var(--lane) * 0.24)); }
-  .lane-move { position: static; clip-path: none; width: auto; height: auto; }
   .lane-was { display: none; }
   .lane-broad { --figure: min(calc(var(--lane) * 0.7), 8rem, calc(var(--flat) * 0.2)); }
+  .lane-broad[value="10"] { --figure: min(calc(var(--lane) * 0.85), 10rem, calc(var(--flat) * 0.32)); }
   .lane-broad .lane-rank { font-size: min(calc(var(--lane) * 0.8), 11rem, calc(var(--flat) * 0.32)); }
   .lane-broad .lane-name { --most: min(5.5rem, calc(var(--lane) * 0.62)); --two: min(3rem, calc(var(--lane) * 0.36)); --three: calc(var(--lane) * 0.23); -webkit-line-clamp: 3; }
   .col-date { font-size: 1.75rem; }
