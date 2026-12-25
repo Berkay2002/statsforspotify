@@ -23,3 +23,57 @@ create policy "Users can delete own spotify connection" on public.spotify_connec
 drop policy if exists "Users can delete own artist listening stats" on public.artist_listening_stats;
 create policy "Users can delete own artist listening stats" on public.artist_listening_stats
   for delete to authenticated using (user_id = (select auth.uid()));
+
+-- Profiles are for people who are signed in.
+alter policy "Users can view all public profiles" on public.user_profiles to authenticated;
+
+-- "Everyone" means everyone who is signed in: they can read those lists, and nobody else can.
+do $$ declare t text; begin
+  foreach t in array array['public.snapshots', 'ranking_storage.artist_metadata', 'ranking_storage.artist_observations',
+    'ranking_storage.track_metadata', 'ranking_storage.track_observations', 'ranking_storage.album_metadata', 'ranking_storage.album_observations'] loop
+    execute format('drop policy if exists "Signed-in users can view lists shared with everyone" on %s', t);
+    execute format('create policy "Signed-in users can view lists shared with everyone" on %s for select to authenticated
+      using (user_id in (select p.user_id from public.user_profiles p where p.stats_visibility = ''public''))', t);
+  end loop;
+end $$;
+CREATE OR REPLACE FUNCTION public.can_view_user_stats(p_target_user_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  viewer_id uuid := auth.uid();
+  visibility text;
+begin
+  if p_target_user_id is null or viewer_id is null then
+    return false;
+  end if;
+
+  if viewer_id = p_target_user_id then
+    return true;
+  end if;
+
+  select up.stats_visibility
+  into visibility
+  from public.user_profiles up
+  where up.user_id = p_target_user_id;
+
+  if visibility is null then
+    return false;
+  end if;
+
+  if visibility = 'public' then
+    return true;
+  end if;
+
+  if visibility = 'followers' then
+    if viewer_id is null then
+      return false;
+    end if;
+    return public.check_friendship_status(viewer_id, p_target_user_id);
+  end if;
+
+  return false;
+end;
+$function$;
