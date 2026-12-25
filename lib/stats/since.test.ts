@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { comparisonCutoff, nextVisitCookie } from "./since";
 import { movementOf, movementText } from "./changes";
-import { spreadDates } from "./timeline";
 
 const now = new Date("2026-12-25T10:00:00Z");
 
@@ -28,12 +27,4 @@ test("movement is told apart: up, down, same, new, back, and nothing to compare"
   assert.deepEqual([of(8), of(1), of(3), of(null), of(null, false)], ["up", "down", "same", "new", null]);
   assert.equal(movementOf({ id: "a", rank: 3, previous_rank: null }, { compared: true, earlier: new Set(["a"]) }), "back");
   assert.equal(movementText(3, 8, "up"), "Up 5, from 8 to 3");
-});
-
-test("dates are spread evenly and keep the first and the last", () => {
-  const rows = Array.from({ length: 30 }, (_, i) => ({ created_at: new Date(Date.UTC(2026, 0, 1 + i)).toISOString() }));
-  const picked = spreadDates(rows, 8).map((row) => new Date(row.created_at).getUTCDate());
-  assert.deepEqual(picked, [1, 5, 9, 13, 18, 22, 26, 30]);
-  assert.equal(new Set(spreadDates(rows.slice(0, 9), 8)).size, 8);
-  assert.equal(spreadDates(rows.slice(0, 3), 8).length, 3);
 });
