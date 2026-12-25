@@ -72,7 +72,7 @@ export async function fetchSongs(supabase: Client, userId: string, range: TimeRa
   const previousRank = new Map(before.map((row) => [row.track_id, row.rank]));
   const unseen = compared ? now.filter((row) => !previousRank.has(row.track_id)).map((row) => row.track_id) : [];
   // "New" is a big word: a song that was on an older list is back, not new
-  const earlier = compared ? await onOlderList(supabase, userId, "track", unseen, compared.created_at) : new Set<string>();
+  const earlier = compared ? await onOlderList(supabase, userId, "track", range, unseen, compared.created_at) : new Set<string>();
   return now.map((row) => {
     const previous = previousRank.get(row.track_id) ?? null;
     return {
