@@ -89,7 +89,7 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
       parts.splice(n, 1);
     }
     // A piece at a cut has its bend on one side only, so it borrows room for its figure from a broad neighbour
-    const lend = (end: number, beside: number) => Math.max(0, Math.min(wide * 0.95 - (parts[end].to - parts[end].from), parts[beside].to - parts[beside].from - wide * 0.8));
+    const lend = (end: number, beside: number) => Math.max(0, Math.min(wide * 1.05 - (parts[end].to - parts[end].from), parts[beside].to - parts[beside].from - wide * 0.8));
     if (parts.length > 1) {
       const n = parts.length - 1, first = lend(0, 1);
       parts[0].to = parts[1].from += first;
@@ -128,9 +128,10 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
       // A rank that lasts says its figure once: where it starts, or today when it lasts until then
       const today = run.of.at(-1) === last && levelled.slice(n).every(({ rank }) => rank === part.rank);
       if (room && (today ? n === levelled.length - 1 : part.rank !== levelled[n - 1]?.rank)) {
-        // Between two bends the figure keeps away from the steeper one
-        const before = levelled[n - 1], after = levelled[n + 1], steeper = before && after ? Math.abs(part.y - before.y) - Math.abs(part.y - after.y) : 0;
-        picture.ranks.push({ x: (part.from + part.to) / 2 + (wide * 0.16 * steeper) / (1000 - THICK), y: part.y + THICK / 2, text });
+        // The figure keeps away from the steeper of its bends, but not towards the edge of the screen
+        const before = levelled[n - 1], after = levelled[n + 1], steeper = (before ? Math.abs(part.y - before.y) : 0) - (after ? Math.abs(part.y - after.y) : 0);
+        const most = before && after ? 0.16 : part.from > 0 && part.to < 1000 ? 0.1 : 0;
+        picture.ranks.push({ x: (part.from + part.to) / 2 + (wide * most * steeper) / (1000 - THICK), y: part.y + THICK / 2, text });
       }
     });
     if (run.of.at(-1) !== last) picture.kept.push(points[run.of.at(-1)! + 1]);
