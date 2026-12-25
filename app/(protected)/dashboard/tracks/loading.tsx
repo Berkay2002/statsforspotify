@@ -1,1 +1,5 @@
-export { ListLoading as default } from "@/components/lists/list-loading";
+import { ListLoading } from "@/components/lists/list-loading";
+
+export default function Loading() {
+  return <ListLoading title="Your songs" />;
+}

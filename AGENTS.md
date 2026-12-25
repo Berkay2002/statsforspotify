@@ -30,20 +30,20 @@ Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, `bun ru
 Every artist is a band of printed ink through time at the height of its rank. It crosses the others when it climbs, breaks when it is gone, and ends today with its cover.
 
 1. Ink means moved or followed. All else is unprinted (`--surface`): what stood still, a first visit.
-2. At most four inks in a view, for the largest moves, and never the same or a similar ink on two bands that cross. `chooseInks` does it.
+2. At most four inks in a view, for the largest moves, and never the same or a similar ink on two bands that cross. `chooseInks` does it. The strip "Your number ones" is the exception: every piece is printed, the same name keeps its ink, neighbours never share one, and the four inks repeat (`inkReigns`).
 3. One full band drawing per page. Only the start page has several, and the overview a second one that follows one artist.
-4. A band is broad enough for its rank, its name and one line. The crossings are the big shape of the screen: never thin stripes.
+4. A band is broad enough for its rank, its name and one line. The crossings are the big shape of the screen: never thin stripes. Only "Your number ones" on a phone is thin, with the names above and below it.
 5. A band means rank over time. Only buttons and markers may share its shape. None behind headings, none for decoration.
 6. Bands run to the edge of the screen. Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
 7. Time runs forwards, left to right and with the scroll, and ends today.
 8. Covers are whole, square and still. No name under one, nothing see-through over one.
 9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge.
-10. The headline names someone and a number. Below rank ten: cover, figure, name, and "Up 3", "New" or "Back" right after it, only where it moved. No small bends or bars beside a name.
+10. The headline names someone and a number, except on the list pages: there it is "Your artists", "Your songs", "Your albums" or "Your genres", very large. Below rank ten: cover, figure, name, and "Up 3", "New" or "Back" right after it, only where it moved. These rows are never printed. No small bends or bars beside a name.
 11. Only the start page pins, and on a computer the large number one beside its list. Nothing moves by itself, and scrolling always gets an answer within 100 px.
 12. Quiet pages (settings, friends, legal) use the smallest version of all this.
 13. On a phone the top bar keeps its width and stays solid. The floating bar stays clear of the bottom edge, and its labels hide while the page scrolls.
 
-**The accent (`--accent`) is only for** the one main action in a view, the marker of the page you are on, and our mark. Not for errors (`--destructive`), links, or anything else.
+**The accent (`--accent`) is only for** the one main action in a view, the marker of the page you are on (on the list pages also of the period), and our mark. Not for errors (`--destructive`), links, or anything else.
 
 **Text** is plain, short English without em dashes. Spotify sends ranks, not play counts: never write "most played" or show hours. Periods are "About 4 weeks", "About 6 months" and "About a year", on tabs "4 weeks", "6 months" and "Year". The app's name comes from `lib/constants.ts`.
 
@@ -57,7 +57,8 @@ Use these before you make anything new, and server components and CSS before Jav
 | Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
 | Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; then and now `since-view.tsx` |
 | One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
-| Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest; inks from `inkMoves` |
+| Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest |
+| Top of a list page: large name and period, then who has been number one | `ListHeading` in `components/lists/list-heading.tsx`, `NumberOnes` in `components/lists/number-ones.tsx`, data from `lib/stats/number-ones.ts` |
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
 | Page heading with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx` |

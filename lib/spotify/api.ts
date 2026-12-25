@@ -112,7 +112,6 @@ export const getTopTracks = cache(async (
       artistId: track.artists[0]?.id ?? "",
       artistName: track.artists.map((artist) => artist.name).join(", "),
       largeImageUrl: track.album.images[0]?.url ?? null,
-      artistNames: track.artists.map((artist) => artist.name),
       albumId: track.album.id,
       albumName: track.album.name,
       durationMs: track.duration_ms,

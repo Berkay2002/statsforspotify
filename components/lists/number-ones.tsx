@@ -1,50 +1,39 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { halfOf, widthOf } from "@/lib/stats/bands";
-import { monthsOf } from "@/lib/stats/history";
-import { statsDetailHref } from "@/lib/stats/navigation";
-import { dayWithYear, stripOf, type Reign, type Strip as StripOf } from "@/lib/stats/number-ones";
+import { SpotifyCredit } from "@/components/spotify-logo";
+import { widthOf } from "@/lib/stats/bands";
+import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
+import { dayWithYear, inkReigns, labelsOf, monthsText, stripOf, type Part, type Reign } from "@/lib/stats/number-ones";
 import type { TimeRange } from "@/lib/spotify/types";
 
-/** Ink 1 for whoever is number one now, ink 2 for the other one who has been it for longest. The rest stay unprinted, and leave two inks for the list below. */
-export function inkReigns(reigns: Reign[], now: Date): Map<string, number> {
-  const held = new Map<string, number>();
-  for (const { id, start, end } of stripOf(reigns, now).parts) held.set(id, (held.get(id) ?? 0) + end - start);
-  const current = reigns.at(-1)!.id, other = [...held.keys()].filter((id) => id !== current).sort((a, b) => held.get(b)! - held.get(a)!)[0];
-  return new Map([[current, 1], ...(other ? [[other, 2] as const] : [])]);
-}
+/** How wide a name with its months is on a phone, in per cent of the strip: the sizes of .one-name and .one-months in lists.css. */
+const labelWidth = (part: Part, now: Date) => Math.min(62, Math.max(widthOf(part.name) * 0.47 * 5, monthsText(part, now).length * 0.52 * 3.6));
 
-/** The top of the list through the last year: one lane from edge to edge, where each new number one comes up over the one before. Pressing it tells the dates. */
-export function NumberOnes({ reigns, inks, range, now }: { reigns: Reign[]; inks: ReadonlyMap<string, number>; range: TimeRange; now: Date }) {
-  const { parts } = stripOf(reigns, now);
-  const when = ({ from, to, until }: Reign) => (until === null ? `${dayWithYear(from, now)} to today` : from === to ? `On ${dayWithYear(from, now)}` : `${dayWithYear(from, now)} to ${dayWithYear(to, now)}`);
+/** The top of the list through the last year: one strip from edge to edge, everyone in an ink of their own. Pressing it tells all the names and dates. */
+export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; reigns: Reign[]; range: TimeRange; now: Date }) {
+  const parts = stripOf(reigns, now), inks = inkReigns(parts), labels = labelsOf(parts, (part) => labelWidth(part, now));
+  const when = ({ from, to, until }: Reign) => (until === null ? `${dayWithYear(from, now)} to today` : from === to ? dayWithYear(from, now) : `${dayWithYear(from, now)} to ${dayWithYear(to, now)}`);
   return (
-    <details className="ones">
-      <summary>
-        <h2 className="ones-title">Your number ones <ChevronDown aria-hidden /></h2>
-        {/* A phone has room for about five names, so with more of them it starts half a year ago */}
-        <Strip className="ones-narrow" {...stripOf(reigns, now, parts.length > 5 ? 182 : 365)} now={now} inks={inks} gap={135} />
-        <Strip className="ones-wide" {...stripOf(reigns, now)} now={now} inks={inks} gap={62} />
-      </summary>
-      <ol>{parts.map((part) => <li key={part.from}><Link href={statsDetailHref("artist", part.id, range)} dir="auto">{part.name}</Link><span>{when(part)}</span></li>)}</ol>
-    </details>
-  );
-}
-
-function Strip({ parts, start, now, inks, gap, className }: StripOf & { now: Date; inks: ReadonlyMap<string, number>; gap: number; className: string }) {
-  const months = monthsOf([{ at: start, rank: 1 }, { at: now.toISOString(), rank: 1 }], gap);
-  return (
-    <div className={className} aria-hidden>
-      <div className="ones-strip">
-        {parts.map((part, i) => (
-          <div key={part.from} className={`one ${inks.has(part.id) ? `ink-${inks.get(part.id)}` : "unprinted"}`} style={{ "--start": part.start, "--end": part.end, "--len": widthOf(part.name), "--half": halfOf(part.name) } as CSSProperties}>
-            {i > 0 && <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100C60 100 40 0 100 0V100Z" /><path d="M0 100C60 100 40 0 100 0" /></svg>}
-            <span dir="auto">{part.name}</span>
+    <section className="ones">
+      <details>
+        <summary>
+          <h2 className="ones-title">Your number ones <ChevronDown aria-hidden /></h2>
+          <div className="ones-strip" aria-hidden>
+            {parts.map((part) => {
+              const label = labels.get(part), months = monthsText(part, now);
+              return (
+                <div key={part.from} className={`one ink-${inks.get(part.id)}`} data-label={label ? (label.below ? "below" : "above") : undefined}
+                  style={{ "--start": part.start, "--end": part.end, "--at": label?.at, "--len": widthOf(part.name), "--long": months.length } as CSSProperties}>
+                  <span className="one-label"><span className="one-name" dir="auto">{part.name}</span><span className="one-months">{months}</span></span>
+                </div>
+              );
+            })}
           </div>
-        ))}
-      </div>
-      <div className="ones-months">{months.map(({ x, text }) => <span key={x} style={{ left: `${x / 10}%` }}>{text}</span>)}</div>
-    </div>
+        </summary>
+        <ol>{parts.map((part) => <li key={part.from}><Link href={statsDetailHref(kind, part.id, range)} dir="auto">{part.name}</Link><span>{when(part)}</span></li>)}</ol>
+      </details>
+      <SpotifyCredit />
+    </section>
   );
 }

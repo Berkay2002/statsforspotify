@@ -14,7 +14,6 @@ import type { TimeRange } from "@/lib/spotify/types";
 import { day, headlineOf } from "@/lib/stats/bands";
 import { movementParts } from "@/lib/stats/changes";
 import { fetchChangedList, type ChangedList, type ListItem } from "@/lib/stats/lists";
-import { inkMoves } from "@/lib/stats/moves";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import { fetchTimeline, type Timeline } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
@@ -78,7 +77,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <FollowOne key={url({})} items={follow} more={kind === "artist" ? "All about this artist" : "All about this song"} />
             </section>
           )}
-          <Rest items={list.items.slice(10)} href={href} />
+          <Rest items={list.items.slice(10)} href={href} since={list.comparedWith ? day(list.comparedWith) : undefined} />
         </>
       )}
     </div>
@@ -125,10 +124,9 @@ function TopTen({ list, href, tabs, main }: { list: ChangedList; href: (item: { 
   );
 }
 
-function Rest({ items, href }: { items: ListItem[]; href: (item: { id: string }) => string }) {
+function Rest({ items, href, since }: { items: ListItem[]; href: (item: { id: string }) => string; since?: string }) {
   if (!items.length) return null;
-  const inks = inkMoves(items.slice(0, 10));
-  const rows = (some: ListItem[]) => <ol className="rank-rows" start={some[0].rank}>{some.map((item) => <RankRow key={item.id} item={item} href={href(item)} ink={inks.get(item.id)} />)}</ol>;
+  const rows = (some: ListItem[]) => <ol className="rank-rows" start={some[0].rank}>{some.map((item) => <RankRow key={item.id} item={item} href={href(item)} since={since} />)}</ol>;
   return (
     <section className="page-part" aria-labelledby="rest-title">
       <h2 id="rest-title" className="page-subtitle">Number 11 and on</h2>

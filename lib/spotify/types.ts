@@ -88,8 +88,6 @@ export interface RankedTrack {
   artistName: string;
   /** The largest picture there is, for where it is shown large. `imageUrl` is the middle one. */
   largeImageUrl: string | null;
-  /** Everyone who is on it, one by one. */
-  artistNames: string[];
   albumId: string;
   albumName: string;
   durationMs: number;
