@@ -14,10 +14,12 @@ interface PrivacySettingsProps {
 export function PrivacySettings({ currentVisibility }: PrivacySettingsProps) {
   const [visibility, setVisibility] = useState(currentVisibility);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   const handleSave = async () => {
     setIsLoading(true);
+    setError(null);
     try {
       const response = await fetch("/api/user/privacy", {
         method: "PATCH",
@@ -28,8 +30,9 @@ export function PrivacySettings({ currentVisibility }: PrivacySettingsProps) {
       if (!response.ok) throw new Error("Failed to update privacy settings");
       
       router.refresh();
-    } catch (error) {
-      console.error("Error updating privacy:", error);
+    } catch (caughtError) {
+      console.error("Error updating privacy:", caughtError);
+      setError("Your privacy setting was not changed. Please try again later.");
     } finally {
       setIsLoading(false);
     }
@@ -59,9 +62,9 @@ export function PrivacySettings({ currentVisibility }: PrivacySettingsProps) {
           <Label htmlFor="followers" className="flex-1 cursor-pointer font-normal">
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium">Followers Only</p>
+                <p className="font-medium">Friends Only</p>
                 <p className="text-sm text-muted-foreground">
-                  Only mutual Spotify follows can view
+                  Only friends you have accepted here can view your stats
                 </p>
               </div>
             </div>
@@ -83,6 +86,7 @@ export function PrivacySettings({ currentVisibility }: PrivacySettingsProps) {
         </div>
       </RadioGroup>
 
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {hasChanged && (
         <Button onClick={handleSave} disabled={isLoading} className="w-full">
           {isLoading ? (

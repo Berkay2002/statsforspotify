@@ -16,12 +16,18 @@ export async function PATCH(request: Request) {
     }
     
     // Update user profile
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from("user_profiles")
       .update({ stats_visibility, updated_at: new Date().toISOString() })
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .select("user_id");
     
     if (error) throw error;
+    // A row that the database's rules keep out of reach is left as it was, without an error.
+    if (updated.length === 0) {
+      console.error("[privacy] No profile row was changed");
+      return serverErrorResponse("Your privacy setting was not changed. Please try again later.");
+    }
     
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -58,8 +58,9 @@ export function DeleteDataDialog() {
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete all your
-            snapshots, artist rankings, track rankings, and album rankings.
+            This deletes all your saved lists and cannot be undone. Spotify stays
+            connected, so new lists are saved from your next visit on. To stop that
+            too, choose Disconnect Spotify instead.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="py-4">
@@ -90,7 +91,7 @@ export function DeleteDataDialog() {
             ) : (
               <>
                 <Trash2 className="mr-2 h-4 w-4" />
-                Delete All Data
+                Delete Data
               </>
             )}
           </Button>

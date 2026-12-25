@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authenticateUser, unauthorizedResponse, serverErrorResponse } from "@/lib/api/utils";
+import { endSession } from "@/lib/spotify/connection";
 
 export async function POST() {
   try {
@@ -43,7 +44,7 @@ export async function POST() {
     }
 
     // Sign out the user
-    await supabase.auth.signOut();
+    await endSession(supabase);
 
     return NextResponse.json({ success: true, message: "Account deleted successfully" });
   } catch (error) {

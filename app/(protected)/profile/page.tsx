@@ -1,13 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-
-// Server Action for sign out (React 19 pattern)
-async function signOutAction() {
-  "use server";
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/");
-}
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,11 +23,13 @@ import {
   Headphones
 } from "lucide-react";
 import { DeleteDataDialog } from "./delete-data-dialog";
+import { DisconnectDialog } from "./disconnect-dialog";
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { ExportDataButton } from "./export-data-button";
 import { PrivacySettings } from "./privacy-settings";
 import { PlaybackSettings } from "./playback-settings";
 import { getCurrentUser } from "@/lib/spotify/api";
+import { SpotifyAPIError } from "@/lib/spotify/errors";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -47,9 +41,11 @@ export default async function ProfilePage() {
 
   // Fetch Spotify profile with avatar
   let spotifyProfile;
+  let needsReconnect = false;
   try {
     spotifyProfile = await getCurrentUser();
   } catch (error) {
+    needsReconnect = error instanceof SpotifyAPIError && error.problem === "reconnect";
     console.error("Failed to fetch Spotify profile:", error);
   }
 
@@ -155,8 +151,11 @@ export default async function ProfilePage() {
                   <p className="text-sm text-muted-foreground">{userInfo.email}</p>
                 </div>
                 <Badge variant="secondary" className="gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#1DB954]" />
-                  Connected
+                  {spotifyProfile ? (
+                    <><CheckCircle2 className="h-3.5 w-3.5 text-[#1DB954]" />Connected</>
+                  ) : needsReconnect ? (
+                    <a href="/auth/callback?action=login">Connect Spotify again</a>
+                  ) : "Spotify is not answering"}
                 </Badge>
               </div>
               <div className="mt-4 flex flex-wrap gap-4 text-sm">
@@ -390,9 +389,9 @@ export default async function ProfilePage() {
 
           <div className="flex flex-col gap-4 sm:flex-row">
             <div className="flex-1">
-              <h4 className="font-medium">Delete All Data</h4>
+              <h4 className="font-medium">Delete Data</h4>
               <p className="text-sm text-muted-foreground">
-                Remove all your snapshots and ranking history. Your account will remain active.
+                Delete all your saved lists. Spotify stays connected, so new lists are saved from your next visit on.
               </p>
             </div>
             <DeleteDataDialog />
@@ -402,12 +401,26 @@ export default async function ProfilePage() {
 
           <div className="flex flex-col gap-4 sm:flex-row">
             <div className="flex-1">
-              <h4 className="font-medium">Disconnect Account</h4>
+              <h4 className="font-medium">Disconnect Spotify</h4>
               <p className="text-sm text-muted-foreground">
-                Sign out and revoke access. You can reconnect at any time.
+                Delete our key to your Spotify account and all your saved lists, and sign out. Nothing more is saved
+                unless you connect again. You can also remove this app{" "}
+                <a className="underline" href="https://www.spotify.com/account/apps/" target="_blank" rel="noopener noreferrer">on your Spotify account page</a>.
               </p>
             </div>
-            <form action={signOutAction}>
+            <DisconnectDialog />
+          </div>
+
+          <Separator />
+
+          <div className="flex flex-col gap-4 sm:flex-row">
+            <div className="flex-1">
+              <h4 className="font-medium">Sign Out</h4>
+              <p className="text-sm text-muted-foreground">
+                Spotify stays connected, so your lists are still saved once a day.
+              </p>
+            </div>
+            <form action="/auth/signout" method="post">
               <Button type="submit" variant="outline">
                 <LogOut className="mr-2 h-4 w-4" />
                 Sign Out

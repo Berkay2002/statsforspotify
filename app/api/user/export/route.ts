@@ -40,6 +40,11 @@ export async function GET(request: Request) {
     }
 
     const exportData = data as unknown as ExportData;
+    // Old lists can still hold these two. Spotify no longer gives them to us, so they are not passed on either.
+    for (const row of [...exportData.artist_rankings ?? [], ...exportData.track_rankings ?? []]) {
+      delete (row as Partial<ArtistRanking>).genres;
+      delete (row as Partial<ArtistRanking>).popularity;
+    }
 
     if (format === "csv") {
       // Convert to CSV format
@@ -87,11 +92,10 @@ function convertToCSV(data: ExportData): string {
   // Artist Rankings
   if (data.artist_rankings && data.artist_rankings.length > 0) {
     lines.push("## ARTIST RANKINGS");
-    lines.push("id,snapshot_id,artist_id,artist_name,rank,popularity,genres,created_at");
+    lines.push("id,snapshot_id,artist_id,artist_name,rank,created_at");
     data.artist_rankings.forEach((artistRanking: ArtistRanking) => {
-      const genres = Array.isArray(artistRanking.genres) ? artistRanking.genres.join(";") : "";
       lines.push(
-        `${artistRanking.id},${artistRanking.snapshot_id},${artistRanking.artist_id},"${escapeCSV(artistRanking.artist_name)}",${artistRanking.rank},${artistRanking.popularity},"${genres}",${artistRanking.created_at}`
+        `${artistRanking.id},${artistRanking.snapshot_id},${artistRanking.artist_id},"${escapeCSV(artistRanking.artist_name)}",${artistRanking.rank},${artistRanking.created_at}`
       );
     });
     lines.push("");
@@ -100,10 +104,10 @@ function convertToCSV(data: ExportData): string {
   // Track Rankings
   if (data.track_rankings && data.track_rankings.length > 0) {
     lines.push("## TRACK RANKINGS");
-    lines.push("id,snapshot_id,track_id,track_name,artist_name,album_name,rank,popularity,duration_ms,created_at");
+    lines.push("id,snapshot_id,track_id,track_name,artist_name,album_name,rank,duration_ms,created_at");
     data.track_rankings.forEach((trackRanking: TrackRanking) => {
       lines.push(
-        `${trackRanking.id},${trackRanking.snapshot_id},${trackRanking.track_id},"${escapeCSV(trackRanking.track_name)}","${escapeCSV(trackRanking.artist_name)}","${escapeCSV(trackRanking.album_name)}",${trackRanking.rank},${trackRanking.popularity},${trackRanking.duration_ms},${trackRanking.created_at}`
+        `${trackRanking.id},${trackRanking.snapshot_id},${trackRanking.track_id},"${escapeCSV(trackRanking.track_name)}","${escapeCSV(trackRanking.artist_name)}","${escapeCSV(trackRanking.album_name)}",${trackRanking.rank},${trackRanking.duration_ms},${trackRanking.created_at}`
       );
     });
     lines.push("");

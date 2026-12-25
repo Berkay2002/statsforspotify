@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { authenticateUser, unauthorizedResponse, serverErrorResponse } from "@/lib/api/utils";
+import { deleteSavedLists } from "@/lib/spotify/connection";
 
+/** POST /api/user/delete-data - Delete the saved lists. Spotify stays connected, so collecting goes on: the page says so. */
 export async function POST() {
   try {
     const authResult = await authenticateUser();
@@ -10,10 +12,7 @@ export async function POST() {
 
     const { user, supabase } = authResult;
 
-    // Use the database function to delete all user data
-    const { error } = await supabase.rpc("delete_user_data", {
-      target_user_id: user.id,
-    });
+    const { error } = await deleteSavedLists(supabase, user.id);
 
     if (error) {
       console.error("Delete user data error:", error);
