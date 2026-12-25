@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { PlayerView } from "@/components/ui/player-view";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { usePlayerPopout } from "@/hooks/use-player-popout";
-import { useSpotifyPlayer } from "@/lib/spotify/player-context";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ChevronDown, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
+import { Cover } from "@/components/bands/cover";
+import { Explicit } from "@/components/bands/band-picture";
+import { SpotifyIcon } from "@/components/spotify-logo";
+import { positionOf, useSpotifyPlayer } from "@/lib/spotify/player-context";
+import { widthOf } from "@/lib/stats/bands";
 
-const REST_MS = 500; // between two presses on the same player, which would otherwise cancel each other out at Spotify
-const SETTLE_MS = 300; // a slider only tells Spotify where it stopped
+const REST_MS = 500; // Spotify may turn two quick commands around
+const SETTLE_MS = 300;
 
-/** Tells the page how much room the player takes above the floating bar, or at the bottom of a computer's screen. */
+/** Tells the page how much room the bar takes above the floating bar, or at the bottom of a computer's screen. */
 function takeRoom(player: HTMLElement | null) {
   if (!player) return;
   const page = document.documentElement;
@@ -29,119 +30,128 @@ function takeRoom(player: HTMLElement | null) {
   };
 }
 
-/** What plays, at the foot of every signed-in page. Belongs in the dock of the frame, before the phone's floating bar. */
+const clockOf = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+
+/** A button that stays reachable when Spotify does not allow it, so that it can say why. */
+function Key({ label, why, onPress, className = "", children }: { label: string; why?: string | false; onPress: () => void; className?: string; children: ReactNode }) {
+  return (
+    <button type="button" className={`player-key ${className}`} aria-label={label} title={why || label} aria-disabled={!!why || undefined} onClick={() => { if (!why) onPress(); }}>
+      {children}
+    </button>
+  );
+}
+
+/**
+ * What the person's own Spotify plays, at the foot of every signed-in page, with its buttons. Nothing sounds from here. One song
+ * is one band, printed from left to right as it plays, and it ends with the cover. Belongs in the dock, before the phone's floating bar.
+ */
 export function FloatingPlayer() {
-  const player = useSpotifyPlayer();
-  const { status, message, item, isPlaying, position, duration, spotifyUrl, seek, setVolume, stopAndHide, checkElsewhere, isPWA } = player;
-  const isMobile = useIsMobile();
+  const { now, needsPremium, message, dismissMessage, isAway, putAway, control, watch } = useSpotifyPlayer();
+  const [isHidden, setIsHidden] = useState(() => typeof window !== "undefined" && localStorage.getItem("floating-player-visible") === "false");
   const [open, setOpen] = useState(false);
-  const report = [item?.uri, position, isPlaying, duration].join();
-  const [time, setTime] = useState({ report, at: position, flows: false });
-  if (time.report !== report) setTime({ report, at: position, flows: false });
-  const [level, setLevel] = useState<number | null>(null); // while the slider is ahead of the player
-  const volume = level ?? player.volume;
-  const [isPlayerHidden, setIsPlayerHidden] = useState(() => typeof window !== "undefined" && localStorage.getItem("floating-player-visible") === "false");
-  const { popout, open: openPopout, close: closePopout, error: popoutError, supported } = usePlayerPopout();
-  const start = useRef({ at: position, since: 0 });
-  const loudness = useRef(player.volume || 0.5); // to go back to after a mute
+  const [clock, setClock] = useState(0);
+  const loudness = useRef(50); // to go back to after a mute
   const restsUntil = useRef(0);
-  const seekTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const volumeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const isShown = !isHidden && !isAway, isPlaying = now?.isPlaying;
 
-  const isElsewhere = status === "elsewhere";
-  const isVisible = (item !== null || status === "loading") && !(isMobile && isPlayerHidden && isElsewhere);
-
-  // Listen for visibility changes from settings
   useEffect(() => {
-    const handleVisibilityChange = (event: Event) => {
-      const { visible } = (event as CustomEvent<{ visible: boolean }>).detail;
-      setIsPlayerHidden(!visible);
-      if (isMobile && !visible) void stopAndHide();
+    const onChoice = (event: Event) => { // the choice in the settings
+      setIsHidden(!(event as CustomEvent<{ visible: boolean }>).detail.visible);
+      putAway(false);
     };
-    window.addEventListener("player-visibility-change", handleVisibilityChange);
-    return () => window.removeEventListener("player-visibility-change", handleVisibilityChange);
-  }, [isMobile, stopAndHide]);
+    window.addEventListener("player-visibility-change", onChoice);
+    return () => window.removeEventListener("player-visibility-change", onChoice);
+  }, [putAway]);
 
-  // Leaving the signed-in pages takes the player away, and Spotify forbids music without one
-  useEffect(() => () => void stopAndHide(), [stopAndHide]);
-
-  // Nobody sees it, so stop asking Spotify about the other device
-  useEffect(() => {
-    if (isMobile && isPlayerHidden && isElsewhere) void stopAndHide();
-  }, [isMobile, isPlayerHidden, isElsewhere, stopAndHide]);
+  useEffect(() => (isShown ? watch() : undefined), [isShown, watch]);
 
   useEffect(() => {
-    if (!isVisible) closePopout();
-  }, [isVisible, closePopout]);
-
-  useEffect(() => {
-    if ((isMobile || isPWA) && !isPlayerHidden) void checkElsewhere();
-  }, [isMobile, isPWA, isPlayerHidden, checkElsewhere]);
-
-  // Counts on from the last report. By the clock, because a browser slows down timers in a tab that nobody looks at.
-  useEffect(() => {
-    start.current = { at: position, since: Date.now() };
-    if (!isPlaying) return;
-    const timer = setInterval(() => setTime((before) => ({ ...before, at: Math.min(duration, start.current.at + Date.now() - start.current.since), flows: true })), 1000);
+    if (!isPlaying || !isShown) return;
+    const timer = setInterval(() => setClock(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [position, item?.uri, isPlaying, duration]);
+  }, [isPlaying, isShown]);
 
-  useEffect(() => () => {
-    clearTimeout(seekTimer.current);
-    clearTimeout(volumeTimer.current);
-  }, []);
-
-  const press = (action: () => Promise<void>) => () => {
-    if (Date.now() < restsUntil.current) return;
-    restsUntil.current = Date.now() + REST_MS;
-    void action();
-  };
-
-  const seekTo = (at: number) => {
-    start.current = { at, since: Date.now() };
-    setTime({ report, at, flows: false });
-    clearTimeout(seekTimer.current);
-    seekTimer.current = setTimeout(() => void seek(at), SETTLE_MS);
-  };
-
-  const changeVolume = (wanted: number, wait = SETTLE_MS) => {
-    if (wanted) loudness.current = wanted;
-    setLevel(wanted);
-    clearTimeout(volumeTimer.current); // a slider that has not settled yet must not undo a mute
-    volumeTimer.current = setTimeout(() => void setVolume(wanted).then(() => setLevel(null)), wait);
-  };
-
-  const close = useCallback(() => {
-    setOpen(false);
-    void stopAndHide();
-  }, [stopAndHide]);
-
-  const says = message && status === "reconnect" ? "Your connection to Spotify has ended" : message ?? popoutError; // what to do is the link under it
-  const words = says && (
+  const words = message && (
     <div className="player-says">
-      <p role="alert">{says}</p>
-      {message && (
-        <div className="player-ways"> {/* the song itself links to Spotify already, so this is only for when it cannot play here */}
-          {status === "reconnect" && <a href="/auth/callback?action=login">Connect again</a>}
-          {spotifyUrl && (!isVisible || status === "failed" || status === "not_premium") && <a href={spotifyUrl} target="_blank" rel="noopener noreferrer">Open Spotify</a>}
-          {!isVisible && <button type="button" onClick={close}>Close</button>}
-        </div>
-      )}
+      <p role="alert">{message.text}</p>
+      <div className="player-ways">
+        {message.reconnect && <a href="/auth/callback?action=login">Connect again</a>}
+        {message.url && <a href={message.url} target="_blank" rel="noopener noreferrer" onClick={dismissMessage}>Open in Spotify</a>}
+        <button type="button" onClick={dismissMessage}>Close</button>
+      </div>
     </div>
   );
+  const item = isShown ? now?.item : null;
+  if (!now || !item) return words && <div ref={takeRoom} className="player">{words}</div>;
 
-  // A start that failed has no song to show, but the person has to read why.
-  if (!isVisible) return message ? <div ref={takeRoom} className="player">{words}</div> : null;
+  const { duration, allowed, volume, deviceName } = now;
+  const time = positionOf(now, clock);
+  const why = needsPremium && "Playing from here needs Spotify Premium";
+  const press = (...command: Parameters<typeof control>) => () => {
+    if (Date.now() < restsUntil.current) return;
+    restsUntil.current = Date.now() + REST_MS;
+    control(...command);
+  };
+  const setVolume = (percent: number, wait = SETTLE_MS) => {
+    if (percent) loudness.current = percent;
+    control("volume", { volume: percent }, { percent }, wait);
+  };
+  const Glyph = isPlaying ? Pause : Play;
+  const whyNotToggle = why || (!(isPlaying ? allowed.pause : allowed.play) && "Spotify does not allow this right now");
 
-  const view = (
-    <PlayerView
-      {...player} time={time.at} flows={time.flows} volume={volume} open={open} inWindow={!!popout} onOpen={setOpen}
-      onToggle={press(player.togglePlay)} onPrevious={press(player.previousTrack)} onNext={press(player.nextTrack)} onSeek={seekTo}
-      onVolume={changeVolume} onMute={() => changeVolume(volume ? 0 : loudness.current, 0)} onPlayHere={() => void player.playHere()}
-      onClose={close} onWindow={popout ? closePopout : supported && !isElsewhere ? openPopout : undefined}
-    >
-      {words}
-    </PlayerView>
+  // Drawn twice: on the bare band, and on top of that on the ink, which is cut off at the time played. So every letter keeps its contrast.
+  const names = (
+    <>
+      <div className="player-names">
+        <p className="player-name" dir="auto" style={{ "--len": widthOf(item.name) + (item.explicit ? 3 : 0) } as CSSProperties}>{item.name}{item.explicit && <> <Explicit /></>}</p>
+        {!!item.artists.length && <p className="player-by" dir="auto">{item.artists.map((artist) => artist.name).join(", ")}</p>}
+        {open && deviceName && <p className="player-by">On {deviceName}</p>}
+      </div>
+      {!!duration && <p className="player-time" aria-hidden><span>{clockOf(time)}</span> <span>{clockOf(duration)}</span></p>}
+    </>
   );
-  return popout ? createPortal(view, popout.document.body) : <div ref={takeRoom} className="player-place">{view}</div>;
+
+  return (
+    <div ref={takeRoom} className="player-place">
+      <section className="player" aria-label="Your Spotify" data-open={open || undefined}>
+        <div className="player-parts">
+          {words}
+          <div className="player-band" data-flows={(isPlaying && clock > now.at) || undefined} style={{ "--played": duration ? time / duration : 0 } as CSSProperties}>
+            {!!duration && (
+              <input
+                type="range" className="player-seek" aria-label="Seek" aria-valuetext={`${clockOf(time)} of ${clockOf(duration)}`} min={0} max={duration} step={1000} value={time}
+                disabled={!!why || !allowed.seek} onChange={(event) => { const position = Number(event.target.value); control("seek", { position }, { position }, SETTLE_MS); }}
+              />
+            )}
+            <Key label={isPlaying ? "Pause" : "Play"} why={whyNotToggle} onPress={press(isPlaying ? "pause" : "play", { isPlaying: !isPlaying })} className="player-play"><Glyph fill="currentColor" aria-hidden /></Key>
+            {names}
+            <div className="player-ink" aria-hidden>
+              <span className="player-key player-play" aria-disabled={!!whyNotToggle || undefined}><Glyph fill="currentColor" /></span>
+              {names}
+            </div>
+            {!open && <button type="button" className="player-expand" aria-label="Show more" onClick={() => setOpen(true)} />}
+          </div>
+          <div className="player-keys">
+            {open && <Key label="Previous" why={why || (!allowed.previous && "Spotify does not allow going back from this song")} onPress={press("previous", { position: 0 })}><SkipBack fill="currentColor" aria-hidden /></Key>}
+            <Key label="Next" why={why || (!allowed.next && "Spotify does not allow skipping this song")} onPress={press("next", { position: 0 })}><SkipForward fill="currentColor" aria-hidden /></Key>
+            {open && <>
+              {allowed.volume && !why && (
+                <div className="player-volume">
+                  <Key label={volume ? "Mute" : "Unmute"} onPress={() => setVolume(volume ? 0 : loudness.current, 0)}>{volume ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}</Key>
+                  <input type="range" aria-label="Volume" min={0} max={100} value={volume} style={{ "--level": volume / 100 } as CSSProperties} onChange={(event) => setVolume(Number(event.target.value))} />
+                </div>
+              )}
+              <Key label="Put away" onPress={() => { setOpen(false); putAway(true); }} className="player-close"><X aria-hidden /></Key>
+              <Key label="Show less" onPress={() => setOpen(false)}><ChevronDown aria-hidden /></Key>
+            </>}
+          </div>
+          {item.url && (
+            <a className="player-link" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.name} in Spotify`}>
+              <SpotifyIcon /><Cover key={item.coverUrl} src={item.coverUrl} sizes={open ? "210px" : "110px"} eager />
+            </a>
+          )}
+        </div>
+      </section>
+    </div>
+  );
 }

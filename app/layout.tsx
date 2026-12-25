@@ -6,7 +6,6 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { QueryProvider } from "@/components/query-provider"
 import { AnalyticsWrapper } from "@/components/analytics-wrapper"
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants"
-import { SpotifyPlayerProvider } from "@/lib/spotify/player-context"
 
 const text = Special_Gothic({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-text", display: "swap" });
 const condensed = Special_Gothic_Condensed_One({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-condensed", display: "swap" });
@@ -65,9 +64,7 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             <QueryProvider>
-              <SpotifyPlayerProvider>
-                {children}
-              </SpotifyPlayerProvider>
+              {children}
             </QueryProvider>
             <AnalyticsWrapper />
           </ThemeProvider>

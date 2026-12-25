@@ -7,6 +7,7 @@ import { TopNavigation } from "@/components/top-navigation";
 import { FloatingPlayer } from "@/components/ui/floating-player";
 import { InstallPrompt } from "@/components/install-prompt";
 import { ConnectionNotice } from "@/components/connection-notice";
+import { SpotifyPlayerProvider } from "@/lib/spotify/player-context";
 import { reconnectBefore } from "@/lib/spotify/connection-end";
 
 export default async function ProtectedLayout({
@@ -43,6 +44,7 @@ export default async function ProtectedLayout({
   };
 
   return (
+    <SpotifyPlayerProvider>
     <div className="flex h-dvh flex-col overflow-hidden">
       <a href="#main" className="cut skip">Skip to the content</a>
       <TopNavigation user={userInfo} />
@@ -58,5 +60,6 @@ export default async function ProtectedLayout({
       </div>
       <Toaster />
     </div>
+    </SpotifyPlayerProvider>
   );
 }

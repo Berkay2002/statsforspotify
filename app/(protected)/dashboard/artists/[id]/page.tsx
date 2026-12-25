@@ -264,11 +264,9 @@ function ArtistDetailPageContent() {
       <div className="px-4 md:px-6 pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <PlayButton
-            what={tracks.slice(0, 5).map((track) => `spotify:track:${track.id}`)}
-            name={`the top songs of ${artist.name}`}
+            what={`spotify:artist:${artistId}`}
+            name={artist.name}
             url={`https://open.spotify.com/artist/${artistId}`}
-            disabled={tracks.length === 0 || tracksLoading}
-            title={tracks.length === 0 ? "No tracks from this artist in this time range" : undefined}
           />
           <Button
             variant={isFollowing ? "secondary" : "outline"}
