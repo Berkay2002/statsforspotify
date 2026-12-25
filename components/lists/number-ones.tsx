@@ -1,0 +1,39 @@
+import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { SpotifyCredit } from "@/components/spotify-logo";
+import { widthOf } from "@/lib/stats/bands";
+import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
+import { dayWithYear, inkReigns, labelsOf, monthsText, stripOf, type Part, type Reign } from "@/lib/stats/number-ones";
+import type { TimeRange } from "@/lib/spotify/types";
+
+/** How wide a name with its months is on a phone, in per cent of the strip: the sizes of .one-name and .one-months in lists.css. */
+const labelWidth = (part: Part, now: Date) => Math.min(62, Math.max(widthOf(part.name) * 0.47 * 5, monthsText(part, now).length * 0.52 * 3.6));
+
+/** The top of the list through the last year: one strip from edge to edge, everyone in an ink of their own. Pressing it tells all the names and dates. */
+export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; reigns: Reign[]; range: TimeRange; now: Date }) {
+  const parts = stripOf(reigns, now), inks = inkReigns(parts), labels = labelsOf(parts, (part) => labelWidth(part, now));
+  const when = ({ from, to, until }: Reign) => (until === null ? `${dayWithYear(from, now)} to today` : from === to ? dayWithYear(from, now) : `${dayWithYear(from, now)} to ${dayWithYear(to, now)}`);
+  return (
+    <section className="ones">
+      <details>
+        <summary>
+          <h2 className="ones-title">Your number ones <ChevronDown aria-hidden /></h2>
+          <div className="ones-strip" aria-hidden>
+            {parts.map((part) => {
+              const label = labels.get(part), months = monthsText(part, now);
+              return (
+                <div key={part.from} className={`one ink-${inks.get(part.id)}`} data-label={label ? (label.below ? "below" : "above") : undefined}
+                  style={{ "--start": part.start, "--end": part.end, "--at": label?.at, "--len": widthOf(part.name), "--long": months.length } as CSSProperties}>
+                  <span className="one-label"><span className="one-name" dir="auto">{part.name}</span><span className="one-months">{months}</span></span>
+                </div>
+              );
+            })}
+          </div>
+        </summary>
+        <ol>{parts.map((part) => <li key={part.from}><Link href={statsDetailHref(kind, part.id, range)} dir="auto">{part.name}</Link><span>{when(part)}</span></li>)}</ol>
+      </details>
+      <SpotifyCredit />
+    </section>
+  );
+}

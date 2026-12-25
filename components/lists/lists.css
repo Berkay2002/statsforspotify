@@ -1,0 +1,126 @@
+/* The list pages, around the ranked rows of components/bands: the large name of the page, everyone who has been number one as one strip, the genres, and the page while it loads.
+   What changes with the room is asked of .list-page, so that text twice as large gets the layout of a narrower screen. */
+.list-page { container: list / inline-size; }
+
+/* The name and the period ---------------------------------------------------------------------------------------------- */
+.list-heading { display: flex; flex-direction: column; padding: 0.25rem var(--gutter) 0.75rem; }
+.list-heading h1 { font: 400 min(var(--most, 3.75rem), calc((100cqw - 2 * var(--gutter)) / var(--len) / 0.47))/1 var(--font-poster); }
+.list-tabs { display: flex; align-items: center; gap: 0.75rem; }
+.list-tabs .tabs { flex: 1; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0; min-height: 3rem; }
+.list-tabs .tab { justify-content: flex-start; min-height: 3rem; font: 400 min(1.5rem, 7cqw)/1 var(--font-poster); }
+.list-tabs .tab::after { inset: auto -0.25rem 0.25rem 0; background: var(--accent); }
+.list-tabs .tab[aria-current] { font-weight: 400; }
+:is(.list-tabs, .ones) .spotify-credit > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
+@container list (min-width: 48rem) {
+  .list-heading { --most: 7rem; flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 2.5rem; padding-block: 0.5rem 2.25rem; }
+  .list-heading h1 { font-size: min(var(--most), 11cqw); line-height: 0.95; }
+  .list-tabs { gap: 3rem; margin-bottom: 0.375rem; }
+  .list-tabs .tabs { gap: 2.75rem; }
+  .list-tabs .tab { font-size: 1.875rem; }
+}
+
+/* Your number ones ---------------------------------------------------------------------------------------------------- */
+.ones { position: relative; container: ones / inline-size; padding-bottom: 1.5rem; }
+.ones summary { list-style: none; cursor: pointer; }
+.ones summary::-webkit-details-marker { display: none; }
+.ones summary:focus-visible { outline-offset: -3px; }
+.ones-title { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 var(--gutter); font: 400 min(1.5rem, 7cqw)/1 var(--font-poster); }
+.ones-title svg { width: 0.95em; height: 0.95em; transition: rotate 180ms var(--ease-out); }
+.ones details[open] .ones-title svg { rotate: 180deg; }
+.ones > .spotify-credit { position: absolute; top: 0; right: var(--gutter); }
+/* A phone has no room inside a piece, so the names stand above and below the strip. They grow with the strip, because lib/stats/number-ones.ts finds their places in per cent of it. */
+.ones-strip { --unit: min(1cqw, 0.3rem); position: relative; height: min(1rem, 4.5cqw); margin-block: calc(12.5 * var(--unit)); overflow-x: clip; background: var(--surface); }
+.one { position: absolute; inset-block: 0; left: min(var(--start) * 1%, 100% - 1rem); width: calc((var(--end) - var(--start)) * 1% + 0.5px); min-width: 1rem; background: var(--ink); color: var(--on-ink); }
+.one:not(:last-child) { min-width: 2px; }
+/* Only when five of them all stood beside each other can two neighbours have the same ink */
+:is(.ink-1 + .ink-1, .ink-2 + .ink-2, .ink-3 + .ink-3, .ink-4 + .ink-4).one { border-left: 3px solid var(--background); }
+.one-label { position: absolute; left: calc((var(--at) - var(--start)) * 1cqw); display: grid; justify-items: center; width: max-content; max-width: 62cqw; translate: -50%; white-space: nowrap; color: var(--foreground); }
+.one:not([data-label]) .one-label { display: none; }
+[data-label="above"] .one-label { bottom: calc(100% + 1.9 * var(--unit)); }
+[data-label="below"] .one-label { top: calc(100% + 1.9 * var(--unit)); }
+.one[data-label]::after { content: ""; position: absolute; left: 50%; width: 2px; height: calc(1.5 * var(--unit)); background: var(--muted-foreground); }
+.one[data-label="above"]::after { bottom: 100%; }
+.one[data-label="below"]::after { top: 100%; }
+.one-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 400 calc(5 * var(--unit))/1.1 var(--font-poster); }
+.one-months { font-size: calc(3.6 * var(--unit)); line-height: 1.25; }
+.ones ol { padding: 0.5rem var(--gutter) 0; }
+.ones li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.75rem; break-inside: avoid; font: 400 1.6875rem/1.05 var(--font-poster); }
+.ones li a { display: flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; overflow-wrap: anywhere; }
+.ones li span { font-size: 1.375rem; color: var(--muted-foreground); }
+@container ones (min-width: 48rem) {
+  .ones-title { font-size: 1.875rem; min-height: 2.75rem; }
+  /* The name inside its piece and the months under it, each a little smaller when that makes it fit, and not at all where it would be too small to read */
+  .ones-strip { height: 2.875rem; margin-block: 0.75rem 2.25rem; }
+  .one { container-type: inline-size; }
+  .one .one-label, .one:not([data-label]) .one-label { display: contents; }
+  .one[data-label]::after { display: none; }
+  .one-name, .one-months { position: absolute; inset-inline: 0; max-width: none; text-align: center; white-space: nowrap; }
+  .one-label > * { --name: min(1.75rem, calc((100cqi - 0.75rem) / var(--len) / 0.47)); --shown: max(0px, calc((var(--name) - 1.0625rem) * 9999)); }
+  .one-name { inset-block: 0; font-size: min(var(--name), var(--shown)); line-height: 2.875rem; color: var(--on-ink); }
+  .one-months { --size: min(1.0625rem, calc((100cqi - 0.375rem) / var(--long) / 0.52)); top: calc(100% + 0.5rem); font-size: min(var(--size), var(--shown), max(0px, calc((var(--size) - 0.875rem) * 9999))); color: var(--foreground); }
+  .ones ol { columns: 2 24rem; column-gap: 3.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ones-title svg { transition: none; } }
+
+/* Number one ---------------------------------------------------------------------------------------------------------- */
+.lead-place { container: lead / inline-size; }
+.lead { --side: 44cqw; --most: 3.25rem; --two: 2.125rem; display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; background: var(--ink); color: var(--on-ink); }
+.lead-rank { grid-area: 1 / 1; padding: 0.5rem 0 0 var(--gutter); font: 400 5rem/0.86 var(--font-poster); }
+.lead-text { grid-area: 2 / 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; padding: 0.25rem 0.5rem 0.375rem var(--gutter); overflow-wrap: anywhere; }
+.lead-name {
+  --room: calc(100cqw - var(--gutter) - var(--side) - 0.75rem);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: 0.08em;
+  font: 400 max(var(--least, 1.5rem), min(var(--most), max(calc(var(--room) / var(--len) / 0.465), min(var(--two), calc(var(--room) / var(--half) / 0.465)))))/1 var(--font-poster);
+}
+.lead-by { display: flex; align-items: baseline; gap: 0.35em; line-height: 1.25; }
+.lead-move { font: 400 1.75rem/1.2 var(--font-poster); }
+.lead-picture { position: relative; grid-area: 1 / 2 / 3 / 3; }
+.lead-picture .spotify-icon { position: absolute; top: 0.375rem; right: calc(100% + 0.375rem); }
+@container lead (min-width: 37rem) {
+  .lead-name { --room: calc(100cqw - var(--gutter) - var(--side) - 0.625rem); }
+  .lead { --side: min(68cqw, 70dvh, 40rem); --most: 5rem; --two: 2.25rem; --least: 2rem; }
+  .lead-name { -webkit-line-clamp: 6; }
+  .lead-rank { padding-top: 1.75rem; font-size: 15rem; }
+  .lead-text { padding-bottom: 4rem; }
+  .lead-by { font-size: 1.25rem; }
+  .lead-move { font-size: 2.5rem; }
+}
+/* A computer: the list beside number one, which stays in sight beside it */
+@container list (min-width: 68.75rem) {
+  .places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; align-items: start; }
+  .places .rank-rows { columns: 1; padding-top: 0; }
+  /* A little smaller than the name of number one */
+  .places .rank-row { --column: 100cqi; --most: 2.125rem; --least: 1.625rem; }
+  .places .rank-row:has(.rank-row-by) { --most: 1.875rem; }
+  .places .rank-row-rank { font-size: 2.125rem; }
+}
+@media (min-height: 40em) { @container list (min-width: 68.75rem) { .lead-place { position: sticky; top: 0; } } }
+/* Text twice as large on a phone: the name gets a line of its own */
+@container lead (max-width: 17rem) {
+  .lead { grid-template: auto auto / 1fr auto; }
+  .lead-picture { grid-area: 1 / 2; }
+  .lead-text { grid-area: 2 / 1 / 3 / 3; }
+  .lead-name { --room: calc(100cqw - var(--gutter) - 1rem); }
+}
+
+/* Genres: the artists are the picture, as many as there are ------------------------------------------------------------- */
+.genre-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1.5rem 2.5rem; padding: 0.75rem 0.3125rem 0 var(--gutter); }
+.genre { display: grid; gap: 0.625rem; align-content: start; }
+.genre-text { min-width: 0; overflow-wrap: anywhere; }
+.genre-name { font: 400 2.25rem/1 var(--font-poster); padding-bottom: 0.08em; }
+.genre-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
+.genre-artists { display: flex; flex-wrap: wrap; gap: 0.3125rem; }
+.genre-artists a { flex: none; width: 5.25rem; }
+.genre-artists .cover { width: 100%; height: auto; aspect-ratio: 1; }
+@media (min-width: 768px) {
+  .genre-rows { gap: 2.5rem 3.5rem; padding: 1.5rem var(--gutter) 0; }
+  .genre-name { font-size: 3rem; }
+  .genre-artists a { width: 6.25rem; }
+}
+
+/* Before Spotify has answered -------------------------------------------------------------------------------------------- */
+.list-loading .cover { background: var(--surface); }
+.list-loading .lead-picture .cover { background: none; }
+
+/* A narrow row has no room for a second fact under the name */
+@container rows (max-width: 37rem) { .rank-row-note { display: none; } }

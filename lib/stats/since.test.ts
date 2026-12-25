@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { comparisonCutoff, nextVisitCookie } from "./since";
-import { movementOf, movementText } from "./changes";
+import { movementOf, movementText, moveWord } from "./changes";
 import { spreadDates } from "./timeline";
 
 const now = new Date("2026-12-25T10:00:00Z");
@@ -36,4 +36,8 @@ test("dates are spread evenly and keep the first and the last", () => {
   assert.deepEqual(picked, [1, 5, 9, 13, 18, 22, 26, 30]);
   assert.equal(new Set(spreadDates(rows.slice(0, 9), 8)).size, 8);
   assert.equal(spreadDates(rows.slice(0, 3), 8).length, 3);
+});
+
+test("a row says how far it moved, and nothing where it stood still", () => {
+  assert.deepEqual([moveWord(3, 8, "up"), moveWord(8, 7, "down"), moveWord(4, null, "new"), moveWord(4, null, "back"), moveWord(4, 4, "same"), moveWord(4, null, null)], ["Up 5", "Down 1", "New", "Back", null, null]);
 });

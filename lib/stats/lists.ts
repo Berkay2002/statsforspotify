@@ -87,3 +87,19 @@ export async function fetchLastSaved(supabase: SupabaseClient<Database>, userId:
   }
   return null;
 }
+
+/** The latest saved list, for when Spotify does not answer. Null when nothing is saved. */
+export async function fetchSavedList(type: StatsItemType, timeRange: TimeRange): Promise<{ items: ListItem[]; savedAt: string } | null> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data: saved, error } = await supabase.from("snapshots").select("id, created_at")
+    .eq("user_id", user.id).eq("time_range", timeRange).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  if (!saved) return null;
+  const { data, error: rowsError } = await supabase.from(`${type}_rankings` as "track_rankings")
+    .select(`id:${type}_id, name:${type}_name, imageUrl:${type}_image_url, rank${type === "artist" ? "" : ", by:artist_name"}` as "*").eq("snapshot_id", saved.id).order("rank");
+  if (rowsError) throw rowsError;
+  const rows = (data ?? []) as unknown as { id: string; name: string; imageUrl: string | null; rank: number; by?: string }[];
+  return { savedAt: saved.created_at, items: rows.map((row) => ({ ...row, by: row.by ?? null, spotifyUrl: link(type, row.id), explicit: false, previousRank: null, movement: null })) };
+}

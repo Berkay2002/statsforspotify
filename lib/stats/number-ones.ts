@@ -1,0 +1,98 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/types";
+import type { TimeRange } from "@/lib/spotify/types";
+import { day } from "./bands";
+import type { StatsItemType } from "./navigation";
+
+/** The artist, song or album at the top of one saved list. */
+export interface FirstPlace { id: string; name: string; at: string }
+
+/** One of them at the top without a break: from the first list to the last one that says so. It lasted until the next one's first list, or until `to` when no list was saved for a long time after it. Null is still. */
+export interface Reign { id: string; name: string; from: string; to: string; until: string | null }
+
+const DAY = 86_400_000;
+
+/** Lists in a row with the same one on top, oldest first. After a long time without a list a new reign starts, because nobody knows what was in between. */
+export function reignsOf(oldestFirst: FirstPlace[]): Reign[] {
+  const time = oldestFirst.map(({ at }) => Date.parse(at));
+  const gaps = time.slice(1).map((t, i) => t - time[i]).sort((a, b) => a - b), long = Math.max(21 * DAY, 3 * (gaps[gaps.length >> 1] ?? 0));
+  const reigns: Reign[] = [];
+  oldestFirst.forEach(({ id, name, at }, i) => {
+    const last = reigns.at(-1);
+    const missing = i > 0 && time[i] - time[i - 1] > long;
+    if (last?.id === id && !missing) { last.to = at; return; }
+    if (last) last.until = missing ? last.to : at;
+    reigns.push({ id, name, from: at, to: at, until: null });
+  });
+  return reigns;
+}
+
+/** A reign with where it starts and ends, in per cent of the strip. */
+export type Part = Reign & { start: number; end: number };
+
+/** The last year up to now, or less when there are no older lists. */
+export function stripOf(reigns: Reign[], now: Date): Part[] {
+  const end = now.getTime(), start = Math.max(Date.parse(reigns[0].from), end - 365 * DAY);
+  const at = (time: number) => (100 * (time - start)) / Math.max(1, end - start);
+  return reigns.flatMap((reign) => {
+    const until = reign.until ? Date.parse(reign.until) : end;
+    return until <= start ? [] : [{ ...reign, start: Math.max(0, at(Date.parse(reign.from))), end: at(until) }];
+  });
+}
+
+/**
+ * One of the four inks for everyone on the strip. The same one always has the same ink, whoever is number one now has the first,
+ * and two that stand beside each other never share one. The ink used least comes first, so that all four are used.
+ */
+export function inkReigns(parts: Part[]): Map<string, number> {
+  const inks = new Map([[parts.at(-1)!.id, 1]]), beside = new Map<string, Set<string>>(), held = new Map<string, number>(), used = [0, 1, 0, 0, 0];
+  parts.forEach(({ id, start, end }, i) => {
+    held.set(id, (held.get(id) ?? 0) + end - start);
+    beside.set(id, new Set([...(beside.get(id) ?? []), ...[parts[i - 1], parts[i + 1]].flatMap((other) => (other && other.id !== id ? [other.id] : []))]));
+  });
+  const taken = (id: string) => new Set([...beside.get(id)!].flatMap((other) => inks.get(other) ?? []));
+  while (inks.size < held.size) {
+    // Whoever has the fewest inks left to choose from goes first
+    const [id] = [...held.keys()].filter((one) => !inks.has(one)).sort((a, b) => taken(b).size - taken(a).size || held.get(b)! - held.get(a)!);
+    // shortcut: five who all stood beside each other cannot be told apart by four inks, then two of them share one; the edge in lists.css parts them
+    const free = [1, 3, 2, 4].filter((ink) => !taken(id).has(ink)), [ink] = (free.length ? free : [3, 2, 4]).sort((a, b) => used[a] - used[b]);
+    inks.set(id, ink);
+    used[ink]++;
+  }
+  return inks;
+}
+
+const month = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+
+/** "May to September", "April", "October to today": the part of a reign that is on the strip. */
+export function monthsText({ from: first, to, until }: Reign, now: Date): string {
+  const from = new Date(Math.max(Date.parse(first), now.getTime() - 365 * DAY)).toISOString();
+  if (until === null) return `${month(from)} to today`;
+  return from.slice(0, 7) === to.slice(0, 7) ? month(from) : `${month(from)} to ${month(to)}`;
+}
+
+/**
+ * On a phone the names stand above and below the strip in turn. Whoever is number one now comes first, then the longest,
+ * and a name that would cover another one is left out. `width` is how wide a label is; everything is in per cent of the strip.
+ */
+export function labelsOf(parts: Part[], width: (part: Part) => number): Map<Part, { at: number; below: boolean }> {
+  const labels = new Map<Part, { at: number; below: boolean }>(), last = parts.at(-1)!;
+  for (const part of parts.toSorted((a, b) => Number(b === last) - Number(a === last) || b.end - b.start - (a.end - a.start))) {
+    const half = width(part) / 2, at = Math.min(96 - half, Math.max(4 + half, (part.start + part.end) / 2)), odd = parts.indexOf(part) % 2 === 1;
+    const below = [odd, !odd].find((row) => [...labels].every(([other, label]) => label.below !== row || Math.abs(label.at - at) >= half + width(other) / 2 + 2));
+    if (below !== undefined) labels.set(part, { at, below });
+  }
+  return labels;
+}
+
+/** "3 October", and with the year only when it is more than a year ago. */
+export const dayWithYear = (iso: string, now: Date) => `${day(iso)}${now.getTime() - Date.parse(iso) < 365 * DAY ? "" : ` ${iso.slice(0, 4)}`}`;
+
+/** Who was number one on every saved list, oldest first. */
+export async function fetchNumberOnes(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, timeRange: TimeRange): Promise<FirstPlace[]> {
+  // shortcut: one answer holds 1000 rows, so a reign older than that starts too late; read more pages after about three years of daily lists
+  const { data, error } = await supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, at:created_at, snapshots!inner(time_range)` as "*")
+    .eq("user_id", userId).eq("rank", 1).eq("snapshots.time_range" as "id", timeRange).order("created_at", { ascending: false }).limit(1000);
+  if (error) throw error;
+  return (data as unknown as FirstPlace[]).toReversed();
+}

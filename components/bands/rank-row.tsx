@@ -1,41 +1,41 @@
 import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "./cover";
 import { Explicit } from "./band-picture";
-import { SpotifyIcon } from "@/components/spotify-logo";
-import { movementText, type Movement } from "@/lib/stats/changes";
-
-/** A piece of the band says what happened: from below, from above, straight on, starting here, or broken and back. */
-const SHAPES: Record<Movement, string> = {
-  up: "M0 13C16 13 14 0 32 0V9C14 9 16 22 0 22Z",
-  down: "M0 0C16 0 14 13 32 13V22C14 22 16 9 0 9Z",
-  same: "M0 6.5H32V15.5H0Z",
-  new: "M16 6.5H32V15.5H16Z",
-  back: "M0 6.5H9V15.5H0ZM16 6.5H32V15.5H16Z",
-};
+import { widthOf } from "@/lib/stats/bands";
+import { moveWord, type Movement } from "@/lib/stats/changes";
 
 export interface RankRowItem {
   id: string; name: string; by?: string | null; imageUrl: string | null; spotifyUrl: string; explicit?: boolean;
   rank: number; previousRank: number | null; movement: Movement | null;
 }
 
-/** One place below the top ten: rank, name, what moved with the old rank, and the cover, which leads to Spotify. Goes in an <ol className="rank-rows">. */
-export function RankRow({ item, href }: { item: RankRowItem; href: string }) {
-  const { rank, previousRank, movement } = item;
+/**
+ * One place on a list: the picture, which leads to Spotify, the figure, the name, and right after it "Up 3", only where something moved.
+ * `since` is the day of the list it is compared with, for whoever hears the page. Goes in an <ol className="rank-rows">.
+ */
+export function RankRow({ item, href, since, note }: { item: RankRowItem; href: string; since?: string; note?: ReactNode }) {
+  const { rank, previousRank, movement, name, by } = item, move = moveWord(rank, previousRank, movement);
   return (
-    <li className="rank-row" value={rank}>
-      <span className="rank-row-rank" aria-hidden>{rank}</span>
+    <li className="rank-row" value={rank} style={{ "--len": widthOf(name), "--move": move ? widthOf(move) : 0 } as CSSProperties}>
+      <a className="rank-row-picture" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${name}`}><Cover src={item.imageUrl} eager={rank < 10} sizes="72px" /></a>
       <Link href={href} className="rank-row-text">
-        <span className="rank-row-name" dir="auto" translate="no">{item.name}</span>
-        {item.by && <span className="rank-row-by">{item.explicit && <Explicit />}<span dir="auto">{item.by}</span></span>}
-        {movement && <span className="sr-only">{movementText(rank, previousRank, movement)}</span>}
+        <span className="rank-row-rank" aria-hidden>{rank}</span>
+        <span className="rank-row-name" dir="auto" translate="no">{name}</span>
+        {move && <span className="rank-row-move" aria-hidden>{move}</span>}
+        {(by || note) && <span className="rank-row-by">{item.explicit && <Explicit />}<span>{by && <bdi>{by}</bdi>}{note && <span className="rank-row-note">{by && ", "}{note}</span>}</span></span>}
+        {move && <span className="sr-only">{since ? `${move} since ${since}` : move}</span>}
       </Link>
-      {movement && (
-        <span className="rank-row-move" aria-hidden>
-          <svg viewBox="0 0 32 22"><path d={SHAPES[movement]} /></svg>
-          {movement === "new" ? "New" : movement === "back" ? "Back" : `was ${previousRank}`}
-        </span>
-      )}
-      <a className="rank-row-picture" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${item.name}`}><SpotifyIcon /><Cover src={item.imageUrl} sizes="56px" /></a>
     </li>
+  );
+}
+
+/** The last line of a list that goes on: the rest opens below it. */
+export function MoreRows({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="more-rows">
+      <summary><svg viewBox="0 0 24 24" aria-hidden><path d="M12 3V20M4 12.5L12 20.5L20 12.5" /></svg>{label}</summary>
+      {children}
+    </details>
   );
 }

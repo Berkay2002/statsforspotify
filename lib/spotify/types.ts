@@ -86,6 +86,8 @@ export interface RankedTrack {
   imageUrl: string | null;
   artistId: string;
   artistName: string;
+  /** The largest picture there is, for where it is shown large. `imageUrl` is the middle one. */
+  largeImageUrl: string | null;
   albumId: string;
   albumName: string;
   durationMs: number;
@@ -102,14 +104,6 @@ export interface RankedAlbum {
   releaseDate: string;
   totalTracks: number;
   trackCount: number; // How many tracks from this album appear in top tracks
-}
-
-export interface RankedGenre {
-  rank: number;
-  name: string;
-  trackCount: number; // How many tracks in this genre
-  artistCount: number; // How many artists tagged with this genre
-  topArtists: string[]; // Names of top artists in this genre
 }
 
 export interface RankingHistory {

@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import { AutoSnapshotTrigger } from "@/components/auto-snapshot-trigger";
-import { RankRow } from "@/components/bands/rank-row";
+import { MoreRows, RankRow } from "@/components/bands/rank-row";
 import { TopTen } from "@/components/dashboard/top-ten";
 import { PageHeading, TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { EmptyBands } from "@/components/ui/empty-bands";
 import { Notice } from "@/components/ui/notice";
 import { SPOTIFY_MESSAGES, SpotifyAPIError } from "@/lib/spotify/errors";
-import { parseTimeRange } from "@/lib/spotify/time-range";
+import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { day, headlineOf } from "@/lib/stats/bands";
 import { movementParts } from "@/lib/stats/changes";
@@ -18,11 +18,6 @@ import { fetchTimeline, type Timeline } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 
 type Kind = "artist" | "track";
-const PERIODS: { value: TimeRange; short: string; long: string }[] = [
-  { value: "short_term", short: "4 weeks", long: "About 4 weeks" },
-  { value: "medium_term", short: "6 months", long: "About 6 months" },
-  { value: "long_term", short: "Year", long: "About a year" },
-];
 const WORDS = { artist: "artists", track: "songs" };
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ type?: string; time_range?: string }> }) {
@@ -74,7 +69,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         : (
           <>
             <TopTen key={url({})} {...picture(list, href, saved ? `Saved ${day(saved.at)}` : list.comparedWith ? "Today" : `Today, ${day(new Date())}`)} histories={histories} credit={<SpotifyCredit />} />
-            <Rest items={list.items.slice(10)} href={href} />
+            <Rest items={list.items.slice(10)} href={href} since={list.comparedWith ? day(list.comparedWith) : undefined} />
           </>
         )}
     </div>
@@ -100,14 +95,14 @@ function picture(list: ChangedList, href: (item: { id: string }) => string, toda
   };
 }
 
-function Rest({ items, href }: { items: ListItem[]; href: (item: { id: string }) => string }) {
+function Rest({ items, href, since }: { items: ListItem[]; href: (item: { id: string }) => string; since?: string }) {
   if (!items.length) return null;
-  const rows = (some: ListItem[]) => <ol className="rank-rows" start={some[0].rank}>{some.map((item) => <RankRow key={item.id} item={item} href={href(item)} />)}</ol>;
+  const rows = (some: ListItem[]) => <ol className="rank-rows" start={some[0].rank}>{some.map((item) => <RankRow key={item.id} item={item} href={href(item)} since={since} />)}</ol>;
   return (
     <section className="page-part" aria-labelledby="rest-title">
       <h2 id="rest-title" className="page-subtitle">Number 11 and on</h2>
       {rows(items.slice(0, 10))}
-      {items.length > 10 && <details className="more-rows"><summary className="cut">Show 21 to {items.at(-1)!.rank}</summary>{rows(items.slice(10))}</details>}
+      {items.length > 10 && <MoreRows label={`Show 21 to ${items.at(-1)!.rank}`}>{rows(items.slice(10))}</MoreRows>}
     </section>
   );
 }

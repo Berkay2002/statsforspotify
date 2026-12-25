@@ -25,3 +25,10 @@ export function movementText(rank: number, previousRank: number | null | undefin
   if (movement === "same") return `Still ${rank}`;
   return `${movement === "up" ? "Up" : "Down"} ${Math.abs(rank - previousRank!)}, from ${previousRank} to ${rank}`;
 }
+
+/** The same in a word or two for the end of a row, and nothing where nothing moved: "Up 5", "New". */
+export function moveWord(rank: number, previousRank: number | null | undefined, movement: Movement | null): string | null {
+  if (movement === null || movement === "same") return null;
+  if (movement === "new" || movement === "back") return movement === "new" ? "New" : "Back";
+  return movementParts(rank, previousRank, movement).short;
+}
