@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { MoreRows } from "@/components/bands/rank-row";
 import { GenreRow } from "@/components/lists/genre-row";
 import { ListHeading, PeriodTabs } from "@/components/lists/list-heading";
@@ -40,12 +41,14 @@ export default async function GenresPage({ searchParams }: { searchParams: ListP
       <EmptyBands action={<Link href="/dashboard/artists" className="band-button">See your artists</Link>}>Spotify sends no genres to this app</EmptyBands>
     </div>
   );
-  const row = (genre: Genre) => <GenreRow key={genre.name} genre={genre} range={range} eager={genre === first} />;
+  // Few genres are broad rows that fill the screen
+  const few = genres.length < 7 && genres.every((genre) => genre.artists.length < 4);
+  const row = (genre: Genre) => <GenreRow key={genre.name} genre={genre} range={range} eager={genre === first} large={few} />;
   return (
     <div className="bleed list-page">
       {heading}
       <section aria-label="The list">
-        <ol className="genre-rows">{genres.slice(0, 12).map(row)}</ol>
+        <ol className="genre-rows" data-few={few || undefined} style={{ "--rows": genres.length } as CSSProperties}>{genres.slice(0, 12).map(row)}</ol>
         {genres.length > 12 && <MoreRows label={`Show ${genres.length - 12} more`}><ol className="genre-rows" start={13}>{genres.slice(12).map(row)}</ol></MoreRows>}
       </section>
     </div>

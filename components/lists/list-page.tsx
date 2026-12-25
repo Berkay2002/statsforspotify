@@ -1,6 +1,6 @@
 import "./lists.css";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { MoreRows, RankRow } from "@/components/bands/rank-row";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { EmptyBands } from "@/components/ui/empty-bands";
@@ -53,7 +53,7 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   const top = (
     <>
       <ListHeading title={`Your ${WORDS[kind]}`}><PeriodTabs path={path} range={range} />{!strip && <SpotifyCredit />}</ListHeading>
-      {strip && <NumberOnes kind={kind} reigns={reignsOf(firsts)} range={range} now={now} />}
+      {strip && <NumberOnes kind={kind} reigns={reignsOf(firsts, now)} range={range} now={now} />}
     </>
   );
 
@@ -76,31 +76,30 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
       <EmptyBands action={<a href="https://open.spotify.com" target="_blank" rel="noreferrer" className="band-button">Open Spotify</a>}>Spotify has no top {WORDS[kind]} for you yet</EmptyBands>
     </div>
   );
-  const songs = new Map<string, number>();
-  for (const track of tracks) songs.set(track.albumId, (songs.get(track.albumId) ?? 0) + 1);
   return (
     <div className="bleed list-page">
       {top}
       <Places
         items={items} href={href} since={comparedWith ? day(comparedWith) : undefined}
         imageUrl={tracks.find((track) => (kind === "album" ? track.albumId : track.id) === first.id)?.largeImageUrl}
-        note={kind === "album" ? ({ id }) => (songs.get(id) === 1 ? "1\u00a0song" : `${songs.get(id)}\u00a0songs`) : undefined}
       />
     </div>
   );
 }
 
-/** Number one large, and the rest beside it on a computer or below it on a phone. */
-function Places({ items, href, since, note, imageUrl }: { items: ListItem[]; href: (item: ListItem) => string; since?: string; note?: (item: ListItem) => ReactNode; imageUrl?: string | null }) {
-  const [first, ...rows] = items.slice(0, 20), more = items.slice(20);
-  const row = (item: ListItem) => <RankRow key={item.id} item={item} href={href(item)} since={since} note={note?.(item)} />;
+/** Number one large, and the rest beside it on a computer or below it on a phone. A short list has larger rows, which share the height of number one. */
+function Places({ items, href, since, imageUrl }: { items: ListItem[]; href: (item: ListItem) => string; since?: string; imageUrl?: string | null }) {
+  const [first, ...rows] = items.slice(0, 20), more = items.slice(20), few = rows.length < 7;
+  const row = (item: ListItem) => <RankRow key={item.id} item={item} href={href(item)} since={since} large={few} />;
   return (
-    <section className="places" aria-label="The list">
-      <NumberOne item={first} href={href(first)} since={since} note={note?.(first)} imageUrl={imageUrl} />
-      <div>
-        <ol className="rank-rows" start={2}>{rows.map(row)}</ol>
-        {more.length > 0 && <MoreRows label={`Show 21 to ${items.length}`}><ol className="rank-rows" start={21}>{more.map(row)}</ol></MoreRows>}
-      </div>
+    <section className="places" aria-label="The list" data-few={few || undefined} style={{ "--rows": rows.length } as CSSProperties}>
+      <NumberOne item={first} href={href(first)} since={since} alone={!rows.length} imageUrl={imageUrl} />
+      {rows.length > 0 && (
+        <div>
+          <ol className="rank-rows" start={2}>{rows.map(row)}</ol>
+          {more.length > 0 && <MoreRows label={`Show 21 to ${items.length}`}><ol className="rank-rows" start={21}>{more.map(row)}</ol></MoreRows>}
+        </div>
+      )}
     </section>
   );
 }

@@ -6,34 +6,60 @@ const now = new Date("2026-12-25T10:00:00Z");
 const lists = (...all: [string, string][]) => all.map(([name, date]) => ({ id: name, name, at: `${date}T06:00:00Z` }));
 
 test("lists in a row with the same artist are one reign", () => {
-  const reigns = reignsOf(lists(["A", "2026-12-01"], ["A", "2026-12-02"], ["B", "2026-12-03"], ["A", "2026-12-04"]));
+  const reigns = reignsOf(lists(["A", "2026-12-01"], ["A", "2026-12-02"], ["B", "2026-12-03"], ["A", "2026-12-04"]), now);
   assert.deepEqual(reigns.map(({ id, from, to }) => [id, from.slice(8, 10), to.slice(8, 10)]), [["A", "01", "02"], ["B", "03", "03"], ["A", "04", "04"]]);
 });
 
 test("the strip is the last year without holes, except where no list was saved for a long time", () => {
-  const parts = stripOf(reignsOf(lists(["A", "2024-01-01"], ["B", "2026-06-01"], ["B", "2026-06-05"], ["C", "2026-06-09"], ["C", "2026-06-13"], ["C", "2026-12-16"], ["C", "2026-12-20"])), now);
+  const parts = stripOf(reignsOf(lists(["A", "2024-01-01"], ["B", "2026-06-01"], ["B", "2026-06-05"], ["C", "2026-06-09"], ["C", "2026-06-13"], ["C", "2026-12-16"], ["C", "2026-12-25"]), now), now);
   assert.deepEqual(parts.map(({ id }) => id), ["B", "C", "C"]); // A ended before this year started
   assert.equal(parts[0].end, parts[1].start);
   assert.ok(parts[1].end < parts[2].start);
-  assert.equal(parts[2].end, 100);
+  assert.equal(Math.round(parts[2].end), 100);
+});
+
+test("a long time without a list ends a reign, also when it lasts up to today", () => {
+  const saved = lists(["A", "2026-09-10"], ["A", "2026-09-16"]);
+  assert.deepEqual(reignsOf(saved, now).map(({ until }) => until?.slice(0, 10)), ["2026-09-16"]);
+  const live = [...saved, { id: "A", name: "A", at: now.toISOString() }];
+  assert.deepEqual(reignsOf(live, now).map(({ from, until }) => [from.slice(0, 10), until?.slice(0, 10)]), [["2026-09-10", "2026-09-16"], ["2026-12-25", undefined]]);
+  const parts = stripOf(reignsOf(live, now), now);
+  assert.ok(parts[0].end < 10 && Math.round(parts[1].end) === 100);
 });
 
 test("everyone on the strip has one ink, and neighbours never the same", () => {
   const names = ["A", "B", "A", "C", "D", "E", "B", "F", "D", "A"];
-  const parts = stripOf(reignsOf(lists(...names.map((name, i): [string, string] => [name, `2026-12-${10 + i}`]))), now), inks = inkReigns(parts);
+  const parts = stripOf(reignsOf(lists(...names.map((name, i): [string, string] => [name, `2026-12-${16 + i}`])), now), now), inks = inkReigns(parts);
   assert.equal(inks.get("A"), 1);
   assert.equal(new Set(inks.values()).size, 4);
   parts.slice(1).forEach(({ id }, i) => assert.notEqual(inks.get(id), inks.get(parts[i].id)));
 });
 
+test("teal and purple stand beside each other only when nothing else is left", () => {
+  const pairs = (names: string) => {
+    const parts = stripOf(reignsOf(lists(...[...names].map((name, i): [string, string] => [name, `2026-12-${26 - names.length + i}`])), now), now), inks = inkReigns(parts);
+    return parts.slice(1).map(({ id }, i) => [inks.get(parts[i].id)!, inks.get(id)!].sort().join(""));
+  };
+  assert.ok(!pairs("BCDEFGCHBDA").some((pair) => pair === "34"));
+  assert.ok(pairs("ABCDACBDA").every((pair) => pair[0] !== pair[1])); // all four beside each other
+});
+
+test("a single list between two pauses can still be seen", () => {
+  const parts = stripOf(reignsOf(lists(["A", "2026-01-01"], ["A", "2026-01-02"], ["B", "2026-06-01"], ["C", "2026-12-24"], ["C", "2026-12-25"]), now), now);
+  assert.deepEqual(parts.map(({ start, end }) => Math.round(end - start)), [2, 2, 2]);
+  assert.ok(parts[0].start === 0 && Math.abs(parts[2].end - 100) < 1e-6 && parts[1].start - parts[0].end > 30);
+});
+
 test("the months under a piece, and the year only when it is needed", () => {
-  const reigns = reignsOf(lists(["A", "2026-04-20"], ["B", "2026-05-02"], ["B", "2026-05-20"], ["B", "2026-06-05"], ["B", "2026-06-20"], ["C", "2026-07-01"]));
-  assert.deepEqual(reigns.map((reign) => monthsText(reign, now)), ["April", "May to June", "July to today"]);
-  assert.deepEqual([dayWithYear("2025-12-30T06:00:00Z", now), dayWithYear("2025-12-20T06:00:00Z", now)], ["30 December", "20 December 2025"]);
+  const july = new Date("2026-07-10T10:00:00Z"), reigns = reignsOf(lists(["A", "2026-04-20"], ["B", "2026-05-02"], ["B", "2026-05-20"], ["B", "2026-06-05"], ["B", "2026-06-20"], ["C", "2026-07-01"], ["C", "2026-07-10"]), july);
+  assert.deepEqual(reigns.map((reign) => monthsText(reign, july)), ["April", "May to June", "July to today"]);
+  const text = (from: string, to: string | null) => monthsText({ from, to: to ?? now.toISOString(), until: to }, now);
+  assert.deepEqual([text("2025-12-30T06:00:00Z", null), text("2024-06-01T06:00:00Z", "2026-02-01T06:00:00Z"), text("2026-01-02T06:00:00Z", null), text("2026-12-25T06:00:00Z", null)], ["December 2025 to today", "June 2024 to February", "January to today", "Today"]);
+  assert.deepEqual([dayWithYear("2025-12-30T06:00:00Z", now), dayWithYear("2026-01-20T06:00:00Z", now)], ["30 December 2025", "20 January"]);
 });
 
 test("names on a phone never cover each other, and the one of today is always there", () => {
-  const parts = stripOf(reignsOf(lists(...Array.from({ length: 12 }, (_, i): [string, string] => [`N${i}`, `2026-12-${String(i + 10)}`]))), now), labels = labelsOf(parts, () => 30);
+  const parts = stripOf(reignsOf(lists(...Array.from({ length: 12 }, (_, i): [string, string] => [`N${i}`, `2026-12-${String(i + 10)}`])), now), now), labels = labelsOf(parts, () => 30);
   assert.ok(labels.has(parts.at(-1)!));
   for (const row of [true, false]) {
     const at = [...labels.values()].filter(({ below }) => below === row).map((label) => label.at).sort((a, b) => a - b);
