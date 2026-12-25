@@ -621,9 +621,9 @@ const flows = {
       const text = await page.locator("main").last().innerText();
       assert(!/undefined|NaN|Something went wrong|popularity/i.test(text), `${path}: ${text.slice(0, 300)}`);
     }
-    await page.goto(`${base}/dashboard/genres`); // Spotify sends none, but there are some with the saved lists
-    await expect(page.locator(".genre").first()).toBeVisible();
-    await shot(page, "genres-saved");
+    await page.goto(`${base}/dashboard/genres`); // Spotify sends none, and what old lists still hold is not shown either
+    await expect(page.getByText("Spotify does not send genres to this app.")).toBeVisible();
+    await expect(page.locator(".genre")).toHaveCount(0);
     const none = await signIn("first");
     await none.goto(`${base}/dashboard/genres`);
     await expect(none.getByText("Spotify does not send genres to this app.")).toBeVisible();
