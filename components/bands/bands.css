@@ -165,13 +165,14 @@
 .history { --tall: 15rem; --months: 2.25rem; container-type: inline-size; position: relative; padding-top: 2.75rem; }
 .history-band { position: relative; height: calc(var(--tall) + var(--months)); color: var(--on-ink); touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
 .history-shape > svg { display: block; width: 100%; height: var(--tall); fill: var(--ink); }
-.history-band .history-guessed { fill: var(--surface); }
+.history-band .history-unprinted { fill: var(--surface); }
 /* The SCREENS of history-shapes.tsx, and the two shapes of each */
 .history-band:nth-child(2), .history-shape:nth-child(2) { display: none; }
 @container (min-width: 480px) { .history-band:nth-child(1) .history-shape:nth-child(1) { display: none; } .history-band:nth-child(1) .history-shape:nth-child(2) { display: block; } }
 @container (min-width: 900px) { .history-band:nth-child(1) { display: none; } .history-band:nth-child(2) { display: block; } }
 @container (min-width: 1280px) { .history-band:nth-child(2) .history-shape:nth-child(1) { display: none; } .history-band:nth-child(2) .history-shape:nth-child(2) { display: block; } }
 .history-rank { position: absolute; z-index: 1; left: calc(var(--x) * 0.1%); top: calc(var(--y) * var(--tall) / 1000); transform: translate(-50%, -50%); font: 400 min(3rem, 11cqw, 0.23 * var(--tall))/1 var(--font-poster); }
+.history-off { position: absolute; left: calc(var(--x) * 0.1%); top: calc(var(--y) * var(--tall) / 1000); transform: translate(-50%, -50%); font: 400 min(1.25rem, 5.6cqw, 0.12 * var(--tall))/1 var(--font-poster); white-space: nowrap; color: var(--foreground); }
 .history-rank[data-beside] { --ink: var(--background); color: var(--foreground); }
 .history-month { position: absolute; left: calc(var(--x) * 0.1%); bottom: 0; transform: translateX(-50%); font-size: min(0.9375rem, 3.8cqw); font-weight: 500; white-space: nowrap; color: var(--foreground); }
 .history-month[data-edge="start"] { left: var(--gutter); transform: none; }
