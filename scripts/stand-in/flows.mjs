@@ -276,9 +276,18 @@ const flows = {
     const page = await signIn("worst");
     await page.goto(`${base}/dashboard/artists/${ARTIST}`);
     const button = (name) => page.getByRole("button", { name, exact: true });
-    await button("Follow").click();
-    await expect(button("Following")).toBeVisible();
+    await expect(button("Follow")).toBeEnabled();
+    await button("Follow").focus();
+    await page.keyboard.press("Enter");
+    await expect(button("Following")).toBeFocused(); // also while it waited: a disabled button would have lost the keyboard
     assert.deepEqual((await behave("worst")).follows, [`spotify:artist:${ARTIST}`]);
+    // When Spotify cannot say whether they follow, no button says the wrong thing
+    await behave("worst", { api: { path: "/me/library/contains", status: 503 } });
+    const asked = page.waitForResponse((response) => response.url().endsWith("/follow"));
+    await page.reload();
+    await (await asked).finished();
+    await expect(button("Follow")).toHaveCount(0);
+    await behave("worst", { api: null });
     await page.reload();
     await button("Following").click();
     await expect(button("Follow")).toBeVisible();
