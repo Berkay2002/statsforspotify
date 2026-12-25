@@ -30,6 +30,12 @@ export function reignsOf(oldestFirst: FirstPlace[], now: Date): Reign[] {
   return reigns;
 }
 
+/** Everyone under the name Spotify has for them now, which may have come after their time at the top. `newestFirst` holds today's list and then saved ones, whatever the rank. */
+export function withNewestNames(reigns: Reign[], newestFirst: { id: string; name: string }[]): Reign[] {
+  const names = new Map(newestFirst.toReversed().map(({ id, name }) => [id, name]));
+  return reigns.map((reign) => ({ ...reign, name: names.get(reign.id) ?? reign.name }));
+}
+
 /** A reign with where it starts and ends, in per cent of the strip. */
 export type Part = Reign & { start: number; end: number };
 
@@ -99,12 +105,13 @@ export function monthsText({ from, to, until }: Omit<Reign, "id" | "name">, now:
 
 /**
  * Where the pieces have no room for them, the names stand above and below the strip in turn. Whoever is number one now comes first, then the longest,
- * and a name that would cover another one is left out. `width` is how wide a label is; everything is in per cent of the strip.
+ * and a name that would cover another one, or stand far from its own piece, is left out. `width` is how wide a label is; everything is in per cent of the strip.
  */
 export function labelsOf(parts: Part[], width: (part: Part) => number): Map<Part, { at: number; below: boolean }> {
-  const labels = new Map<Part, { at: number; below: boolean }>(), last = parts.at(-1)!;
+  const labels = new Map<Part, { at: number; below: boolean }>(), last = parts.at(-1)!, far = 12;
   for (const part of parts.toSorted((a, b) => Number(b === last) - Number(a === last) || b.end - b.start - (a.end - a.start))) {
     const half = width(part) / 2, at = Math.min(97 - half, Math.max(3 + half, (part.start + part.end) / 2)), odd = parts.indexOf(part) % 2 === 1;
+    if (part !== last && Math.abs(at - (part.start + part.end) / 2) > far) continue;
     const below = [odd, !odd].find((row) => [...labels].every(([other, label]) => label.below !== row || Math.abs(label.at - at) >= half + width(other) / 2 + 1.5));
     if (below !== undefined) labels.set(part, { at, below });
   }
@@ -118,4 +125,14 @@ export async function fetchNumberOnes(supabase: SupabaseClient<Database>, userId
     .eq("user_id", userId).eq("rank", 1).eq("snapshots.time_range" as "id", timeRange).order("created_at", { ascending: false }).limit(1000);
   if (error) throw error;
   return (data as unknown as FirstPlace[]).toReversed();
+}
+
+/** The name each of these has on the newest saved list they are on, whatever the rank or the period: whoever left "4 weeks" can still be on "Year". */
+export async function fetchSavedNames(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, ids: string[]): Promise<{ id: string; name: string }[]> {
+  const newest = await Promise.all(ids.map((id) => supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name` as "*")
+    .eq("user_id", userId).eq(`${type}_id` as "artist_id", id).order("created_at", { ascending: false }).limit(1)));
+  return newest.flatMap(({ data, error }) => {
+    if (error) console.error("[lists] Could not get the newest name:", error);
+    return (data ?? []) as unknown as { id: string; name: string }[];
+  });
 }
