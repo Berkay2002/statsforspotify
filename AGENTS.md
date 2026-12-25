@@ -62,6 +62,8 @@ Use these before you make anything new, and server components and CSS before Jav
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
 | The start page's picture, which opens with the scroll | `ExamplePicture` in `components/bands/example-picture.tsx`, its movement in `app/(public)/start.css` |
 | One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts`, or `fetchHistory` in `lib/stats/detail.ts` for any artist, song or album |
+| Two people's top tens side by side on any saved day | `AnyDay` in `components/friends/any-day.tsx`, its days from `fetchDays` in `lib/stats/friends-time.ts`; who had something first `TwoBands`, drawn by `drawTwo` in `lib/stats/two-histories.ts`; everybody's `lib/stats/together.ts` |
+| Whose lists a person may see, and what can be done between two people | `maySee` and `relationOf` in `lib/stats/friends.ts`, `FriendAction` in `components/friends/friend-action.tsx`; the flows prove for every address that closed lists leave no trace |
 | Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest; inks from `inkMoves` |
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
@@ -70,7 +72,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | The bar that shows and steers the person's own Spotify (nothing ever sounds from our page), and the dock that holds everything that floats | `lib/spotify/player-context.tsx`, `components/ui/floating-player.tsx`, `player.css`; put a new notice in `.dock` in `app/(protected)/layout.tsx` |
 | Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
 | Button, field, select, switch, radio, tabs, menu, dialog, toast, notice | `components/ui/` |
-| Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
+| Loading, empty, error, not found | `LoadingBands`, `EmptyBands` and `NeedsJavaScript` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
 | Icons | `public/icon.svg`, then `node scripts/generate-icons.js` |
 
 ## Spotify Web API

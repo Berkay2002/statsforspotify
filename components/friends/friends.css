@@ -110,7 +110,7 @@
 .first-month[data-edge="end"] { left: auto; right: var(--gutter); transform: none; }
 .first-figure, .first-name { position: absolute; left: calc(var(--x) * 0.1%); top: calc(var(--y) * 0.1%); font: 400 min(2rem, 10cqw)/1 var(--font-poster); }
 .first-figure { transform: translate(-50%, -50%); color: var(--on-ink); }
-.first-name { max-width: 60%; padding-left: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.5rem; line-height: 1.15; color: var(--ink); }
+.first-name { max-width: 60%; padding-left: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(1.5rem, 7cqw); line-height: 1.15; color: var(--ink); }
 .first-wide { display: none; }
 
 /* All of you: a column for each, lanes from edge to edge, and bands from one to the next. The bends lie where no name stands (acrossPath in lib/stats/together.ts). */
