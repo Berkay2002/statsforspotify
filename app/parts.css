@@ -15,11 +15,10 @@
 .nav-link[aria-current]::before { transform: none; opacity: 1; }
 .user-button { display: flex; align-items: center; gap: 0.625rem; min-width: 44px; min-height: 2.75rem; align-self: center; font-weight: 500; user-select: none; -webkit-user-select: none; }
 .user-button > span:first-child { max-width: 10rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-@media (max-width: 1023.9px) { .top-bar { column-gap: 0.5rem; } .nav-link { padding-inline: 0.5rem; } .nav-link::before { inset-inline: 0.5rem; } .user-button { justify-content: flex-end; } .user-button > span:first-child { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
+@media (max-width: 1199.9px) { .top-bar { column-gap: 0.5rem; } .nav-link { padding-inline: 0.5rem; } .nav-link::before { inset-inline: 0.5rem; } .user-button { justify-content: flex-end; } .user-button > span:first-child { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
 
 .floating { position: fixed; z-index: 40; inset: auto 0 0; padding: 0 var(--gutter) calc(0.875rem + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
-.floating-bar { position: relative; display: flex; max-width: 28rem; margin: 0 auto; background: var(--surface); outline: 0.375rem solid var(--background); pointer-events: auto; }
-.dark .floating-bar { background: #5d1d30; } /* a little lighter than the unprinted bands that pass under it */
+.floating-bar { position: relative; display: flex; max-width: 28rem; margin: 0 auto; background: light-dark(#f3a9b9, #5d1d30); outline: 0.375rem solid var(--background); pointer-events: auto; } /* at night a little lighter than the unprinted bands that pass under it */
 .floating-tab { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.75rem 0 0.625rem; color: var(--foreground); font-size: min(0.75rem, 3.4vw); font-weight: 500; line-height: 1rem; user-select: none; -webkit-user-select: none; }
 .floating-tab:focus-visible { outline-offset: -3px; }
 .floating-tab span { max-height: 1.25rem; padding-top: 0.25rem; transition: max-height 180ms var(--ease-out), opacity 120ms ease; }
@@ -34,6 +33,7 @@
 .nav-link:has([data-waiting])::before { transform: none; opacity: 1; }
 #main > .page { transition: opacity 160ms ease; }
 body:has([data-waiting]) #main > .page { opacity: 0.45; }
+@media (scripting: none) { .theme-switch { display: none; } }
 /* What the keyboard reaches never lies under the floating bar */
 #main:has(> .page) { scroll-padding-block: 1rem calc(7rem + env(safe-area-inset-bottom, 0px)); }
 
@@ -165,7 +165,8 @@ select option { background: var(--background); color: var(--foreground); }
   .toast:not(.toast-passing) { inset: auto 1.5rem 1.5rem auto; width: 26rem; }
   .notice > svg { height: 7rem; }
   .lost h1 { font-size: 14rem; line-height: 0.9; }
-  .empty-bands .band-button { min-width: 26rem; }
+  .empty-bands > p { font-size: 4rem; }
+  .empty-bands .band-button { min-width: 26rem; font-size: 2.25rem; }
 }
 @media (min-width: 1024px) { .nav-link { padding-inline: 1rem; } .nav-link::before { inset-inline: 1rem; } }
 

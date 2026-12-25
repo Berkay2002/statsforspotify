@@ -23,7 +23,7 @@ export function TopNavigation({ user }: { user: UserInfo }) {
   return (
     <header className="top-bar">
       <Link href="/dashboard" className="brand"><Mark /><span>{APP_NAME}</span></Link>
-      <nav aria-label="Primary" className="hidden md:flex">
+      <nav aria-label="Primary" className="hidden flex-wrap md:flex">
         {routes.map((route) => <Link key={route.href} href={route.href} aria-current={route === current ? "page" : undefined} className="nav-link">{route.title}<LinkPending /></Link>)}
       </nav>
       <UserMenu user={user} />

@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Mark } from "@/components/mark";
+import { ThemeSwitch } from "@/components/theme-switch";
+import { APP_NAME } from "@/lib/constants";
 import { CookieConsent } from "@/components/ui/cookies";
 
 export function Footer() {
@@ -10,6 +13,7 @@ export function Footer() {
           <Link href="/privacy" className="nav-link">Privacy</Link>
           <Link href="/terms" className="nav-link">Terms</Link>
           <a href="https://github.com/Berkay2002/statsforspotify" className="nav-link">Source code</a>
+          <ThemeSwitch />
         </nav>
         <p className="text-muted-foreground">Not affiliated with, endorsed by or sponsored by Spotify AB.</p>
       </div>

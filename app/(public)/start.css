@@ -19,7 +19,7 @@
 }
 .reel-first { width: calc(var(--pitch) + 2px); }
 .reel-last { left: calc((var(--n) - 1 + var(--cross)) * var(--pitch) - 2px); width: calc(var(--last) + 2px); }
-.reel-between { left: var(--pitch); width: calc((var(--n) - 2 + var(--cross)) * var(--pitch)); transform-origin: 0 0; background: var(--background); }
+.reel-between { left: var(--pitch); width: calc((var(--n) - 2 + var(--cross)) * var(--pitch)); transform-origin: 0 0; background: linear-gradient(var(--background) 0 0) right / calc(100% - 14px) 100% no-repeat; } /* not at the very edge, where it would show as a hairline */
 .reel .pan-bands { overflow: hidden; }
 .reel .col[data-last] { width: calc(var(--cross) * var(--pitch) + var(--last)); }
 .reel .col[data-last] .lane { --flat: var(--last); left: calc(var(--cross) * var(--pitch)); }
