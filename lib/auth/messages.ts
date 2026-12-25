@@ -1,7 +1,7 @@
 // What the start page says after a sign-in that did not work. The address carries only the code: /?error=denied
 export const SIGN_IN_MESSAGES = {
   denied: "You did not give access at Spotify, so nothing was connected. You can try again at any time.",
-  not_invited: "Spotify did not let you in. This app is open to a few invited people for now.",
+  not_invited: "Spotify did not let you in. This app is open to a few invited people for now. Ask whoever invited you to add your Spotify email address.",
   failed: "The sign-in did not work. Please try again.",
   session_ended: "Your connection to Spotify has ended. Connect again to continue.",
 } as const;

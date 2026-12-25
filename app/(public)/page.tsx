@@ -22,16 +22,17 @@ const facts = [
   { title: "It saves", text: "your lists once a day, every morning by itself, as long as you are connected." },
   { title: "It leaves alone", text: "your playlists and saved songs. It never posts anything, and changes something in Spotify only when you press follow or play." },
   { title: "Friends see", text: "your lists only when one of you has asked and the other has said yes. You can also open them to everyone, or to nobody." },
-  { title: "You can", text: "take out everything as a file, delete your saved lists, or delete the whole account." },
+  { title: "You can", text: "take out your lists as a file, delete your saved lists, or delete the whole account." },
 ];
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const signInError = signInMessage((await searchParams).error);
+  const { error } = await searchParams;
+  const signInError = signInMessage(error);
   const today = day(new Date());
 
   return (
     <PublicLayout>
-      {signInError && <Notice>{signInError}</Notice>}
+      {signInError && <Notice>{signInError}{error === "session_ended" && <> Your lists are kept. <a href="/profile" className="text-link inline-block py-3 -my-3">Settings</a></>}</Notice>}
 
       <section className="hero">
         <h1 className="hero-title">Your number&nbsp;1 was once number&nbsp;9</h1>
