@@ -52,7 +52,7 @@ export async function GET(request: Request) {
       return new NextResponse(csv, {
         headers: {
           "Content-Type": "text/csv",
-          "Content-Disposition": "attachment; filename=spotify-stats-export.csv",
+          "Content-Disposition": "attachment; filename=stats-for-spotify.csv",
         },
       });
     }
@@ -61,7 +61,7 @@ export async function GET(request: Request) {
     return new NextResponse(JSON.stringify(exportData, null, 2), {
       headers: {
         "Content-Type": "application/json",
-        "Content-Disposition": "attachment; filename=spotify-stats-export.json",
+        "Content-Disposition": "attachment; filename=stats-for-spotify.json",
       },
     });
   } catch (error) {
@@ -74,7 +74,7 @@ function convertToCSV(data: ExportData): string {
   const lines: string[] = [];
 
   // Add header info
-  lines.push("# Spotify Stats Export");
+  lines.push("# Stats for Spotify");
   lines.push(`# Exported at: ${data.exported_at}`);
   lines.push(`# User ID: ${data.user_id}`);
   lines.push("");

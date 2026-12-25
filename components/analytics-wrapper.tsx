@@ -1,32 +1,16 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { hasConsent, useConsent } from "@/components/ui/cookies";
 
-const subscribe = (onChange: () => void) => {
-    window.addEventListener("storage", onChange);
-    // Custom event for same-tab updates
-    window.addEventListener("cookie-consent-change", onChange);
-    return () => {
-        window.removeEventListener("storage", onChange);
-        window.removeEventListener("cookie-consent-change", onChange);
-    };
-};
-const getSnapshot = () => localStorage.getItem("cookie-consent") === "accepted";
-// Server always renders "no consent" so the HTML matches the first client render.
-const getServerSnapshot = () => false;
-
+/** Vercel's scripts load only after a yes. They stay in the page after a later no, so every message is asked about once more. */
 export function AnalyticsWrapper() {
-    const hasConsent = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-
-    // Only render analytics if user has accepted cookies
-    if (!hasConsent) return null;
-
-    return (
-        <>
-            <Analytics />
-            <SpeedInsights />
-        </>
-    );
+  if (useConsent() !== "accepted") return null;
+  return (
+    <>
+      <Analytics beforeSend={(event) => (hasConsent() ? event : null)} />
+      <SpeedInsights beforeSend={(event) => (hasConsent() ? event : null)} />
+    </>
+  );
 }
