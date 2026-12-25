@@ -17,13 +17,12 @@ scripts/stand-in/run.sh down
 
 `STAND_IN=2` in front of `run.sh` starts a separate copy; then also set `STAND_IN_PORT=4620` for `shoot.mjs`. Accounts: maja (a year of lists), first (first visit), empty, long (over a year), worst (long names, no pictures), expired, down (Spotify does not answer).
 
-Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:player` if you touched the player, a production build against the stand-in, `shoot.mjs --check` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
+Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, a production build against the stand-in, `shoot.mjs --check` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
 
 ## Do not edit
 
 - `lib/supabase/database.ts` and `supabase/schema/schema.sql`: written by a daily job from the database.
 - The rest of `supabase/`, and `scripts/ranking-storage/`: they run on real data. Change them only when that is the task.
-- The effect that runs when `components/ui/floating-player.tsx` goes away: it stops the music.
 
 ## The design: bands
 
@@ -62,7 +61,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
 | Page heading with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx` |
 | Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx` |
-| Player, and the dock that holds everything that floats | `components/ui/floating-player.tsx` (what it does), `player-view.tsx`, `player.css`; put a new notice in `.dock` in `app/(protected)/layout.tsx` |
+| The bar that shows and steers the person's own Spotify (nothing ever sounds from our page), and the dock that holds everything that floats | `lib/spotify/player-context.tsx`, `components/ui/floating-player.tsx`, `player.css`; put a new notice in `.dock` in `app/(protected)/layout.tsx` |
 | Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
 | Button, field, select, switch, radio, tabs, menu, dialog, toast, notice | `components/ui/` |
 | Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
