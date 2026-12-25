@@ -1,6 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useSyncExternalStore, type MouseEvent } from "react";
+import { recall, remember } from "@/lib/remember";
 import { Words } from "@/components/ui/words";
 
 const subscribe = (onChange: () => void) => {
@@ -11,25 +13,30 @@ const subscribe = (onChange: () => void) => {
     window.removeEventListener("storage", onChange);
   };
 };
-const read = () => localStorage.getItem("cookie-consent") ?? "unasked";
+const read = () => recall("cookie-consent") ?? "unasked";
 
 /** The answer about visitor statistics: "accepted", "declined", "unasked", or null while only the server has drawn the page. */
 export const useConsent = () => useSyncExternalStore(subscribe, read, () => null);
 export const hasConsent = () => read() === "accepted";
 function answer(value: "accepted" | "declined") {
-  localStorage.setItem("cookie-consent", value);
+  remember("cookie-consent", value);
   window.dispatchEvent(new Event("cookie-consent-change"));
 }
 
-/** Nothing is measured before a yes, so the question can wait at the foot of the page. Once answered it is gone: the settings and the privacy policy have the choice. */
+/** Nothing is measured before a yes, so the question can wait at the foot of the page. Once answered it is gone: the settings and the privacy policy have the choice, and the policy therefore does not ask. */
 export function CookieConsent() {
-  if (useConsent() !== "unasked") return null;
+  const consent = useConsent(), pathname = usePathname();
+  if (consent !== "unasked" || pathname === "/privacy") return null;
+  const reply = (value: "accepted" | "declined") => (event: MouseEvent<HTMLElement>) => {
+    event.currentTarget.closest("footer")?.focus({ preventScroll: true }); // the button goes away
+    answer(value);
+  };
   return (
     <div role="group" aria-labelledby="consent" className="consent">
       <p id="consent">May we measure visits and page speed with Vercel?</p>
       <div className="words">
-        <button type="button" className="word word-act" onClick={() => answer("declined")}>No</button>
-        <button type="button" className="word word-act" onClick={() => answer("accepted")}>Yes</button>
+        <button type="button" className="word word-act" onClick={reply("declined")}>No</button>
+        <button type="button" className="word word-act" onClick={reply("accepted")}>Yes</button>
       </div>
     </div>
   );
