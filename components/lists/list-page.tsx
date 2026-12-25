@@ -2,9 +2,10 @@ import "./lists.css";
 import { redirect } from "next/navigation";
 import type { CSSProperties } from "react";
 import { MoreRows, RankRow } from "@/components/bands/rank-row";
+import { PageHeading } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { EmptyBands } from "@/components/ui/empty-bands";
-import { Notice } from "@/components/ui/notice";
+import { CalmNotice, Notice } from "@/components/ui/notice";
 import { getTopTracks } from "@/lib/spotify/api";
 import { SPOTIFY_MESSAGES, SpotifyAPIError } from "@/lib/spotify/errors";
 import { parseTimeRange } from "@/lib/spotify/time-range";
@@ -14,9 +15,9 @@ import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { beforeToday } from "@/lib/stats/history";
 import { dayWithYear, fetchNumberOnes, fetchSavedNames, reignsOf, showsAYear, stripOf, withNewestNames } from "@/lib/stats/number-ones";
 import { createClient } from "@/lib/supabase/server";
-import { ListHeading, PeriodTabs } from "./list-heading";
 import { NumberOne } from "./number-one";
 import { NumberOnes } from "./number-ones";
+import { PeriodTabs } from "./period-tabs";
 
 const WORDS = { artist: "artists", track: "songs", album: "albums" };
 /** How long a page waits for Spotify before it shows the latest saved list instead. */
@@ -54,23 +55,21 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   // Whoever is on the list has its name there, and only the others are looked up
   const known = "answer" in live ? live.answer[0].items : last?.items ?? [], listed = new Set(known.map(({ id }) => id));
   const names = strip ? [...known, ...await fetchSavedNames(supabase, user.id, kind, [...new Set(parts.map(({ id }) => id))].filter((id) => !listed.has(id)))] : [];
+  const again = `${path}?time_range=${range}`;
   const top = (
     <>
-      <ListHeading title={`Your ${WORDS[kind]}`}><PeriodTabs path={path} range={range} />{!strip && <SpotifyCredit />}</ListHeading>
+      <PageHeading title={`Your ${WORDS[kind]}`} tabs={<><PeriodTabs path={path} range={range} />{!strip && <SpotifyCredit />}</>} />
+      {"problem" in live && last && <CalmNotice problem={live.problem} href={again}>This is your list from {dayWithYear(last.at, now)}.</CalmNotice>}
       {strip && <NumberOnes kind={kind} reigns={withNewestNames(reigns, names)} range={range} now={now} />}
     </>
   );
 
-  if ("problem" in live) {
-    const again = <a href={`${path}?time_range=${range}`} className="band-button band-button-start">Try again</a>;
-    return (
-      <div className="bleed list-page">
-        {top}
-        <Notice action={again}>{live.problem}{last ? ` This is your list from ${dayWithYear(last.at, now)}.` : ""}</Notice>
-        {last && <Places items={last.items} href={href} />}
-      </div>
-    );
-  }
+  if ("problem" in live) return (
+    <div className="bleed list-page">
+      {top}
+      {last ? <Places items={last.items} href={href} /> : <Notice action={<a href={again} className="band-button band-button-start">Try again</a>}>{live.problem}</Notice>}
+    </div>
+  );
 
   const [{ items, comparedWith }, tracks] = live.answer, first = items[0];
   if (!first) return (

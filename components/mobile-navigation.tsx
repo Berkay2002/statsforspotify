@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AudioLines, Disc3, Ellipsis, House, Mic2, Moon, Music, Settings, Sun, UserPlus } from "lucide-react";
+import { Disc3, Ellipsis, House, Mic2, Moon, Music, Settings, Sun, UserPlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { LinkPending } from "@/components/link-pending";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -19,12 +19,12 @@ const tabs: Item[] = [
 ];
 
 const more: Item[] = [
-  { title: "Genres", icon: AudioLines, href: "/dashboard/genres" },
   { title: "Friends", icon: UserPlus, href: "/dashboard/friends" },
   { title: "Settings", icon: Settings, href: "/profile" },
 ];
 
-const matches = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + "/");
+/** The overview is the page itself, and not everything below its address. */
+const matches = (pathname: string, href: string) => pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"));
 
 /** The labels give way while the page is moving and are back as soon as it stops. */
 function useScrolling() {
@@ -32,12 +32,12 @@ function useScrolling() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const onScroll = (event: Event) => {
-      if (!(event.target instanceof Element && event.target.closest("main"))) return; // the player can scroll inside itself
+      if (event.target !== document && !(event.target instanceof Element && event.target.closest("main"))) return; // the player can scroll inside itself
       setScrolling(true);
       clearTimeout(timer);
       timer = setTimeout(() => setScrolling(false), 250);
     };
-    document.addEventListener("scroll", onScroll, { capture: true, passive: true }); // <main> scrolls, not the window
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     return () => { clearTimeout(timer); document.removeEventListener("scroll", onScroll, { capture: true }); };
   }, []);
   return scrolling;
@@ -64,12 +64,7 @@ export function MobileNavigation({ className }: { className?: string }) {
 
   const n = tabs.length + 1;
   const moreActive = more.some((t) => matches(pathname, t.href));
-  // Longest matching href wins so /dashboard/artists doesn't light up Overview.
-  const active = moreActive
-    ? n - 1
-    : tabs.reduce((best, t, i) => {
-        return matches(pathname, t.href) && (best < 0 || t.href.length > tabs[best].href.length) ? i : best;
-      }, -1);
+  const active = moreActive ? n - 1 : tabs.findIndex((t) => matches(pathname, t.href));
 
   return (
     <nav aria-label="Primary" className={className}>

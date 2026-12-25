@@ -30,7 +30,7 @@ Sign-in is by invitation for now, because Spotify lets a personal app have five 
 ## Features
 
 ### Your lists
-- **Top artists, songs, albums and genres** for about 4 weeks, about 6 months and about a year. Spotify only sends genres to some apps.
+- **Top artists, songs and albums** for about 4 weeks, about 6 months and about a year.
 - **What moved** over those weeks, months or that year, drawn as bands from then to now. Press a band to see that artist through time, and once more to open its page.
 - **One artist, song or album through time**, over every list that was saved
 
