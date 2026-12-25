@@ -31,7 +31,7 @@ Sign-in is by invitation for now, because Spotify lets a personal app have five 
 
 ### Your lists
 - **Top artists, songs, albums and genres** for about 4 weeks, about 6 months and about a year. Spotify only sends genres to some apps.
-- **What moved** since the last saved list, drawn as bands from then to now. Press a band to follow that artist.
+- **What moved** over those weeks, months or that year, drawn as bands from then to now. Press a band to see that artist through time, and once more to open its page.
 - **One artist, song or album through time**, over every list that was saved
 
 ### Friends
@@ -40,7 +40,7 @@ Sign-in is by invitation for now, because Spotify lets a personal app have five 
 - **Your choice of who sees yours**: everyone, friends only or nobody
 
 ### Music
-- **Play songs in the app**, also in a small window of its own. This needs Spotify Premium.
+- **Play songs on your Spotify**, on the phone, computer or speaker where it is open, and pause or skip them here. This needs Spotify Premium.
 - **Follow artists** on Spotify
 
 ### Your data
@@ -122,9 +122,6 @@ Snapshots are triggered automatically when you open the dashboard. For a server-
 | Framework  | Next.js 16 (App Router) + React 19                          |
 | Database   | Supabase — Postgres, Auth, Edge Functions, RLS on all tables |
 | Styling    | Tailwind CSS v4 and own parts on Radix, Lucide icons      |
-| Charts     | Recharts v3                                                 |
-| State      | TanStack Query v5                                           |
-| Animation  | Framer Motion                                               |
 | Runtime    | Bun (or Node.js 20.9+), deployed on Vercel                    |
 
 ## Project structure
@@ -133,11 +130,10 @@ Snapshots are triggered automatically when you open the dashboard. For a server-
 app/
   (public)/     Start page, auth callback, privacy, terms
   (protected)/  Dashboard, profile — auth required
-  api/          Snapshots, rankings, friends, artists, user data
+  api/          Snapshots, friends, artists, the player, user data
 components/
   bands/        The drawings of ranks through time
   ui/           Buttons, fields, menus, dialogs, states
-  charts/       Sparklines
 lib/
   spotify/      Spotify API layer and types
   stats/        Geometry of the bands, history, comparisons
