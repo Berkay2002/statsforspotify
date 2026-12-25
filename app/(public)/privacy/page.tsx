@@ -53,7 +53,7 @@ export default function PrivacyPage() {
         <p>Whatever you choose, other people can find you by your name here and see your picture.</p>
       </LegalPart>
       <LegalPart id="help" title="Who helps us">
-        <p>Supabase stores the data and handles sign-in. Vercel runs the site. Spotify provides the lists and the pictures. They handle data only to provide the service. We don’t sell your data or pass it on for advertising.</p>
+        <p>Supabase stores the data and handles sign-in. Vercel runs the site. Spotify provides the lists and the pictures. GitHub keeps an encrypted copy of the data for five days when we make one before larger changes. They handle data only to provide the service. We don’t sell your data or pass it on for advertising.</p>
       </LegalPart>
       <LegalPart id="browser" title="Cookies and your browser">
         <dl>
