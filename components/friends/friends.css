@@ -193,7 +193,7 @@
 .friend-search input { flex: 1; min-width: 0; height: 3.5rem; padding: 0; background: none; font: 400 max(16px, min(1.75rem, 7.2vw))/1 var(--font-poster); outline: none; }
 .friend-search input::placeholder { color: var(--muted-foreground); opacity: 1; }
 .friend-search input::-webkit-search-cancel-button { display: none; }
-.friend-search:has(input:focus-visible) { outline: 3px solid var(--foreground); outline-offset: 3px; }
+.friend-search:has(input:focus-visible) { border-color: transparent; outline: 3px solid var(--foreground); outline-offset: 3px; }
 .friend-search button { flex: none; display: grid; place-items: center start; width: 2.75rem; height: 3.5rem; cursor: pointer; }
 .friend-search svg { width: 1.75rem; height: 1.75rem; }
 .friend-asks { padding: 1.75rem var(--gutter) 0; }
