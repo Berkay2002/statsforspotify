@@ -13,7 +13,7 @@ import { PlayButton } from "@/components/play-button";
 import { SpotifyLogo } from "@/components/spotify-logo";
 import { Notice } from "@/components/ui/notice";
 import { APP_NAME } from "@/lib/constants";
-import { getAlbumDetails, getArtistDetails, getTrackDetails } from "@/lib/spotify/api";
+import { getAlbumDetails, getArtistDetails, getTopAlbums, getTopTracks, getTrackDetails } from "@/lib/spotify/api";
 import { SpotifyAPIError } from "@/lib/spotify/errors";
 import { isSpotifyId } from "@/lib/spotify/ids";
 import { isTimeRange, PERIODS } from "@/lib/spotify/time-range";
@@ -21,10 +21,11 @@ import type { TimeRange } from "@/lib/spotify/types";
 import { authorizeStatsOwner, StatsAccessError } from "@/lib/stats/access";
 import { halfOf, widthOf, wordOf } from "@/lib/stats/bands";
 import { movementText, moveWord } from "@/lib/stats/changes";
-import { fetchFriendsWithIt, fetchHistories, fetchOnList, fetchSavedItem, fetchSongs, type DetailItem } from "@/lib/stats/detail";
+import { fetchFriendsWithIt, fetchHistories, fetchOnList, fetchSavedItem, fetchSongs, knownOf, type DetailItem } from "@/lib/stats/detail";
 import { briefBest, openingOf, placeOf, when } from "@/lib/stats/facts";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { createStatsAccessStore } from "@/lib/stats/server";
+import { isRelease, listBefore, type Known } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 
 /** A date that never breaks between the day and the month. */
@@ -85,28 +86,56 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   );
   const own = !friend || search.view === "me", ownerId = own ? user.id : friend.userId;
 
-  const known = savedItem(type, id, user.id, friend?.userId);
-  const read = fetchHistories(supabase, ownerId, type, id, friend && [user.id, friend.userId]), chosen = isTimeRange(search.time_range) ? search.time_range : null;
-  const [saved, histories, range, friends] = await Promise.all([
-    known,
-    read,
-    chosen ?? read.then(openingOf),
-    Promise.all([known, chosen ?? read.then(openingOf)]).then(([item, range]) => fetchFriendsWithIt(supabase, user.id, type, { id, name: item?.name, artistId: item?.artist?.id }, range)).then((all) => (own ? all : all.filter(({ userId }) => userId !== ownerId))),
-  ]);
-  const answer = saved ?? await askSpotify(type, id).catch((error: unknown) => {
+  const saved = savedItem(type, id, user.id, friend?.userId);
+  const found = saved.then((item) => item ?? askSpotify(type, id)).catch((error: unknown) => {
     if (!(error instanceof SpotifyAPIError)) throw error;
-    if (error.status === 404 || error.status === 400) notFound();
-    if (error.problem === "reconnect") redirect("/?error=session_ended");
     return error;
   });
+  const itself = found.then((item) => (item instanceof SpotifyAPIError ? { id } : knownOf(item)));
+  const known = async (range: TimeRange): Promise<Known> => {
+    const one = await itself;
+    if (type === "artist" || !own || one.on) return one;
+    // On none of our lists yet. It is what we know under another id, unless Spotify has that one on today's list as well
+    const today = await (type === "track" ? getTopTracks(range) : getTopAlbums(range)).catch(() => []);
+    return today.some((other) => isRelease(one, other)) ? { id } : one;
+  };
+  const chosen = isTimeRange(search.time_range) ? search.time_range : null, read = fetchHistories(supabase, ownerId, type, id, itself, known, chosen);
+  // Everything starts as soon as it can: most of the time a page takes goes into waiting for one answer after another
+  const opening = Promise.resolve(chosen ?? read.then(openingOf)), before = opening.then((range) => listBefore(supabase, ownerId, range));
+  const knownIn = async (range: TimeRange) => ((await read).find((one) => one.range === range)!.apart ? { id } : known(range));
+  const belongs = async () => {
+    const [item, histories, range] = await Promise.all([found, read, opening]), { latest, points } = histories.find((one) => one.range === range)!;
+    if (!latest || item instanceof SpotifyAPIError) return { songs: [], theirs: [], on: { artist: false, album: false } };
+    const songsOf = (of: Parameters<typeof fetchSongs>[5]) => fetchSongs(supabase, ownerId, range, latest.id, before, of), drawn = placeOf(points) && briefBest(points) === null;
+    const album = item.album && { ...item.album, artistId: item.artist?.id };
+    const [songs, theirs, on] = await Promise.all([
+      songsOf(type === "artist" ? { artist: id } : { album: type === "album" ? await knownIn(range) : album ?? { id: "" } }),
+      type === "track" && !drawn && item.artist ? songsOf({ artist: item.artist.id }) : [],
+      // The links to its artist and album stay in this period where those are on its list, and else open the period where they are
+      fetchOnList(supabase, latest.id, item.artist, album),
+    ]);
+    return { songs, theirs, on };
+  };
+  const [answer, histories, range, { songs, theirs, on }, friends] = await Promise.all([
+    found,
+    read,
+    opening,
+    belongs(),
+    opening.then((range) => fetchFriendsWithIt(supabase, user.id, type, id, () => knownIn(range), range)).then((all) => (own ? all : all.filter(({ userId }) => userId !== ownerId))),
+    before,
+  ]);
+  if (answer instanceof SpotifyAPIError) {
+    if (answer.status === 404 || answer.status === 400) notFound();
+    if (answer.problem === "reconnect") redirect("/?error=session_ended");
+  }
 
   const href = (to: StatsItemType, toId: string, next: { range?: TimeRange | null; own?: boolean } = {}) => statsDetailHref(to, toId, next.range === null ? undefined : next.range ?? range, friend?.userId, next.own ?? own);
-  const here = href(type, id), { points, latest, ever } = histories.find((one) => one.range === range)!;
+  const here = href(type, id), { points } = histories.find((one) => one.range === range)!, ever = histories.some(({ on }) => on);
   const tabs = (
     <>
       {friend && <TabLinks label="Whose list" tabs={[{ href: href(type, id, { own: false }), title: friend.displayName, current: !own }, { href: href(type, id, { own: true }), title: "You", current: own }]} />}
       <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: href(type, id, { range: period.value }), title: period.short, spoken: period.long, current: period.value === range,
-        none: ever && !histories.find((one) => one.range === period.value)!.points.some(({ rank }) => rank) ? `never on ${own ? "your" : "this"} list` : undefined }))} />
+        none: ever && !histories.find((one) => one.range === period.value)!.on ? `never on ${own ? "your" : "this"} list` : undefined }))} />
     </>
   );
   if (answer instanceof SpotifyAPIError) return (
@@ -117,15 +146,10 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   );
 
   const item = answer, place = placeOf(points), rank = place && "rank" in place ? place.rank : null, best = briefBest(points), drawn = place && best === null;
-  // The links to its artist and album stay in this period where those are on its list, and else open the period where they are
-  const [songs, on] = latest ? await Promise.all([
-    fetchSongs(supabase, ownerId, range, latest.id, type === "artist" ? { artist: id } : { album: type === "album" ? id : item.album?.id ?? "" }),
-    fetchOnList(supabase, latest.id, item.artist?.id, item.album?.id),
-  ]) : [[], { artist: false, album: false }];
   const another = (song: { id: string; name: string }) => song.id !== id && song.name !== item.name; // not the same song under the id of another release
   const mates = type === "track" ? songs.filter(another) : songs;
   // Under a song without a drawing, and without others of its album, stand those of its artist
-  const others = latest && type === "track" && !drawn && !mates.length && item.artist ? (await fetchSongs(supabase, ownerId, range, latest.id, { artist: item.artist.id })).filter(another) : [];
+  const others = mates.length ? [] : theirs.filter(another);
   const more = mates.length ? mates : others;
   const artistHref = item.artist && href("artist", item.artist.id, { range: on.artist ? range : null }), albumHref = item.album && href("album", item.album.id, { range: on.album ? range : null });
   const whose = own ? "your" : `${friend.displayName}’s`, spotifyUrl = `https://open.spotify.com/${type}/${id}`;
@@ -153,7 +177,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
         <div className="detail-picture">
           <Cover src={item.imageUrl} eager sizes="(min-width: 768px) 640px, 52vw" />
           {/* Lists keep a smaller picture of a record. The large one is laid over it when Spotify has answered. */}
-          {saved && type !== "artist" && <Suspense><LargePicture type={type} id={id} /></Suspense>}
+          {item.on && type !== "artist" && <Suspense><LargePicture type={type} id={id} /></Suspense>}
           {item.album && <Link href={albumHref!} aria-label={`Album: ${item.album.name}`} />}
         </div>
         {own && points.length === 0 && <Link href="/dashboard" className="detail-first">Save the first on your overview</Link>}

@@ -17,7 +17,7 @@ import { movementParts } from "@/lib/stats/changes";
 import { withToday } from "@/lib/stats/history";
 import { fetchChangedList, fetchLastSaved, type ChangedList, type ListItem } from "@/lib/stats/lists";
 import { statsDetailHref } from "@/lib/stats/navigation";
-import { fetchTimeline, type Timeline } from "@/lib/stats/timeline";
+import { alone, fetchTimeline, type Known, type Timeline } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 
 type Kind = "artist" | "track";
@@ -40,7 +40,11 @@ async function Overview({ searchParams }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
 
-  const answer = await fetchChangedList(kind, range).catch((error: unknown) => {
+  const timelineOf = (names: Known[]) => fetchTimeline(supabase, user.id, kind, range, names).catch((error: unknown) => {
+    console.error("[dashboard] Could not get the saved lists:", error);
+    return { dates: [], items: [] } satisfies Timeline;
+  });
+  const answer = await fetchChangedList(kind, range, timelineOf).catch((error: unknown) => {
     if (error instanceof SpotifyAPIError && error.problem === "reconnect") redirect("/?error=session_ended");
     console.error("[dashboard] Could not get the list:", error);
     return whyMissing(error);
@@ -54,10 +58,7 @@ async function Overview({ searchParams }: Props) {
   const shown = list?.items.length ? picture(list, href, today) : null;
   // Whoever has a row today can be followed
   const rankOf = new Map(shown?.items.filter(({ places }) => places.at(-1) !== undefined).map(({ id, places }) => [id, places.at(-1) ?? null]));
-  const timeline = await fetchTimeline(supabase, user.id, kind, range, [...rankOf.keys()]).catch((error: unknown) => {
-    console.error("[dashboard] Could not get the saved lists:", error);
-    return { dates: [], items: [] } satisfies Timeline;
-  });
+  const timeline = await (typeof answer !== "string" ? answer.drawn! : timelineOf(alone(kind, list?.items ?? []).filter(({ id }) => rankOf.has(id))));
   const histories = Object.fromEntries(timeline.items.map(({ id, ranks }) => {
     const points = timeline.dates.map((at, i) => ({ at, rank: ranks[i] }));
     return [id, saved ? points : withToday(points, rankOf.get(id)!)];

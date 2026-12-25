@@ -13,7 +13,8 @@ import { dayThen } from "@/lib/stats/bands";
 import { fetchChangedList, fetchLastSaved, type ListItem } from "@/lib/stats/lists";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { beforeToday } from "@/lib/stats/history";
-import { dayWithYear, fetchNumberOnes, fetchSavedNames, reignsOf, showsAYear, stripOf, withNewestNames } from "@/lib/stats/number-ones";
+import { dayWithYear, fetchNumberOnes, fetchSavedNames, reignsOf, showsAYear, stripOf, underNewestIds, withNewestNames } from "@/lib/stats/number-ones";
+import { alone } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 import { NumberOne } from "./number-one";
 import { NumberOnes } from "./number-ones";
@@ -47,8 +48,8 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   ]);
   const href = (item: ListItem) => statsDetailHref(kind, item.id, range);
   // Today's list is on Spotify before we have saved it, so the strip ends with the same number one as the page
-  const today = "answer" in live ? live.answer[0].items[0] : undefined;
-  const firsts = today ? [...beforeToday(saved, now.toISOString()), { id: today.id, name: today.name, at: now.toISOString() }] : saved;
+  const today = "answer" in live ? live.answer[0].items : [];
+  const firsts = await underNewestIds(supabase, user.id, kind, range, today.length ? [...beforeToday(saved, now.toISOString()), { name: today[0].name, ...alone(kind, today)[0], at: now.toISOString() }] : saved);
   // The strip needs two dates to have a length. Where it stands, the logo stands on its line.
   const reigns = reignsOf(firsts, now), parts = firsts.length > 1 ? stripOf(reigns, now) : [], strip = showsAYear(parts);
   const last = "problem" in live ? await fetchLastSaved(supabase, user.id, kind, range) : null;

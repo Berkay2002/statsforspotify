@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayWithYear, fetchSavedNames, inkReigns, labelsOf, monthsText, reignsOf, shortStays, showsAYear, stripOf, withNewestNames } from "./number-ones";
+import { dayWithYear, fetchSavedNames, inkReigns, labelsOf, monthsText, reignsOf, shortStays, showsAYear, stripOf, underNewestIds, withNewestNames } from "./number-ones";
 
 const now = new Date("2026-12-25T10:00:00Z");
 const lists = (...all: [string, string][]) => all.map(([name, date]) => ({ id: name, name, at: `${date}T06:00:00Z` }));
@@ -75,6 +75,11 @@ test("only the four who were number one the longest have an ink, each their own"
   assert.deepEqual([...inkReigns(stripOfNames("ABBA")).values()].sort(), [1, 2]);
 });
 
+test("of five who were there equally long the same four have the inks on every visit", () => {
+  const parts = stripOfNames("ABCDE").map((part, i) => ({ ...part, start: 20 * i, end: 20 * i + 20 })), later = parts.map((part, i) => ({ ...part, end: part.end + i * 1e-12 }));
+  assert.deepEqual(inkReigns(later), inkReigns(parts));
+});
+
 test("teal and purple stand beside each other only when nothing else is left", () => {
   const beside = (names: string) => {
     const parts = stripOfNames(names), inks = inkReigns(parts);
@@ -118,4 +123,16 @@ test("a number one who was there all along needs no strip, and short stays lose 
   const many = stripOf(reignsOf(lists(...daily), now), now), short = shortStays(many);
   assert.deepEqual(many.filter((part) => !short.has(part)).map(({ id }) => id), ["A", "Z"]);
   assert.equal(shortStays(many.slice(0, 12)).size, 0);
+});
+
+test("a song that got another id at the top stayed there, but not where the new one stood beside it", async () => {
+  const day = (n: number, id: string, artistId = "x") => ({ id, name: "Cry", artistId, at: `2026-12-0${n}T06:00:00Z`, list: `list ${n}` }), firsts = [day(1, "old"), day(2, "old"), day(3, "other", "y"), day(4, "old"), day(5, "new"), day(6, "new")];
+  const beside = { list: "list 4", id: "new", rank: 7, artistId: "x" }, places = [...firsts.map((one) => ({ ...one, rank: 1 })), beside];
+  const from = (table: string) => {
+    let rows: Record<string, unknown>[] = table === "snapshots" ? firsts.map(({ list, at }) => ({ id: list, created_at: at })) : places.map((one) => ({ ...one, name: "Cry", snapshot_id: one.list, track_id: one.id }));
+    const query = { select: () => query, order: () => query, range: () => query, in: () => query, filter: () => query, not: () => query, then: (done: (answer: unknown) => void) => done({ data: rows, error: null }),
+      eq: (column: string, value: string) => { if (column === "track_id") rows = rows.filter((row) => row.track_id === value); return query; } };
+    return query;
+  };
+  assert.deepEqual((await underNewestIds({ from } as never, "me", "track", "short_term", firsts)).map(({ id }) => id), ["new", "new", "other", "old", "new", "new"]);
 });

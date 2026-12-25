@@ -12,10 +12,11 @@ import { APP_NAME } from "@/lib/constants";
 import { isSpotifyId } from "@/lib/spotify/ids";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
-import { fetchHistory, fetchSavedItem } from "@/lib/stats/detail";
+import { fetchHistory, fetchSavedItem, knownOf } from "@/lib/stats/detail";
 import { latestLists, maySee, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
 import { dayIndex, fetchDays, fetchProven, firstText, newToYou, sameMonths, whoFirst } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
+import { otherReleases } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string; day?: string; item?: string; with?: string }> };
@@ -32,14 +33,14 @@ export default async function FriendPage({ params, searchParams }: Props) {
   if (!user) redirect("/");
 
   const profiles = supabase.from("user_profiles").select("user_id, display_name, discriminator, stats_visibility").eq("discriminator", discriminator);
-  const { data: namesakes, error } = await profiles.limit(1000);
-  if (error) throw error;
+  const [{ data: namesakes, error }, { data: friendships, error: friendshipError }] = await Promise.all([
+    profiles.limit(1000), supabase.from("friendships").select("user_id, friend_id, status").or(`user_id.eq.${user.id},friend_id.eq.${user.id}`),
+  ]);
+  if (error || friendshipError) throw error ?? friendshipError;
   const person = namesakes.find(({ display_name }) => display_name === wanted);
   if (!person) notFound(); // also when the number is somebody's: a guess must not give away the name
   const friendId = person.user_id;
 
-  const { data: friendships, error: friendshipError } = await supabase.from("friendships").select("user_id, friend_id, status").or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
-  if (friendshipError) throw friendshipError;
   // Your own page is what a friend sees of you
   const own = friendId === user.id, relation = own ? "friends" : relationOf(user.id, friendships, friendId), friends = relation === "friends", closed = person.stats_visibility === "private";
   const full = person.display_name, name = full.split(" ")[0];
@@ -68,10 +69,15 @@ export default async function FriendPage({ params, searchParams }: Props) {
 
   // Everything below comes from saved lists, so nobody waits for Spotify.
   // Beside them stands the viewer, or another friend of the viewer's whose lists the viewer may see
-  const { data: others, error: othersError } = own ? { data: [], error: null } : await supabase.from("user_profiles").select("user_id, display_name, stats_visibility")
-    .in("user_id", friendships.map((row) => (row.user_id === user.id ? row.friend_id : row.user_id)).filter((id) => id !== friendId && relationOf(user.id, friendships, id) === "friends")).order("display_name");
-  if (othersError) throw othersError;
-  const open = others.filter((one) => maySee(one.stats_visibility, "friends")), beside = open.find((one) => one.user_id === search.with);
+  const openOnes = async () => {
+    const ids = own ? [] : friendships.map((row) => (row.user_id === user.id ? row.friend_id : row.user_id)).filter((id) => id !== friendId && relationOf(user.id, friendships, id) === "friends");
+    if (!ids.length) return [];
+    const { data, error } = await supabase.from("user_profiles").select("user_id, display_name, stats_visibility").in("user_id", ids).order("display_name");
+    if (error) throw error;
+    return data.filter((one) => maySee(one.stats_visibility, "friends"));
+  };
+  // Only whoever asks for one of them has to wait for who they are
+  const beside = search.with ? (await openOnes()).find((one) => one.user_id === search.with) : undefined;
   const rightId = beside?.user_id ?? user.id, other = beside ? beside.display_name.split(" ")[0] : null;
   if (other) both = `for ${name} and ${other}`;
   const url = ({ whose = beside?.user_id, ...next }: { type?: Kind; time_range?: TimeRange; item?: string; whose?: string | null }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next, ...(whose && { with: whose }) })}`;
@@ -81,8 +87,10 @@ export default async function FriendPage({ params, searchParams }: Props) {
 
   if (typeof search.item === "string" && isSpotifyId(search.item)) {
     const id = search.item;
-    const pointsOf = async (userId: string, period: TimeRange) => (await fetchHistory(supabase, userId, kind, id, period, [friendId, rightId])).points;
-    const [item, ...all] = await Promise.all([fetchSavedItem(supabase, kind, id, [friendId, rightId]), ...(own ? [] : PERIODS).map(async (period) => {
+    const saved = fetchSavedItem(supabase, kind, id, [friendId, rightId]), known = saved.then((item) => item && knownOf(item));
+    const releases = known.then((item) => (item ? otherReleases(supabase, [friendId, rightId], kind, [item]) : []));
+    const pointsOf = async (userId: string, period: TimeRange) => (await fetchHistory(supabase, userId, kind, id, period, known, releases)).points;
+    const [item, ...all] = await Promise.all([saved, ...(own ? [] : PERIODS).map(async (period) => {
       const [theirs, yours] = await Promise.all([pointsOf(friendId, period.value), pointsOf(rightId, period.value)]), first = whoFirst(theirs, yours);
       return first && { period, first, points: sameMonths(theirs, yours) };
     })]);
@@ -103,7 +111,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
     );
   }
 
-  const [saved, days] = await Promise.all([latestLists(supabase, [rightId, friendId], kind, range), fetchDays(supabase, friendId, own ? null : rightId, kind, range)]);
+  const [saved, days, open] = await Promise.all([latestLists(supabase, [rightId, friendId], kind, range), fetchDays(supabase, friendId, own ? null : rightId, kind, range), openOnes()]);
   const theirs = saved.get(friendId), yours = own ? [] : saved.get(rightId)?.items ?? [];
   const tabs = (
     <>
@@ -114,9 +122,11 @@ export default async function FriendPage({ params, searchParams }: Props) {
   if (!theirs) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
 
   // Every name that both have on a list here: only where the lists prove who had it first does it lead to that page
-  const both10 = days.days.map(({ left, right }) => left.filter((at) => right.includes(at)).map((at) => days.names[at].id));
-  const proven = await fetchProven(supabase, friendId, rightId, kind, range, [...new Set([...both10.flat(), ...theirs.items.filter(({ id }) => yours.some((one) => one.id === id)).map(({ id }) => id)])]);
-  const unknown = yours.length && !beside ? await newToYou(supabase, user.id, kind, theirs.items) : [];
+  const both10 = days.days.flatMap(({ left, right }) => left.filter((at) => right.includes(at)).map((at) => days.names[at]));
+  const [proven, unknown] = await Promise.all([
+    fetchProven(supabase, friendId, rightId, kind, range, [...both10, ...theirs.items.filter(({ id }) => yours.some((one) => one.id === id))]),
+    yours.length && !beside ? newToYou(supabase, user.id, kind, theirs.items, yours) : [],
+  ]);
   return page((
     <>
       {!friends && !quiet && <div className="friend-answer">{answer}</div>}
