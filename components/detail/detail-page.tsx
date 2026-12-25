@@ -88,11 +88,12 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
     const [item, histories, range] = await Promise.all([found, read, opening]), { latest, points } = histories.find((one) => one.range === range)!;
     if (!latest || item instanceof SpotifyAPIError) return { songs: [], theirs: [], on: { artist: false, album: false } };
     const songsOf = (of: Parameters<typeof fetchSongs>[5]) => fetchSongs(supabase, ownerId, range, latest.id, before, of), drawn = placeOf(points) && briefBest(points) === null;
+    const album = item.album && { ...item.album, artistId: item.artist?.id };
     const [songs, theirs, on] = await Promise.all([
-      songsOf(type === "artist" ? { artist: id } : { album: type === "album" ? await knownIn(range) : { id: item.album?.id ?? "" } }),
+      songsOf(type === "artist" ? { artist: id } : { album: type === "album" ? await knownIn(range) : album ?? { id: "" } }),
       type === "track" && !drawn && item.artist ? songsOf({ artist: item.artist.id }) : [],
       // The links to its artist and album stay in this period where those are on its list, and else open the period where they are
-      fetchOnList(supabase, latest.id, item.artist, item.album && { ...item.album, artistId: item.artist?.id }),
+      fetchOnList(supabase, latest.id, item.artist, album),
     ]);
     return { songs, theirs, on };
   };
