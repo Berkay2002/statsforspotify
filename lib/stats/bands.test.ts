@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exampleTimeline } from "@/lib/example";
-import { bandPath, calm, chooseInks, halfOf, headlineOf, lanes, lifeOf, LOWER, RESTLESS, restless, rowsOf, shortName, widthOf, type Place, type Placed } from "./bands";
+import { bandPath, bendOf, calm, chooseInks, CROSSING, halfOf, headlineOf, lanes, lifeOf, LOWER, RESTLESS, restless, rowsOf, shortName, widthOf, type Place, type Placed } from "./bands";
 import type { ListItem } from "./lists";
 
 const item = (rank: number, previousRank: number | null, movement: ListItem["movement"], name = `N${rank}`): ListItem =>
@@ -97,8 +97,8 @@ test("a followed name gets a true sentence", () => {
 });
 
 /** The breadth of the band as it is seen, across it and not straight down, beside its breadth where it is flat: the least and the most over the whole bend. */
-function breadth(from: { top: number; height: number }, to: { top: number; height: number }, wide: number, lane: number, keep: number) {
-  const [, up, low] = bandPath([from, to], { aspect: 1 / lane / wide, keep }).match(/^M-2000 (\S+C.*?)V\d+(.*)Z$/)!, high = 1000 / lane / wide;
+function breadth(from: { top: number; height: number }, to: { top: number; height: number }, wide: number, lane: number, keep: number, room?: number) {
+  const [, up, low] = bandPath([from, to], { aspect: 1 / lane / wide, keep, room }).match(/^M-2000 (\S+C.*?)V\d+(.*)Z$/)!, high = 1000 / lane / wide;
   const curve = (part: string) => {
     const [x0, y0] = [+part.match(/H(-?\d+)C/)![1], +part.match(/^\d+/)![0]], [x1, y1, x2, y2, x3, y3] = part.match(/C([^H]+)/)![1].split(" ").map(Number);
     return Array.from({ length: 401 }, (_, i) => { const t = i / 400, u = 1 - t, mix = (a: number, b: number, c: number, d: number) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; return [mix(x0, x1, x2, x3), mix(y0, y1, y2, y3) * (high / 1000)]; });
@@ -112,11 +112,20 @@ const bottom = ({ top, height }: { top: number; height: number }) => Math.round(
 
 test("a steep bend keeps half of its breadth on a phone and 70 % on a computer, the followed one more, and none gets a knot", () => {
   const plain = lanes(10), broad = lanes(10, 0);
-  for (const [wide, least, main, keep, keepMain] of [[5.4, 0.5, 0.65, 0.6, 0.8], [10.4, 0.6, 0.7, 0.7, 0.85], [12.5, 0.7, 0.8, 0.75, 0.9], [19, 0.7, 0.8, 0.75, 0.9]]) {
+  for (const [wide, least, main, keep, keepMain, room] of [[5.4, 0.5, 0.65, 0.6, 0.8], [5.4, 0.5, 0.65, 0.6, 0.8, 0.07], [10.4, 0.6, 0.7, 0.7, 0.85], [12.5, 0.7, 0.8, 0.75, 0.9], [19, 0.7, 0.8, 0.75, 0.9]]) {
     for (let row = 1; row < 10; row++) {
-      const seen = [[breadth(plain[row], plain[0], wide, 0.1, keep), least], [breadth(plain[0], plain[row], wide, 0.1, keep), least], [breadth(broad[row], broad[0], wide, broad[1].height, keepMain), main]] as const;
+      const seen = [[breadth(plain[row], plain[0], wide, 0.1, keep, room), least], [breadth(plain[0], plain[row], wide, 0.1, keep, room), least], [breadth(broad[row], broad[0], wide, broad[1].height, keepMain, room), main]] as const;
       for (const [[thin, thick], limit] of seen) assert.ok(thin >= limit && thick < 1.25, `${wide} wide, ${row} rows: ${thin.toFixed(2)}, ${thick.toFixed(2)}`);
     }
+  }
+});
+
+test("the start page's climb from 9 to 1 has the slope of a plain curve, and its breadth from room outside the crossing", () => {
+  const then = lanes(10, 8), now = lanes(10, 0);
+  for (const [wide, keep] of [[7.8, 0.37], [15.5, 0.55], [24, 0.8]]) {
+    const bend = { aspect: 1 / now[1].height / wide, keep, room: 0.06 };
+    assert.equal(bendOf(then[8], now[0], bend).wide, CROSSING);
+    assert.ok(breadth(then[8], now[0], wide, now[1].height, keep, 0.06)[0] >= keep - 0.05);
   }
 });
 
