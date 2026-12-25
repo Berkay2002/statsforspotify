@@ -79,7 +79,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
   return page((
     <>
       {!friends && !quiet && <div className="friend-answer">{answer}</div>}
-      <TwoLists kind={kind} name={name} theirs={theirs} yours={yours} theirHref={theirHref} yourHref={(id) => statsDetailHref(kind, id, range)} />
+      <TwoLists name={name} theirs={theirs} yours={yours} theirHref={theirHref} yourHref={(id) => statsDetailHref(kind, id, range)} />
       <FurtherDown kind={kind} name={name} theirs={theirs} yours={yours} theirHref={theirHref} />
       <SpotifyCredit />
     </>

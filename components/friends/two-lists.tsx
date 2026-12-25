@@ -36,7 +36,7 @@ interface Lists { kind: Kind; name: string; theirs: SavedItem[]; yours: SavedIte
  * Their top ten down the left edge and yours down the right. What you share runs through as one band, in ink; the rest stops
  * on its own side, or runs on to the edge when you have no list.
  */
-export function TwoLists({ kind, name, theirs, yours, theirHref, yourHref }: Lists) {
+export function TwoLists({ name, theirs, yours, theirHref, yourHref }: Omit<Lists, "kind">) {
   const left = theirs.slice(0, DEPTH), right = yours.slice(0, DEPTH);
   const shared = sharedOf(left, right), inks = shareInks(shared);
   const through = new Map(shared.map(({ id, places }) => [id, places]));
