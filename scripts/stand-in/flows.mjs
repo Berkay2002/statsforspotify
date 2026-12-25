@@ -375,6 +375,51 @@ const flows = {
     for (const fault of faults) console.log(`  ${fault}`);
     assert.equal(faults.length, 0, "faults in what floats, listed above");
   },
+  async "every sign on the player with a mouse"() {
+    await behave("empty", { open: ["kitchen"], plays: 7 });
+    const page = await signIn("empty"), player = barOf(page), seeks = async () => (await behave("empty")).calls["PUT /me/player/seek"] ?? 0;
+    await page.goto(`${base}/dashboard/tracks`);
+    await expect(player).toBeVisible();
+    const song = `https://open.spotify.com/track/${(await behave("empty")).playing.item.id}`, ink = ".player-band > ";
+    /** Presses where a sign is drawn, whatever lies there, and says how the pointer looked. */
+    const press = async (selector, dx = 0, dy = 0) => {
+      const { x, y, width, height } = await page.locator(selector).first().boundingBox(), at = [x + width / 2 + dx, y + height / 2 + dy];
+      const cursor = await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, at);
+      await page.mouse.click(...at);
+      return cursor;
+    };
+    const opens = async (selector) => { const [other] = await Promise.all([page.context().waitForEvent("page"), press(selector)]); await other.close(); assert(outside.delete(song), `${selector} leads to the song at Spotify`); };
+    const less = player.getByRole("button", { name: "Show less" }), more = player.getByRole("button", { name: "Show more" });
+    for (const [width, height] of [[768, 1024], [844, 390], [1440, 900]]) {
+      const at = `at ${width}x${height}`, before = await seeks();
+      await page.setViewportSize({ width, height });
+      for (const [dx, dy] of [[0, 0], [-21, -21], [21, 21]]) { // 44 px to press
+        assert.equal(await press(`${ink}.player-time svg`, dx, dy), "pointer", `the pointer on the arrow ${at}`);
+        await expect(less, `the arrow opens the player ${at}`).toBeFocused();
+        assert.equal(await press(".player-less svg"), "pointer");
+        await expect(more).toBeFocused();
+      }
+      await press(`${ink}.player-names .player-name`); // the name opens it as well
+      await expect(less).toBeVisible();
+      for (const text of [".player-names .player-name", ".player-names .player-by", ".player-names .player-where", ".player-time span:first-child", ".player-time span + span"]) assert.equal(await press(ink + text), "default", `the pointer on ${text} ${at}`);
+      await expect(less, `words do nothing ${at}`).toBeVisible();
+      const { volume } = (await behave("empty")).playing;
+      await press(".player-volume svg");
+      await expect.poll(async () => (await behave("empty")).playing.volume).toBe(volume ? 0 : 60);
+      await opens(".player-link svg");
+      await opens(".player-link .cover");
+      await press(".player-less svg");
+      await expect(more).toBeVisible();
+      for (const text of [".player-time span:first-child", ".player-time span + span"]) assert.equal(await press(ink + text), "default", `the pointer on ${text} ${at}`);
+      await opens(".player-link svg");
+      await opens(".player-link .cover");
+      await page.waitForTimeout(500); // a slider waits a moment before it tells Spotify
+      assert.equal(await seeks(), before, `only the slider moves the song ${at}`);
+      assert.equal(await press(`${ink}.player-names`, width / 4), "ew-resize", `the pointer on the bare band ${at}`);
+      await expect.poll(seeks).toBe(before + 1);
+    }
+    await expect(more).toHaveCount(1); // the arrow is no second button for the keyboard or a screen reader
+  },
   async "closing the notices"() {
     const page = await signIn("empty", { width: 390, height: 844 });
     sql(`update spotify_connections set connected_at = now() - interval '5 months 10 days' where user_id='${idOf("empty")}'`); // a sign-in starts them again
@@ -552,8 +597,7 @@ const flows = {
     await behave("worst", { business: true });
     const again = await signIn("worst"); // a new key, so that no answer comes from the page's cache of one minute
     await again.goto(`${base}/dashboard/genres`);
-    await again.waitForTimeout(1000);
-    assert((await again.locator("main").last().innerText()).length > without + 100, "the Business tier has genres to show");
+    await expect.poll(async () => (await again.locator("main").last().innerText()).length, { message: "the Business tier has genres to show", timeout: 15_000 }).toBeGreaterThan(without + 100);
     await shot(again, "genres-business");
     await behave("worst", { business: false });
     assert.deepEqual([...empty.faults, ...page.faults, ...again.faults], []);
