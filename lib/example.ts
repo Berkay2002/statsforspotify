@@ -26,7 +26,3 @@ export const exampleTimeline = {
     ranks: saved.map(([, topTen]) => { const place = topTen.split(" ").indexOf(key); return place < 0 ? null : place + 1; }),
   })),
 };
-
-/** Who is number 1 on the same person's three lists on the last date. */
-export const exampleFirsts = [{ period: "4 weeks", id: "marta" }, { period: "6 months", id: "ferro" }, { period: "Year", id: "harbor" }]
-  .map(({ period, id }) => ({ period, ...exampleTimeline.items.find((item) => item.id === id)! }));

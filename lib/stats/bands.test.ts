@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exampleTimeline } from "@/lib/example";
-import { bandPath, chooseInks, crosses, halfOf, headlineOf, lanes, lifeOf, widthOf } from "./bands";
+import { bandPath, chooseInks, halfOf, headlineOf, lanes, lifeOf, widthOf } from "./bands";
 import type { ListItem } from "./lists";
 
 const item = (rank: number, previousRank: number | null, movement: ListItem["movement"], name = `N${rank}`): ListItem =>
@@ -10,8 +10,8 @@ const item = (rank: number, previousRank: number | null, movement: ListItem["mov
 test("the lanes fill the height, and the followed one is twice as broad", () => {
   const all = lanes(10, 6), plain = lanes(10, null);
   for (const list of [all, plain]) assert.ok(Math.abs(list.reduce((sum, lane) => sum + lane.height, 0) - 1) < 1e-9);
-  assert.ok(all[5].height > 1.8 * all[4].height);
-  plain.slice(1).forEach((lane, i) => assert.ok(lane.height < plain[i].height));
+  assert.ok(Math.abs(all[5].height - 2 * all[4].height) < 1e-9);
+  assert.ok(plain.every(({ height }) => Math.abs(height - 0.1) < 1e-9));
 });
 
 test("a band is one piece while it is on the list, and is cut where it is not", () => {
@@ -35,11 +35,9 @@ test("ink is for the largest moves, four at the most, and the followed band has 
   assert.equal(chooseInks([moves("a", 1, 1), moves("b", 2, 2)], "a").size, 0);
 });
 
-test("the example prints Marta, Ferro, Harbor and Juno, and no two that cross mix to a dull colour more than once", () => {
-  const items = exampleTimeline.items.map(({ id, ranks }) => ({ id, places: ranks })), inks = chooseInks(items, "marta");
-  assert.deepEqual([...inks.keys()].sort(), ["ferro", "harbor", "juno", "marta"]);
-  const [two, three] = [2, 3].map((ink) => items.find(({ id }) => inks.get(id) === ink)!.places);
-  assert.ok(two.filter((_, i) => crosses(two, three, i)).length <= 1);
+test("the example has the inks of the start page: Marta's first, then Ferro, Juno and Harbor", () => {
+  const inks = chooseInks(exampleTimeline.items.map(({ id, ranks }) => ({ id, places: ranks })), "marta");
+  assert.deepEqual([...inks].sort((a, b) => a[1] - b[1]).map(([id]) => id), ["marta", "ferro", "juno", "harbor"]);
 });
 
 test("the headline says the most important change", () => {
@@ -66,5 +64,6 @@ test("a followed name gets a true sentence", () => {
   assert.equal(life("sixfold"), "Sixfold was number 6 on 14 February and was last seen on 4 July.");
   assert.equal(life("wren"), "Wren Abbott came in at 8 on 17 October, on the latest list.");
   assert.equal(lifeOf("A", [{ at: "2026-01-01", rank: 2 }, { at: "2026-01-02", rank: 2 }]), "A has been number 2 on every list since 1 January.");
+  assert.equal(lifeOf("A", [{ at: "2025-12-31", rank: 3 }, { at: "2026-01-02", rank: 2 }]), "A was number 3 on 31 December 2025 and is now 2.");
   assert.equal(lifeOf("A", [{ at: "2026-01-01", rank: null }]), "A is not on any saved list.");
 });

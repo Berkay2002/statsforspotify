@@ -9,11 +9,13 @@ export interface Lane { top: number; height: number }
 export const CROSSING = 0.36;
 /** How much broader the followed band's lane is than it would have been. */
 const BROAD = 2;
+/** The same for a followed band that has not moved: size is all it has. */
+export const BROAD_STILL = 3.5;
 const GAP = 0.004;
 
-/** The lanes on one date, as shares of the picture's height. All are broad enough for a name, a higher rank a little broader, and the one of the band that is followed twice as broad. */
-export function lanes(depth: number, broad: Place): Lane[] {
-  const weights = Array.from({ length: depth }, (_, i) => (1.25 - (0.4 * i) / Math.max(1, depth - 1)) * (i + 1 === broad ? BROAD : 1));
+/** The lanes on one date, as shares of the picture's height. All are as broad, except that of the band that is followed. */
+export function lanes(depth: number, broad: Place, much = BROAD): Lane[] {
+  const weights = Array.from({ length: depth }, (_, i) => (i + 1 === broad ? much : 1));
   const all = weights.reduce((sum, weight) => sum + weight, 0);
   let top = 0;
   return weights.map((weight) => {
@@ -52,27 +54,16 @@ export function bandPath(places: Place[], lanesAt: Lane[][]): string {
   return pieces.join("");
 }
 
-/** Whether two bands change places on the way to date `i`. Null is below the picture, undefined is no band at all. */
-export function crosses(a: Place[], b: Place[], i: number): boolean {
-  if (!i || [a[i], a[i - 1], b[i], b[i - 1]].includes(undefined)) return false;
-  return ((a[i - 1] ?? 99) - (b[i - 1] ?? 99)) * ((a[i] ?? 99) - (b[i] ?? 99)) < 0;
-}
-
 /**
  * Ink is for what moved, four at the most: number 1 for the band that is followed, 2 to 4 for the largest other moves.
- * Whoever is missing from the answer is unprinted. Inks 2 and 3 mix to a dull colour, so they go to bands that don't cross.
+ * Whoever is missing from the answer is unprinted.
  */
 export function chooseInks(items: { id: string; places: Place[] }[], followed?: string): Map<string, number> {
   const far = (place: Place) => place ?? 11;
   const size = ({ places }: { places: Place[] }) => places.reduce<number>((sum, place, i) => (i ? sum + Math.abs(far(place) - far(places[i - 1])) : 0), 0);
   const others = items.filter((item) => item.id !== followed && size(item) > 0)
     .sort((a, b) => size(b) - size(a) || far(a.places.at(-1)) - far(b.places.at(-1))).slice(0, 3);
-  const dull = (order: number[]) => {
-    const a = others[order.indexOf(2)], b = others[order.indexOf(3)];
-    return a && b ? a.places.filter((_, i) => crosses(a.places, b.places, i)).length : 0;
-  };
-  const best = [[2, 3, 4], [2, 4, 3], [4, 2, 3]].reduce((a, b) => (dull(b) < dull(a) ? b : a));
-  const inks = new Map(others.map((item, i) => [item.id, best[i]]));
+  const inks = new Map(others.map((item, i) => [item.id, [4, 2, 3][i]]));
   const main = items.find((item) => item.id === followed);
   if (main && size(main) > 0) inks.set(main.id, 1);
   return inks;
@@ -93,15 +84,16 @@ export function halfOf(name: string): number {
 
 export const day = (iso: string | Date, month: "long" | "short" = "long") => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
 
-/** One artist or song through all saved lists, oldest first, in a sentence. */
+/** One artist or song through all saved lists, oldest first, in a sentence. A date from another year than the last one says its year. */
 export function lifeOf(name: string, points: Point[]): string {
   const first = points.findIndex(({ rank }) => rank), last = points.findLastIndex(({ rank }) => rank);
   if (first < 0) return `${name} is not on any saved list.`;
+  const dayOf = ({ at }: Point) => day(at) + (at.slice(0, 4) === points.at(-1)!.at.slice(0, 4) ? "" : ` ${at.slice(0, 4)}`);
   const best = Math.min(...points.map(({ rank }) => rank ?? 99)), then = points[first].rank!, now = points[last].rank!;
-  const came = first ? `${name} came in at ${then} on ${day(points[first].at)}` : `${name} was number ${then} on ${day(points[0].at)}`;
-  if (last < points.length - 1) return `${came}${best < then ? `, got as high as ${best}` : ""} and was last seen on ${day(points[last].at)}.`;
+  const came = first ? `${name} came in at ${then} on ${dayOf(points[first])}` : `${name} was number ${then} on ${dayOf(points[0])}`;
+  if (last < points.length - 1) return `${came}${best < then ? `, got as high as ${best}` : ""} and was last seen on ${dayOf(points[last])}.`;
   if (first === last) return `${came}, on the latest list.`;
-  if (points.every(({ rank }) => rank === now)) return `${name} has been number ${now} on every list since ${day(points[0].at)}.`;
+  if (points.every(({ rank }) => rank === now)) return `${name} has been number ${now} on every list since ${dayOf(points[0])}.`;
   return `${came}${best < now && best < then ? `, got as high as ${best}` : ""} and is now ${now}.`;
 }
 

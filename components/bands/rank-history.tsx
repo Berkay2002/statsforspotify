@@ -31,13 +31,14 @@ export function RankHistory({ name, points }: { name: string; points: Point[] })
             {picture.months.map(({ x, text }) => <span key={x} className="history-month" style={css({ "--x": x })}>{text}</span>)}
           </div>
         ))}
+        {point && <span aria-hidden className="history-point" style={css({ "--x": narrow.at[chosen!] })}>{placed(point)}, {full(point.at)}</span>}
         {chosen !== null && <span aria-hidden className="history-line" style={css({ "--x": narrow.at[chosen] })} />}
         <input
           type="range" min={0} max={points.length - 1} value={chosen ?? points.length - 1} onChange={(event) => setChosen(Number(event.target.value))}
           aria-label={`${name}, saved lists`} aria-valuetext={`${full((point ?? points.at(-1)!).at)}, ${placed(point ?? points.at(-1)!)}`}
         />
       </div>
-      <figcaption className="history-text">{point ? <><b>{placed(point)}</b> on {full(point.at)}</> : lifeOf(name, points)}</figcaption>
+      <figcaption className="sr-only">{lifeOf(name, points)}</figcaption>
       <div className="sr-only"><table>
         <caption>{name}, rank by date</caption>
         <thead><tr><th scope="col">Date</th><th scope="col">Rank</th></tr></thead>

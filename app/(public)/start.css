@@ -1,34 +1,80 @@
-/* The start page. Only app/(public)/page.tsx uses it. */
+/* The start page. Only app/(public)/page.tsx uses it. Its measures come from the picture the owner chose. */
 
-/* The first screen is one piece: headline, button and bands down to the lower edge. It stays while the picture goes through its months ---- */
+/* Headline, button and bands down to the lower edge are one piece. It stays while the picture goes through its months ---- */
 .reel { display: flex; flex-direction: column; justify-content: flex-end; }
-.reel-stage { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar)); }
-.hero { flex: none; padding: 0.25rem 0 0; }
-.hero-title { padding: 0 var(--gutter); font: 400 1rem/0.9 var(--font-poster); white-space: nowrap; }
+.reel-stage { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar)); padding-bottom: 0.625rem; }
+.hero { flex: none; text-align: center; }
+.hero-title { padding: 0.875rem var(--gutter) 0; font: 400 1rem/0.9 var(--font-poster); white-space: nowrap; }
 .hero-title > span { display: block; font-size: calc((100vw - 2 * var(--gutter)) / var(--fit)); }
-.hero-button { display: flex; justify-content: center; margin: 0.875rem var(--gutter) 0; } /* exactly as wide as the headline: the two are one block */
-.hero-terms { padding: 0.5rem var(--gutter) 0; font-size: 0.875rem; line-height: 1.3; }
+.hero-button { justify-content: center; width: min(77.5vw, 24rem); min-height: 3.5rem; margin: 2rem 0 1.75rem; padding: 0.5rem; font: 400 min(1.4375rem, max(6vw, 1.125rem))/1.1 var(--font-sans); }
 
-/* --h is what is left of the screen */
-.reel .bands { --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); flex: 1 0 27rem; container-type: size; }
-.reel-note { position: absolute; z-index: 1; right: 0; top: 0; height: var(--date-row); display: flex; align-items: center; padding: 0 var(--gutter) 0 0.5rem; background: var(--background); font-size: min(0.875rem, 3.8cqw); }
+/* --h is what is left of the screen. At rest the first date stands beside the last, with one wide crossing of --between from --from to there:
+   a phone has the same measures as between two neighbours, a computer has a crossing that takes a third of the screen. */
+.reel .bands {
+  --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); --sliver: min(calc(var(--gutter) + 1.75rem), 11.4cqw); flex: 1 0 19rem; container-type: size;
+}
+.reel .pan {
+  --from: var(--pitch); --between: calc(var(--cross) * var(--pitch)); --last: calc((1 - var(--cross)) * var(--pitch)); --small: 0.1071; --end: calc(-3 * var(--pitch));
+  --shift: calc(var(--from) - var(--pitch)); --back: calc(var(--shift) + var(--between) - (var(--n) - 2 + var(--cross)) * var(--pitch));
+}
 .reel-first { width: calc(var(--pitch) + 2px); }
-.reel-last { left: calc((var(--n) - 1 + var(--cross)) * var(--pitch) - 2px); width: calc((1 - var(--cross)) * var(--pitch) + 2px); }
-.reel-between { left: var(--pitch); width: calc((var(--n) - 2 + var(--cross)) * var(--pitch)); transform-origin: 0 0; }
+.reel-last { left: calc((var(--n) - 1 + var(--cross)) * var(--pitch) - 2px); width: calc(var(--last) + 2px); }
+.reel-between { left: var(--pitch); width: calc((var(--n) - 2 + var(--cross)) * var(--pitch)); transform-origin: 0 0; background: var(--background); }
 .reel .pan-bands { overflow: hidden; }
-/* Standing still, also for whoever wants less movement: the first date beside the last, one crossing between them */
-.reel-between { transform: scaleX(0.1071); }
-.reel-straight { background: var(--background); } /* hides the months until there is room for them */
-.reel-last, .reel .col[data-last] { transform: translateX(calc(-3 * var(--pitch))); }
+.reel .col[data-last] { width: calc(var(--cross) * var(--pitch) + var(--last)); }
+.reel .col[data-last] .lane { --flat: var(--last); left: calc(var(--cross) * var(--pitch)); }
+.reel .col[data-last] .col-date { left: auto; right: var(--gutter); }
+/* Standing still, also for whoever wants less movement */
+.reel-between { transform: translateX(var(--shift)) scaleX(var(--small)); }
+.reel-last, .reel .col[data-last] { transform: translateX(var(--back)); }
 .reel .col:not([data-first], [data-last]) { visibility: hidden; }
+
+/* Every lane has the same columns, also the broad one: figure, name, and a square picture that fills the lane out to the edge of the screen */
+.reel .lane { --figure: min(1.625rem, 8.2cqw); --icon: 0rem; --side: min(calc(var(--lane) - 3px), 26cqw); padding: 0 0 0 min(0.9375rem, 4.7cqw); grid-template: minmax(0, 1fr) / var(--figure) minmax(0, 1fr) auto; align-items: center; }
+.reel .lane :is(.lane-rank, .lane-text, .lane-picture) { grid-area: auto; }
+.reel .col[data-first] .lane { padding-left: 0; }
+.reel .lane-text { justify-content: center; padding-right: 0; }
+.reel .lane-rank { font-size: min(1.625rem, calc(var(--lane) * 0.62)); line-height: 1; }
+.reel .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.75rem, 8.8cqw)); --most: min(1.4375rem, calc(var(--lane) * 0.58)); --two: 0rem; --three: 0rem; }
+.reel .lane-broad .lane-rank { font-size: min(2.25rem, calc(var(--lane) * 0.62)); }
+.reel .lane-broad .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.25rem, 6.2cqw)); --most: min(1.625rem, calc(var(--lane) * 0.5)); --two: min(1.375rem, calc(var(--lane) * 0.32)); }
+.reel .lane .lane-was { font-size: min(1.625rem, calc(var(--lane) * 0.62)); align-self: center; }
+.reel .lane-broad .lane-was { font-size: min(2.25rem, calc(var(--lane) * 0.62)); }
+.reel .lane-picture { align-items: center; }
+.reel .cover { border-radius: 0; }
+.reel .col .lane-name { text-decoration-line: none; }
+@media (hover: hover) and (pointer: fine) { .reel .col .lane-press:not(.lane-broad):hover .lane-name { text-decoration: underline 0.09em; } }
+
+/* A low phone: the headline and the button give way so that all ten bands stay on the first screen */
+@media (max-width: 767px) and (max-height: 740px) {
+  .hero-title > span { font-size: min(calc((100vw - 2 * var(--gutter)) / var(--fit)), max(9.5svh, 2.5rem)); }
+  .hero-button { min-height: 3rem; margin: 1.125rem 0 0.75rem; }
+}
+@media (min-width: 768px) {
+  .hero-title { padding-top: 0.25rem; font-size: calc((100vw - 2 * var(--gutter)) / var(--fit)); }
+  .hero-title > span { display: inline; font-size: inherit; }
+  .hero-button { min-height: 4rem; margin: 2rem 0 1.75rem; font-size: 1.75rem; }
+  .reel .bands { --date-row: 2.5rem; }
+}
+@media (min-width: 768px) and (max-height: 559px) { .hero-button { min-height: 3rem; margin: 1rem 0 0.75rem; font-size: 1.4375rem; } }
+@media (min-width: 1000px) {
+  .reel .pan { --from: 27.8cqw; --between: 31.2cqw; --last: 41cqw; --small: 0.1857; --end: -159cqw; }
+  .reel .lane { --figure: 4.25rem; padding-left: 3.125rem; }
+  .reel .col[data-first] .lane { --figure: 3.75rem; }
+  .reel .lane-rank { font-size: min(1.875rem, calc(var(--lane) * 0.62)); }
+  .reel .lane-name { --most: min(1.75rem, calc(var(--lane) * 0.6)); }
+  .reel .col[data-first] .lane-name { --room: calc(27.8cqw - 7.5rem); }
+  .reel .lane-broad .lane-rank { font-size: calc(var(--lane) * 0.72); }
+  .reel .lane-broad .lane-name { --most: calc(var(--lane) * 0.48); }
+}
 
 @media (min-height: 560px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     /* One step takes the picture from one date to the next: never so short that it hurries on a low, wide screen */
     .reel { --step: max(45svh, 30vw); view-timeline: --reel block; }
-    .reel::before { content: ""; flex: none; height: calc(5.06 * var(--step)); }
+    .reel::before { content: ""; flex: none; height: calc(5.26 * var(--step)); }
     .reel-stage { position: sticky; bottom: 0; }
-    .reel :is(.pan, .reel-between, .reel-last, .col) { animation: 1ms linear both; animation-timeline: --reel; animation-range: contain calc(0% - var(--bar)) contain 100%; }
+    .reel :is(.pan, .reel-between, .reel-last, .col), .reel .col:not([data-first]) .lane-picture { animation-duration: 1ms; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --reel; animation-range: contain calc(0% - var(--bar)) contain 100%; }
     .reel .pan { animation-name: reel-pan; }
     .reel .reel-between { animation-name: reel-stretch; }
     .reel .reel-straight { animation-name: reel-stretch, reel-straight; }
@@ -36,7 +82,7 @@
     .reel .col:not([data-first], [data-last]) { visibility: visible; }
     .reel .col:nth-child(6) { animation-name: reel-second; }
     /* Covers never move: they are there while a date stands still, and gone while the names change places */
-    .reel .col:not([data-first]) .lane-picture { animation: reel-covers 1ms linear both; animation-timeline: --reel; animation-range: contain calc(0% - var(--bar)) contain 100%; }
+    .reel .col:nth-child(6) .lane-picture { animation-name: reel-covers; }
     .reel .col:nth-child(7) .lane-picture { animation-name: reel-covers-2; }
     .reel .col:nth-child(8) .lane-picture { animation-name: reel-covers-3; }
     .reel .col:nth-child(9) .lane-picture { animation-name: reel-covers-4; }
@@ -44,48 +90,24 @@
 }
 /* Written by a small sum: the stretch grows evenly to the eye, so that nothing on the screen ever hurries */
 @keyframes reel-stretch {
-  0%, 0.79% { transform: scaleX(0.1071); } 3.05% { transform: scaleX(0.123); } 5.31% { transform: scaleX(0.1486); } 7.57% { transform: scaleX(0.1829); } 9.82% { transform: scaleX(0.2249); } 12.08% { transform: scaleX(0.2728); } 14.34% { transform: scaleX(0.3268); } 16.60% { transform: scaleX(0.3937); } 18.86% { transform: scaleX(0.4742); } 21.12% { transform: scaleX(0.5669); } 23.38% { transform: scaleX(0.6681); } 25.64% { transform: scaleX(0.7713); } 27.89% { transform: scaleX(0.8677); } 30.15% { transform: scaleX(0.9471); } 32.41%, 100% { transform: scaleX(1); }
+  0%, 0.76% { transform: translateX(calc(1 * var(--shift))) scaleX(calc(var(--small) + 0 * (1 - var(--small)))); } 3.61% { transform: translateX(calc(0.9791 * var(--shift))) scaleX(calc(var(--small) + 0.0209 * (1 - var(--small)))); } 6.46% { transform: translateX(calc(0.9444 * var(--shift))) scaleX(calc(var(--small) + 0.0556 * (1 - var(--small)))); } 9.32% { transform: translateX(calc(0.8973 * var(--shift))) scaleX(calc(var(--small) + 0.1027 * (1 - var(--small)))); } 12.17% { transform: translateX(calc(0.8403 * var(--shift))) scaleX(calc(var(--small) + 0.1597 * (1 - var(--small)))); } 15.02% { transform: translateX(calc(0.7705 * var(--shift))) scaleX(calc(var(--small) + 0.2295 * (1 - var(--small)))); } 17.87% { transform: translateX(calc(0.6805 * var(--shift))) scaleX(calc(var(--small) + 0.3195 * (1 - var(--small)))); } 20.72% { transform: translateX(calc(0.5704 * var(--shift))) scaleX(calc(var(--small) + 0.4296 * (1 - var(--small)))); } 23.57% { transform: translateX(calc(0.4438 * var(--shift))) scaleX(calc(var(--small) + 0.5562 * (1 - var(--small)))); } 26.43% { transform: translateX(calc(0.3089 * var(--shift))) scaleX(calc(var(--small) + 0.6911 * (1 - var(--small)))); } 29.28% { transform: translateX(calc(0.179 * var(--shift))) scaleX(calc(var(--small) + 0.821 * (1 - var(--small)))); } 32.13% { transform: translateX(calc(0.0706 * var(--shift))) scaleX(calc(var(--small) + 0.9294 * (1 - var(--small)))); } 34.98%, 100% { transform: translateX(calc(0 * var(--shift))) scaleX(calc(var(--small) + 1 * (1 - var(--small)))); }
 }
 @keyframes reel-last {
-  0%, 0.79% { transform: translateX(calc(-3 * var(--pitch))); } 3.05% { transform: translateX(calc(-2.9467 * var(--pitch))); } 5.31% { transform: translateX(calc(-2.8608 * var(--pitch))); } 7.57% { transform: translateX(calc(-2.7454 * var(--pitch))); } 9.82% { transform: translateX(calc(-2.6045 * var(--pitch))); } 12.08% { transform: translateX(calc(-2.4434 * var(--pitch))); } 14.34% { transform: translateX(calc(-2.2618 * var(--pitch))); } 16.60% { transform: translateX(calc(-2.0373 * var(--pitch))); } 18.86% { transform: translateX(calc(-1.7668 * var(--pitch))); } 21.12% { transform: translateX(calc(-1.4552 * var(--pitch))); } 23.38% { transform: translateX(calc(-1.1151 * var(--pitch))); } 25.64% { transform: translateX(calc(-0.7684 * var(--pitch))); } 27.89% { transform: translateX(calc(-0.4446 * var(--pitch))); } 30.15% { transform: translateX(calc(-0.1778 * var(--pitch))); } 32.41%, 100% { transform: translateX(calc(-0 * var(--pitch))); }
+  0%, 0.76% { transform: translateX(calc(1 * var(--back))); } 3.61% { transform: translateX(calc(0.9791 * var(--back))); } 6.46% { transform: translateX(calc(0.9444 * var(--back))); } 9.32% { transform: translateX(calc(0.8973 * var(--back))); } 12.17% { transform: translateX(calc(0.8403 * var(--back))); } 15.02% { transform: translateX(calc(0.7705 * var(--back))); } 17.87% { transform: translateX(calc(0.6805 * var(--back))); } 20.72% { transform: translateX(calc(0.5704 * var(--back))); } 23.57% { transform: translateX(calc(0.4438 * var(--back))); } 26.43% { transform: translateX(calc(0.3089 * var(--back))); } 29.28% { transform: translateX(calc(0.179 * var(--back))); } 32.13% { transform: translateX(calc(0.0706 * var(--back))); } 34.98%, 100% { transform: translateX(calc(0 * var(--back))); }
 }
 @keyframes reel-pan {
-  0%, 34.39% { transform: none; animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
-  54.15%, 56.13% { transform: translateX(calc(-1 * var(--pitch))); animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
-  75.89%, 77.87% { transform: translateX(calc(-2 * var(--pitch))); animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
-  97.63%, 100% { transform: translateX(calc(-3 * var(--pitch))); }
+  0%, 36.88% { transform: none; animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
+  55.89%, 57.79% { transform: translateX(calc(-1 * var(--pitch))); animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
+  76.81%, 78.71% { transform: translateX(calc(-2 * var(--pitch))); animation-timing-function: cubic-bezier(0.36, 0.1, 0.64, 0.9); }
+  97.72%, 100% { transform: translateX(var(--end)); }
 }
-@keyframes reel-straight { 0%, 10.28% { opacity: 1; } 12.96%, 100% { opacity: 0; } }
-@keyframes reel-second { 0%, 23.56% { opacity: 0; } 30.83%, 100% { opacity: 1; } }
-@keyframes reel-covers { 0%, 30.63% { opacity: 0; } 31.03%, 35.77% { opacity: 1; } 36.17%, 100% { opacity: 0; } }
-@keyframes reel-covers-2 { 0%, 52.37% { opacity: 0; } 52.77%, 57.51% { opacity: 1; } 57.91%, 100% { opacity: 0; } }
-@keyframes reel-covers-3 { 0%, 74.11% { opacity: 0; } 74.51%, 79.25% { opacity: 1; } 79.64%, 100% { opacity: 0; } }
-@keyframes reel-covers-4 { 0%, 1.19% { opacity: 1; } 1.58%, 95.85% { opacity: 0; } 96.25%, 100% { opacity: 1; } }
-/* The rest of the page ---------------------------------------------------------------------------------------------- */
-.part { padding-top: 6rem; scroll-margin-top: var(--bar); }
-.part-title { padding: 0 var(--gutter); font: 400 clamp(3rem, 13.6vw, 5rem) / 0.92 var(--font-poster); text-wrap: balance; }
-/* Three covers as large as the screen allows, each with its period and its number 1 beside or above it */
-.firsts { display: grid; margin-top: 1.5rem; }
-.firsts li { --side: 46vw; display: flex; align-items: center; gap: var(--gutter); font: 400 min(2.25rem, 9.4vw)/1 var(--font-poster); }
-.firsts li:nth-child(even) { flex-direction: row-reverse; justify-content: flex-start; padding-left: var(--gutter); }
-.firsts li > span { flex: 1; min-width: 0; }
-.firsts b { display: block; font-weight: 400; color: var(--muted-foreground); }
-.firsts .cover { border-radius: 0; }
-.promise { padding: 0 var(--gutter); font: 400 clamp(1.75rem, 7.8vw, 2.75rem) / 1.06 var(--font-poster); text-wrap: pretty; }
-.promise + .promise { margin-top: 1.25rem; }
-.part .hero-button { margin-top: 2.5rem; }
+@keyframes reel-straight { 0%, 11.03% { opacity: 1; } 13.94%, 100% { opacity: 0; } }
+@keyframes reel-second { 0%, 25.40% { opacity: 0; } 33.27%, 100% { opacity: 1; } }
+@keyframes reel-covers { 0%, 33.27% { opacity: 0; } 33.65%, 38.21% { opacity: 1; } 38.59%, 100% { opacity: 0; } }
+@keyframes reel-covers-2 { 0%, 54.18% { opacity: 0; } 54.56%, 59.13% { opacity: 1; } 59.51%, 100% { opacity: 0; } }
+@keyframes reel-covers-3 { 0%, 75.10% { opacity: 0; } 75.48%, 80.04% { opacity: 1; } 80.42%, 100% { opacity: 0; } }
+@keyframes reel-covers-4 { 0%, 1.14% { opacity: 1; } 1.52%, 96.01% { opacity: 0; } 96.39%, 100% { opacity: 1; } }
+/* end */
 
-@media (min-width: 768px) {
-  .hero { padding: 0 0 0.375rem; }
-  .hero-button { min-height: 4.5rem; font-size: 2rem; }
-  .hero-title { font-size: calc((100vw - 2 * var(--gutter)) / var(--fit)); }
-  .hero-title > span { display: inline; font-size: inherit; }
-  .part { padding-top: 9rem; }
-  .part-title { font-size: clamp(5rem, 9vw, 11rem); }
-  .firsts { grid-template-columns: repeat(3, 1fr); margin-top: 2.5rem; }
-  .firsts li, .firsts li:nth-child(even) { --side: 100%; flex-direction: column-reverse; align-items: stretch; gap: 1rem; padding: 0; font-size: clamp(1.75rem, 3.6vw, 4.5rem); }
-  .firsts li > span { padding-left: var(--gutter); }
-  .firsts li + li > span { padding-left: 1rem; }
-  .firsts .cover { height: auto; }
-  .promise { max-width: 24em; font-size: clamp(2.5rem, 4.6vw, 6rem); line-height: 1.02; }
-}
+/* The top of the footer: what has to be said once */
+.once { padding: 4rem var(--gutter) 0; line-height: 1.5; }
