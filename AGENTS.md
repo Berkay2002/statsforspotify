@@ -16,9 +16,11 @@ scripts/stand-in/run.sh down
 
 `flows.mjs` goes through everything that changes and deletes data, on a copy of the stand-in for itself and a production build: how is at the top of `scripts/stand-in/flows.mjs`.
 
+`press.mjs` presses every band of the top ten on the start page and the overview, at ten sizes, and measures the name that is followed: `STAND_IN_PORT=4610 node scripts/stand-in/press.mjs --base http://localhost:3100`. Run it after every change to the bands, also with `--zoom 200` and `--visit` with a date in the past.
+
 `STAND_IN=2` in front of `run.sh` starts a separate copy; then also set `STAND_IN_PORT=4620` for `shoot.mjs`. Accounts: maja (a year of lists), first (first visit), empty, long (over a year), worst (long names, no pictures), expired, down (Spotify does not answer).
 
-Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:player` if you touched the player, a production build against the stand-in, `shoot.mjs --check` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
+Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:player` if you touched the player, a production build against the stand-in, `shoot.mjs --check` and `press.mjs` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
 
 ## Do not edit
 
@@ -38,7 +40,7 @@ Every artist is a band of printed ink through time at the height of its rank. It
 6. Bands run to the edge of the screen, and none is chopped off by the edge of its picture: it runs from a real row to a real row, below the ten if need be (`rowsOf`), or is cut straight on its own row. The more that has moved, the less is drawn: on a phone, and wherever `restless` says more than `RESTLESS`, today's ten are quiet whole lanes, and at most three bands come from their old rank over them (`calm`). Everything is square: no cards, pills, rounded ends, boxed numbers or shadows.
 7. Time runs forwards, left to right and with the scroll, and ends today.
 8. Covers are whole, square and still. In a band they fill its height, out to the edge of the screen, and are the link to Spotify: its logo stands once above the picture, not in the rows. No name under one, nothing see-through over one.
-9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge. Following someone is pressing their band, a real button; there is no select for it.
+9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge. Following someone is pressing their band, a real button; there is no select for it. Its name is never smaller than the others, never breaks a word, and gets its room before its cover does: one rule in `bands.css` (`.lane-broad`), to which a layout only gives its measures.
 10. A title is a name and one fact, and stands alone. Under it only what the law, Spotify or safety needs, or why something went wrong. Never say in words what the drawing beside it shows, and at most one fact under a name.
 11. Nothing pins, nothing moves by itself, and nothing fades into another drawing: bands are solid in every frame.
 12. Few words, large things. A page with little on it lets its rows grow until they fill the screen.
