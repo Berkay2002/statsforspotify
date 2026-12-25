@@ -194,8 +194,8 @@
 } }
 
 /* Pressed, and the next page is on its way */
-.lead-text:has([data-waiting]) .lead-name, .ones li a:has([data-waiting]) { text-decoration: underline; text-decoration-thickness: 0.14em; text-underline-offset: 0.12em; }
-.genre-artists a:has([data-waiting]) { outline: 4px solid currentColor; }
+.lead-text:has([data-waiting]) .lead-name, .ones li a:has([data-waiting]) { text-decoration: underline 0.16em var(--accent); text-underline-offset: 0.12em; }
+.genre-artists a:has([data-waiting]) { outline: 4px solid var(--accent); }
 
 /* Before Spotify has answered -------------------------------------------------------------------------------------------- */
 .list-loading .cover { background: var(--surface); }
