@@ -43,7 +43,6 @@
 }
 .lane-note { display: flex; align-items: baseline; gap: 0.6em; min-width: 0; font: 400 min(1rem, 4.6cqw)/1.15 var(--font-poster); }
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.reel .lane { --icon: 0rem; }
 .lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; height: 100%; }
 .cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; }
 .cover-none { background: color-mix(in srgb, currentColor 22%, transparent); }

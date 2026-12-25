@@ -21,9 +21,9 @@ export interface BandItem {
 }
 export interface BandDate { key: string; label: ReactNode }
 
-/** Who has which ink, and what lies on top of what: the unprinted, the printed, and last the one that is followed. */
-export function inkOf(items: BandItem[], followed?: string) {
-  const inks = chooseInks(items, followed), main = items.find(({ id }) => id === followed);
+/** Who has which ink, and what lies on top of what: the unprinted, the printed, and last the one that is followed. `history` is what the inks go by when the picture only shows a part of it. */
+export function inkOf(items: BandItem[], followed?: string, history: Pick<BandItem, "id" | "places">[] = items) {
+  const inks = chooseInks(history, followed), main = items.find(({ id }) => id === followed);
   return {
     main,
     ink: ({ id }: BandItem) => (inks.has(id) ? `ink-${inks.get(id)}` : "unprinted"),
@@ -86,8 +86,8 @@ export function BandColumns({ dates, items, inks, lanesAt, eager, onFollow }: Co
  * When that one has not moved, it has no ink to stand out with and is broader still.
  * On a phone it shows the last date and the end of the one before, on a computer two whole dates (see `.pan` in bands.css).
  */
-export function BandPicture({ followed, depth = 10, ...columns }: { followed?: string; depth?: number } & Omit<Columns, "inks" | "lanesAt">) {
-  const { dates, items } = columns, inks = inkOf(items, followed);
+export function BandPicture({ followed, depth = 10, history, ...columns }: { followed?: string; depth?: number; history?: Pick<BandItem, "id" | "places">[] } & Omit<Columns, "inks" | "lanesAt">) {
+  const { dates, items } = columns, inks = inkOf(items, followed, history);
   const still = !!inks.main && !inks.layers[2].length, lanesAt = dates.map((_, i) => lanes(depth, inks.main?.places[i], still ? BROAD_STILL : undefined));
   return (
     <div className="bands" data-still={still || undefined} style={{ "--n": dates.length } as CSSProperties}>
