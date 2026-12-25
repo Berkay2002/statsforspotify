@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
-import { StatsAccessError, type StatsAccessStore } from "./access";
+import type { StatsAccessStore } from "./access";
 
 export function createStatsAccessStore(supabase: SupabaseClient<Database>): StatsAccessStore {
   return {
@@ -26,12 +25,4 @@ export function createStatsAccessStore(supabase: SupabaseClient<Database>): Stat
       return (data ?? []).map((row) => ({ userId: row.user_id, friendId: row.friend_id, status: row.status }));
     },
   };
-}
-
-export function statsErrorResponse(error: unknown): NextResponse {
-  if (error instanceof StatsAccessError) {
-    return NextResponse.json({ error: error.message }, { status: error.status, headers: { "Cache-Control": "private, no-store" } });
-  }
-  console.error("Stats request failed:", error);
-  return NextResponse.json({ error: "Failed to fetch stats" }, { status: 500, headers: { "Cache-Control": "private, no-store" } });
 }

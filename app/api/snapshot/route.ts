@@ -347,15 +347,6 @@ export async function POST() {
       }
     }
 
-    // Update artist listening stats if any snapshot succeeded
-    if (successCount > 0) {
-      const { error: statsError } = await supabase.rpc("update_artist_listening_stats");
-
-      if (statsError) {
-        console.error("Failed to update artist stats:", statsError);
-      }
-    }
-
     // Disconnecting removes the connection before the lists. So a list saved too late for that deletion is always noticed here.
     if (await isDisconnected(supabase, user.id)) {
       const { error } = await deleteSavedLists(supabase, user.id);

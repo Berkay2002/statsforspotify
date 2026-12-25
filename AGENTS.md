@@ -60,7 +60,7 @@ Use these before you make anything new, and server components and CSS before Jav
 |---|---|
 | Colours, type, spacing | `app/globals.css` |
 | Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
-| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` a press on a band follows it, and the next press opens its page (`href`); it draws calmly by itself, and `WholePicture` never does; then and now `since-view.tsx` |
+| Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` a press on a band follows it, and the next press opens its page (`href`); it draws calmly by itself, and `WholePicture` never does |
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
 | The start page's picture | `ExamplePicture` in `components/bands/example-picture.tsx`, its measures in `app/(public)/start.css` |
 | The same picture with time running down the page, a stop for each date | `BandsDown` in `components/bands/bands-down.tsx` |
@@ -75,7 +75,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx`; `LinkPending` in a link answers a tap at once while the next page is on its way |
 | The bar that shows and steers the person's own Spotify (nothing ever sounds from our page), and the dock that holds everything that floats | `lib/spotify/player-context.tsx`, `components/ui/floating-player.tsx`, `player.css`; put a new notice in `.dock` in `app/(protected)/layout.tsx` |
 | Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
-| Button, field, select, switch, radio, tabs, menu, dialog, toast, notice | `components/ui/` |
+| Button, field, radio, menu, dialog, toast, notice | `components/ui/` |
 | Where the keyboard goes when a press takes its own button away | `changeAndFocus` in `lib/focus.ts` |
 | Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |
 | Icons | `public/icon.svg`, then `node scripts/generate-icons.js` |

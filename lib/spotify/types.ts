@@ -106,12 +106,3 @@ export interface RankedAlbum {
   trackCount: number; // How many tracks from this album appear in top tracks
 }
 
-
-export interface SparklineData {
-  date: string;
-  rank: number;
-}
-
-export interface SparklineResponse {
-  sparklines: Record<string, SparklineData[]>;
-}

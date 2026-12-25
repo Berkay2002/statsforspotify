@@ -64,10 +64,3 @@ export function badRequestResponse(message: string) {
 export function serverErrorResponse(message: string = "Internal server error") {
   return NextResponse.json({ error: message }, { status: 500 });
 }
-
-/**
- * Validates item type (artist, track, or album)
- */
-export function validateItemType(type: string | null): type is "artist" | "track" | "album" {
-  return type !== null && ["artist", "track", "album"].includes(type);
-}

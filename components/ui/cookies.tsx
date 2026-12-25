@@ -22,9 +22,6 @@ function answer(value: "accepted" | "declined") {
   window.dispatchEvent(new Event("cookie-consent-change"));
 }
 
-/** Nothing asks any more. Goes away together with its line in components/footer.tsx. */
-export const CookieConsent = () => null;
-
 export function StatisticsChoice({ labelledBy }: { labelledBy: string }) {
   return <Words labelledBy={labelledBy} value={useConsent()} onChange={answer} answers={[["declined", "Off"], ["accepted", "On"]]} />;
 }

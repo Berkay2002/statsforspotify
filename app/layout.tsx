@@ -3,7 +3,6 @@ import { Special_Gothic, Special_Gothic_Condensed_One } from "next/font/google";
 import "./globals.css";
 
 import { ThemeProvider } from "@/components/theme-provider"
-import { QueryProvider } from "@/components/query-provider"
 import { AnalyticsWrapper } from "@/components/analytics-wrapper"
 import { APP_DESCRIPTION, APP_NAME, BACKGROUND } from "@/lib/constants"
 
@@ -68,9 +67,7 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <QueryProvider>
-              {children}
-            </QueryProvider>
+            {children}
             <AnalyticsWrapper />
           </ThemeProvider>
       </body>

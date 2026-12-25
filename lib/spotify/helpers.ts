@@ -1,22 +1,7 @@
-import type { RankedArtist, RankedTrack, RankedAlbum, TimeRange } from "./types";
+import type { TimeRange } from "./types";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { comparisonCutoff } from "@/lib/stats/since";
-
-/**
- * Enriched types with previous_rank from database
- */
-export interface RankedArtistWithPrevious extends RankedArtist {
-  previous_rank: number | null;
-}
-
-export interface RankedTrackWithPrevious extends RankedTrack {
-  previous_rank: number | null;
-}
-
-export interface RankedAlbumWithPrevious extends RankedAlbum {
-  previous_rank: number | null;
-}
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 type TimeRangeMap<T> = Record<TimeRange, T>;
