@@ -103,6 +103,9 @@ export const FloatingPlayer: React.FC<FloatingPlayerProps> = ({ className }) => 
     };
   }, [isMobile, stopAndHide]);
 
+  // Leaving the signed-in pages takes the player away, and Spotify forbids music without one
+  useEffect(() => () => void stopAndHide(), [stopAndHide]);
+
   // Nobody sees it, so stop asking Spotify about the other device
   useEffect(() => {
     if (isMobile && isPlayerHidden && isElsewhere) void stopAndHide();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlaybackPreferenceDialog } from "@/components/playback-preference-dialog";
@@ -20,11 +20,16 @@ interface PlayButtonProps {
 const look = { size: "lg", className: "rounded-full h-14 w-14 p-0" } as const;
 
 export function PlayButton({ what, name, url, disabled, title }: PlayButtonProps) {
-  const { status, play, isPWA, playbackPreference } = useSpotifyPlayer();
+  const { status, prepare, play, isPWA, playbackPreference } = useSpotifyPlayer();
   const isMobile = useIsMobile();
   const [isAsking, setIsAsking] = useState(false);
+  const playsHere = playbackPreference !== "spotify-app";
 
-  if (playbackPreference === "spotify-app") {
+  useEffect(() => {
+    if (playsHere) void prepare();
+  }, [playsHere, prepare]);
+
+  if (!playsHere) {
     return (
       <Button {...look} asChild>
         <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Play ${name} on Spotify`}>
