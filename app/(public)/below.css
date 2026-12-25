@@ -31,7 +31,7 @@
   .yours-grid > .cover { grid-row: 2; }
   .yours .below-title { grid-column: 1 / 3; grid-row: 1; padding-left: var(--gutter); }
   .yours-first { font-size: 11cqw; }
-  .yours-row { font-size: 10cqw; }
+  .yours-row { font-size: 9cqw; }
 }
 
 /* You and a friend: the bands run from edge to edge and cross between 36.8 and 59.7 % of the width */
