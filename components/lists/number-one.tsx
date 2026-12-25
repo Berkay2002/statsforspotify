@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Explicit } from "@/components/bands/band-picture";
 import { Cover } from "@/components/bands/cover";
-import { SpotifyIcon } from "@/components/spotify-logo";
+import { LinkPending } from "@/components/link-pending";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { moveWord } from "@/lib/stats/changes";
 import type { ListItem } from "@/lib/stats/lists";
@@ -19,8 +19,9 @@ export function NumberOne({ item, href, since, alone, imageUrl }: { item: ListIt
           {by && <span className="lead-by">{item.explicit && <Explicit />}<span><bdi>{by}</bdi></span></span>}
           {move && <span className="lead-move" aria-hidden>{move}</span>}
           {move && <span className="sr-only">{since ? `${move} since ${since}` : move}</span>}
+          <LinkPending />
         </Link>
-        <a className="lead-picture" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${name}`}><SpotifyIcon /><Cover src={imageUrl ?? item.imageUrl} eager sizes={alone ? "(min-width: 768px) 40vw, 100vw" : "(min-width: 1100px) 34vw, (min-width: 768px) 352px, 45vw"} /></a>
+        <a className="lead-picture" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${name}`}><Cover src={imageUrl ?? item.imageUrl} eager link sizes={alone ? "100vw" : "(min-width: 1100px) 34vw, (min-width: 768px) 68vw, 60vw"} /></a>
       </li>
     </ol>
   );

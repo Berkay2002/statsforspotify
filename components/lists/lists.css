@@ -87,7 +87,6 @@
 .lead-by { display: flex; align-items: baseline; gap: 0.35em; line-height: 1.25; }
 .lead-move { font: 400 1.75rem/1.2 var(--font-poster); }
 .lead-picture { position: relative; grid-area: 1 / 2 / 3 / 3; }
-.lead-picture .spotify-icon { position: absolute; top: 0.375rem; right: calc(100% + 0.375rem); }
 @container lead (min-width: 37rem) {
   .lead-name { --room: calc(100cqw - var(--gutter) - var(--side) - 0.625rem); }
   .lead { --side: min(68cqw, 70dvh, 40rem); --most: 5rem; --two: 2.25rem; --least: 2rem; }
@@ -132,18 +131,25 @@
 }
 @container list (20rem <= width < 37rem) {
   .places[data-few] .rank-row:only-child { --side: 44cqw; }
+  /* Without the strip above them both grow */
+  .places[data-few]:has(.rank-row:only-child):not(.ones ~ *) :is(.lead, .rank-row) { --side: clamp(44cqw, (100dvh - 22rem) / 2, 60cqw); }
 }
 @container list (min-width: 68.75rem) {
   .rank-row:only-child .rank-row-text { padding-bottom: 4rem; }
   .rank-row:only-child .rank-row-rank { font-size: 5rem; }
 }
-/* One name on a phone: its picture over the whole width */
+/* One name on a phone or an upright tablet: its picture over the whole width */
 @container list (width < 37rem) {
   .places[data-few]:not(:has(.rank-rows)) .lead { --side: 0rem; grid-template: auto auto auto / minmax(0, 1fr); }
   .places[data-few]:not(:has(.rank-rows)) :is(.lead-text, .lead-picture) { grid-area: auto; }
   .places[data-few]:not(:has(.rank-rows)) .lead-picture .cover { width: 100%; height: auto; }
-  .places[data-few]:not(:has(.rank-rows)) .lead-picture .spotify-icon { inset: auto 0.375rem calc(100% + 0.375rem) auto; }
 }
+@media (orientation: portrait) { @container list (37rem <= width < 68.75rem) {
+  .places[data-few]:not(:has(.rank-rows)) .lead { --side: 0rem; grid-template: auto auto auto / minmax(0, 1fr); }
+  .places[data-few]:not(:has(.rank-rows)) :is(.lead-text, .lead-picture) { grid-area: auto; }
+  .places[data-few]:not(:has(.rank-rows)) .lead-picture .cover { width: 100%; height: auto; }
+  .places[data-few]:not(:has(.rank-rows)) .lead-text { padding-block: 1rem; }
+} }
 /* Text twice as large on a phone: the name gets a line of its own */
 @container lead (max-width: 17rem) {
   .lead { grid-template: auto auto / 1fr auto; }
