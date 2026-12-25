@@ -61,7 +61,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; with `onFollow` its bands can be pressed; then and now `since-view.tsx` |
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
 | The start page's picture, which opens with the scroll | `ExamplePicture` in `components/bands/example-picture.tsx`, its movement in `app/(public)/start.css` |
-| One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts`, or `fetchHistory` in `lib/stats/detail.ts` for any artist, song or album |
+| One band through the saved lists: the last year on a phone, two on a computer | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts`, or `fetchHistory` in `lib/stats/detail.ts` for any artist, song or album |
 | Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest; inks from `inkMoves` |
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |

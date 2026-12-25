@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { drawHistory, monthsOf, THICK, withToday, type Piece, type Point } from "./history";
+import { drawHistory, monthsOf, recent, THICK, withToday, type Piece, type Point } from "./history";
 
 const daily = (ranks: (number | null)[], from = "2026-01-10"): Point[] => ranks.map((rank, i) => ({ at: new Date(Date.parse(from) + i * 86_400_000).toISOString(), rank }));
 const draw = (points: Point[]) => drawHistory(points, 7, 200);
@@ -78,13 +78,11 @@ test("short stays beside each other keep every cut", () => {
   pieces.slice(1).forEach(([from], i) => assert.ok(from > pieces[i][1]));
 });
 
-test("a stay begins at the rank it came in at and ends at the one it left at", () => {
+test("a stay with room for it begins at the rank it came in at and ends at the one it left at", () => {
   const heights = (points: Point[], levels = 14) => drawHistory(points, levels, 82).band.map(({ path }) => [Number(path.match(/^M\S+ (\d+)/)![1]), Number(path.match(/V(\d+)/)![1]) - THICK]);
   const [[low, high], [, end]] = heights(daily([...Array(60).fill(25), 50, null, ...Array(30).fill(null), 1, 25]));
   assert.ok(high > low);
   assert.equal(end, low);
-  const [[first, last]] = heights(daily([...[47, 3, 40], ...Array(60).fill(null)]));
-  assert.ok(first > last && last > 0);
 });
 
 test("a rank that lasts until today is written once, today", () => {
@@ -92,4 +90,29 @@ test("a rank that lasts until today is written once, today", () => {
   const { ranks } = drawHistory(points, 7, 200);
   assert.deepEqual(ranks.map(({ text }) => text), ["30", "12"]);
   assert.ok(ranks[1].x > 850);
+});
+
+test("a stay too short to climb to its best and back is level there, and at today's rank when it is on the list today", () => {
+  const shown = (points: Point[]) => { const { band, ranks } = draw(points); return [band.map(({ path }) => path.includes("C")), ranks.map(({ text }) => text)]; };
+  assert.deepEqual(shown(daily([...Array(20).fill(47), ...Array(10).fill(3), ...Array(20).fill(40), ...Array(250).fill(null)])), [[false], ["3"]]);
+  assert.deepEqual(shown(daily([...Array(300).fill(null), ...Array(20).fill(47), ...Array(10).fill(3), ...Array(20).fill(40)])), [[false], ["40"]]);
+  // With more room it bends once, from its best into today's
+  assert.deepEqual(shown(daily([...Array(200).fill(null), ...Array(20).fill(47), ...Array(50).fill(3), ...Array(50).fill(40)])), [[true], ["3", "40"]]);
+});
+
+test("torn pieces share a level, today's when it is one of them", () => {
+  const { band } = draw(daily([...Array(340).fill(null), 47, 47, 47, 47, 47, null, 50, 50, 50, 50, 50, null, 49, 49, 49, 49, 45]));
+  assert.equal(band.length, 3);
+  assert.equal(new Set(band.map(({ path }) => path.match(/^M\S+ (\d+)/)![1])).size, 1);
+  band.slice(1).forEach(({ from }, i) => assert.ok((from - band[i].to) * 0.32 >= 3));
+});
+
+test("the drawing holds the last months, or those when it was on the list", () => {
+  const long = daily([...Array(500).fill(7), ...Array(300).fill(2)]), year = recent(long, 12);
+  assert.deepEqual([year[0].at.slice(0, 10), year[0].rank, year.length], ["2027-03-19", 7, 367]);
+  assert.equal(recent(long, 36).length, 800);
+  const left = recent(daily([null, ...Array(100).fill(7), ...Array(900).fill(null)]), 12);
+  assert.deepEqual([left[0].rank, left.length], [7, 130]);
+  assert.deepEqual(recent(daily([null, null]), 12).length, 2);
+  assert.match(monthsOf(year, 160)[0].text, /^[A-Z][a-z]+ 2027$/);
 });

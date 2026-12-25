@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { accounts, DAY, RANGES, topItems } from "@/scripts/stand-in/history.mjs";
-import { drawHistory, THICK, type Point } from "./history";
+import { drawHistory, recent, THICK, type Point } from "./history";
 
 type Dot = [x: number, y: number];
 /** The upper and the lower edge of a piece on the screen, from left to right, as points close together. */
@@ -34,46 +34,57 @@ const distance = ([x, y]: Dot, edge: Dot[], reach: number) => Math.sqrt(edge.red
 }, reach * reach));
 
 // The narrowest width of each shape in rank-history.tsx, with its height in bands.css, and a common one of the broadest
-const SCREENS = [{ wide: 360, tall: 240, levels: 7, broad: 200, stay: 9 }, { wide: 480, tall: 240, levels: 8, broad: 150, stay: 10 }, { wide: 1024, tall: 384, levels: 14, broad: 110, stay: 12 }, { wide: 1440, tall: 384, levels: 14, broad: 82, stay: 14 }];
+const SCREENS = [{ months: 12, wide: 360, tall: 240, levels: 7, broad: 200, stay: 9 }, { months: 12, wide: 480, tall: 240, levels: 8, broad: 150, stay: 10 }, { months: 24, wide: 1024, tall: 384, levels: 14, broad: 110, stay: 12 }, { months: 24, wide: 1440, tall: 384, levels: 14, broad: 82, stay: 14 }];
 
 /** Everything that would make the band say something that is not so, or look like something other than one broad band. */
 function faults(points: Point[], { wide, tall, levels, broad, stay }: (typeof SCREENS)[number]): string[] {
   const { band, at, ranks } = drawHistory(points, levels, broad), wrong: string[] = [], px = wide / 1000, thick = (THICK * tall) / 1000;
-  const height = new Map<number, number>(), rankAt = (y: number, rank: number) => { if ((height.get(rank) ?? y) !== y) wrong.push(`number ${rank} has two heights`); height.set(rank, y); };
+  const last = points.length - 1, today = points[last].rank, size = levels < 14 ? Math.min(48, 0.11 * wide) : Math.min(64, 0.056 * wide);
+  const seen = points.flatMap(({ rank }) => rank ?? []), scale = (rank: number) => Math.log(rank + 3), top = Math.min(...seen);
+  const heightOf = (rank: number) => Math.round(((scale(rank) - scale(top)) / (scale(Math.max(...seen, top + 6)) - scale(top))) * (1000 - THICK));
   const stays: { first: number; last: number }[] = [];
   points.forEach(({ rank }, i) => { if (rank !== null) { if (i && points[i - 1].rank !== null) stays.at(-1)!.last = i; else stays.push({ first: i, last: i }); } });
   points.forEach(({ rank }, i) => { if (rank === null && band.some(({ from, to }) => at[i] >= from && at[i] <= to)) wrong.push(`printed on list ${i}, where it was not`); });
-  band.slice(1).forEach(({ from }, i) => { if (from < band[i].to) wrong.push(`piece ${i + 1} lies over the one before`); });
-  const edges = band.map(({ path }) => edgesOf(path, wide, tall));
-  for (const { first, last } of stays) {
+  band.slice(1).forEach(({ from, to }, i) => {
+    const before = band[i], off = points.some(({ rank }, n) => rank === null && at[n] > before.to && at[n] < from);
+    if (from < before.to) wrong.push(`piece ${i + 1} lies over the one before`);
+    // Two that are 1 px thin already have nothing left to give
+    if (off && (from - before.to) * px < 3 && Math.max(to - from, before.to - before.from) * px > 2) wrong.push(`only ${((from - before.to) * px).toFixed(1)} px between ${before.to} and ${from}`);
+  });
+  const edges = band.map(({ path }) => edgesOf(path, wide, tall)), up = (y: number) => (y * tall) / 1000, same = (a: number, b: number) => Math.abs(a - b) < 0.3;
+  for (const { first, last: end } of stays) {
     // Where no list was saved for a long time a stay has more than one piece
-    const after = first ? at[first - 1] : -1, until = last < points.length - 1 ? at[last + 1] : 1001, own = band.flatMap(({ from, to }, n) => (from > after && to < until ? [n] : []));
-    if (!own.length) { wrong.push(`list ${first} to ${last} is not drawn`); continue; }
-    rankAt(edges[own[0]][0][0][1], points[first].rank!);
-    rankAt(edges[own.at(-1)!][0].at(-1)![1], points[last].rank!);
-    const { from, to } = band[own[0]];
-    if (own.length === 1 && first && last < points.length - 1 && (to - from) * px < Math.min(stay, (until - after - 8.2) * px)) wrong.push(`list ${first} to ${last} is only ${((to - from) * px).toFixed(1)} px`);
+    const after = first ? at[first - 1] : -1, until = end < last ? at[end + 1] : 1001, own = band.flatMap(({ from, to }, n) => (from > after && to < until ? [n] : []));
+    if (!own.length) { wrong.push(`list ${first} to ${end} is not drawn`); continue; }
+    if (own.length > 1) continue;
+    const { from, to } = band[own[0]], [upper] = edges[own[0]], room = (to - from) * px, name = `list ${first} to ${end}`;
+    const best = Math.min(...points.slice(first, end + 1).map(({ rank }) => rank!)), left = upper[0][1], right = upper.at(-1)![1], highest = Math.min(...upper.map(([, y]) => y));
+    if (first && end < last && room < Math.min(stay, (until - after) * px - 0.14 * (wide / levels))) wrong.push(`${name} is only ${room.toFixed(1)} px`);
+    if (upper.every(([, y]) => y === left)) {
+      const rank = end === last ? today! : best, figure = ranks.some(({ x, beside }) => !beside && x > from && x < to);
+      if (!figure && room > (wide / levels) * (0.35 + 0.325 * String(rank).length)) wrong.push(`${name} has room for its figure`);
+      if (figure || end === last ? !same(left, up(heightOf(rank))) : !points.some(({ rank: other }) => other && Math.abs(scale(other) - scale(rank)) < 0.2 && same(left, up(heightOf(other))))) wrong.push(`${name} is level, but not at ${rank}`);
+    } else {
+      if (!same(right, up(heightOf(points[end].rank!)))) wrong.push(`${name} does not end at its rank`);
+      if (!same(left, up(heightOf(points[first].rank!))) && !(end === last && same(left, up(heightOf(best))))) wrong.push(`${name} does not begin at its rank`);
+      if (!same(highest, up(heightOf(best)))) wrong.push(`${name} bends, but not to its best, ${best}`);
+    }
   }
-  // A short piece may have none of the points in it, so its middle and ends are looked at too
-  if (!band.some(({ from, to }, n) => edges[n][0].some(([x, y]) => y < 0.5 && x >= from * px && x <= to * px) || [from, (from + to) / 2, to].some((x) => Math.min(...heightsAt(edges[n][0], x * px)) < 0.5))) wrong.push("its best rank is not drawn");
-  if (new Set(height.values()).size < Math.min(height.size, 2)) wrong.push("ranks that differ stand on one height");
-  const ups = [...height].sort((a, b) => a[0] - b[0]);
-  ups.slice(1).forEach(([rank, y], i) => { if (y < ups[i][1]) wrong.push(`number ${rank} stands above number ${ups[i][0]}`); });
 
   band.forEach(({ from, to }, n) => {
     const [upper, lower] = edges[n], room = (to - from) * px;
     if ([upper, lower].some((edge) => edge.some(([x], i) => i && x < edge[i - 1][0] - 0.1))) wrong.push(`a knot in the piece from ${from}`);
-    // At right angles: the shortest way from one edge to the other
-    for (const [i, dot] of upper.entries()) {
-      if (dot[0] < from * px || dot[0] > to * px || dot[1] === upper[i - 1]?.[1]) continue;
-      const breadth = distance(dot, lower, thick);
-      if (breadth < 0.7 * Math.min(thick, room)) { wrong.push(`${breadth.toFixed(0)} px broad at ${dot[0].toFixed(0)} in a piece of ${room.toFixed(0)} px`); return; }
+    // At right angles: the shortest way from one edge to the other. Never a block that covers several ranks
+    for (const [edge, other] of [[upper, lower], [lower, upper]]) for (const [i, dot] of edge.entries()) {
+      if (dot[0] < from * px || dot[0] > to * px || dot[1] === edge[i - 1]?.[1]) continue;
+      const breadth = distance(dot, other, 2 * thick);
+      if (breadth < 0.7 * Math.min(thick, room) || breadth > 1.25 * thick) { wrong.push(`${breadth.toFixed(0)} px broad at ${dot[0].toFixed(0)} in a piece of ${room.toFixed(0)} px`); return; }
     }
+    if (upper.every(([, y]) => y === upper[0][1]) && !same(Math.max(...lower.map(([, y]) => y)) - upper[0][1], thick)) wrong.push(`the level piece from ${from} covers more than one rank`);
   });
-  const size = levels < 14 ? Math.min(48, 0.11 * wide) : Math.min(64, 0.056 * wide);
-  const today = points.at(-1)!.rank;
   if (!ranks.length || (today && ranks.reduce((a, b) => (b.x > a.x ? b : a)).text !== String(today))) wrong.push(`the last figure is not today's, ${today}`);
   for (const { text, x, y, beside } of ranks) {
+    if (!beside && y !== heightOf(Number(text)) + THICK / 2) wrong.push(`the figure ${text} stands at the height of another rank`);
     // Printed all round the figure, with air on both sides
     const n = band.findIndex(({ from, to }) => x > from && x < to), half = 0.215 * size * text.length, high = (y * tall) / 1000;
     if (beside) {
@@ -92,7 +103,7 @@ function faults(points: Point[], { wide, tall, levels, broad, stay }: (typeof SC
 }
 
 // Every artist, song and album of every account with a history, in all three periods
-for (const account of accounts.filter(({ days, key }) => days && key !== "down")) for (const range of Object.keys(RANGES)) test(`the bands of ${account.key}, ${range}: cut at every absence, and each stay begins and ends at its real rank, one breadth, and air round the figures`, { timeout: 60_000 }, () => {
+for (const account of accounts.filter(({ days, key }) => days && key !== "down")) for (const range of Object.keys(RANGES)) test(`the bands of ${account.key}, ${range}: cut at every absence, and each stay at its real rank, one breadth and no blocks, and air round the figures`, { timeout: 60_000 }, () => {
   const days: number[] = [];
   for (let ago = account.days; ago >= account.lastSeen; ago -= account.every + (days.length % 11 === 7 ? account.every * 2 : 0)) days.push(ago);
   const ranks = new Map<string, (number | null)[]>(), wrong: string[] = [];
@@ -106,10 +117,7 @@ for (const account of accounts.filter(({ days, key }) => days && key !== "down")
   assert.ok(ranks.size > 100);
   for (const [id, places] of ranks) {
     const points = places.map((rank, i) => ({ at: new Date(Date.UTC(2026, 11, 25, 18) - days[i] * DAY).toISOString(), rank }));
-    // The overview gives every list, the page of an artist, song or album those since it first came in
-    const since = places.findIndex((rank) => rank !== null);
-    for (const shown of since ? [points, points.slice(since)] : [points]) for (const screen of SCREENS)
-      for (const one of faults(shown, screen)) wrong.push(`${id} ${screen.wide}: ${one}`);
+    for (const screen of SCREENS) for (const one of faults(recent(points, screen.months), screen)) wrong.push(`${id} ${screen.wide}: ${one}`);
   }
   assert.deepEqual([wrong.length, wrong.slice(0, 8)], [0, []]);
 });

@@ -122,11 +122,11 @@
 .history-band { position: relative; height: calc(var(--tall) + var(--months)); color: var(--on-ink); touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
 .history-shape > svg { display: block; width: 100%; height: var(--tall); fill: var(--ink); }
 .history-band .history-guessed { fill: var(--surface); }
-/* The four of SHAPES in rank-history.tsx */
-.history-shape:nth-child(n + 2) { display: none; }
-@container (min-width: 480px) { .history-shape:nth-child(1) { display: none; } .history-shape:nth-child(2) { display: block; } }
-@container (min-width: 900px) { .history-shape:nth-child(2) { display: none; } .history-shape:nth-child(3) { display: block; } }
-@container (min-width: 1280px) { .history-shape:nth-child(3) { display: none; } .history-shape:nth-child(4) { display: block; } }
+/* The SCREENS of rank-history.tsx, and the two shapes of each */
+.history-band:nth-child(2), .history-shape:nth-child(2) { display: none; }
+@container (min-width: 480px) { .history-band:nth-child(1) .history-shape:nth-child(1) { display: none; } .history-band:nth-child(1) .history-shape:nth-child(2) { display: block; } }
+@container (min-width: 900px) { .history-band:nth-child(1) { display: none; } .history-band:nth-child(2) { display: block; } }
+@container (min-width: 1280px) { .history-band:nth-child(2) .history-shape:nth-child(1) { display: none; } .history-band:nth-child(2) .history-shape:nth-child(2) { display: block; } }
 .history-rank { position: absolute; z-index: 1; left: calc(var(--x) * 0.1%); top: calc(var(--y) * var(--tall) / 1000); transform: translate(-50%, -50%); font: 400 min(3rem, 11cqw)/1 var(--font-poster); }
 .history-rank[data-beside] { --ink: var(--background); color: var(--foreground); }
 .history-month { position: absolute; left: calc(var(--x) * 0.1%); bottom: 0; transform: translateX(-50%); font-size: min(0.9375rem, 3.8cqw); font-weight: 500; white-space: nowrap; color: var(--foreground); }
