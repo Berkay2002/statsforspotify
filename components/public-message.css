@@ -1,0 +1,13 @@
+/* One message across the screen of a public page, and the one way on: a sign-in that did not work, or an address that leads nowhere */
+.public-message { display: grid; justify-items: center; gap: 1.5rem; padding: 1rem var(--gutter) 2rem; text-align: center; }
+main > .public-message { align-content: center; min-height: calc(100svh - var(--bar) - 11rem); } /* a page of its own: it fills the screen down to the footer */
+.public-message h1 { font: 400 min(calc((100vw - 2 * var(--gutter)) / var(--len) * 4), 5.5rem) / 0.92 var(--font-poster); text-wrap: balance; }
+.public-message p { max-width: 24em; margin: 0.75rem auto 0; font: 400 min(1.75rem, 9vw)/1.1 var(--font-poster); text-wrap: balance; }
+.public-message p a { padding-block: 0.4em; text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.16em; }
+.public-message .band-button { justify-content: center; width: 100%; }
+@media (min-width: 768px) {
+  .public-message { gap: 2rem; padding-block: 1.5rem 3rem; }
+  .public-message h1 { font-size: min(calc((100vw - 2 * var(--gutter)) / var(--len) * 2.25), 11rem); }
+  .public-message p { font-size: clamp(min(2rem, 6vw), 3vw, 3.5rem); }
+  .public-message .band-button { width: auto; min-width: min(24rem, 100%); min-height: 4.5rem; font-size: 1.5rem; }
+}

@@ -15,7 +15,7 @@ export function SpotifyIcon() {
   return <SpotifyLogo showWordmark={false} className="spotify-icon" aria-hidden />;
 }
 
-/** Belongs on every page with ranks from Spotify. */
+/** Belongs on every page with ranks from Spotify. The logo is what their terms ask for, and it needs no words. */
 export function SpotifyCredit() {
-  return <p className="spotify-credit"><span>Ranked by</span> <a href="https://open.spotify.com" target="_blank" rel="noreferrer" aria-label="Spotify"><SpotifyLogo aria-hidden /></a></p>;
+  return <p className="spotify-credit"><a href="https://open.spotify.com" target="_blank" rel="noreferrer" aria-label="Spotify"><SpotifyLogo aria-hidden /></a></p>;
 }

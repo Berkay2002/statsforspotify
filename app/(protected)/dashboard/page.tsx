@@ -4,10 +4,10 @@ import { Suspense } from "react";
 import { AutoSnapshotTrigger } from "@/components/auto-snapshot-trigger";
 import { MoreRows, RankRow } from "@/components/bands/rank-row";
 import { TopTen } from "@/components/dashboard/top-ten";
-import { PageHeading, TabLinks } from "@/components/page-heading";
+import { NewsHeading, TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { EmptyBands, LoadingBands } from "@/components/ui/empty-bands";
-import { Notice } from "@/components/ui/notice";
+import { CalmNotice, Notice } from "@/components/ui/notice";
 import { APP_NAME } from "@/lib/constants";
 import { SpotifyAPIError, whyMissing } from "@/lib/spotify/errors";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
@@ -71,7 +71,6 @@ async function Overview({ searchParams }: Props) {
     </>
   );
   const news = missing || !list?.comparedWith ? null : headlineOf(list);
-  const [why, again] = missing?.split(/ (?=Try again|Wait a)/) ?? [];
   const title = missing ? "Today’s list is missing"
     : !list?.items.length ? `Spotify has no top ${WORDS[kind]} for you yet`
     : news?.text || "This is where your history starts";
@@ -82,7 +81,7 @@ async function Overview({ searchParams }: Props) {
     <div className="bleed">
       <AutoSnapshotTrigger />
       {/* Below a title stands only why something is missing */}
-      <PageHeading title={title} tabs={tabs} about={about ? { ...about, href: href(about) } : undefined}>{saved && <p role="alert">{why} <a href={url({})} className="text-link">{again ?? "Try again."}</a></p>}</PageHeading>
+      <NewsHeading title={title} tabs={tabs} about={about ? { ...about, href: href(about) } : undefined}>{missing && saved && <CalmNotice problem={missing} href={url({})} />}</NewsHeading>
       {!list ? <Notice action={<a href={url({})} className="band-button band-button-start">Try again</a>}>{missing}</Notice>
         : !shown ? <EmptyBands action={<a href="https://open.spotify.com" target="_blank" rel="noreferrer" className="band-button">Open Spotify</a>}>Your number 1 goes here</EmptyBands>
         : (

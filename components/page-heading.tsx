@@ -3,7 +3,7 @@
 import Link, { useLinkStatus } from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
-import { widthOf } from "@/lib/stats/bands";
+import { halfOf, widthOf, wordOf } from "@/lib/stats/bands";
 
 export interface TabLink { href: string; title: string; spoken?: string; current: boolean; /** There is nothing to see there: it can be read, but not pressed. */ none?: string }
 
@@ -24,19 +24,33 @@ export function TabLinks({ label, tabs }: { label: string; tabs: TabLink[] }) {
   );
 }
 
-/** The top of a page: what the list is about and its period if it has any, then the page's news or name, then a line about it. `about` is whom the news is about when no picture of them stands below. */
-export function PageHeading({ title, tabs, about, children }: { title: string; tabs?: ReactNode; about?: { imageUrl: string | null; href: string }; children?: ReactNode }) {
-  const heading = <h1 style={{ "--len": widthOf(title), "--word": Math.max(...title.split(/\s+/).map(widthOf)) } as CSSProperties}>{about ? <Link href={about.href} className="title-link">{title}</Link> : title}</h1>;
+/** A name longer than this would become small on one line of a phone, so it takes two and keeps its size. */
+const ONE_LINE = 13;
+
+/** The name of a page or a person: one size and one height on every page. Its tabs stand beside it on a computer and below it on a phone. */
+export function PageHeading({ title, tabs }: { title: string; tabs?: ReactNode }) {
+  const len = widthOf(title);
   return (
     <header className="page-heading">
-      {tabs && <div className="page-tabs">{tabs}</div>}
+      <h1 dir="auto" style={{ "--len": len > ONE_LINE ? halfOf(title) : len } as CSSProperties}>{title}</h1>
+      {tabs && <div className="heading-tabs">{tabs}</div>}
+    </header>
+  );
+}
+
+/** The top of the overview: what the list is about and its period, then the news as a sentence, then a line about it. `about` is whom the news is about when no picture of them stands below. */
+export function NewsHeading({ title, tabs, about, children }: { title: string; tabs: ReactNode; about?: { imageUrl: string | null; href: string }; children?: ReactNode }) {
+  const heading = <h1 style={{ "--len": widthOf(title), "--word": wordOf(title) } as CSSProperties}>{about ? <Link href={about.href} className="title-link">{title}</Link> : title}</h1>;
+  return (
+    <header className="news-heading">
+      <div className="page-tabs">{tabs}</div>
       {about ? (
         <div className="page-about">
           <Link href={about.href} prefetch={false} tabIndex={-1} aria-hidden><Cover key={about.imageUrl} src={about.imageUrl} eager sizes="160px" /></Link>
           {heading}
         </div>
       ) : heading}
-      {children && <div className="page-line">{children}</div>}
+      {children}
     </header>
   );
 }
