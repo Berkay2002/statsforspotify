@@ -87,7 +87,7 @@
 @container (max-width: 699.9px) {
   .lane-tall:not(.lane-two) .lane-name {
     --high: calc(var(--lane) - var(--over, 0rem)); -webkit-line-clamp: 2; line-height: 1; text-wrap: balance;
-    font-size: max(min(calc(var(--high) * 0.62), calc(var(--room) / var(--len) / 0.42)), min(calc(var(--high) * 0.42), calc(var(--room) / var(--word) / 0.42)));
+    font-size: max(min(calc(var(--high) * 0.62), calc(var(--room) / var(--len) / 0.42)), min(calc(var(--high) * 0.42), calc(var(--room) / var(--half) / 0.42)));
   }
   .lane-tall.lane-noted { --over: 1.1rem; }
 }
@@ -103,7 +103,8 @@
 .cover-none { background: linear-gradient(currentColor, currentColor) 0 62% / 100% 24% no-repeat, color-mix(in srgb, currentColor 22%, transparent); }
 .explicit { flex: none; display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; font-size: 0.75em; line-height: 1; border-radius: 2px; background: currentColor; }
 .explicit > span:first-child { color: var(--ink-behind, var(--background)); }
-.lane .explicit { --ink-behind: var(--on-ink-inverse); }
+.lane .explicit, .move .explicit { --ink-behind: var(--ink); }
+.lane-name, .move-name { text-align: left; } /* a name written from the right starts at the same edge as the others */
 
 @media (min-width: 1024px) { .cover { border-radius: 8px; } }
 
@@ -132,7 +133,7 @@
   .since-view .pan-bands { overflow: visible; width: calc(var(--n) * 37.5cqw); left: calc(var(--pitch) + 23.5cqw - (var(--n) - 1) * 37.5cqw); }
   .since-view .col:not(:last-child) :is(.lane, .col-date) { left: var(--gutter); right: auto; width: calc(25cqw - var(--gutter)); }
   .since-view .col:not(:last-child) .lane { padding: 0; }
-  .since-view .col:not(:last-child) .lane-name { -webkit-line-clamp: 2; line-height: 1.05; font-size: max(0.8125rem, min(1.1875rem, calc((25cqw - var(--gutter)) / var(--word) / 0.46))); }
+  .since-view .col:not(:last-child) .lane-name { -webkit-line-clamp: 2; line-height: 1.05; font-size: max(0.8125rem, min(1.1875rem, calc((25cqw - var(--gutter)) / var(--half) / 0.46))); }
   .since-view .col:not(:last-child) .lane:nth-child(-n + 6) .lane-name { -webkit-line-clamp: 3; }
   .since-view .col:not(:last-child) .col-date { font-size: 1.1875rem; }
   .since-view .col:not(:last-child) .lane-long .lane-name.lane-name { -webkit-line-clamp: 3; line-height: 1; font-size: 0.84375rem; }
@@ -260,7 +261,7 @@
 .dash-head { padding: 0.75rem var(--gutter) 1rem; }
 .dash-title { font: 400 clamp(2rem, calc(90vw / var(--len, 24) * 4.4), 3.5rem) / 0.94 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .dash-facts { margin-top: 0.75rem; max-width: 34rem; line-height: 1.4; }
-.tally { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 0.75rem; }
+.tally { display: flex; flex-wrap: wrap; gap: 0.5rem min(1.25rem, 3.4vw); margin-top: 0.75rem; }
 .tally li { display: grid; gap: 0.25rem; white-space: nowrap; }
 .tally li[data-none] { display: none; }
 .tally b { font-weight: 600; }

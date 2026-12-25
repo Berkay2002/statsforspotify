@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exampleTimeline } from "@/lib/example";
-import { assignInks, bandPath, crosses, headlineOf, INKS, lanes, lifeOf, muddy, storyOf } from "./bands";
+import { assignInks, bandPath, crosses, halfOf, headlineOf, INKS, lanes, lifeOf, muddy, storyOf, widthOf } from "./bands";
 import type { ListItem } from "./lists";
 
 const item = (rank: number, previousRank: number | null, movement: ListItem["movement"], name = `N${rank}`): ListItem =>
@@ -19,6 +19,11 @@ test("a band is one piece while it is on the list, and is cut where it is not", 
   assert.equal(bandPath([undefined, undefined]), "");
   assert.ok(bandPath([3], 10, true).startsWith("M0 "));
   assert.ok(!bandPath([3]).startsWith("M0 "));
+});
+
+test("a name is split where its two lines are most alike", () => {
+  assert.equal(halfOf("DJ Amber Alley"), widthOf("DJ Amber"));
+  assert.equal(halfOf("Sixfold"), widthOf("Sixfold"));
 });
 
 test("no neighbours on the example's last date share an ink", () => {

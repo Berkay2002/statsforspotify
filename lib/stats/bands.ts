@@ -92,6 +92,12 @@ export function widthOf(name: string): number {
   return Math.max(4, Math.round(width * 10) / 10);
 }
 
+/** The width of the longer line when a name is split over two lines at its best space. */
+export function halfOf(name: string): number {
+  const words = name.split(/\s+/);
+  return Math.min(widthOf(name), ...words.slice(1).map((_, i) => Math.max(widthOf(words.slice(0, i + 1).join(" ")), widthOf(words.slice(i + 1).join(" ")))));
+}
+
 export const day = (iso: string | Date, month: "long" | "short" = "long") => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
 
 /** One sentence for each date of a timeline: what moved most since the date before it. */

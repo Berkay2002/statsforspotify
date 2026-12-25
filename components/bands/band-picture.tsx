@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "./cover";
 import { SpotifyLogo } from "@/components/spotify-stats-logo";
-import { assignInks, bandPath, lanes, widthOf, type Place } from "@/lib/stats/bands";
+import { assignInks, bandPath, halfOf, lanes, widthOf, type Place } from "@/lib/stats/bands";
 
 export interface BandItem {
   id: string;
@@ -57,7 +57,7 @@ export function BandPicture({ dates, items, depth = 10, open, covers = "all", ea
                 const width = (above = Math.max(widthOf(item.name), Math.min(13, above - 0.5)));
                 const now = i === last, seen = item.places.findLastIndex((place) => place != null && place <= depth) === i, picture = covers === "all" || (covers === "last" && now);
                 return (
-                  <li key={item.id} data-band={item.id} value={rank} className={`lane${picture ? " lane-cover" : ""}${picture && now && item.spotifyUrl ? " lane-link" : ""}${rank <= 3 && /\s/.test(item.name) ? " lane-tall" : ""}${widthOf(item.name) > 16 ? " lane-long" : ""}${rank <= 4 && widthOf(item.name) > 18 ? " lane-two" : ""}${now && (item.by || item.note) ? " lane-noted" : ""}`} style={css({ "--top": lane[rank - 1].top, "--share": lane[rank - 1].height, "--len": width, "--word": Math.max(...item.name.split(/\s+/).map(widthOf)) })}>
+                  <li key={item.id} data-band={item.id} value={rank} className={`lane ink-${inks.get(item.id) ?? 1}${picture ? " lane-cover" : ""}${picture && now && item.spotifyUrl ? " lane-link" : ""}${rank <= 3 && /\s/.test(item.name) ? " lane-tall" : ""}${widthOf(item.name) > 16 ? " lane-long" : ""}${rank <= 4 && widthOf(item.name) > 18 ? " lane-two" : ""}${now && (item.by || item.note) ? " lane-noted" : ""}`} style={css({ "--top": lane[rank - 1].top, "--share": lane[rank - 1].height, "--len": width, "--half": halfOf(item.name) })}>
                     <LaneText href={now ? item.href : undefined}>
                       <span className="lane-name" dir="auto" translate="no">{item.name}</span>
                       {now && (item.by || item.note) && (
