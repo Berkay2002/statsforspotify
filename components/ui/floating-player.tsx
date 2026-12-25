@@ -159,8 +159,8 @@ export function FloatingPlayer() {
                   <input type="range" aria-label="Volume" min={0} max={100} value={volume} style={{ "--level": volume / 100 } as CSSProperties} onChange={(event) => setVolume(Number(event.target.value))} />
                 </div>
               )}
-              <Key label="Put away" onPress={() => changeAndFocus(() => { setOpen(false); putAway(true); })} className="player-close"><X aria-hidden /></Key>
               <Key label="Show less" onPress={showLess} className="player-less" aria-expanded><ChevronDown aria-hidden /></Key>
+              <Key label="Put away" onPress={() => changeAndFocus(() => { setOpen(false); putAway(true); })} className="player-close"><X aria-hidden /></Key>
             </>}
           </div>
           {item.url && (
