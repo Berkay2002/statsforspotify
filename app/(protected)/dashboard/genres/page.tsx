@@ -12,7 +12,7 @@ import { Notice } from "@/components/ui/notice";
 import { APP_NAME } from "@/lib/constants";
 import { getTopArtists } from "@/lib/spotify/api";
 import { parseTimeRange } from "@/lib/spotify/time-range";
-import { genresOf, withSavedGenres, type Genre } from "@/lib/stats/genres";
+import { genresOf, type Genre } from "@/lib/stats/genres";
 
 export const metadata: Metadata = { title: `Genres, ${APP_NAME}` };
 
@@ -28,7 +28,7 @@ export default async function GenresPage({ searchParams }: { searchParams: ListP
     </div>
   );
 
-  const artists = await withSavedGenres(live.answer), genres = genresOf(artists), first = genres[0];
+  const artists = live.answer, genres = genresOf(artists), first = genres[0];
   if (!artists.length) return (
     <div className="bleed list-page">
       {heading}

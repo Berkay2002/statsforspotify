@@ -109,7 +109,7 @@ Open <http://localhost:3000>.
 ## How it works
 
 1. **Connect** — Spotify OAuth through Supabase starts the session.
-2. **Read** — your top items, albums, genres, and profile load from the Spotify Web API.
+2. **Read** — your top items, albums and profile load from the Spotify Web API.
 3. **Snapshot** — ranking positions are written to Postgres, once per day (UTC).
 4. **Compare** — the bands, the lists and the friends' pages show how the saved lists differ.
 
