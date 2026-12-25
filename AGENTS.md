@@ -57,7 +57,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
 | Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; then and now `since-view.tsx` |
 | One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
-| Ranked row below the top ten | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">` |
+| Ranked row: figure, name, its band from the old rank to the cover | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest; inks from `inkMoves` |
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
 | Page heading with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx` |
