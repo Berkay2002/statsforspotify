@@ -25,7 +25,9 @@ const ASK_AGAIN_MS = 10_000;
 const SAVE_WAITS_MS = [250, 500, 1000, 2000];
 
 // shortcut: one entry per refresh token for as long as the server process lives, clear old ones if there are ever thousands of users.
-const keys = new Map<string, Promise<AccessKey>>();
+// Next builds pages and routes apart, each with a copy of this file: on the process itself they share what is asked, and one does not use up the token of the other.
+const shared = globalThis as { spotifyKeys?: Map<string, Promise<AccessKey>> };
+const keys = (shared.spotifyKeys ??= new Map());
 
 /** Stops waiting at the signal, but not the work itself. */
 export function orGiveUp<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
