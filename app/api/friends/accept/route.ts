@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { authenticateUser, badRequestResponse, serverErrorResponse, unauthorizedResponse } from "@/lib/api/utils";
+import { isUuid } from "@/lib/stats/access";
 
 /**
- * POST /api/friends/accept - Accept a pending friend request
+ * POST /api/friends/accept - Accept the friend request from friendUserId
  */
 export async function POST(request: Request) {
   try {
@@ -12,26 +13,15 @@ export async function POST(request: Request) {
     }
     
     const { user, supabase } = authResult;
-    const { friendshipId, friendUserId } = await request.json();
+    const { friendUserId } = await request.json();
+    if (!isUuid(friendUserId)) return badRequestResponse("friendUserId must be a user id");
     
-    // Accept by friendship ID or friend user ID
-    if (!friendshipId && !friendUserId) {
-      return badRequestResponse("friendshipId or friendUserId is required");
-    }
-    
-    let query = supabase
+    const { error: updateError, count } = await supabase
       .from("friendships")
-      .update({ status: "accepted" })
+      .update({ status: "accepted" }, { count: "exact" })
       .eq("friend_id", user.id) // Only the recipient can accept
-      .eq("status", "pending");
-    
-    if (friendshipId) {
-      query = query.eq("id", friendshipId);
-    } else {
-      query = query.eq("user_id", friendUserId);
-    }
-    
-    const { error: updateError, count } = await query;
+      .eq("status", "pending")
+      .eq("user_id", friendUserId);
     
     if (updateError) {
       console.error("[accept] Error accepting friend request:", updateError);
