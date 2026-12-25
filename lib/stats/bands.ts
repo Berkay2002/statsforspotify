@@ -1,21 +1,41 @@
 import type { ChangedList } from "./lists";
 import type { Point } from "./history";
 
-/** Where a band is on one date: a rank, null for further down than the picture shows, undefined for not on the list at all. */
+/** Where someone is on one date: a rank, null for just gone from the list, undefined for nothing to show there. */
 export type Place = number | null | undefined;
+export interface Placed { id: string; places: Place[] }
 export interface Lane { top: number; height: number }
 
 /** One date is one unit wide: the first part is where bands cross, the rest is flat and carries the name. */
 export const CROSSING = 0.36;
 /** How much broader the followed band's lane is than it would have been. */
-const BROAD = 2;
+export const BROAD = 2;
 /** The same for a followed band that has not moved: size is all it has. */
 export const BROAD_STILL = 3.5;
 const GAP = 0.004;
 
-/** The lanes on one date, as shares of the picture's height. All are as broad, except that of the band that is followed. */
-export function lanes(depth: number, broad: Place, much = BROAD): Lane[] {
-  const weights = Array.from({ length: depth }, (_, i) => (i + 1 === broad ? much : 1));
+/** The rows under the last rank: at most so many on each side, and so high beside the others. */
+const MOST_BELOW = 4;
+export const LOWER = 0.75;
+
+/**
+ * Which row everyone stands on at each date, 0 for the first. Below the `depth` ranks stand those who come from further down or fall out,
+ * by rank, and last those who are gone, so that every band runs from a real place to a real place. When there are more than MOST_BELOW of them
+ * the lowest have no row there: their band begins or ends with a cut on the row it does have.
+ */
+export function rowsOf(items: Placed[], dates: number, depth: number, followed?: string): { at: Map<string, (number | undefined)[]>; below: number[] } {
+  const inside = (place: Place) => place != null && place <= depth, low = (place: Place) => place ?? Infinity;
+  const below = Array.from({ length: dates }, (_, date) => items
+    .filter(({ places }) => places[date] !== undefined && !inside(places[date]) && (inside(places[date - 1]) || inside(places[date + 1])))
+    .sort((a, b) => Number(b.id === followed) - Number(a.id === followed) || (low(a.places[date]) < low(b.places[date]) ? -1 : 1)).slice(0, MOST_BELOW)
+    .sort((a, b) => (low(a.places[date]) < low(b.places[date]) ? -1 : 1)).map(({ id }) => id));
+  const at = new Map(items.map(({ id, places }) => [id, below.map((ids, date) => (inside(places[date]) ? places[date]! - 1 : ids.includes(id) ? depth + ids.indexOf(id) : undefined))]));
+  return { at, below: below.map((ids) => ids.length) };
+}
+
+/** The lanes on one date, as shares of the picture's height. All ranks are as broad, except the row of whoever is followed, and `below` lower rows follow them. */
+export function lanes(depth: number, broadRow?: number, much = BROAD, below = 0): Lane[] {
+  const weights = Array.from({ length: depth + below }, (_, row) => (row === broadRow ? much : row < depth ? 1 : LOWER));
   const all = weights.reduce((sum, weight) => sum + weight, 0);
   let top = 0;
   return weights.map((weight) => {
@@ -27,14 +47,9 @@ export function lanes(depth: number, broad: Place, much = BROAD): Lane[] {
 
 const round = (n: number) => Math.round(n * 1000);
 
-/** The outline of a band in a picture 1000 units high and 1000 wide per date. It comes in from before the first date when it was there then. */
-export function bandPath(places: Place[], lanesAt: Lane[][]): string {
-  const at = (date: number) => {
-    const place = places[date], list = lanesAt[date];
-    if (place == null || place > list.length) return [1.03, 1.03 + list.at(-1)!.height];
-    const { top, height } = list[place - 1];
-    return [top, top + height - GAP];
-  };
+/** The outline of a band in a picture 1000 units high and 1000 wide per date, from its lane on each date. Without one it is cut. It comes in from before the first date when it was there then. */
+export function bandPath(places: (Lane | undefined)[]): string {
+  const at = (date: number) => [places[date]!.top, places[date]!.top + places[date]!.height - GAP];
   const pieces: string[] = [];
   for (let from = 0; from < places.length; from++) {
     if (places[from] === undefined) continue;
@@ -58,9 +73,10 @@ export function bandPath(places: Place[], lanesAt: Lane[][]): string {
  * Ink is for what moved, four at the most: number 1 for the band that is followed, 2 to 4 for the largest other moves.
  * Whoever is missing from the answer is unprinted.
  */
-export function chooseInks(items: { id: string; places: Place[] }[], followed?: string): Map<string, number> {
+export function chooseInks(items: Placed[], followed?: string): Map<string, number> {
   const far = (place: Place) => place ?? 11;
-  const size = ({ places }: { places: Place[] }) => places.reduce<number>((sum, place, i) => (i ? sum + Math.abs(far(place) - far(places[i - 1])) : 0), 0);
+  // A fall counts down to 11, however far it went: it leaves the ten, and the rows below them are the quiet ones
+  const size = ({ places }: Placed) => places.reduce<number>((sum, place, i) => (i ? sum + Math.abs(Math.min(far(place), Math.max(11, far(places[i - 1]))) - far(places[i - 1])) : 0), 0);
   const others = items.filter((item) => item.id !== followed && size(item) > 0)
     .sort((a, b) => size(b) - size(a) || far(a.places.at(-1)) - far(b.places.at(-1))).slice(0, 3);
   const inks = new Map(others.map((item, i) => [item.id, [4, 2, 3][i]]));

@@ -1,24 +1,45 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exampleTimeline } from "@/lib/example";
-import { bandPath, chooseInks, halfOf, headlineOf, lanes, lifeOf, shortName, widthOf } from "./bands";
+import { bandPath, chooseInks, halfOf, headlineOf, lanes, lifeOf, LOWER, rowsOf, shortName, widthOf, type Place } from "./bands";
 import type { ListItem } from "./lists";
 
 const item = (rank: number, previousRank: number | null, movement: ListItem["movement"], name = `N${rank}`): ListItem =>
   ({ id: name, name, by: null, imageUrl: null, spotifyUrl: "", explicit: false, rank, previousRank, movement });
 
 test("the lanes fill the height, and the followed one is twice as broad", () => {
-  const all = lanes(10, 6), plain = lanes(10, null);
-  for (const list of [all, plain]) assert.ok(Math.abs(list.reduce((sum, lane) => sum + lane.height, 0) - 1) < 1e-9);
+  const all = lanes(10, 5), plain = lanes(10), more = lanes(10, 5, 2, 3);
+  for (const list of [all, plain, more]) assert.ok(Math.abs(list.reduce((sum, lane) => sum + lane.height, 0) - 1) < 1e-9);
   assert.ok(Math.abs(all[5].height - 2 * all[4].height) < 1e-9);
+  assert.ok(more.slice(10).every(({ height }) => Math.abs(height - LOWER * more[0].height) < 1e-9));
   assert.ok(plain.every(({ height }) => Math.abs(height - 0.1) < 1e-9));
 });
 
 test("a band is one piece while it is on the list, and is cut where it is not", () => {
-  const path = (places: (number | null | undefined)[]) => bandPath(places, places.map(() => lanes(10, null)));
-  assert.equal(path([1, 4, null, 2]).match(/M/g)?.length, 1);
+  const path = (rows: (number | undefined)[]) => bandPath(rows.map((row) => (row === undefined ? undefined : lanes(10)[row - 1])));
+  assert.equal(path([1, 4, 9, 2]).match(/M/g)?.length, 1);
   assert.equal(path([1, undefined, 2]).match(/M/g)?.length, 2);
   assert.equal(path([undefined, undefined]), "");
+});
+
+test("those who come from below the ten or fall out of it stand under them, best first, and the gone ones last", () => {
+  const { at, below } = rowsOf([{ id: "up", places: [14, 8] }, { id: "far", places: [31, 9] }, { id: "down", places: [9, 12] }, { id: "gone", places: [8, null] }, { id: "new", places: [undefined, 10] }, { id: "same", places: [20, 21] }], 2, 10);
+  assert.deepEqual(below, [2, 2]);
+  assert.deepEqual([...at.values()], [[10, 7], [11, 8], [8, 10], [7, 11], [undefined, 9], [undefined, undefined]]);
+});
+
+test("in a great shake-up only four stand below on each side, always with the one that is followed, and no band leaves the picture", () => {
+  const items: { id: string; places: Place[] }[] = Array.from({ length: 10 }, (_, i) => ({ id: `in${i}`, places: [20 + i, 1 + i] }));
+  for (let i = 0; i < 10; i++) items.push({ id: `out${i}`, places: [1 + i, i % 2 ? null : 30 + i] });
+  const { at, below } = rowsOf(items, 2, 10, "in9"), lanesAt = below.map((count) => lanes(10, undefined, 2, count));
+  assert.deepEqual(below, [4, 4]);
+  assert.deepEqual(at.get("in9"), [13, 9]);
+  assert.deepEqual(at.get("in8"), [undefined, 8]);
+  for (const rows of at.values()) {
+    const path = bandPath(rows.map((row, date) => (row === undefined ? undefined : lanesAt[date][row])));
+    const heights = path.replaceAll(/H-?\d+/g, "").replaceAll("V", " 0 ").match(/-?\d+/g)!.filter((_, i) => i % 2).map(Number);
+    assert.ok(heights.every((y) => y >= 0 && y <= 1000), path);
+  }
 });
 
 test("a name is split where its two lines are most alike", () => {
