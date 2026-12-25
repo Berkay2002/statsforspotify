@@ -31,12 +31,12 @@ await Promise.all((opt.w ?? "390,1440").split(",").map(Number).map(async (width)
     await page.waitForTimeout(700);
     const name = `${out}/${as ?? "guest"}${path.replace(/[/?=&:%]+/g, "_")}-${width}${theme === "dark" ? "" : `-${theme}`}`;
     if (out && scroll) for (const y of scroll.split(",").map(Number)) {
-      await page.evaluate((top) => { const m = document.querySelector("main"); (m && m.scrollHeight > m.clientHeight + 1 && getComputedStyle(m).overflowY !== "visible" ? m : document.scrollingElement).scrollTo({ top, behavior: "instant" }); }, y);
+      await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y);
       await page.waitForTimeout(500); await page.screenshot({ path: `${name}-y${y}.jpg`, type: "jpeg", quality: 82 });
     } else if (out) {
-      if (opt.full) { // signed-in pages scroll inside <main>, so the window grows to hold all of it
-        const tall = await page.evaluate(() => { const m = document.querySelector("main"); return m ? Math.max(0, m.scrollHeight - m.clientHeight) : 0; });
-        if (tall && as) { const v = page.viewportSize(); await page.setViewportSize({ width: v.width, height: Math.min(v.height + tall, 9000) }); await page.waitForTimeout(500); }
+      if (opt.full && as) { // what stands at the bottom of the screen comes at the end of the page, so the window grows to hold all of it
+        const v = page.viewportSize(), tall = await page.evaluate(() => document.documentElement.scrollHeight);
+        if (tall > v.height) { await page.setViewportSize({ width: v.width, height: Math.min(tall, 9000) }); await page.waitForTimeout(500); }
       }
       await page.screenshot({ path: `${name}.jpg`, type: "jpeg", quality: 82, fullPage: !!opt.full });
     }

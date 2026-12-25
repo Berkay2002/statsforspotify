@@ -4,8 +4,8 @@
 .page { padding: 0 var(--gutter) calc(6.5rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); } /* room for the floating bar and the player on it */
 .bleed { margin-inline: calc(var(--gutter) * -1); } /* out to both edges of the screen */
 /* The document itself scrolls behind the sign-in, so that going back finds its place. The bar stays at the top, and on a computer the player at the bottom.
-   Only where the two leave the page less than --least, as with large text on a phone on its side, the bar gives way upwards. --top is its real height, from TopNavigation. */
-html:has(.frame) { --strip: 0px; /* what stands at the bottom and has nothing under it */ --least: min(10rem, 60dvh); --bar-up: min(0px, 100dvh - var(--top, var(--bar)) - var(--strip) - var(--least)); --under-bar: max(0px, var(--top, var(--bar)) + var(--bar-up)); --over-dock: calc(7rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); }
+   Only where the two leave the page less than 10rem, as with large text on a phone on its side, the bar gives way upwards. --bar-height is its real height, from TopNavigation. */
+html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothing under it */ --bar-up: min(0px, 100dvh - var(--bar-height, var(--bar)) - var(--foot-strip) - min(10rem, 60dvh)); --under-bar: max(0px, var(--bar-height, var(--bar)) + var(--bar-up)); --over-dock: calc(7rem + var(--player, 0px) + env(safe-area-inset-bottom, 0px)); }
 .frame { display: flex; flex-direction: column; min-height: 100dvh; }
 .frame > .top-bar { position: sticky; z-index: 40; top: var(--bar-up); }
 .frame > #main { flex: 1; outline: none; scroll-margin-top: var(--under-bar); }
@@ -186,7 +186,7 @@ html:has(.frame) { --strip: 0px; /* what stands at the bottom and has nothing un
   .sheet-foot > .button:last-child:not(:only-child) { padding-left: 2rem; }
 }
 @media (min-width: 768px) {
-  html:has(.frame) { --strip: var(--player, 0px); }
+  html:has(.frame) { --foot-strip: var(--player, 0px); }
   html:has(.dock :is([data-open], .player-says)) { --bar-up: 0px; } /* here the player gives way instead */
   .page { padding-bottom: 4rem; }
   /* The tabs stand at the right of the name, or on a line of their own where it leaves them no room */

@@ -18,9 +18,9 @@ const routes = [
 /** With large text its links take a second line. What stops under the bar has to know. */
 function tellHeight(bar: HTMLElement | null) {
   if (!bar) return;
-  const page = document.documentElement.style, observer = new ResizeObserver(() => page.setProperty("--top", `${bar.offsetHeight}px`));
+  const page = document.documentElement.style, observer = new ResizeObserver(() => page.setProperty("--bar-height", `${bar.offsetHeight}px`));
   observer.observe(bar);
-  return () => { observer.disconnect(); page.removeProperty("--top"); };
+  return () => { observer.disconnect(); page.removeProperty("--bar-height"); };
 }
 
 /** The bar at the top, a strip of its own above everything that scrolls. The pages are in it on a computer, and in MobileNavigation on a phone. */
