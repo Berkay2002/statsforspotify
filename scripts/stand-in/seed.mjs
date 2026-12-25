@@ -1,5 +1,5 @@
 // Prints the SQL that fills the stand-in database with the made-up accounts and their history.
-import { accounts, topItems, RANGES, DAY } from "./history.mjs";
+import { accounts, topItems, visitsOf, RANGES, DAY } from "./history.mjs";
 
 const q = (v) => (v == null ? "null" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 const print = (line) => process.stdout.write(line + "\n");
@@ -24,10 +24,7 @@ const insert = (table, rows) => rows.length && print(`insert into load.${table}(
 for (const account of accounts) {
   for (const range of Object.keys(RANGES)) {
     let before = { artists: new Map(), tracks: new Map(), albums: new Map() };
-    const visits = [];
-    if (account.days) for (let ago = account.days; ago >= account.lastSeen; ago -= account.every + (visits.length % 11 === 7 ? account.every * 2 : 0)) visits.push(ago);
-    if (visits.length && visits.at(-1) !== account.lastSeen) visits.push(account.lastSeen);
-    for (const ago of visits) {
+    for (const ago of visitsOf(account)) {
       const at = new Date(today - ago * DAY + 18.4 * 3600000).toISOString();
       const { artists, tracks } = topItems(account, range, ago);
       const snapshot = crypto.randomUUID();

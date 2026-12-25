@@ -6,8 +6,8 @@ export const DAY = 86400000;
 export const RANGES = { short_term: 28, medium_term: 182, long_term: 365 };
 export const accounts = [
   { key: "maja", name: "Maja Lindqvist", id: "11111111-1111-4111-8111-111111111111", tag: "0417", visibility: "followers", seed: 11, days: 430, every: 3, lastSeen: 5, note: "14 months of history, last visit five days ago" },
-  { key: "noah", name: "Noah Berg", id: "22222222-2222-4222-8222-222222222222", tag: "1930", visibility: "followers", seed: 23, days: 300, every: 4, lastSeen: 1, avatar: "a11", note: "friend of Maja, friends only" },
-  { key: "iris", name: "Iris Okafor", id: "33333333-3333-4333-8333-333333333333", tag: "7702", visibility: "public", seed: 37, days: 200, every: 5, lastSeen: 2, avatar: "a3", note: "friend of Maja, public" },
+  { key: "noah", name: "Noah Berg", id: "22222222-2222-4222-8222-222222222222", tag: "1930", visibility: "followers", seed: 23, days: 300, every: 4, lastSeen: 1, alsoOn: "maja", avatar: "a11", note: "friend of Maja, friends only" },
+  { key: "iris", name: "Iris Okafor", id: "33333333-3333-4333-8333-333333333333", tag: "7702", visibility: "public", seed: 37, days: 200, every: 5, lastSeen: 2, alsoOn: "maja", late: { 7: 105 }, avatar: "a3", note: "friend of Maja, public" },
   { key: "tomas", name: "Tomas Vidal", id: "44444444-4444-4444-8444-444444444444", tag: "0058", visibility: "private", seed: 41, days: 90, every: 6, lastSeen: 9, note: "friend of Maja, private" },
   { key: "elif", name: "Elif Demir", id: "55555555-5555-4555-8555-555555555555", tag: "4410", visibility: "public", seed: 53, days: 60, every: 5, lastSeen: 3, avatar: "a20", note: "has asked Maja to be friends" },
   { key: "stranger", name: "Majken Strand", id: "66666666-6666-4666-8666-666666666666", tag: "2201", visibility: "public", seed: 61, days: 40, every: 7, lastSeen: 3, note: "public, not a friend" },
@@ -18,6 +18,16 @@ export const accounts = [
   { key: "expired", name: "Expired Token", id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", tag: "0004", visibility: "followers", seed: 11, days: 0, every: 1, lastSeen: 0, fails: 401, note: "Spotify answers 401" },
   { key: "down", name: "Spotify Down", id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", tag: "0005", visibility: "followers", seed: 11, days: 30, every: 3, lastSeen: 2, fails: 503, note: "Spotify answers 503" },
 ];
+
+/** On which days, counted back from today, a list of this account was saved, oldest first. Friends also have one on the days of `alsoOn`: the nightly job saves everybody's on the same day. */
+export function visitsOf(account) {
+  const visits = [];
+  if (!account.days) return visits;
+  for (let ago = account.days; ago >= account.lastSeen; ago -= account.every + (visits.length % 11 === 7 ? account.every * 2 : 0)) visits.push(ago);
+  if (visits.at(-1) !== account.lastSeen) visits.push(account.lastSeen);
+  const other = account.alsoOn && accounts.find(({ key }) => key === account.alsoOn);
+  return other ? [...new Set([...visits, ...visitsOf(other).filter((ago) => ago <= account.days)])].sort((a, b) => b - a) : visits;
+}
 
 const spotifyArtist = (a) => ({ id: a.id, name: a.name, genres: a.genres, popularity: a.popularity, images: a.images, followers: { total: 1000 * a.popularity + a.index }, external_urls: { spotify: `https://open.spotify.com/artist/${a.id}` }, uri: `spotify:artist:${a.id}`, type: "artist" });
 const named = ({ id, name }) => ({ id, name, uri: `spotify:artist:${id}` });
@@ -38,8 +48,9 @@ function listening(account) {
     const own = bumps(next, days, next() < 0.35 ? 1 : 0, 5);
     const start = next() < 0.3 ? Math.floor(next() * days) : 0;
     let total = 0;
+    const heardFrom = account.late?.[song.track.artist.index] ? days - account.late[song.track.artist.index] : 0; // an artist this person came to later than a friend did
     for (let d = 0; d < days; d++) {
-      const plays = d < start ? 0 : base * (1 + artistBumps.get(song.track.artist)(d) + own(d)) * (0.45 + next() * 1.1);
+      const plays = d < start ? 0 : base * (d < heardFrom ? 0 : 1 + artistBumps.get(song.track.artist)(d) + own(d)) * (0.45 + next() * 1.1);
       total += plays;
       song.sum[d + 1] = total;
     }

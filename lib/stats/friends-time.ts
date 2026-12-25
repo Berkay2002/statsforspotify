@@ -1,0 +1,183 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/types";
+import type { TimeRange } from "@/lib/spotify/types";
+import { day } from "./bands";
+import type { Kind, SavedItem } from "./friends";
+import type { Point } from "./history";
+
+type Client = SupabaseClient<Database>;
+
+/** One saved list: when, and who stands on its first places, best first. */
+export interface SavedTen { id: string; at: string; ids: string[] }
+/** Two people's top tens on many days, small enough to send whole: every name once, and per day two rows of numbers into `names`, best first. */
+export interface Days { names: { id: string; name: string; by: string | null }[]; days: DayLists[] }
+export interface DayLists { day: string; left: number[]; right: number[] }
+
+const TEN = 10, WEEK = 7;
+export const dayOf = (iso: string) => iso.slice(0, 10);
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(dayOf(to)) - Date.parse(dayOf(from))) / 86_400_000);
+
+/**
+ * Everybody's top tens on every day, oldest first. The tens hang on their list, so that a whole year is one answer and not ten times as many rows.
+ * Whoever the database keeps from the viewer has no lists here.
+ */
+async function topTens(supabase: Client, userId: string, kind: Kind, range: TimeRange): Promise<SavedTen[]> {
+  // shortcut: one answer holds the newest 1000 lists, nearly three years of days. Ask for a second page when somebody gets there.
+  const { data, error } = await supabase.from("snapshots").select(`id, created_at, ten:${kind}_rankings(rank, id:${kind}_id)` as "created_at")
+    .eq("user_id", userId).eq("time_range", range).lte("ten.rank", TEN).order("rank", { referencedTable: "ten" })
+    .order("created_at", { ascending: false }).limit(1000);
+  if (error) throw error;
+  return (data as unknown as { id: string; created_at: string; ten: { id: string }[] }[]).filter(({ ten }) => ten.length) // a list is saved just before its places are
+    .map(({ id, created_at, ten }) => ({ id, at: created_at, ids: ten.map(({ id }) => id) })).reverse();
+}
+
+/** What the names are called: each is read once, from the newest list it stands on. */
+async function namesOf(supabase: Client, kind: Kind, lists: SavedTen[], ids: string[]): Promise<Days["names"]> {
+  const on = new Map(lists.flatMap((list) => list.ids.map((id) => [id, list.id] as const))), from = [...new Set(ids.map((id) => on.get(id)!))];
+  const parts = await Promise.all(Array.from({ length: Math.ceil(from.length / 50) }, async (_, i) => { // fifty tens stay under the 1000 rows of one answer
+    const { data, error } = await supabase.from(`${kind}_rankings` as "artist_rankings")
+      .select(`id:${kind}_id, name:${kind}_name${kind === "track" ? ", by:artist_name" : ""}` as "*").in("snapshot_id", from.slice(i * 50, i * 50 + 50)).lte("rank", TEN);
+    if (error) throw error;
+    return data as unknown as { id: string; name: string; by?: string }[];
+  }));
+  const named = new Map(parts.flat().map((row) => [row.id, row]));
+  return ids.map((id) => ({ id, name: named.get(id)?.name ?? "", by: named.get(id)?.by ?? null }));
+}
+
+/** The days on which both have a saved list, oldest first, and last the newest list of each, which is today. With only one person's lists it is that person's days. */
+export function sharedDays(left: SavedTen[], right: SavedTen[]): { day: string; left: string[]; right: string[] }[] {
+  if (!left.length || !right.length) return [...left.map(({ at, ids }) => ({ day: dayOf(at), left: ids, right: [] })), ...right.map(({ at, ids }) => ({ day: dayOf(at), left: [], right: ids }))];
+  const other = new Map(right.map(({ at, ids }) => [dayOf(at), ids]));
+  const days = left.flatMap(({ at, ids }) => (other.has(dayOf(at)) ? [{ day: dayOf(at), left: ids, right: other.get(dayOf(at))! }] : []));
+  const [a, b] = [left.at(-1)!, right.at(-1)!], now = dayOf(a.at > b.at ? a.at : b.at);
+  return days.at(-1)?.day === now ? days : [...days, { day: now, left: a.ids, right: b.ids }];
+}
+
+export async function fetchDays(supabase: Client, leftId: string, rightId: string | null, kind: Kind, range: TimeRange): Promise<Days> {
+  const [left, right] = await Promise.all([topTens(supabase, leftId, kind, range), rightId ? topTens(supabase, rightId, kind, range) : []]);
+  const days = sharedDays(left, right), ids = [...new Set(days.flatMap((one) => [...one.left, ...one.right]))], at = new Map(ids.map((id, i) => [id, i]));
+  const names = await namesOf(supabase, kind, [...left, ...right], ids);
+  return { names, days: days.map((one) => ({ day: one.day, left: one.left.map((id) => at.get(id)!), right: one.right.map((id) => at.get(id)!) })) };
+}
+
+export const inCommon = ({ left, right }: DayLists) => left.filter((name) => right.includes(name)).length;
+
+/** The day with the most names in both top tens, the latest of them when there are several. Null when that is today, or when there never was one. */
+export function closestDay(days: DayLists[]): { index: number; count: number } | null {
+  const best = days.reduce((most, one, index) => (inCommon(one) >= most.count ? { index, count: inCommon(one) } : most), { index: -1, count: 1 });
+  return best.index < 0 || best.index === days.length - 1 ? null : best;
+}
+
+/** Which day an address asks for: that day, or the nearest one there is. Without a day, or with nonsense, today. */
+export function dayIndex(days: DayLists[], asked: unknown): number {
+  const last = days.length - 1, time = typeof asked === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? Date.parse(asked) : NaN;
+  if (Number.isNaN(time)) return last;
+  return days.reduce((best, one, i) => (Math.abs(Date.parse(one.day) - time) <= Math.abs(Date.parse(days[best].day) - time) ? i : best), 0);
+}
+
+/** What the saved lists prove about who had it first. "theirs" and "yours" are the two people. */
+export type First =
+  | { first: "theirs" | "yours"; days: number }
+  | { first: "together" }
+  /** Both had it on the first day that both have a list from. */
+  | { first: "before"; day: string }
+  /** One had it at a time from which the other has no lists. */
+  | { first: "unknown" }
+  | { only: "theirs" | "yours" };
+
+/**
+ * Every saved list of both, oldest first. Only the time from which both have lists can say who was first: whoever had it then, while the other
+ * had a list without it and never had it before. Null when neither has had it.
+ */
+export function whoFirst(theirs: Point[], yours: Point[]): First | null {
+  const had = (points: Point[]) => points.some(({ rank }) => rank !== null);
+  if (!had(theirs) || !had(yours)) return had(theirs) ? { only: "theirs" } : had(yours) ? { only: "yours" } : null;
+  const start = [dayOf(theirs[0].at), dayOf(yours[0].at)].sort()[1];
+  const look = (points: Point[]) => {
+    const then = points.findLast(({ at }) => dayOf(at) <= start), earlier = points.some(({ at, rank }) => rank !== null && dayOf(at) < start);
+    const came = then?.rank ? start : points.find(({ at, rank }) => rank !== null && dayOf(at) > start)?.at;
+    return { came: came && dayOf(came), earlier };
+  };
+  const [a, b] = [look(theirs), look(yours)];
+  if (a.came === start && b.came === start) return { first: "before", day: start };
+  if (!a.came || !b.came) return { first: "unknown" };
+  const [first, second, name] = a.came <= b.came ? [a, b, "theirs" as const] : [b, a, "yours" as const];
+  if (second.earlier) return { first: "unknown" };
+  const days = daysBetween(first.came!, second.came!);
+  // Somebody who had it on the first day may have had it long before that
+  return days < WEEK && first.came !== start && !first.earlier ? { first: "together" } : { first: name, days };
+}
+
+/** "3 months", "2 weeks". Null when it is less than a week. */
+export function span(days: number): string | null {
+  const months = Math.round(days / 30.44), [count, word] = days < WEEK ? [0, ""] : days < 28 ? [Math.round(days / 7), "week"] : months < 24 ? [Math.max(1, months), "month"] : [Math.round(days / 365.25), "year"];
+  return count ? `${count}\u00a0${word}${count === 1 ? "" : "s"}` : null;
+}
+
+/** The headline. `yours` is null for the viewer, or the first name of the friend who stands in the viewer's place. */
+export function firstText(what: First, name: string, theirs: string, yours: string | null): string {
+  const both = yours ? `${theirs} and ${yours} both` : "You both";
+  if ("only" in what) return `${name} has only been on ${what.only === "theirs" ? `${theirs}’s` : yours ? `${yours}’s` : "your"} lists`;
+  if (what.first === "before") return `${both} had ${name} by ${day(what.day)}`;
+  if (what.first === "together") return `${both} got ${name} the same week`;
+  if (what.first === "unknown") return `${both} have had ${name}`.replace(/^You both have/, "You have both");
+  const [who, whom] = what.first === "theirs" ? [theirs, yours ?? "you"] : [yours ?? "You", theirs];
+  return `${who} had ${name} ${[span(what.days), "before", whom].filter(Boolean).join(" ")}`;
+}
+
+/** The same months for both: from the first day both have a list from until today. What a person had on that first day stands there from the start. */
+export function sameMonths(theirs: Point[], yours: Point[]): [Point[], Point[]] {
+  const start = [theirs[0].at, yours[0].at].sort()[1], end = [theirs.at(-1)!.at, yours.at(-1)!.at].sort()[1];
+  const cut = (points: Point[]) => {
+    const before = points.findLast(({ at }) => at <= start || dayOf(at) === dayOf(start))!, inside = points.filter(({ at }) => at > before.at && at > start);
+    const whole = [{ at: start, rank: before.rank }, ...inside];
+    return whole.at(-1)!.at < end ? [...whole, { at: end, rank: whole.at(-1)!.rank }] : whole;
+  };
+  return [cut(theirs), cut(yours)];
+}
+
+/** Every saved list of one person with the place of one name on it, oldest first. */
+export async function fetchPlaces(supabase: Client, userId: string, kind: Kind, id: string, range: TimeRange): Promise<Point[]> {
+  const { data, error } = await supabase.from("snapshots").select(`created_at, places:${kind}_rankings(rank)` as "created_at")
+    .eq("user_id", userId).eq("time_range", range).eq(`places.${kind}_id`, id).order("created_at", { ascending: false }).limit(1000);
+  if (error) throw error;
+  return (data as unknown as { created_at: string; places: { rank: number }[] }[]).map(({ created_at, places }) => ({ at: created_at, rank: places[0]?.rank ?? null })).reverse();
+}
+
+/** The first few on their list that have never stood on any list of yours, of any period. */
+export async function newToYou(supabase: Client, userId: string, kind: Kind, theirs: SavedItem[], most = 3): Promise<SavedItem[]> {
+  const found: SavedItem[] = [];
+  const high = theirs.filter(({ rank }) => rank <= 20);
+  for (let i = 0; i < high.length && found.length < most; i += TEN) {
+    const some = high.slice(i, i + TEN);
+    const seen = await Promise.all(some.map(async ({ id }) => {
+      const { data, error } = await supabase.from(`${kind}_rankings` as "artist_rankings").select("id").eq("user_id", userId).eq(`${kind}_id` as "artist_id", id).limit(1);
+      if (error) throw error;
+      return data.length > 0;
+    }));
+    found.push(...some.filter((_, n) => !seen[n]));
+  }
+  return found.slice(0, most);
+}
+
+export interface NumberOne { id: string; name: string; imageUrl: string | null; at: string }
+
+/** Since when the number one is the number one, when that came about in the last seven days. `newestFirst` has the number one of every list. */
+export function newNumberOne(newestFirst: Pick<NumberOne, "id" | "at">[], now = new Date()): string | null {
+  const other = newestFirst.findIndex(({ id }) => id !== newestFirst[0].id);
+  if (other < 0) return null; // on every list, or there is nothing to compare with
+  const since = newestFirst[other - 1].at;
+  return daysBetween(since, now.toISOString()) <= WEEK ? since : null;
+}
+
+/** Every person's number one, and since when when it is new. Whoever the database keeps from the viewer is missing. */
+export async function fetchNumberOnes(supabase: Client, userIds: string[]): Promise<Map<string, NumberOne & { since: string | null }>> {
+  const ones = await Promise.all(userIds.map(async (userId) => {
+    const { data, error } = await supabase.from("snapshots").select("created_at, one:artist_rankings(id:artist_id, name:artist_name, imageUrl:artist_image_url)" as "created_at")
+      .eq("user_id", userId).eq("time_range", "short_term").eq("one.rank", 1).order("created_at", { ascending: false }).limit(WEEK + 3); // one a day at the most
+    if (error) throw error;
+    const all = (data as unknown as { created_at: string; one: Omit<NumberOne, "at">[] }[]).flatMap(({ created_at, one }) => one.map((item) => ({ ...item, at: created_at })));
+    return all.length ? [[userId, { ...all[0], since: newNumberOne(all) }] as const] : [];
+  }));
+  return new Map(ones.flat());
+}
