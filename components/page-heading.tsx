@@ -26,7 +26,7 @@ export function PageHeading({ title, tabs, children }: { title: string; tabs?: R
   return (
     <header className="page-heading">
       {tabs && <div className="page-tabs">{tabs}</div>}
-      <h1 style={{ "--len": widthOf(title) } as CSSProperties}>{title}</h1>
+      <h1 style={{ "--len": widthOf(title), "--word": Math.max(...title.split(/\s+/).map(widthOf)) } as CSSProperties}>{title}</h1>
       {children && <div className="page-line">{children}</div>}
     </header>
   );
