@@ -30,6 +30,7 @@ import { PrivacySettings } from "./privacy-settings";
 import { PlaybackSettings } from "./playback-settings";
 import { getCurrentUser } from "@/lib/spotify/api";
 import { SpotifyAPIError } from "@/lib/spotify/errors";
+import { reconnectBefore } from "@/lib/spotify/connection-end";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -55,6 +56,13 @@ export default async function ProfilePage() {
     .select("*")
     .eq("user_id", user.id)
     .single();
+
+  const { data: connection } = await supabase
+    .from("spotify_connections")
+    .select("connected_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const connectionEnds = connection && !needsReconnect ? reconnectBefore(connection.connected_at) : null;
 
   // Get snapshot count
   const { count: snapshotCount } = await supabase
@@ -158,6 +166,14 @@ export default async function ProfilePage() {
                   ) : "Spotify is not answering"}
                 </Badge>
               </div>
+              {connectionEnds && (
+                <p className="mt-2 text-sm">
+                  Spotify ends every connection after six months.{" "}
+                  <a className="underline" href="/auth/callback?action=login">
+                    Connect again before {connectionEnds.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}
+                  </a>
+                </p>
+              )}
               <div className="mt-4 flex flex-wrap gap-4 text-sm">
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <Calendar className="h-4 w-4" />
@@ -391,7 +407,8 @@ export default async function ProfilePage() {
             <div className="flex-1">
               <h4 className="font-medium">Delete Data</h4>
               <p className="text-sm text-muted-foreground">
-                Delete all your saved lists. Spotify stays connected, so new lists are saved from your next visit on.
+                Delete all your saved lists. Spotify stays connected, so new lists are saved every morning, also when you do not
+                visit. To stop that, choose Disconnect Spotify.
               </p>
             </div>
             <DeleteDataDialog />
@@ -417,7 +434,7 @@ export default async function ProfilePage() {
             <div className="flex-1">
               <h4 className="font-medium">Sign Out</h4>
               <p className="text-sm text-muted-foreground">
-                Spotify stays connected, so your lists are still saved once a day.
+                Spotify stays connected, so new lists are still saved every morning.
               </p>
             </div>
             <form action="/auth/signout" method="post">

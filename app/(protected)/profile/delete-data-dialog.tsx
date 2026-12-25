@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { deleteUntilDone } from "@/lib/api/delete-until-done";
 import { Input } from "@/components/ui/input";
 import { Trash2, Loader2 } from "lucide-react";
 
@@ -27,14 +28,7 @@ export function DeleteDataDialog() {
 
     setIsDeleting(true);
     try {
-      const response = await fetch("/api/user/delete-data", {
-        method: "POST",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to delete data");
-      }
-
+      await deleteUntilDone("/api/user/delete-data");
       setIsOpen(false);
       router.refresh();
     } catch (error) {
@@ -59,8 +53,8 @@ export function DeleteDataDialog() {
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
             This deletes all your saved lists and cannot be undone. Spotify stays
-            connected, so new lists are saved from your next visit on. To stop that
-            too, choose Disconnect Spotify instead.
+            connected, so new lists are saved every morning, also when you do not
+            visit. To stop that too, choose Disconnect Spotify instead.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="py-4">
@@ -86,7 +80,7 @@ export function DeleteDataDialog() {
             {isDeleting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Deleting...
+                Deleting. A long history takes a minute.
               </>
             ) : (
               <>

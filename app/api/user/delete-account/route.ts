@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { authenticateUser, unauthorizedResponse, serverErrorResponse } from "@/lib/api/utils";
-import { endSession } from "@/lib/spotify/connection";
+import { deleteSavedLists, endSession, removeConnection } from "@/lib/spotify/connection";
 
+/** POST /api/user/delete-account - Delete saved lists for a few seconds; call again until done. The account goes last. */
 export async function POST() {
   try {
     const authResult = await authenticateUser();
@@ -11,15 +12,15 @@ export async function POST() {
 
     const { user, supabase } = authResult;
 
-    // Delete all user data from the database using the database function
-    const { error: dataError } = await supabase.rpc("delete_user_data", {
-      target_user_id: user.id,
-    });
-
-    if (dataError) {
-      console.error("Delete user data error:", dataError);
+    // First the key, so that nothing can be collected while the lists are being deleted. The lists go before the account,
+    // because deleting a long history in one command takes longer than the database allows.
+    const connection = await removeConnection(supabase, user.id);
+    const lists = connection.error ? { ...connection, done: false } : await deleteSavedLists(supabase, user.id);
+    if (lists.error) {
+      console.error("Delete user data error:", lists.error.code);
       return serverErrorResponse("Failed to delete user data");
     }
+    if (!lists.done) return NextResponse.json({ done: false });
 
     // Delete the user profile record
     const { error: profileError } = await supabase
@@ -46,7 +47,7 @@ export async function POST() {
     // Sign out the user
     await endSession(supabase);
 
-    return NextResponse.json({ success: true, message: "Account deleted successfully" });
+    return NextResponse.json({ done: true });
   } catch (error) {
     console.error("Delete account error:", error);
     return serverErrorResponse("Failed to delete account");

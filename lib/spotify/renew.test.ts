@@ -21,9 +21,9 @@ function spotify(...answers: Array<[number, object, Record<string, string>?]>) {
 function store(token: string | null) {
   const row = { token, revoked: false };
   const connection: ConnectionStore = {
-    read: async () => row.token,
-    replace: async (used, next) => { if (row.token === used) row.token = next; },
-    revoke: async (used) => { if (row.token === used) { row.token = null; row.revoked = true; } },
+    read: async () => (row.revoked ? null : row.token),
+    replace: async (used, next) => { if (row.token === used) { row.token = next; row.revoked = false; } },
+    revoke: async (used) => { if (row.token === used) row.revoked = true; },
   };
   return { row, connection };
 }
@@ -62,7 +62,7 @@ test("a new refresh token is saved, but never over one that somebody else saved"
   assert.equal(other.row.token, "theirs");
 });
 
-test("a refused refresh token is removed and the person must connect again", async () => {
+test("a refused refresh token ends the connection and the person must connect again", async () => {
   spotify([400, { error: "invalid_grant" }]);
   const { row, connection } = store("dead");
   await assert.rejects(renewKey(connection, credentials), problem("reconnect"));
@@ -74,9 +74,27 @@ test("a refresh token that another server replaced a moment ago is no reason to 
   const sent = spotify([400, { error: "invalid_grant" }], [200, { access_token: "D", expires_in: 3600 }]);
   const { row, connection } = store("used");
   const renewing = renewKey(connection, credentials);
-  setTimeout(() => { row.token = "replacement"; }, 50);
+  setTimeout(() => { row.token = "replacement"; }, 2000); // the other server can be slow to save
   assert.equal((await renewing).value, "D");
   assert.deepEqual(sent, ["used", "replacement"]);
+  assert.ok(!row.revoked);
+});
+
+test("a replacement that is saved after the connection was marked as ended brings it back", async () => {
+  // The slow server got its answer from Spotify, and the other one gave up before that was saved.
+  const { row, connection } = store("raced");
+  spotify([200, { access_token: "E", expires_in: 3600, refresh_token: "survivor" }]);
+  await renewKey({ ...connection, replace: async (used, next) => { await connection.revoke(used); await connection.replace(used, next); } }, credentials);
+  assert.deepEqual(row, { token: "survivor", revoked: false });
+  assert.equal((await renewKey(connection, credentials)).value, "E");
+});
+
+test("a token call that never answers is given up, and the connection stays", async () => {
+  let signal: AbortSignal | null | undefined;
+  globalThis.fetch = (async (_url: unknown, init: RequestInit) => { signal = init.signal; throw new DOMException("", "TimeoutError"); }) as typeof fetch;
+  const { row, connection } = store("stuck");
+  await assert.rejects(renewKey(connection, credentials), problem("down"));
+  assert.ok(signal instanceof AbortSignal);
   assert.ok(!row.revoked);
 });
 

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { authenticateUser, handleAPIError, serverErrorResponse, unauthorizedResponse } from "@/lib/api/utils";
 import { deleteSavedLists, endSession, removeConnection } from "@/lib/spotify/connection";
 
-/** POST /api/user/disconnect - Forget the Spotify key, then the saved lists, and sign out */
+/** POST /api/user/disconnect - Forget the Spotify key, then delete saved lists for a few seconds; call again until done. Signs out at the end */
 export async function POST() {
   try {
     const authResult = await authenticateUser();
@@ -22,8 +22,8 @@ export async function POST() {
       return serverErrorResponse("Spotify is disconnected, but your saved lists are not deleted yet. Please try again.");
     }
 
-    await endSession(supabase);
-    return NextResponse.json({ success: true });
+    if (lists.done) await endSession(supabase);
+    return NextResponse.json({ done: lists.done });
   } catch (error) {
     return handleAPIError(error);
   }

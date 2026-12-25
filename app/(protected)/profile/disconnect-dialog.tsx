@@ -12,6 +12,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { deleteUntilDone } from "@/lib/api/delete-until-done";
 
 export function DisconnectDialog() {
   const [isWorking, setIsWorking] = useState(false);
@@ -21,8 +22,7 @@ export function DisconnectDialog() {
     setIsWorking(true);
     setError(null);
     try {
-      const response = await fetch("/api/user/disconnect", { method: "POST" });
-      if (!response.ok) throw new Error((await response.json()).error);
+      await deleteUntilDone("/api/user/disconnect");
       // A full page load, so that nothing of the person's lists stays in memory.
       window.location.assign("/");
     } catch (caughtError) {
@@ -48,7 +48,7 @@ export function DisconnectDialog() {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <Button variant="destructive" onClick={handleDisconnect} disabled={isWorking}>
-            {isWorking ? "Disconnecting..." : "Disconnect and Delete"}
+            {isWorking ? "Disconnecting. A long history takes a minute." : "Disconnect and Delete"}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
