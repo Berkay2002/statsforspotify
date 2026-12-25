@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { authorizeStatsOwner, comparisonFriends, StatsAccessError, type StatsAccessStore, type StatsAccessProfile, type StatsFriendship } from "./access";
+import { authorizeStatsOwner, comparisonFriends, isUuid, StatsAccessError, type StatsAccessStore, type StatsAccessProfile, type StatsFriendship } from "./access";
 
 const viewerId = "11111111-1111-4111-8111-111111111111";
 const friendId = "22222222-2222-4222-8222-222222222222";
@@ -64,4 +64,9 @@ test("database failures remain errors rather than empty history or forbidden", a
   const failure = new Error("database unavailable");
   await assert.rejects(authorizeStatsOwner(viewerId, friendId, { getProfile: async () => { throw failure; }, getFriendships: async () => [] }), failure);
   await assert.rejects(comparisonFriends(viewerId, [friend], async () => { throw failure; }), failure);
+});
+
+test("text that would change a database filter is not a user id", () => {
+  assert.ok(isUuid(friendId));
+  for (const bad of [null, undefined, "", {}, [friendId], `${friendId}),and(status.eq.accepted`, ` ${friendId}`, `${friendId}\n`]) assert.equal(isUuid(bad), false);
 });

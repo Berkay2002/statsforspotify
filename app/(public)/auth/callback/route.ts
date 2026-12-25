@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { SPOTIFY_API_BASE } from "@/lib/spotify/config";
 import type { SpotifyUser } from "@/lib/spotify/types";
 import { getProfileAvatarUpdate } from "@/lib/spotify/profile-avatar";
+import { safeNextPath } from "@/lib/auth/next-path";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -26,9 +27,6 @@ export async function GET(request: Request) {
       redirectTo = `${origin}/auth/callback`;
     }
     
-    console.log("OAuth redirectTo:", redirectTo);
-    console.log("Request headers - Host:", request.headers.get("host"), "Forwarded:", forwardedHost);
-    
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "spotify",
       options: {
@@ -43,7 +41,6 @@ export async function GET(request: Request) {
     }
 
     if (data.url) {
-      console.log("Redirecting to:", data.url);
       return NextResponse.redirect(data.url);
     }
     
@@ -54,14 +51,6 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createClient();
     const { data: { session }, error } = await supabase.auth.exchangeCodeForSession(code);
-
-    // Debug: Log session structure to find refresh token
-    console.log('[Auth Callback] Session structure:', JSON.stringify({
-      hasSession: !!session,
-      provider_token: session?.provider_token?.substring(0, 20) + '...',
-      provider_refresh_token: session?.provider_refresh_token?.substring(0, 20) + '...',
-      keys: session ? Object.keys(session) : []
-    }, null, 2));
 
     if (error) {
       console.error("Auth exchange error:", error.message);
@@ -103,10 +92,6 @@ export async function GET(request: Request) {
             if (spotifyResponse.ok) {
               spotifyProfile = await spotifyResponse.json() as SpotifyUser;
               actualSpotifyUserId = spotifyProfile.id; // This is the REAL Spotify user ID
-              console.log('[Auth Callback] Full Spotify profile response:', JSON.stringify(spotifyProfile, null, 2));
-              console.log('[Auth Callback] Fetched Spotify user ID:', actualSpotifyUserId, '(length:', actualSpotifyUserId?.length, ')');
-              console.log('[Auth Callback] Spotify username from sub:', spotifyUsername);
-              console.log('[Auth Callback] Are they the same?', actualSpotifyUserId === spotifyUsername);
             } else {
               console.error('[Auth Callback] Failed to fetch Spotify profile:', spotifyResponse.status, spotifyResponse.statusText);
             }
@@ -140,8 +125,6 @@ export async function GET(request: Request) {
 
           if (profileUpdateError) {
             console.error('[Auth Callback] Failed to update user profile:', profileUpdateError.message);
-          } else {
-            console.log('[Auth Callback] Updated user profile - username:', spotifyUsername, 'user_id:', actualSpotifyUserId || 'not fetched');
           }
 
           // Store refresh token in spotify_connections table
@@ -165,17 +148,11 @@ export async function GET(request: Request) {
               );
 
             if (spotifyConnectionError) {
-              console.error(
-                '[Auth Callback] Failed to store refresh token in spotify_connections for user:',
-                user.id,
-                'error:',
-                spotifyConnectionError,
-              );
-            } else {
-              console.log('[Auth Callback] Stored refresh token in spotify_connections for user:', user.id);
+              // Only the code: the details of a database error can repeat the row, with the token in it.
+              console.error('[Auth Callback] Failed to store the Spotify connection:', spotifyConnectionError.code);
             }
           } else {
-            console.error('[Auth Callback] No refresh token found in session. Session data:', JSON.stringify(session, null, 2));
+            console.error('[Auth Callback] No refresh token found in session');
           }
         }
       }
@@ -187,7 +164,7 @@ export async function GET(request: Request) {
     // After successful profile sync, redirect to dashboard or next URL
     const forwardedHost = request.headers.get("x-forwarded-host");
     const isLocalEnv = process.env.NODE_ENV === "development";
-    const next = searchParams.get("next") || "/dashboard";
+    const next = safeNextPath(searchParams.get("next"));
 
     if (isLocalEnv) {
       return NextResponse.redirect(`${origin}${next}`);
