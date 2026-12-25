@@ -32,11 +32,14 @@ test("a peak too brief for a level and both its bends is not drawn, but is in th
   assert.ok(kept.some(({ rank }) => rank === 1));
 });
 
-test("today's rank is always there: in the band when its last level is there, else beside its end", () => {
+test("the band ends at today's rank, with its figure in it", () => {
   const last = (...ranks: number[]) => draw(daily(ranks)).ranks.at(-1)!;
   assert.deepEqual([last(...Array(200).fill(20), 21).text, last(...Array(200).fill(20), 21).beside], ["21", undefined]); // about the same
   assert.deepEqual([last(...Array(200).fill(20), ...Array(90).fill(3)).text, last(...Array(200).fill(20), ...Array(90).fill(3)).beside], ["3", undefined]);
-  assert.deepEqual([last(...Array(200).fill(20), 3).text, last(...Array(200).fill(20), 3).beside], ["3", true]);
+  const { band, ranks } = draw(daily([...Array(200).fill(20), 3])); // one calm climb at the end
+  assert.deepEqual(ranks.map(({ text, beside }) => text + (beside ? " beside" : "")), ["20", "3"]);
+  assert.equal((band[0].path.match(/C/g) ?? []).length, 2);
+  assert.equal(ranks[1].y, 150);
 });
 
 test("the history ends with the list on the page, also while today's is being saved", () => {
@@ -101,7 +104,8 @@ test("a rank that lasts until today is written once, today", () => {
 test("a stay without room for bends is level at the rank typical of it", () => {
   const shown = (points: Point[]) => { const { band, ranks } = draw(points); return [band.map(({ path }) => path.includes("C")), ranks.map(({ text, beside }) => text + (beside ? " beside" : ""))]; };
   assert.deepEqual(shown(daily([...Array(12).fill(47), ...Array(4).fill(3), ...Array(40).fill(40), ...Array(250).fill(null)])), [[false], ["40"]]);
-  assert.deepEqual(shown(daily([...Array(300).fill(null), ...Array(60).fill(40), ...Array(5).fill(3)])), [[false], ["40", "3 beside"]]);
+  assert.deepEqual(shown(daily([...Array(300).fill(null), ...Array(60).fill(40), ...Array(5).fill(3)])), [[false], ["3"]]); // today's height, also there
+  assert.deepEqual(shown(daily([...Array(300).fill(null), ...Array(12).fill(3)])), [[false], ["3 beside"]]);
 });
 
 test("a climb of three months is drawn, also in a long history that ends soon after", () => {
@@ -110,13 +114,6 @@ test("a climb of three months is drawn, also in a long history that ends soon af
   const points = [...weeks.slice(0, 33).flatMap((rank) => [rank, rank, rank]), ...weeks.slice(33), ...Array(14).fill(null)];
   const { band } = drawHistory(points.map((rank, i) => ({ at: new Date(Date.UTC(2025, 0, 1 + 5 * i)).toISOString(), rank })), 14, 82);
   assert.ok(Math.min(...[...band[0].path.matchAll(/C\S+ (\S+) /g)].map(([, y]) => Number(y))) < 150, band[0].path);
-});
-
-test("a figure beside the band stands by its end, also after a steep fall", () => {
-  const steps: [number, number][] = [[18, 36], [5, 25], [44, 13], [30, 12], [18, 13], [5, 16], [6, 24], [8, 40], [12, 43], [6, 46], [12, 48]];
-  const today = draw(daily(steps.flatMap(([days, rank]) => Array<number>(2 * days).fill(rank)))).ranks.at(-1)!;
-  assert.deepEqual([today.text, today.beside], ["48", true]);
-  assert.ok(today.x > 1000 - 1000 / 7, String(today.x));
 });
 
 test("a short absence closes only where its pieces and cuts have no room", () => {

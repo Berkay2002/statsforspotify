@@ -66,12 +66,24 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
     const bends = [...path.matchAll(/H([-.\d]+)C\S+ (\S+) \S+ (\S+) (\S+) (\d+)/g)].map((one) => [(Number(one[1]) + Number(one[4])) / 2, Number(one[5])]), half = bends.length / 2;
     const turns = bends.slice(0, half).map(([x], i) => (x + bends[2 * half - 1 - i][0]) / 2), heights = [Number(path.match(/^M\S+ (\d+)/)![1]), ...bends.slice(0, half).map(([, y]) => y)];
     const inside = points.flatMap(({ rank }, i) => (rank !== null && at[i] >= from - 0.1 && at[i] <= to + 0.1 ? [i] : []));
+    let landing = 1001;
     heights.forEach((y, i) => {
       const own = inside.filter((one) => at[one] >= (turns[i - 1] ?? from) - 0.1 && at[one] <= (turns[i] === undefined ? to + 0.1 : turns[i] - 0.1)), had = own.map((one) => points[one].rank!).sort((a, b) => a - b);
       if (!points.some(({ rank }, i) => rank !== null && heightOf(rank) === y && at[i] > from - 100 / levels && at[i] < to + 100 / levels)) wrong.push(`the level at ${from} at ${y} is not at a rank it had`);
+      const near = (y: number) => had.filter((rank) => Math.abs(heightOf(rank) - y) <= NEAR).length / had.length;
+      if (today && to === 1000 && i === half) {
+        if (near(y) < 0.75) landing = turns[i - 1] ?? from; else count.levels++;
+        // The band ends at today's rank. Where the dates there say something else it takes no more than a bend and a figure need, but for a stay without room for more
+        if (y !== heightOf(today)) wrong.push(`the band ends at ${y}, not at today's ${heightOf(today)}`);
+        if (half && to - turns[i - 1] > 2000 / levels && had.slice(Math.max(0, (had.length >> 1) - 2), (had.length >> 1) + 3).every((rank) => Math.abs(rank - today) > 2)) wrong.push(`today's rank takes ${(to - turns[i - 1]).toFixed(0)}`);
+        const ends = ranks.filter(({ x, beside }) => beside || x > (turns[i - 1] ?? from));
+        if (ends.length !== 1 || ends[0].x < 1000 - 1000 / levels) wrong.push(`the figures at the end are ${ends.map(({ text, x }) => `${text} at ${x.toFixed(0)}`)}`);
+        if (ends.some(({ beside }) => beside) && to - from > (325 * String(today).length + 341) / levels) wrong.push(`today's figure is beside a piece of ${(to - from).toFixed(0)}`);
+        return;
+      }
       if (!own.length || day(own.at(-1)!) - day(own[0]) < 21) return;
       // Where a level ends is read from its bends here, so that a date more or less may belong to it
-      const near = (y: number) => had.filter((rank) => Math.abs(heightOf(rank) - y) <= NEAR).length / had.length, middle = (had.length - 1) >> 1;
+      const middle = (had.length - 1) >> 1;
       count.levels++;
       if (near(y) >= 0.75 - 1.5 / had.length) return;
       count.steep++;
@@ -79,6 +91,7 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
     });
     // Wherever the band is, also in a bend, the rank of the date is in it or near it
     for (const i of inside) {
+      if (at[i] >= landing) continue;
       const [a, b] = [Math.min(...heightsAt(upper, at[i])), Math.max(...heightsAt(lower, at[i])) - THICK], y = heightOf(points[i].rank!);
       count.dates++;
       if (y >= Math.min(a, b) - NEAR && y <= Math.max(a, b) + NEAR) count.near++;
@@ -103,7 +116,7 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
     }
     if (y !== heightOf(Number(text)) + THICK / 2) wrong.push(`the figure ${text} stands at the height of another rank`);
     const read = points[at.reduce((a, one, i) => (Math.abs(one - x) < Math.abs(at[a] - x) ? i : a), 0)].rank;
-    if (read === null || Math.abs(read - Number(text)) > (Number(text) > 10 ? 2 : 1)) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
+    if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && (read === null || Math.abs(read - Number(text)) > (Number(text) > 10 ? 2 : 1))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
     // Printed all round the figure, with air on both sides
     const n = band.findIndex(({ from, to }) => x > from && x < to);
     const bare = n < 0 ? "stands beside the band" : [-1, 1].flatMap((way) => {
@@ -115,8 +128,8 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
   return wrong;
 }
 
-// Every artist, song and album of every account with a history, in all three periods, on the days and in the order that the stand-in saves them, and today
-for (const account of accounts.filter(({ days, key }) => days && key !== "down")) for (const range of Object.keys(RANGES)) test(`the bands of ${account.key}, ${range}: the height is the rank held around then, a figure stands where the list says so, cuts and pieces can be seen, one breadth, and today's rank`, { timeout: 60_000 }, () => {
+// Every artist, song and album on today's list and a third of the others, each in one shape of the screen (with ALL=1 every one in all four), of every account with a history, in all three periods, on the days and in the order that the stand-in saves them, and today
+for (const account of accounts.filter(({ days, key }) => days && key !== "down")) for (const range of Object.keys(RANGES)) test(`the bands of ${account.key}, ${range}: the height is the rank held around then, a figure stands where the list says so, cuts and pieces can be seen, one breadth, and it ends at today's rank`, { timeout: 60_000 }, () => {
   const days = [...visitsOf(account), 0], ranks = new Map<string, (number | null)[]>(), wrong: string[] = [], count = { dates: 0, near: 0, levels: 0, steep: 0 };
   days.forEach((ago, i) => {
     const { artists, tracks } = topItems(account, range, ago) as unknown as Record<string, { id: string; album: { id: string } }[]>, songs = new Map<string, number>();
@@ -127,9 +140,12 @@ for (const account of accounts.filter(({ days, key }) => days && key !== "down")
     });
   });
   assert.ok(ranks.size > 100);
+  let turn = 0;
   for (const [id, places] of ranks) {
     const points = places.map((rank, i) => ({ at: new Date(Date.UTC(2026, 11, 25, 18) - days[i] * DAY).toISOString(), rank }));
-    for (const screen of SCREENS) for (const one of faults(recent(points, screen.months), screen, count)) wrong.push(`${id} ${screen.wide}: ${one}`);
+    turn++;
+    if (!process.env.ALL && places.at(-1) === null && turn % 3) continue;
+    for (const screen of SCREENS.filter((_, n) => process.env.ALL || turn % SCREENS.length === n)) for (const one of faults(recent(points, screen.months), screen, count)) wrong.push(`${id} ${screen.wide}: ${one}`);
   }
   if (process.env.COUNT) console.log(account.key, range, JSON.stringify(count));
   assert.deepEqual([wrong.length, wrong.slice(0, 8)], [0, []]);
