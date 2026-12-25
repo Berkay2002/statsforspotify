@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BAND, bendOf, inkMoves } from "./moves";
+import { moveWord } from "./changes";
+import { inkMoves } from "./moves";
 
 const item = (id: string, rank: number, previousRank: number | null, movement: "up" | "down" | "same" | "new" | null) => ({ id, rank, previousRank, movement });
 
@@ -11,9 +12,6 @@ test("ink goes to the four largest moves, and who already has one keeps it", () 
   assert.equal(inkMoves([item("a", 1, null, null)]).size, 0);
 });
 
-test("a band goes the way of the move, steeper for a longer one, and stays in its row", () => {
-  const far = bendOf(item("a", 1, 50, "up")), near = bendOf(item("a", 7, 8, "up")), down = bendOf(item("a", 50, 1, "down")), still = bendOf(item("a", 3, 3, "same"));
-  assert.ok(far.from > near.from && near.from > near.to && near.to > far.to);
-  assert.ok(far.from + BAND <= 60 && far.to >= 0 && down.from >= 0 && down.to + BAND <= 60);
-  assert.equal(still.from, still.to);
+test("a row says how far it moved, and nothing where it stood still", () => {
+  assert.deepEqual([moveWord(3, 8, "up"), moveWord(8, 7, "down"), moveWord(4, null, "new"), moveWord(4, null, "back"), moveWord(4, 4, "same"), moveWord(4, null, null)], ["Up 5", "Down 1", "New", "Back", null, null]);
 });

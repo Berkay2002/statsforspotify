@@ -133,7 +133,7 @@ function Rest({ items, href }: { items: ListItem[]; href: (item: { id: string })
     <section className="page-part" aria-labelledby="rest-title">
       <h2 id="rest-title" className="page-subtitle">Number 11 and on</h2>
       {rows(items.slice(0, 10))}
-      {items.length > 10 && <MoreRows from={21} to={items.at(-1)!.rank}>{rows(items.slice(10))}</MoreRows>}
+      {items.length > 10 && <MoreRows label={`Show 21 to ${items.at(-1)!.rank}`}>{rows(items.slice(10))}</MoreRows>}
     </section>
   );
 }

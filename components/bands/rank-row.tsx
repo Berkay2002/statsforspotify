@@ -2,10 +2,8 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "./cover";
 import { Explicit } from "./band-picture";
-import { SpotifyIcon } from "@/components/spotify-logo";
 import { widthOf } from "@/lib/stats/bands";
-import { movementText, type Movement } from "@/lib/stats/changes";
-import { BAND, bendOf } from "@/lib/stats/moves";
+import { movementText, moveWord, type Movement } from "@/lib/stats/changes";
 
 export interface RankRowItem {
   id: string; name: string; by?: string | null; imageUrl: string | null; spotifyUrl: string; explicit?: boolean;
@@ -13,36 +11,30 @@ export interface RankRowItem {
 }
 
 /**
- * One place on a list: a large figure to count down by, the name, and its band, which starts with the old rank at that height
- * and ends today with the cover. The end leads to Spotify. `ink` is for the largest moves only. Goes in an <ol className="rank-rows">.
+ * One place on a list: the picture, which leads to Spotify, the figure, the name, and right after it "Up 3", only where something moved.
+ * `ink` is for the largest moves: their row is a band to the edge of the screen. Goes in an <ol className="rank-rows">.
  */
-export function RankRow({ item, href, ink, note, style }: { item: RankRowItem; href: string; ink?: number; note?: ReactNode; style?: CSSProperties }) {
-  const { rank, previousRank, movement, name, by } = item, { from, to } = bendOf(item);
-  const starts = movement === "new" || movement === "back", moved = movement && movement !== "same";
+export function RankRow({ item, href, ink, note }: { item: RankRowItem; href: string; ink?: number; note?: ReactNode }) {
+  const { rank, previousRank, movement, name, by } = item, move = moveWord(rank, previousRank, movement);
   return (
-    <li className={`rank-row ${moved && ink ? `ink-${ink}` : "unprinted"}`} value={rank} style={{ ...style, "--len": widthOf(name), "--from": from, "--to": to } as CSSProperties}>
-      <span className="rank-row-rank" aria-hidden>{rank}</span>
+    <li className={`rank-row${move && ink ? ` ink-${ink}` : ""}`} value={rank} style={{ "--len": widthOf(name), "--move": move ? widthOf(move) : 0 } as CSSProperties}>
+      <a className="rank-row-picture" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${name}`}><Cover src={item.imageUrl} eager={rank < 10} sizes="72px" /></a>
       <Link href={href} className="rank-row-text">
+        <span className="rank-row-rank" aria-hidden>{rank}</span>
         <span className="rank-row-name" dir="auto" translate="no">{name}</span>
-        {(by || note) && <span className="rank-row-by">{item.explicit && <Explicit />}<span>{by && <bdi>{by}</bdi>}{by && note && ", "}{note}</span></span>}
+        {move && <span className="rank-row-move" aria-hidden>{move}</span>}
+        {(by || note) && <span className="rank-row-by">{item.explicit && <Explicit />}<span>{by && <bdi>{by}</bdi>}{note && <span className="rank-row-note">{by && ", "}{note}</span>}</span></span>}
         {movement && <span className="sr-only">{movementText(rank, previousRank, movement)}</span>}
       </Link>
-      <span className="rank-row-band" aria-hidden>
-        {movement === "back" && <span className="rank-row-before" />}
-        {starts && <span className="rank-row-gap" />}
-        {movement && <span className="rank-row-was">{movement === "new" ? "New" : movement === "back" ? "Back" : movement === "same" ? `still ${rank}` : `was ${previousRank}`}</span>}
-        {!starts && <svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d={`M0 ${from}C50 ${from} 50 ${to} 100 ${to}V${to + BAND}C50 ${to + BAND} 50 ${from + BAND} 0 ${from + BAND}Z`} /></svg>}
-      </span>
-      <a className="rank-row-picture" href={item.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${name}`}><span className="rank-row-end"><SpotifyIcon /></span><Cover src={item.imageUrl} eager={rank < 8} sizes="72px" /></a>
     </li>
   );
 }
 
-/** The last line of a list that goes on: the next places open below it. */
-export function MoreRows({ from, to, children }: { from: number; to: number; children: ReactNode }) {
+/** The last line of a list that goes on: the rest opens below it. */
+export function MoreRows({ label, children }: { label: string; children: ReactNode }) {
   return (
     <details className="more-rows">
-      <summary><svg viewBox="0 0 24 24" aria-hidden><path d="M12 3V20M4 12.5L12 20.5L20 12.5" /></svg>Show {from} to {to}</summary>
+      <summary><svg viewBox="0 0 24 24" aria-hidden><path d="M12 3V20M4 12.5L12 20.5L20 12.5" /></svg>{label}</summary>
       {children}
     </details>
   );
