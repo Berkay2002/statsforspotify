@@ -23,13 +23,10 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(dayOf(t
  * Whoever the database keeps from the viewer has no lists here.
  */
 async function topTens(supabase: Client, userId: string, kind: Kind, range: TimeRange): Promise<SavedTen[]> {
-  // shortcut: one answer holds the newest 1000 lists, nearly three years of days. Ask for a second page when somebody gets there.
-  const { data, error } = await supabase.from("snapshots").select(`id, created_at, ten:${kind}_rankings(rank, id:${kind}_id)` as "created_at")
-    .eq("user_id", userId).eq("time_range", range).lte("ten.rank", TEN).order("rank", { referencedTable: "ten" })
-    .order("created_at", { ascending: false }).limit(1000);
-  if (error) throw error;
-  return (data as unknown as { id: string; created_at: string; ten: { id: string }[] }[]).filter(({ ten }) => ten.length) // a list is saved just before its places are
-    .map(({ id, created_at, ten }) => ({ id, at: created_at, ids: ten.map(({ id }) => id) })).reverse();
+  const lists = await everyPage((from, to) => supabase.from("snapshots").select(`id, created_at, ten:${kind}_rankings(id:${kind}_id)` as "id, created_at")
+    .eq("user_id", userId).eq("time_range", range).lte("ten.rank", TEN).order("rank", { referencedTable: "ten" }).order("created_at").range(from, to));
+  return (lists as { id: string; created_at: string; ten?: { id: string }[] }[]).filter(({ ten }) => ten!.length) // a list is saved just before its places are
+    .map(({ id, created_at, ten }) => ({ id, at: created_at, ids: ten!.map(({ id }) => id) }));
 }
 
 /** What the names are called: each is read once, from the newest list it stands on. */
@@ -136,14 +133,13 @@ export async function fetchProven(supabase: Client, leftId: string, rightId: str
   const items = [...new Map(some.map((item) => [item.id, item])).values()], people = [leftId, rightId];
   if (!items.length || leftId === rightId) return [];
   const [others, ...both] = await Promise.all([otherReleases(supabase, people, kind, items), ...people.map(async (userId) => {
-    const { data, error } = await supabase.from("snapshots").select(`id, created_at, places:${kind}_rankings(rank, id:${kind}_id)` as "id, created_at")
-      .eq("user_id", userId).eq("time_range", range).in(`places.${kind}_id`, items.map(({ id }) => id)).order("created_at", { ascending: false }).limit(1000);
-    if (error) throw error;
-    return (data as unknown as { id: string; created_at: string; places: { rank: number; id: string }[] }[]).reverse();
+    const lists = await everyPage((from, to) => supabase.from("snapshots").select(`id, created_at, places:${kind}_rankings(id:${kind}_id)` as "id, created_at")
+      .eq("user_id", userId).eq("time_range", range).in(`places.${kind}_id`, items.map(({ id }) => id)).order("created_at").range(from, to));
+    return lists as (typeof lists[number] & { places?: { id: string }[] })[];
   })]);
   return items.filter((item) => {
     const releases = others.filter((row) => isRelease(item, row));
-    const own = both.map((lists) => new Map(lists.flatMap(({ id, places }) => places.filter((one) => one.id === item.id).map(({ rank }) => [id, rank] as const))));
+    const own = both.map((lists) => new Map(lists.filter(({ places }) => places!.some((one) => one.id === item.id)).map(({ id }) => [id, 1]))); // which place it was does not matter here
     const [left, right] = both.map((lists, i): Point[] => {
       const { ranks } = ranksOf(lists.map(({ id }) => id), { own: own[i], others: releases }, [...own[1 - i].keys()].at(-1));
       return lists.map(({ id, created_at }) => ({ at: created_at, rank: ranks.get(id) ?? null }));
@@ -179,16 +175,11 @@ export function sameMonths(theirs: Point[], yours: Point[]): [Point[], Point[]] 
   return [cut(theirs), cut(yours)];
 }
 
-/** The first few on their list that have never stood on any list of yours, of any period. */
-export async function newToYou(supabase: Client, userId: string, kind: Kind, theirs: SavedItem[], most = 3): Promise<SavedItem[]> {
-  const found: SavedItem[] = [];
-  const high = theirs.filter(({ rank }) => rank <= 20), names = alone(kind, theirs);
-  for (let i = 0; i < high.length && found.length < most; i += TEN) {
-    const some = high.slice(i, i + TEN);
-    const seen = await onOlderList(supabase, userId, kind, names.filter(({ id }) => some.some((one) => one.id === id)));
-    found.push(...some.filter(({ id }) => !seen.has(id)));
-  }
-  return found.slice(0, most);
+/** The first few on their list that have never stood on any list of yours, of any period. What stands on your newest one (`yours`) needs no question. */
+export async function newToYou(supabase: Client, userId: string, kind: Kind, theirs: SavedItem[], yours: SavedItem[], most = 3): Promise<SavedItem[]> {
+  const some = new Map(theirs.filter(({ id, rank }) => rank <= 20 && !yours.some((one) => one.id === id)).map((item) => [item.id, item]));
+  const seen = await onOlderList(supabase, userId, kind, alone(kind, theirs).filter(({ id }) => some.has(id)));
+  return [...some.values()].filter(({ id }) => !seen.has(id)).slice(0, most);
 }
 
 export interface NumberOne { id: string; name: string; imageUrl: string | null; at: string }

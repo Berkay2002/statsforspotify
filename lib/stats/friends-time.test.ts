@@ -127,14 +127,14 @@ test("a release in their top ten is not yours when yours stands further down on 
 
 /** A database that answers with these lists for each person, and with these places of other releases. */
 const people = (lists: Record<string, { at: string; places: Record<string, number> }[]>, others: { user: string; list: string; id: string; rank: number }[] = []) => ({ from: (table: string) => {
-  let user = "", ids: string[] = [], where: Record<string, unknown> = {};
+  let user = "", ids: string[] = [], one: string | undefined, named = false;
   const query = {
-    select: () => query, order: () => query, limit: () => query, range: () => query, filter: () => query, not: () => query, match: (what: Record<string, unknown>) => { where = what; return query; },
+    select: () => query, order: () => query, limit: () => query, range: () => query, filter: () => query, not: () => query, or: (what: string) => { one = what.match(/track_id\.eq\."(\w+)"/)![1]; named = what.includes("track_name"); return query; },
     eq: (column: string, value: string) => { if (column === "user_id") user = value; return query; },
     in: (column: string, values: string[]) => { if (column.startsWith("places")) ids = values; return query; },
     then: (done: (answer: { data: unknown[]; error: null }) => void) => done({ error: null, data: table === "snapshots"
-      ? lists[user].map(({ at, places }) => ({ id: `${user} ${at}`, created_at: `${at}T05:00:00Z`, places: ids.filter((id) => id in places).map((id) => ({ id, rank: places[id] })) })).reverse()
-      : where.track_id || where.track_name ? lists[user].filter(({ places }) => (where.track_id ? String(where.track_id) in places : Object.keys(places).length)) : others.map((row) => ({ ...cry(row.id), ...row })) }),
+      ? lists[user].map(({ at, places }) => ({ id: `${user} ${at}`, created_at: `${at}T05:00:00Z`, places: ids.filter((id) => id in places).map((id) => ({ id })) }))
+      : one ? lists[user].filter(({ places }) => one! in places || (named && Object.keys(places).length)) : others.map((row) => ({ ...cry(row.id), ...row })) }),
   };
   return query;
 } }) as unknown as Parameters<typeof fetchProven>[0];
@@ -148,5 +148,5 @@ test("who had it first is known also when a friend has another release", async (
 
 test("of two releases on a friend's list the one you never had is new to you, also when the other stands far below it", async () => {
   const theirs = [cry("one"), cry("other")].map((item, i) => ({ ...item, by: "X", imageUrl: null, rank: 1 + 14 * i })), lists = { me: [{ at: "2026-01-01", places: { one: 3 } }] };
-  assert.deepEqual((await newToYou(people(lists), "me", "track", theirs)).map(({ id }) => id), ["other"]);
+  assert.deepEqual((await newToYou(people(lists), "me", "track", theirs, [])).map(({ id }) => id), ["other"]);
 });

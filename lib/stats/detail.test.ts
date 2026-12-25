@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fetchHistory } from "./detail";
+import { fetchHistories, fetchHistory } from "./detail";
 import { changesSince, fetchTimeline, ranksOf, underOneId, withIdsOf, type Known } from "./timeline";
 
 type Row = Record<string, unknown>;
@@ -11,7 +11,7 @@ function database(answers: Record<string, Row[][]>) {
     const query = {
       select: () => query, order: () => query, range: () => query, limit: () => query,
       eq: (column: string, value: unknown) => { rows = rows.filter((row) => !(column in row) || row[column] === value); return query; },
-      in: () => query, lt: () => query, match: () => query,
+      in: () => query, lt: () => query, or: () => query,
       filter: (column: string, _: "in", names: string) => { rows = rows.filter((row) => names.includes(`"${row[column]}"`)); return query; },
       not: (column: string, _: "in", ids: string) => { rows = rows.filter((row) => !ids.slice(1, -1).split(",").includes(String(row[column]))); return query; },
       then: (done: (answer: { data: Row[]; error: null }) => void) => done({ data: rows.map((row) => ({ ...row, list: row.snapshot_id, id: row.track_id ?? row.artist_id ?? row.id })), error: null }),
@@ -20,7 +20,7 @@ function database(answers: Record<string, Row[][]>) {
   };
   return { from } as unknown as Parameters<typeof fetchHistory>[0];
 }
-const lists = [{ id: "monday", created_at: "2026-12-24T06:00:00Z" }, { id: "tuesday", created_at: "2026-12-25T06:00:00Z" }];
+const lists = [{ id: "monday", created_at: "2026-12-24T06:00:00Z" }, { id: "tuesday", created_at: new Date().toISOString() }]; // Tuesday's is being saved right now
 const monday = { snapshot_id: "monday", artist_id: "a", rank: 1 };
 const ranks = async (later: Row[]) => (await fetchHistory(database({ snapshots: [lists], artist_rankings: [[monday], [monday, ...later]] }), "me", "artist", "a", "short_term", Promise.resolve(null))).points.map(({ rank }) => rank);
 
@@ -59,6 +59,16 @@ test("a song that Spotify gave the id of another release never left the list", a
 test("the id counts before the name: another name or artist on another day is still the same", async () => {
   assert.deepEqual(await history("a", [song("monday", "a", 7, "Cry - Remastered"), song("tuesday", "a", 5)]), [7, 5]);
   assert.deepEqual(await history("a", [song("monday", "a", 3, "Soundtrack", "y"), song("tuesday", "a", 7, "Soundtrack")]), [3, 7]);
+});
+
+test("the periods that nobody looks at say whether it was ever on them, also as another release", async () => {
+  const saved = [{ ...song("monday", "new", 4), of: { time_range: "short_term" }, user: "me" }, { ...song("tuesday", "old", 3), of: { time_range: "long_term" }, user: "me" }];
+  const read = async (first: Row[]) => {
+    // First the three periods ask for the id itself, then for other releases, and only a period with those asks for more
+    const tables = database({ snapshots: [lists], track_rankings: [first, [], [], saved, []] }), known = Promise.resolve({ id: "new", name: "Cry", artistId: "x" });
+    return (await fetchHistories(tables, "me", "track", "new", known, () => known, "short_term")).map(({ range, on, points }) => [range, on, points.length > 0]);
+  };
+  assert.deepEqual(await read([saved[0]]), [["short_term", true, true], ["medium_term", false, false], ["long_term", true, true]]);
 });
 
 test("two of one name on one list are two", async () => {

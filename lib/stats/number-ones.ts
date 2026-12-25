@@ -3,7 +3,7 @@ import type { Database } from "@/lib/supabase/types";
 import type { TimeRange } from "@/lib/spotify/types";
 import { day } from "./bands";
 import type { StatsItemType } from "./navigation";
-import { fetchPlaces, isRelease, type Known } from "./timeline";
+import { everyPage, fetchPlaces, isRelease, type Known } from "./timeline";
 
 /** The artist, song or album at the top of one list, and which one when it is saved. */
 export interface FirstPlace extends Known { name: string; at: string; list?: string }
@@ -106,11 +106,8 @@ export function labelsOf(parts: Part[], width: (part: Part) => number, edge: num
 
 /** Who was number one on every saved list, oldest first. */
 export async function fetchNumberOnes(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, timeRange: TimeRange): Promise<FirstPlace[]> {
-  // shortcut: one answer holds 1000 rows, so a reign older than that starts too late; read more pages after about three years of daily lists
-  const { data, error } = await supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, at:created_at, list:snapshot_id${type === "artist" ? "" : ", artistId:artist_id"}, snapshots!inner(time_range)` as "*")
-    .eq("user_id", userId).eq("rank", 1).eq("snapshots.time_range" as "id", timeRange).order("created_at", { ascending: false }).limit(1000);
-  if (error) throw error;
-  return (data as unknown as FirstPlace[]).toReversed();
+  return await everyPage((from, to) => supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, at:created_at, ${type === "artist" ? "" : "list:snapshot_id, artistId:artist_id, "}snapshots!inner()` as "*")
+    .eq("user_id", userId).eq("rank", 1).eq("snapshots.time_range" as "id", timeRange).order("created_at").order("id").range(from, to)) as unknown as FirstPlace[];
 }
 
 /** One stay for a song or album that got another id in the middle of it: whoever is at the top has the newest id whose own page says number one there. Nothing is asked where no name has two ids. */

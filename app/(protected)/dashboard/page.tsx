@@ -14,7 +14,7 @@ import { movementParts } from "@/lib/stats/changes";
 import { withToday } from "@/lib/stats/history";
 import { fetchChangedList, fetchLastSaved, type ChangedList, type ListItem } from "@/lib/stats/lists";
 import { statsDetailHref } from "@/lib/stats/navigation";
-import { alone, fetchTimeline, type Timeline } from "@/lib/stats/timeline";
+import { alone, fetchTimeline, type Known, type Timeline } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 
 type Kind = "artist" | "track";
@@ -28,7 +28,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
 
-  const answer = await fetchChangedList(kind, range).catch((error: unknown) => {
+  const timelineOf = (names: Known[]) => fetchTimeline(supabase, user.id, kind, range, names).catch((error: unknown) => {
+    console.error("[dashboard] Could not get the saved lists:", error);
+    return { dates: [], items: [] } satisfies Timeline;
+  });
+  let reading: Promise<Timeline> | null = null;
+  const answer = await fetchChangedList(kind, range, (names) => { reading = timelineOf(names); }).catch((error: unknown) => {
     if (error instanceof SpotifyAPIError && error.problem === "reconnect") redirect("/?error=session_ended");
     console.error("[dashboard] Could not get the list:", error);
     return SPOTIFY_MESSAGES[error instanceof SpotifyAPIError ? error.problem : "other"];
@@ -42,11 +47,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const shown = list?.items.length ? picture(list, href, today) : null;
   // Whoever has a row today can be followed
   const rankOf = new Map(shown?.items.filter(({ places }) => places.at(-1) !== undefined).map(({ id, places }) => [id, places.at(-1) ?? null]));
-  const names = list ? [...alone(kind, list.items), ...list.left].filter(({ id }) => rankOf.has(id)) : [];
-  const timeline = await fetchTimeline(supabase, user.id, kind, range, names).catch((error: unknown) => {
-    console.error("[dashboard] Could not get the saved lists:", error);
-    return { dates: [], items: [] } satisfies Timeline;
-  });
+  const timeline: Timeline = await (saved ? timelineOf(alone(kind, saved.items).filter(({ id }) => rankOf.has(id))) : reading) ?? { dates: [], items: [] };
   const histories = Object.fromEntries(timeline.items.map(({ id, ranks }) => {
     const points = timeline.dates.map((at, i) => ({ at, rank: ranks[i] }));
     return [id, saved ? points : withToday(points, rankOf.get(id)!)];

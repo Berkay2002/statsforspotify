@@ -2,11 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/server";
 import { getTopArtists, getTopTracks, getTopAlbums } from "@/lib/spotify/api";
-import { fetchComparisonSnapshots } from "@/lib/spotify/helpers";
 import type { TimeRange } from "@/lib/spotify/types";
 import type { Movement } from "./changes";
 import type { StatsItemType } from "./navigation";
-import { changesSince } from "./timeline";
+import { alone, changesSince, listBefore, type Known } from "./timeline";
 
 export interface ListItem {
   id: string;
@@ -35,14 +34,22 @@ export interface ChangedList {
 
 const link = (type: StatsItemType, id: string) => `https://open.spotify.com/${type}/${id}`;
 
-/** The signed-in user's list right now, and what has changed on it since last time: see since.ts. */
-export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange): Promise<ChangedList> {
-  const now = type === "artist" ? await getTopArtists(timeRange) : type === "track" ? await getTopTracks(timeRange) : await getTopAlbums(timeRange);
+/**
+ * The signed-in user's list right now, and what has changed on it since last time: see since.ts.
+ * `meanwhile` gets the names that the picture of the top ten draws, today's and then those who were in it, as soon as they are known.
+ */
+export async function fetchChangedList(type: StatsItemType, timeRange: TimeRange, meanwhile?: (drawn: Known[]) => void): Promise<ChangedList> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const compared = user ? (await fetchComparisonSnapshots(supabase, user.id))[timeRange] : undefined;
+  const [now, compared] = await Promise.all([
+    type === "artist" ? getTopArtists(timeRange) : type === "track" ? getTopTracks(timeRange) : getTopAlbums(timeRange),
+    user && listBefore(supabase, user.id, timeRange),
+  ]);
 
-  const { before, items } = await changesSince(supabase, user?.id ?? "", type, timeRange, now as (typeof now)[number][], compared);
+  const { before, items } = await changesSince(supabase, user?.id ?? "", type, timeRange, now as (typeof now)[number][], compared, undefined, meanwhile && ((before) => {
+    const ten = new Set([...now, ...before].filter(({ rank }) => rank <= 10).map(({ id }) => id));
+    meanwhile([...alone(type, now), ...before.filter(({ id }) => !now.some((item) => item.id === id))].filter(({ id }) => ten.has(id)));
+  }));
 
   const present = new Set(now.map((item) => item.id));
   return {
