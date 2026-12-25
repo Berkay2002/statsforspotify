@@ -345,7 +345,7 @@ const flows = {
     policy("user_id");
     await page.reload();
     await choosePublic();
-    await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Sav(e Changes|ing)/ })).toHaveCount(0);
     assert.equal(visibility(), "public");
 
     assert(lists("tomas") > 0);

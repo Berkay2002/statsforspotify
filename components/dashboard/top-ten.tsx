@@ -1,0 +1,24 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { BandPicture, type BandDate, type BandItem } from "@/components/bands/band-picture";
+import { RankHistory } from "@/components/bands/rank-history";
+import type { Point } from "@/lib/stats/history";
+
+/** The top ten, and below it everything saved about the one that is followed. Pressing another band follows that one instead, and the name leads to its own page. */
+export function TopTen({ dates, items, main, histories, credit }: { dates: BandDate[]; items: BandItem[]; main?: string; histories: Record<string, Point[]>; credit: ReactNode }) {
+  const [followed, setFollowed] = useState(main);
+  const one = items.find(({ id }) => id === followed), points = histories[followed ?? ""] ?? [];
+  return (
+    <>
+      <div className="since">{credit}<BandPicture eager dates={dates} items={items} followed={followed} onFollow={setFollowed} /></div>
+      {one?.href && (
+        <section className="page-part" aria-labelledby="follow-title">
+          <h2 id="follow-title" className="page-subtitle" dir="auto"><Link href={one.href} className="title-link">{one.name}</Link></h2>
+          {points.length > 1 && <RankHistory key={one.id} name={one.name} points={points} />}
+        </section>
+      )}
+    </>
+  );
+}

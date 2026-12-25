@@ -3,6 +3,11 @@ import { day } from "./bands";
 /** One saved list: the rank on it, or null when the artist, song or album was not on it. */
 export interface Point { at: string; rank: number | null }
 
+/** The saved lists and then today's, which is on Spotify before we have saved it. A list saved today gives way: it may be half saved, or older than the one on the page. */
+export function withToday(saved: Point[], rank: number | null, now = new Date().toISOString()): Point[] {
+  return [...saved.filter(({ at }) => at.slice(0, 10) < now.slice(0, 10)), { at: now, rank }];
+}
+
 /** Everything here is in a picture of 1000 by 1000. */
 export interface HistoryPicture {
   /** The printed pieces. Between two pieces it was off the list. */
@@ -37,6 +42,7 @@ export function monthsOf(points: Point[], gap: number): { x: number; text: strin
  * One band through all saved lists, oldest first: time runs evenly from left to right, and the rank is the height.
  * It stands level about `levels` times, each on a rank it really had then, so thousands of points are no more to draw than ten.
  * The first, the best and the latest rank are always among them, and an absence is always a cut.
+ * When two of those three fall on one level, it becomes two, and its neighbours give them room.
  */
 export function drawHistory(points: Point[], levels: number): HistoryPicture {
   const time = points.map(({ at }) => Date.parse(at)), length = Math.max(1, time.at(-1)! - time[0]);
@@ -50,10 +56,12 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
   points.forEach(({ rank }, i) => { if (rank !== null) { if (i && points[i - 1].rank !== null) runs.at(-1)!.push(i); else runs.push([i]); } });
   const gaps = time.slice(1).map((t, i) => t - time[i]).sort((a, b) => a - b), long = Math.max(21 * DAY, 3 * (gaps[gaps.length >> 1] ?? 0));
 
+  const peak = points.findIndex(({ rank }) => rank === best);
+
   const picture: HistoryPicture = { band: "", guessed: "", ranks: [], at, kept: [] };
   for (const run of runs) {
     // Points that share a level, with where it starts and ends
-    const parts: { from: number; to: number; of: number[] }[] = [];
+    let parts: { from: number; to: number; of: number[]; show?: number }[] = [];
     for (const i of run) {
       const part = parts.at(-1);
       if (part && Math.floor(at[part.of[0]] / wide) === Math.min(levels - 1, Math.floor(at[i] / wide))) part.of.push(i); else parts.push({ from: 0, to: 0, of: [i] });
@@ -70,9 +78,23 @@ export function drawHistory(points: Point[], levels: number): HistoryPicture {
       parts.splice(n, 1);
     }
 
+    parts = parts.flatMap((part) => {
+      const show = [0, peak, last].filter((i, n, all) => part.of.includes(i) && points[i].rank !== points[all[n - 1]]?.rank);
+      if (show.length < 2) return [{ ...part, show: show[0] }];
+      const each = (part.to - part.from) / show.length;
+      return show.map((i, n) => ({
+        from: part.from + n * each, to: part.from + (n + 1) * each, show: i,
+        of: part.of.filter((j) => (!n || j > (show[n - 1] + i) / 2) && (n === show.length - 1 || j <= (i + show[n + 1]) / 2)),
+      }));
+    });
+    // Room for a figure on each: first the ones from the left push, then the ones from the right
+    const room = Math.min(wide * 0.75, (parts.at(-1)!.to - parts[0].from) / parts.length);
+    for (let n = 0; n < parts.length - 1; n++) parts[n].to = parts[n + 1].from = Math.max(parts[n].to, parts[n].from + room);
+    for (let n = parts.length - 1; n > 0; n--) parts[n].from = parts[n - 1].to = Math.min(parts[n].from, parts[n].to - room);
+
     const levelled = parts.map((part) => {
       const ranks = part.of.map((i) => points[i].rank!), middle = part.of[part.of.length >> 1];
-      const rank = part.of.at(-1) === last ? points[last].rank! : ranks.includes(best) ? best : part.of[0] === 0 ? points[0].rank! : ranks.toSorted((a, b) => a - b)[ranks.length >> 1];
+      const rank = part.show !== undefined ? points[part.show].rank! : ranks.includes(best) ? best : ranks.toSorted((a, b) => a - b)[ranks.length >> 1];
       const point = part.of.filter((i) => points[i].rank === rank).reduce((a, b) => (Math.abs(b - middle) < Math.abs(a - middle) ? b : a));
       return { ...part, rank, y: round(top(rank)), point };
     });
