@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="public/icon.svg" alt="Stats for Spotify" width="120">
+<img src="public/icon.svg" alt="Upstage" width="120">
 
-# Stats for Spotify
+# Upstage
 
 **See how your top artists move.**
 
@@ -21,7 +21,7 @@ It saves your Spotify top lists every day, and shows who climbed, who fell and w
 
 ---
 
-Spotify only has your top lists as they are now. **Stats for Spotify** saves them once a day, so that you can see them change: every artist is a band that climbs, falls and crosses the others. The first list is there when you sign in, and the movement shows from the next day on.
+Spotify only has your top lists as they are now. **Upstage** saves them once a day, so that you can see them change: every artist is a band that climbs, falls and crosses the others. The first list is there when you sign in, and the movement shows from the next day on.
 
 Sign-in is by invitation for now, because Spotify lets a personal app have five users besides its owner. You can run your own copy, as described below.
 
