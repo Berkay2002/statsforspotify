@@ -17,6 +17,12 @@
 .user-button { display: flex; align-items: center; gap: 0.625rem; min-width: 44px; min-height: 2.75rem; align-self: center; font-weight: 500; user-select: none; -webkit-user-select: none; }
 .user-button > span:first-child { max-width: 10rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 1199.9px) { .top-bar { column-gap: 0.5rem; } .nav-link { padding-inline: 0.5rem; } .nav-link::before { inset-inline: 0.5rem; } .user-button { justify-content: flex-end; } .user-button > span:first-child { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
+/* The public pages' menu on a phone, under the bar at the right. A browser without popovers has the links in the footer. */
+#public-menu { inset: var(--bar) 0 auto auto; margin: 0; }
+.public-menu { display: flex; margin-right: -0.5rem; }
+.top-bar:has(.public-menu) .theme-switch { margin-right: 0; }
+@media (max-width: 359.9px) { .top-bar .nav-link svg { display: none; } }
+@supports not selector(:popover-open) { .public-menu { display: none; } }
 /* A low screen, such as a phone on its side: the bar keeps to one row, and its links scroll sideways */
 @media (max-height: 480px) { .top-bar, .top-bar > :not(.brand, .user-button) { flex-wrap: nowrap !important; min-width: 0; overflow-x: auto; scrollbar-width: none; } .top-bar .nav-link, .top-bar .theme-switch, .user-button { flex: none; } }
 

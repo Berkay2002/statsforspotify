@@ -33,16 +33,16 @@ type Inks = ReturnType<typeof inkOf>;
 export type Widths = [phone: number, tablet: number, computer: number];
 const KEEP = [[0.6, 0.8], [0.7, 0.85], [0.75, 0.9]];
 
-/** The bands themselves. 1000 units are one date. With `down` the same drawing is turned over its diagonal: time runs down, and number 1 is at the left. On a `floor` of whole lanes only the printed bands are drawn. */
-export function BandShapes({ inks, laneOf, dates, down, floor, widths, lane }: { inks: Inks; laneOf: Rows["laneOf"]; dates: number; down?: boolean; floor?: Lane[]; widths: Widths; lane: number }) {
-  const [plain, printed, main] = inks.layers, turned = down ? "matrix(0 1 1 0 0 0)" : undefined;
+/** The bands themselves. 1000 units are one date. On a `floor` of whole lanes only the printed bands are drawn. */
+export function BandShapes({ inks, laneOf, dates, floor, widths, lane }: { inks: Inks; laneOf: Rows["laneOf"]; dates: number; floor?: Lane[]; widths: Widths; lane: number }) {
+  const [plain, printed, main] = inks.layers;
   return (
-    <svg className="pan-bands" viewBox={down ? `0 0 1000 ${dates * 1000}` : `0 0 ${dates * 1000} 1000`} preserveAspectRatio="none" aria-hidden>
-      <g transform={turned}>
+    <svg className="pan-bands" viewBox={`0 0 ${dates * 1000} 1000`} preserveAspectRatio="none" aria-hidden>
+      <g>
         {floor ? floor.map((row) => <path key={row.top} className="unprinted" d={bandPath([row, row])} />) : plain.map((item) => <path key={item.id} className="unprinted" d={bandPath(laneOf(item))} />)}
       </g>
       {widths.map((wide, i) => (
-        <g key={i} className={`bends-${i}`} transform={turned}>
+        <g key={i} className={`bends-${i}`}>
           {[...printed, ...main].map((item) => <path key={item.id} className={inks.ink(item)} d={bandPath(laneOf(item), { aspect: 1 / lane / wide, keep: KEEP[i][item === main[0] ? 1 : 0] })} />)}
         </g>
       ))}
@@ -51,7 +51,7 @@ export function BandShapes({ inks, laneOf, dates, down, floor, widths, lane }: {
 }
 
 /** Who has which lane on each date, undefined where someone has none. One that has not moved has no ink to stand out with, and is broader still. */
-export function lanesOf(items: BandItem[], inks: Inks, dates: number, depth: number) {
+function lanesOf(items: BandItem[], inks: Inks, dates: number, depth: number) {
   const { at, below } = rowsOf(items, dates, depth, inks.main?.id), still = !!inks.main && !inks.layers[2].length;
   const lanesAt = below.map((count, date) => lanes(depth, inks.main && at.get(inks.main.id)![date], still ? BROAD_STILL : undefined, count));
   return { still, below: Math.max(...below), lane: Math.min(...lanesAt.flatMap((all) => all.slice(0, depth).map(({ height }) => height))), laneOf: ({ id }: BandItem) => at.get(id)!.map((row, date) => (row === undefined ? undefined : lanesAt[date][row])), rowOf: ({ id }: BandItem) => at.get(id)! };

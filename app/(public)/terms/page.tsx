@@ -79,7 +79,7 @@ export default function TermsPage() {
             <section className="mt-8">
               <h2 className="text-2xl font-semibold">5. Data and Privacy</h2>
               <p className="mt-4 text-muted-foreground">
-                Your use of the Service is also governed by our <Link href="/privacy" className="text-foreground hover:underline">Privacy Policy</Link>. By using the Service, you consent to our collection and use of data as described in the Privacy Policy.
+                Your use of the Service is also governed by our <Link href="/privacy" className="text-link">Privacy Policy</Link>. By using the Service, you consent to our collection and use of data as described in the Privacy Policy.
               </p>
             </section>
 

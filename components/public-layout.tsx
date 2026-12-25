@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Footer } from "@/components/footer";
 import { Mark } from "@/components/mark";
-import { PublicLinks } from "@/components/public-links";
+import { PublicLinks, PublicMenu } from "@/components/public-links";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { APP_NAME } from "@/lib/constants";
 
@@ -28,6 +28,7 @@ export function PublicLayout({ children, showBackButton = false, backHref = "/" 
           )}
           <PublicLinks />
           <ThemeSwitch />
+          <PublicMenu />
         </div>
       </header>
       <main id="main" className="flex-1">{children}</main>

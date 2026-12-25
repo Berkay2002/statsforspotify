@@ -62,8 +62,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` its bands can be pressed; it draws calmly by itself, and `WholePicture` never does; then and now `since-view.tsx` |
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
 | The start page's picture | `ExamplePicture` in `components/bands/example-picture.tsx`, its measures in `app/(public)/start.css` |
-| The same picture with time running down the page, a stop for each date | `BandsDown` in `components/bands/bands-down.tsx` |
-| Ink that follows the scroll up to a straight edge | `Printed` in `components/bands/printed.tsx`, round any picture nobody has to press |
+| The start page below its first screen | `app/(public)/below.tsx` and `below.css`, by themselves so that they can be replaced |
 | One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
 | Ranked row below the top ten | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">` |
 | Cover | `components/bands/cover.tsx` |

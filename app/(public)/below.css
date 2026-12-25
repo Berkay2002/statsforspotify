@@ -1,0 +1,50 @@
+/* The start page below its first screen. Only below.tsx uses it. */
+.below-title { font: 400 min(6rem, max(2.25rem, 4.7cqw))/1 var(--font-poster); }
+#artists, #friends { scroll-margin-top: var(--bar); }
+
+/* Your artists: the photograph is a square of half the width. On a phone the heading and number 1 stand beside it, on a computer the whole list, down to the same line */
+.yours { container-type: inline-size; }
+.yours-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; }
+.yours-grid > .cover { grid-row: 1 / 3; width: 100%; height: auto; border-radius: 0; }
+.yours .below-title { padding: 1rem 0 0.875rem var(--inner); }
+.yours { --inner: max(0.75rem, 1.75cqw); }
+.yours ol { display: contents; }
+.yours-first { display: flex; flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.5rem 0.25rem 0.5rem var(--inner); background: var(--surface); font: 400 max(2rem, 8.6cqw)/1 var(--font-poster); }
+.yours-row { --side: max(3rem, 11.5cqw); grid-column: 1 / 3; display: flex; align-items: center; min-height: var(--side); border-top: 2px solid var(--background); background: var(--ink); color: var(--on-ink); font: 400 max(1.5rem, 6.4cqw)/1 var(--font-poster); }
+.yours-row .cover { align-self: flex-start; border-radius: 0; }
+.yours-row .yours-rank { flex: none; width: 1.75em; padding-left: 0.6em; }
+.yours-row:last-child { display: none; }
+.yours-first .yours-rank { font-size: 1.7em; line-height: 0.9; }
+@container (min-width: 62rem) {
+  .yours-grid { grid-template-rows: 1.25fr 1.35fr repeat(6, 1fr); height: 50cqw; }
+  .yours-grid > .cover { grid-row: 1 / 9; }
+  .yours .below-title { align-self: center; padding-block: 0; }
+  .yours-first { flex-direction: row; justify-content: flex-start; align-items: center; gap: 0; padding-block: 0; font-size: min(6.5rem, 5cqw); }
+  .yours-first .yours-rank { width: 1.15em; font-size: inherit; }
+  .yours-row { --side: calc(50cqw * 1 / 8.6 - 2px); grid-column: 2; min-height: 0; font-size: min(4.5rem, 3.6cqw); }
+  .yours-row .cover { align-self: center; }
+  .yours-row:last-child { display: flex; }
+}
+
+/* Text twice as large on a phone: the heading stands over the photograph */
+@container (max-width: 15rem) {
+  .yours-grid > .cover { grid-row: 2; }
+  .yours .below-title { grid-column: 1 / 3; grid-row: 1; padding-left: var(--gutter); }
+  .yours-first { font-size: 11cqw; }
+  .yours-row { font-size: 10cqw; }
+}
+
+/* You and a friend: the bands run from edge to edge and cross between 36.8 and 59.7 % of the width */
+.versus { container-type: inline-size; overflow: clip; }
+.versus > .below-title { padding: 1.5rem var(--gutter) 1.25rem; }
+.versus-picture { --row: max(2.75rem, 6cqw); --head: max(2.25rem, 4.6cqw); position: relative; display: grid; grid-template-columns: 64cqw 1fr; }
+.versus-bands { --date-row: var(--head); --tall: calc(6 * var(--row)); position: absolute; top: 0; left: -26.8cqw; width: 127.2cqw; height: 100%; }
+.versus-side { position: relative; }
+.versus-side:not(:last-child) li { width: 38cqw; }
+.versus h3 { height: var(--head); padding-left: var(--gutter); font: 400 max(1.375rem, 3cqw)/1.1 var(--font-poster); }
+.versus-side + .versus-side > h3, .versus-side + .versus-side li { padding-left: 0; }
+/* On a phone the longest name just fits on one line; with text twice as large it takes two */
+.versus li { display: flex; align-items: center; height: var(--row); padding-left: var(--gutter); color: var(--on-ink); font: 400 max(min(1.375rem, 4.45cqw), 3cqw)/1.1 var(--font-poster); }
+@container (max-width: 15rem) { .versus li { font-size: 5.6cqw; } }
+.versus li > span:first-child { flex: none; width: max(1.375rem, 5cqw); }
+@media (forced-colors: active) { .versus-bands { display: none; } }

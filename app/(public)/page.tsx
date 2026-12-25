@@ -1,5 +1,6 @@
 import "./start.css";
 import type { CSSProperties } from "react";
+import { Below } from "./below";
 import { ExamplePicture } from "@/components/bands/example-picture";
 import { CONNECT, PublicLayout } from "@/components/public-layout";
 import { Notice } from "@/components/ui/notice";
@@ -20,6 +21,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
         <ExamplePicture />
       </section>
+      <Below />
       <p className="once">By connecting you agree to the <a href="/terms" className="text-link">Terms</a> and the <a href="/privacy" className="text-link">Privacy policy</a>. The artists shown here are made up.</p>
     </PublicLayout>
   );

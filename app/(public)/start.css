@@ -54,4 +54,4 @@
 }
 
 /* The top of the footer: what has to be said once */
-.once { padding: 4rem var(--gutter) 0; margin-bottom: -1.5rem; line-height: 1.5; }
+.once { padding: 1.25rem var(--gutter) 0; margin-bottom: -1.5rem; line-height: 1.5; }
