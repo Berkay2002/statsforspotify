@@ -9,8 +9,3 @@ export function EmptyBands({ children, action }: { children?: ReactNode; action?
 export function LoadingBands({ lanes = 10 }: { lanes?: number }) {
   return <div role="status" aria-label="Loading" aria-busy="true" className="empty-bands loading-bands">{Array.from({ length: lanes }, (_, i) => <span key={i} />)}</div>;
 }
-
-/** Beside what stands there while a page is being fetched: without JavaScript the page itself can never take that place. */
-export function NeedsJavaScript() {
-  return <noscript><style>{"[aria-busy=true]{display:none}"}</style><p className="page-note">This page needs JavaScript. <a href="/dashboard" className="text-link">Your overview</a> opens without it.</p></noscript>;
-}

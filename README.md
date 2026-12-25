@@ -36,6 +36,7 @@ Sign-in is by invitation for now, because Spotify lets a personal app have five 
 
 ### Friends
 - **Ask and accept** to become friends and see each other's lists
+- **Any day**: both your lists as they were, who had an artist first, and all of you beside each other
 - **Your choice of who sees yours**: everyone, friends only or nobody
 
 ### Music

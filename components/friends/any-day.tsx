@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { TabLinks, type TabLink } from "@/components/page-heading";
 import type { TimeRange } from "@/lib/spotify/types";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
@@ -136,8 +138,8 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
       })}
     </ol>
   );
-  const date = (at: string | null) => index === today && at && !isNow(at) && <span>, {when(at)}</span>;
-  const head = (whose: string, at: string | null) => <p><span>{whose}</span>{date(at)}</p>;
+  const date = (at: string | null) => index === today && at && !isNow(at) && <span className="two-date">{when(at)}</span>;
+  const head = (whose: string, at: string | null) => <p className="two-whose"><span>{whose}</span>{date(at)}</p>;
   return (
     <div className="two-time">
       <div ref={root} className={alone ? "two two-alone" : "two"} style={{ "--depth": depth } as CSSProperties}>
@@ -156,13 +158,25 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
   );
 }
 
+/** Another list, period or person keeps the day that has been chosen. AnyDay writes it in the address. */
+function useDay() {
+  const day = useSearchParams().get("day");
+  return (href: string) => (day ? `${href}&day=${encodeURIComponent(day)}` : href);
+}
+
+export function DayTabs({ tabs, label }: { tabs: TabLink[]; label: string }) {
+  const withDay = useDay();
+  return <TabLinks label={label} tabs={tabs.map((tab) => ({ ...tab, href: withDay(tab.href) }))} />;
+}
+
 /** Whose list stands at the right: the words are the button. */
 function Beside({ choice, whose, children }: { choice: { name: string; href: string }[]; whose: string; children: ReactNode }) {
+  const withDay = useDay();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="two-choice" suppressHydrationWarning aria-label={`${whose}. Choose another list`}><span>{whose}</span>{children}<ChevronDown aria-hidden /></DropdownMenuTrigger>
+      <DropdownMenuTrigger className="two-choice" suppressHydrationWarning aria-label={`${whose}. Choose another list`}><span className="two-whose"><span>{whose}</span>{children}</span><ChevronDown aria-hidden /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {choice.map(({ name, href }) => <DropdownMenuItem key={href} asChild><Link href={href} replace scroll={false} prefetch={false}><span dir="auto" translate="no">{name}</span></Link></DropdownMenuItem>)}
+        {choice.map(({ name, href }) => <DropdownMenuItem key={href} asChild><Link href={withDay(href)} replace scroll={false} prefetch={false}><span dir="auto" translate="no">{name}</span></Link></DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -182,7 +196,7 @@ function fieldsOf(from: number, to: number): { x: number; end: number; text: str
   });
 }
 
-/** Takes the picture to any day: drag the grip, press the track, use the arrow keys, or follow the links, which also work without JavaScript. */
+/** Takes the picture to any day: drag the grip, press the track, use the arrow keys, or follow the links. */
 function DayControl({ days, now, index, closest, here, onDay }: { days: Days["days"]; now: boolean; index: number; closest: ReturnType<typeof closestDay>; here: string; onDay: (day: number) => void }) {
   const [held, setHeld] = useState<number | null>(null); // where the finger holds the grip
   const track = useRef<HTMLDivElement>(null), today = days.length - 1;
@@ -200,7 +214,7 @@ function DayControl({ days, now, index, closest, here, onDay }: { days: Days["da
   };
   const letGo = () => setHeld(null);
   const link = (day: number, text: string) => (
-    <a href={day === today ? here : `${here}&day=${days[day].day}`} className="friend-word" aria-current={index === day || undefined} onClick={(event) => { if (!event.metaKey && !event.ctrlKey) { event.preventDefault(); onDay(day); } }}>{text}</a>
+    <a href={day === today ? here : `${here}&day=${days[day].day}`} className="friend-word" aria-current={index === day || undefined} onClick={(event) => { if (!event.metaKey && !event.ctrlKey) { event.preventDefault(); onDay(day); if (day === today) track.current!.querySelector("input")!.focus({ preventScroll: true }); } }}>{text}</a>
   );
   return (
     <>
@@ -221,12 +235,13 @@ function DayControl({ days, now, index, closest, here, onDay }: { days: Days["da
         </div>
       </div>
       <div className="day-jumps">
-        {closest ? link(closest.index, `Closest: ${says(closest.index)}, ${closest.count} in common`) : <span />}
-        {link(today, says(today))}
+        {closest && link(closest.index, `Closest: ${says(closest.index)}, ${closest.count} in common`)}
+        {index < today && link(today, says(today))}
       </div>
-      <noscript>
-        <div className="day-jumps">{index > 0 ? link(index - 1, `Back to ${says(index - 1)}`) : <span />}{index < today && link(index + 1, `On to ${says(index + 1)}`)}</div>
-      </noscript>
+      <noscript><div className="day-jumps day-plain">{fields.map(({ end, text }) => {
+        const day = places.findLastIndex((place) => place <= end);
+        return <a key={end} href={`${here}&day=${days[day].day}`} className="friend-word">{text}</a>;
+      })}</div></noscript>
     </>
   );
 }

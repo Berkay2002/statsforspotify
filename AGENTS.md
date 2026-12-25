@@ -18,13 +18,12 @@ scripts/stand-in/run.sh down
 
 `STAND_IN=2` in front of `run.sh` starts a separate copy; then also set `STAND_IN_PORT=4620` for `shoot.mjs`. Accounts: maja (a year of lists), first (first visit), empty, long (over a year), worst (long names, no pictures), expired, down (Spotify does not answer).
 
-Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:player` if you touched the player, a production build against the stand-in, `shoot.mjs --check` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
+Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, a production build against the stand-in, `shoot.mjs --check` without faults, and the flows. Look at every page you changed at 320, 390, 768, 1440 and 1920 px, in both themes, with `--zoom 200`, `--reduced`, `--nojs` and `--engine webkit`.
 
 ## Do not edit
 
 - `lib/supabase/database.ts` and `supabase/schema/schema.sql`: written by a daily job from the database.
 - The rest of `supabase/`, and `scripts/ranking-storage/`: they run on real data. Change them only when that is the task.
-- The effect that runs when `components/ui/floating-player.tsx` goes away: it stops the music.
 
 ## The design: bands
 
@@ -62,13 +61,17 @@ Use these before you make anything new, and server components and CSS before Jav
 | Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; give every item its real rank on both dates, also below ten, `null` when it is gone and `undefined` when nothing is known; with `onFollow` its bands can be pressed; it draws calmly by itself, and `WholePicture` never does; then and now `since-view.tsx` |
 | The overview's top ten and the history of the followed one | `TopTen` in `components/dashboard/top-ten.tsx` |
 | The start page's picture | `ExamplePicture` in `components/bands/example-picture.tsx`, its measures in `app/(public)/start.css` |
-| The start page below its first screen | `app/(public)/below.tsx` and `below.css`, by themselves so that they can be replaced |
-| One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
-| Ranked row below the top ten | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">` |
+| The same picture with time running down the page, a stop for each date | `BandsDown` in `components/bands/bands-down.tsx` |
+| Ink that follows the scroll up to a straight edge | `Printed` in `components/bands/printed.tsx`, round any picture nobody has to press |
+| One band through the saved lists: the last year on a phone, two on a computer | `RankHistory` in `components/bands/rank-history.tsx`, only its drawing `HistoryShapes` beside it, data from `fetchTimeline` in `lib/stats/timeline.ts`, or `fetchHistory` in `lib/stats/detail.ts` for any artist, song or album |
+| Two people's top tens side by side on any saved day | `AnyDay` in `components/friends/any-day.tsx`, its days from `fetchDays` in `lib/stats/friends-time.ts`; who had something first `TwoBands`, a named band for each, and nothing at all when a pause in the lists hides the answer (`whoFirst`); all of you `acrossOf` in `lib/stats/together.ts`, rows in `app/(protected)/dashboard/friends/together/page.tsx` |
+| Whose lists a person may see, and what can be done between two people | `maySee` and `relationOf` in `lib/stats/friends.ts`, `FriendAction` in `components/friends/friend-action.tsx`; the flows prove for every address that closed lists leave no trace |
+| Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest; inks from `inkMoves` |
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
 | Page heading with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx` |
 | Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx`; `LinkPending` in a link answers a tap at once while the next page is on its way |
+| The bar that shows and steers the person's own Spotify (nothing ever sounds from our page), and the dock that holds everything that floats | `lib/spotify/player-context.tsx`, `components/ui/floating-player.tsx`, `player.css`; put a new notice in `.dock` in `app/(protected)/layout.tsx` |
 | Spotify's logo and "Ranked by Spotify" | `components/spotify-logo.tsx`; it links to Spotify and stands on every page with their data |
 | Button, field, select, switch, radio, tabs, menu, dialog, toast, notice | `components/ui/` |
 | Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx` |

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { isFriendPage } from "@/lib/auth/next-path";
 import { updateSession } from "@/lib/supabase/middleware";
 import { rankingStorageMaintenance, blocksMaintenanceRequest } from "@/lib/maintenance";
 
@@ -13,6 +14,8 @@ export async function proxy(request: NextRequest) {
       } },
     );
   }
+  // Next.js answers an address like /%E0%A4%A with a bare error page. It is an address that doesn't exist, like any other.
+  try { decodeURIComponent(request.nextUrl.pathname); } catch { return NextResponse.rewrite(new URL("/not-found", request.url)); }
   const { user, supabaseResponse } = await updateSession(request);
 
   if (request.nextUrl.pathname === "/api/snapshot") {
@@ -26,7 +29,7 @@ export async function proxy(request: NextRequest) {
       url.pathname = "/";
       const start = NextResponse.redirect(url);
       // Somebody with the link to a friend's page comes back to it after signing in (app/(public)/auth/callback)
-      if (/^\/dashboard\/friends\/[^/]+\/\d+$/.test(request.nextUrl.pathname)) start.cookies.set("after-sign-in", request.nextUrl.pathname, { httpOnly: true, sameSite: "lax", secure: url.protocol === "https:", path: "/auth/callback", maxAge: 1800 });
+      if (isFriendPage(request.nextUrl.pathname)) start.cookies.set("after-sign-in", request.nextUrl.pathname, { httpOnly: true, sameSite: "lax", secure: url.protocol === "https:", path: "/auth/callback", maxAge: 1800 });
       return start;
     }
   }
