@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Play } from "lucide-react";
+import { Ellipsis, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlaybackPreferenceDialog } from "@/components/playback-preference-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -17,13 +17,16 @@ interface PlayButtonProps {
   title?: string;
 }
 
-const look = { size: "icon", className: "size-14" } as const;
+const look = { size: "icon", className: "size-14 [&_svg]:size-7" } as const;
 
+/** Plays a song, an album or an artist, and pauses it while that is what plays. */
 export function PlayButton({ what, name, url, disabled, title }: PlayButtonProps) {
-  const { status, prepare, play, isPWA, playbackPreference } = useSpotifyPlayer();
+  const { status, item, isPlaying, spotifyUrl, prepare, play, pause, isPWA, playbackPreference } = useSpotifyPlayer();
   const isMobile = useIsMobile();
   const [isAsking, setIsAsking] = useState(false);
   const playsHere = playbackPreference !== "spotify-app";
+  const starts = status === "loading" && spotifyUrl === url;
+  const isOn = (status === "playing" || status === "paused") && [item?.url, item?.album?.url, ...(item?.artists ?? []).map((artist) => artist.url)].includes(url);
 
   useEffect(() => {
     if (playsHere) void prepare();
@@ -32,9 +35,7 @@ export function PlayButton({ what, name, url, disabled, title }: PlayButtonProps
   if (!playsHere) {
     return (
       <Button {...look} asChild>
-        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Play ${name} on Spotify`}>
-          <Play className="h-6 w-6 fill-current" />
-        </a>
+        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Play ${name} on Spotify`}><Play fill="currentColor" /></a>
       </Button>
     );
   }
@@ -43,22 +44,20 @@ export function PlayButton({ what, name, url, disabled, title }: PlayButtonProps
     <>
       <Button
         {...look}
-        disabled={disabled || status === "loading"}
-        aria-label={`Play ${name}`}
+        disabled={disabled}
+        aria-disabled={status === "loading" || undefined} // not `disabled`, which would lose the keyboard's place
+        aria-label={starts ? `Starting ${name}` : isOn && isPlaying ? `Pause ${name}` : `Play ${name}`}
         title={title}
         onClick={() => {
-          if (isPWA && isMobile && playbackPreference === null) setIsAsking(true);
+          if (status === "loading") return;
+          if (isOn) void (isPlaying ? pause() : play());
+          else if (isPWA && isMobile && playbackPreference === null) setIsAsking(true);
           else void play(what);
         }}
       >
-        <Play className="h-6 w-6 fill-current" />
+        {starts ? <Ellipsis /> : isOn && isPlaying ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
       </Button>
-      <PlaybackPreferenceDialog
-        open={isAsking}
-        onClose={() => setIsAsking(false)}
-        url={url}
-        onPlayInApp={() => void play(what)}
-      />
+      <PlaybackPreferenceDialog open={isAsking} onClose={() => setIsAsking(false)} url={url} onPlayInApp={() => void play(what)} />
     </>
   );
 }
