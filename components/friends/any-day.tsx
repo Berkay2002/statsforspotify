@@ -138,10 +138,9 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
       <div ref={root} className={alone ? "two two-alone" : "two"} style={{ "--depth": depth } as CSSProperties}>
         <div className="two-heads">{head(`${name}’s list`, newest[0])}{!alone && head(other ? `${other}’s` : "Yours", newest[1])}</div>
         <div className="two-lanes">
-          {/* The same band twice: unprinted, and in ink on top of it when both have it. Always solid: a band may move, but never fade */}
+          {/* Unprinted first, then ink, the first ink on top. Always solid: a band may move, but never fade or show another through */}
           <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden>
-            <g>{all.map((item) => <path key={item} data-name={item} d={path(item)} />)}</g>
-            <g>{all.map((item) => inks.has(String(item)) && <path key={item} data-name={item} className={ink(item)} d={path(item)} />)}</g>
+            {all.toSorted((a, b) => (inks.get(String(b)) ?? 9) - (inks.get(String(a)) ?? 9)).map((item) => <path key={item} data-name={item} className={ink(item)} d={path(item)} />)}
           </svg>
           {side(left, 0)}
           {side(right, 1)}

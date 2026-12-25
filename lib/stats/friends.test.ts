@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crosses } from "./bands";
 import { maySee, parseSearch, relationOf, shareInks, sharedOf, throughPath } from "./friends";
 
 test("only friends see friends-only lists, and nobody sees private ones", () => {
@@ -44,14 +43,9 @@ test("no ink crosses or touches itself", () => {
     for (const a of shared) for (const b of shared) {
       const [one, two] = [inks.get(a.id), inks.get(b.id)];
       if (a === b || !one || !two) continue;
-      if (one === two) assert.ok(!crosses(a.places, b.places, 1) && a.places.every((place, side) => Math.abs(place - b.places[side]) > 1));
+      if (one === two) assert.ok((a.places[0] - b.places[0]) * (a.places[1] - b.places[1]) > 0 && a.places.every((place, side) => Math.abs(place - b.places[side]) > 1));
     }
   }
-});
-
-test("the two inks that mix badly only cross when there is no other", () => {
-  const inks = shareInks([{ id: "a", places: [1, 1] }, { id: "b", places: [3, 4] }, { id: "c", places: [4, 3] }]);
-  assert.deepEqual([...inks.values()], [1, 2, 4]);
 });
 
 test("a band keeps its ink from one day to the next while no other needs it", () => {

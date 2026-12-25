@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AnyDay } from "@/components/friends/any-day";
-import { FriendAction, Unfriend } from "@/components/friends/friend-action";
+import { FriendAction, Said, Unfriend } from "@/components/friends/friend-action";
 import { FriendHead, FurtherDown, Still } from "@/components/friends/two-lists";
 import { TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
@@ -36,11 +36,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
   const { data: namesakes, error } = await profiles.limit(1000);
   if (error) throw error;
   const person = namesakes.find(({ display_name }) => display_name === decodeURIComponent(username));
-  if (!person) {
-    // An old address of somebody who has changed their name since, if the number can only be theirs
-    if (namesakes.length === 1) redirect(`/dashboard/friends/${encodeURIComponent(namesakes[0].display_name)}/${discriminator}`);
-    notFound();
-  }
+  if (!person) notFound(); // also when the number is somebody's: a guess must not give away the name
   const friendId = person.user_id;
   if (friendId === user.id) redirect("/dashboard");
 
@@ -53,6 +49,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
   const page = (children: ReactNode, tabs?: ReactNode, credit?: boolean, same?: SavedItem) => (
     <div className="bleed">
       <FriendHead name={full} kind={kind} same={same} tabs={tabs} />
+      <Said />
       {children}
       <div className="friend-foot">
         <nav className="friend-end" aria-label={full}>
@@ -69,7 +66,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
 
   // Everything below comes from saved lists, so nobody waits for Spotify.
   const [saved, days] = await Promise.all([latestLists(supabase, [user.id, friendId], kind, range), fetchDays(supabase, friendId, user.id, kind, range)]);
-  const theirs = saved.get(friendId) ?? [], yours = saved.get(user.id) ?? [];
+  const theirs = saved.get(friendId), yours = saved.get(user.id)?.items ?? [];
   const url = (next: { type?: Kind; time_range?: TimeRange }) => `?${new URLSearchParams({ type: kind, time_range: range, ...next })}`;
   const tabs = (
     <>
@@ -77,7 +74,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
       <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: url({ time_range: period.value }), title: period.short, spoken: period.long, current: period.value === range }))} />
     </>
   );
-  if (!theirs.length) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
+  if (!theirs) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
 
   // The pages of artists and songs show another person's history to friends only (authorizeStatsOwner).
   const theirHref = (id: string) => statsDetailHref(kind, id, range, friends ? friendId : undefined);
@@ -87,9 +84,9 @@ export default async function FriendPage({ params, searchParams }: Props) {
       <AnyDay
         key={`${kind}${range}`} data={days} start={dayIndex(days.days, search.day)} kind={kind} range={range} name={name} other={null} leftId={friends ? friendId : undefined} here={url({})}
       />
-      <FurtherDown kind={kind} name={name} theirs={theirs} yours={yours} theirHref={theirHref} />
+      <FurtherDown kind={kind} name={name} at={theirs.at} theirs={theirs.items} yours={yours} theirHref={theirHref} />
     </>
-  ), tabs, true, theirs[0].id === yours[0]?.id ? theirs[0] : undefined);
+  ), tabs, true, theirs.items[0].id === yours[0]?.id ? theirs.items[0] : undefined);
 }
 
 function Answer({ relation, main, ...person }: { relation: Relation; main: boolean; userId: string; name: string }) {

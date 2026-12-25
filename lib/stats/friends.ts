@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import type { TimeRange } from "@/lib/spotify/types";
-import { crosses } from "./bands";
 
 export type Kind = "artist" | "track";
 /** "asked": you asked them. "asks": they asked you. */
 export type Relation = "none" | "friends" | "asked" | "asks";
+export interface SavedList { at: string; items: SavedItem[] }
 export interface SavedItem { id: string; name: string; by: string | null; imageUrl: string | null; rank: number }
 
 type Friendship = { user_id: string; friend_id: string; status: string };
@@ -27,16 +27,16 @@ export function parseSearch(text: string): { name: string; number: string } {
 }
 
 /** The newest saved list of each person, down to `depth`. Whoever the database keeps from the viewer is missing from the answer. */
-export async function latestLists(supabase: SupabaseClient<Database>, userIds: string[], kind: Kind, range: TimeRange, depth = 50): Promise<Map<string, SavedItem[]>> {
+export async function latestLists(supabase: SupabaseClient<Database>, userIds: string[], kind: Kind, range: TimeRange, depth = 50): Promise<Map<string, SavedList>> {
   // shortcut: one small question per person, fine for the handful of friends a Personal app can have. A database function when that grows.
   const lists = await Promise.all(userIds.map(async (userId) => {
     const { data, error } = await supabase.from("snapshots")
-      .select(`items:${kind}_rankings(rank, id:${kind}_id, name:${kind}_name, imageUrl:${kind}_image_url${kind === "track" ? ", by:artist_name" : ""})` as "id")
+      .select(`at:created_at, items:${kind}_rankings(rank, id:${kind}_id, name:${kind}_name, imageUrl:${kind}_image_url${kind === "track" ? ", by:artist_name" : ""})` as "id")
       .eq("user_id", userId).eq("time_range", range).lte("items.rank", depth).order("rank", { referencedTable: "items" }).order("created_at", { ascending: false }).limit(2);
     if (error) throw error;
     // A list is saved just before its places are. Until they are there, the one before it is the newest.
-    const items = (data as unknown as { items: (Omit<SavedItem, "by"> & { by?: string })[] }[]).find(({ items }) => items.length)?.items;
-    return items ? [[userId, items.map((item) => ({ ...item, by: item.by ?? null }))] as const] : [];
+    const list = (data as unknown as { at: string; items: (Omit<SavedItem, "by"> & { by?: string })[] }[]).find(({ items }) => items.length);
+    return list ? [[userId, { at: list.at, items: list.items.map((item) => ({ ...item, by: item.by ?? null })) }] as const] : [];
   }));
   return new Map(lists.flat());
 }
@@ -52,18 +52,17 @@ export function sharedOf(theirs: string[], yours: string[]): Shared[] {
 
 /**
  * Ink for what is shared, the best first. An ink comes back only on bands that don't cross or touch; a band without a free ink is unprinted.
- * Inks 2 and 3 mix to a dull colour, so they cross only when no other is free. Whoever had an ink before keeps it when that is still possible.
+ * Whoever had an ink before keeps it when that is still possible.
  */
 export function shareInks(shared: Shared[], before: ReadonlyMap<string, number> = new Map()): Map<string, number> {
   const inks = new Map<string, number>();
   for (const { id, places } of [...shared.filter((one) => before.has(one.id)), ...shared.filter((one) => !before.has(one.id))]) {
     const others = shared.filter((other) => inks.has(other.id)).map((other) => ({
-      ink: inks.get(other.id)!, crossed: crosses(places, other.places, 1), near: places.some((place, side) => Math.abs(place - other.places[side]) < 2),
+      ink: inks.get(other.id)!, near: (places[0] - other.places[0]) * (places[1] - other.places[1]) < 0 || places.some((place, side) => Math.abs(place - other.places[side]) < 2),
     }));
     const used = (ink: number) => others.filter((other) => other.ink === ink);
-    const free = [1, 2, 3, 4].filter((ink) => !used(ink).some((other) => other.crossed || other.near)).sort((a, b) => used(a).length - used(b).length);
-    const kept = free.find((ink) => ink === before.get(id));
-    const ink = kept ?? free.find((ink) => (ink !== 2 && ink !== 3) || !used(5 - ink).some((other) => other.crossed)) ?? free[0];
+    const free = [1, 2, 3, 4].filter((ink) => !used(ink).some(({ near }) => near)).sort((a, b) => used(a).length - used(b).length);
+    const ink = free.find((ink) => ink === before.get(id)) ?? free[0];
     if (ink) inks.set(id, ink);
   }
   return inks;

@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
 import { SpotifyIcon } from "@/components/spotify-logo";
 import { halfOf, widthOf } from "@/lib/stats/bands";
+import { isNow, when } from "@/lib/stats/facts";
 import type { Kind, SavedItem } from "@/lib/stats/friends";
 import "./friends.css";
 
@@ -30,7 +31,7 @@ export function Still({ children, action }: { children: ReactNode; action?: Reac
 }
 
 /** Their list below the top ten, with your own place at the end when you have it too. */
-export function FurtherDown({ kind, name: owner, theirs, yours, theirHref }: { kind: Kind; name: string; theirs: SavedItem[]; yours: SavedItem[]; theirHref: (id: string) => string }) {
+export function FurtherDown({ kind, name: owner, at, theirs, yours, theirHref }: { kind: Kind; name: string; at: string; theirs: SavedItem[]; yours: SavedItem[]; theirHref: (id: string) => string }) {
   const items = theirs.slice(DEPTH), mine = new Map(yours.map(({ id, rank }) => [id, rank]));
   const rows = (some: SavedItem[]) => (
     <ol className="two-rows" start={some[0].rank}>
@@ -40,7 +41,7 @@ export function FurtherDown({ kind, name: owner, theirs, yours, theirHref }: { k
           <li key={id} value={rank}>
             <a href={open(kind, id)} target="_blank" rel="noreferrer" aria-label={`Open Spotify: ${name}`}><Cover src={imageUrl} sizes="80px" /><SpotifyIcon /></a>
             <b aria-hidden>{rank}</b>
-            <Link href={theirHref(id)}>
+            <Link prefetch={false} href={theirHref(id)}>
               <span className="two-row-name" dir="auto" translate="no">{name}</span>
               {by && <span className="two-by" dir="auto">{by}</span>}
               {own && <span className="sr-only">, number {own} on yours</span>}
@@ -53,7 +54,8 @@ export function FurtherDown({ kind, name: owner, theirs, yours, theirHref }: { k
   );
   if (!items.length) return null;
   return (
-    <section className="two-further" aria-label={`${owner}, number 11 and on`}>
+    <section className="two-further" aria-labelledby="further">
+      <h2 id="further" className="friend-title">{items[0].rank}{items.length > 1 && ` to ${items.at(-1)!.rank}`}{isNow(at) ? " today" : `, ${when(at)}`}<span className="sr-only">, {owner}’s list</span></h2>
       {rows(items.slice(0, 10))}
       {items.length > 10 && <details className="more-rows"><summary className="friend-word">Show 21 to {items.at(-1)!.rank}</summary>{rows(items.slice(10))}</details>}
     </section>

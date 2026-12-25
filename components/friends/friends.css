@@ -12,16 +12,14 @@
 /* Two people's lists as the two edges of one picture ---------------------------------------------------------------- */
 /* The bend is 22.5 % of the drawing (throughPath in lib/stats/friends.ts). A computer cuts the drawing at both sides, so that it is 34 % there. */
 /* Ten lanes fill the picture; fewer are taller, with larger names. */
-.two { --h: min(38rem, var(--depth) * 6rem); --lane: calc(var(--h) / var(--depth)); --flat: 38.75cqw; --bend: 5cqw; --edge: 0.625rem; container-type: inline-size; overflow: clip; }
+.two { --h: min(38rem, 6rem + var(--depth) * 5rem); --lane: calc(var(--h) / var(--depth)); --flat: 38.75cqw; --bend: 5cqw; --edge: 0.625rem; container-type: inline-size; overflow: clip; }
 .two-heads { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.25rem; padding: 0 var(--gutter); font: 400 min(1.75rem, 7.2cqw)/1.2 var(--font-poster); white-space: nowrap; }
 .two-heads p { display: flex; min-width: 0; }
 .two-heads p > :first-child { overflow: hidden; text-overflow: ellipsis; }
 .two-heads p > :last-child { flex: none; }
 .two-lanes { position: relative; height: var(--h); overflow: clip; }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.two-lanes g { isolation: isolate; }
-.two-lanes g:first-child path { fill: var(--surface); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.two-lanes g:last-child path { fill: var(--ink); mix-blend-mode: var(--overprint); }
+.two-lanes path { fill: var(--ink); stroke: var(--background); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .two-lane { --figure: min(var(--lane) * 0.43, 2rem); --most: calc(var(--lane) * 0.36); --two: calc(var(--lane) * 0.3); position: absolute; left: 0; top: 0; width: var(--flat); height: calc(var(--lane) - var(--h) * 0.004); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
 /* The flat part of the band, so that a name on its way covers those it passes. It ends before the bend begins. */
 .two-lane::before { content: ""; position: absolute; z-index: -1; inset: 1.5px var(--bend) 1.5px 0; background: var(--ink); }
@@ -71,7 +69,8 @@
 @media (prefers-reduced-motion: reduce) { .day-grip, .day-date > span { transition: none; } }
 
 /* Their list goes on: picture, figure and name, and your own place in the same large type */
-.two-further { container: further / inline-size; padding-top: 1.5rem; }
+.two-further { container: further / inline-size; padding-top: 2.5rem; }
+.friend-title { padding: 0 var(--gutter) 0.75rem; font: 400 2rem/1.1 var(--font-poster); }
 .two-rows { padding: 0 var(--gutter); }
 .two-rows li { --side: min(4rem, 17cqw); display: flex; align-items: center; gap: min(0.75rem, 3cqw); min-height: 5rem; break-inside: avoid; }
 .two-rows b { flex: none; min-width: 1.1em; text-align: right; }
@@ -98,7 +97,9 @@
 /* What can be done besides the main thing is a word, not a box */
 .friend-word { display: inline-flex; align-items: center; min-height: 3rem; font: 400 1.5rem/1 var(--font-poster); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .friend-word:active { opacity: 0.7; }
-.friend-word:disabled { opacity: 0.5; cursor: default; }
+.friend-word[aria-disabled], .button[aria-disabled] { opacity: 0.5; cursor: default; }
+.friend-search input { transition: opacity 160ms ease; }
+.friend-search:has([data-waiting]) input { opacity: 0.5; }
 .friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; padding: 0 var(--gutter) 0.75rem; }
 :is(.friend-answer, .friend-asks) .button-main { min-width: 8.5rem; font: 400 1.5rem/1 var(--font-poster); }
 .friend-end { display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 2.5rem var(--gutter) 0; }
@@ -153,7 +154,7 @@
   .friend-tabs { padding: 1rem var(--gutter); }
   .friend-answer { padding-block: 0.5rem 1.5rem; }
 
-  .two { --h: min(42rem, var(--depth) * 8.5rem); --flat: 33cqw; --bend: 7cqw; --edge: 0.75rem; }
+  .two { --h: min(42rem, 12rem + var(--depth) * 6rem); --flat: 33cqw; --bend: 7cqw; --edge: 0.75rem; }
   .two-lane { --figure: min(var(--lane) * 0.6, 3.25rem); --most: calc(var(--lane) * 0.5); --two: calc(var(--lane) * 0.36); }
   .two-lanes > svg { left: -25%; width: 150%; }
   .two-heads { min-height: 4.5rem; font-size: 2.75rem; }
@@ -163,7 +164,8 @@
   .day-date { padding-block: 1.25rem 0.625rem; font-size: 3.25rem; line-height: 1; }
   .day-field { font-size: 1.75rem; }
   .day-jumps { padding-top: 0.75rem; }
-  .two-further { padding-top: 2.5rem; }
+  .two-further { padding-top: 4rem; }
+  .friend-title { padding-bottom: 1.5rem; font-size: 3.25rem; }
   .two-waiting { padding-top: 27.5rem; }
   .two-waiting span { height: 3.95rem; }
   .two-waiting i { width: 33%; }
