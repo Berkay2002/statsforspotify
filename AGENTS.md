@@ -38,7 +38,7 @@ Every artist is a band of printed ink through time at the height of its rank. It
 7. Time runs forwards, left to right and with the scroll, and ends today.
 8. Covers are whole, square and still. No name under one, nothing see-through over one.
 9. The followed band lies on top, uncut. Unprinted bands that cross keep an edge.
-10. The headline names someone and a number. Below rank ten: figure, cover, name, piece of band, old rank.
+10. The headline names someone and a number. Below rank ten: cover, figure, name, and "Up 3", "New" or "Back" right after it, only where it moved. No small bends or bars beside a name.
 11. Only the start page pins. Nothing moves by itself, and scrolling always gets an answer within 100 px.
 12. Quiet pages (settings, friends, legal) use the smallest version of all this.
 13. On a phone the top bar keeps its width and stays solid. The floating bar stays clear of the bottom edge, and its labels hide while the page scrolls.
@@ -57,7 +57,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | Look of the frame, headings, buttons, fields, sheets, states | `app/parts.css` |
 | Top list from one date to the next | `BandPicture` in `components/bands/band-picture.tsx`; then and now `since-view.tsx` |
 | One band through all saved lists | `RankHistory` in `components/bands/rank-history.tsx`, data from `fetchTimeline` in `lib/stats/timeline.ts` |
-| Ranked row: figure, name, its band from the old rank to the cover | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest; inks from `inkMoves` |
+| Ranked row: picture, figure, name, and "Up 3" only where it moved | `RankRow` in `components/bands/rank-row.tsx`, inside `<ol className="rank-rows">`; `MoreRows` opens the rest; inks from `inkMoves` |
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
 | Page heading with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx` |
