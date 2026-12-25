@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Toast } from "@/components/ui/toast";
+import { recall, remember } from "@/lib/remember";
 import { day } from "@/lib/stats/bands";
 
 const CLOSED_KEY = "connection-notice-closed";
@@ -11,12 +12,12 @@ const ASK_AGAIN_MS = 7 * 86_400_000;
 export function ConnectionNotice({ ends }: { ends: string }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setShown(Date.now() - Number(localStorage.getItem(CLOSED_KEY)) > ASK_AGAIN_MS));
+    const timer = setTimeout(() => setShown(Date.now() - Number(recall(CLOSED_KEY)) > ASK_AGAIN_MS));
     return () => clearTimeout(timer);
   }, []);
   if (!shown) return null;
   const close = () => {
-    localStorage.setItem(CLOSED_KEY, String(Date.now()));
+    remember(CLOSED_KEY, String(Date.now()));
     setShown(false);
   };
   return (

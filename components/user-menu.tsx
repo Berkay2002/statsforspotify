@@ -2,9 +2,10 @@
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LogOut, Moon, Settings, Sun } from "lucide-react";
+import { AudioLines, LogOut, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
+import { useSpotifyPlayer } from "@/lib/spotify/player-context";
 
 export type UserInfo = {
   name: string;
@@ -14,6 +15,7 @@ export type UserInfo = {
 
 export function UserMenu({ user }: { user: UserInfo }) {
   const { resolvedTheme, setTheme } = useTheme();
+  const { isAway, putAway } = useSpotifyPlayer();
   const isDarkTheme = resolvedTheme === "dark";
 
   return (
@@ -25,6 +27,7 @@ export function UserMenu({ user }: { user: UserInfo }) {
       <DropdownMenuContent align="end">
         {user.email && <p className="menu-text">{user.email}</p>}
         <DropdownMenuItem asChild><Link href="/profile"><Settings /> Profile and settings</Link></DropdownMenuItem>
+        {isAway && <DropdownMenuItem onSelect={() => putAway(false)}><AudioLines /> Show what’s playing</DropdownMenuItem>}
         <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setTheme(isDarkTheme ? "light" : "dark"); }}>
           {isDarkTheme ? <Sun /> : <Moon />} {isDarkTheme ? "Light mode" : "Dark mode"}
         </DropdownMenuItem>

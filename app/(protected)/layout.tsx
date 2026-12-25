@@ -46,10 +46,11 @@ export default async function ProtectedLayout({
 
   return (
     <SpotifyPlayerProvider>
-    <div className="flex h-dvh flex-col overflow-hidden">
+    {/* The page scrolls inside <main>. Only where the bars leave it no room, as with large text on a phone on its side, the frame scrolls as well. */}
+    <div className="flex h-dvh flex-col overflow-x-hidden overflow-y-auto">
       <a href="#main" className="cut skip">Skip to the content</a>
       <TopNavigation user={userInfo} />
-      <main id="main" tabIndex={-1} className="outline-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+      <main id="main" tabIndex={-1} className="outline-none min-h-[min(10rem,60dvh)] flex-1 overflow-y-auto overscroll-y-contain">
         {/* Room for the floating tab bar on phones */}
         <div className="page">
           <noscript><p className="needs-script">{APP_NAME} needs JavaScript here. Turn it on and reload the page.</p></noscript>

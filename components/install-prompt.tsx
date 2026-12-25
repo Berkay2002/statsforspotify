@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Share } from "lucide-react"
 import { Toast } from "@/components/ui/toast"
 import { APP_NAME } from "@/lib/constants"
+import { recall, remember } from "@/lib/remember"
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void> }
 
@@ -17,7 +18,7 @@ export function InstallPrompt() {
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null)
 
   useEffect(() => {
-    if (isInstalled() || localStorage.getItem(DISMISSED_KEY)) return
+    if (isInstalled() || recall(DISMISSED_KEY)) return
     const onInstallable = (e: Event) => {
       e.preventDefault()
       setInstallEvent(e as BeforeInstallPromptEvent)
@@ -32,7 +33,7 @@ export function InstallPrompt() {
 
   const dismiss = () => {
     setMode(null)
-    localStorage.setItem(DISMISSED_KEY, "true")
+    remember(DISMISSED_KEY, "true")
   }
 
   const install = async () => {
