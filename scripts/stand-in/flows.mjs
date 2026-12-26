@@ -1013,10 +1013,10 @@ const flows = {
     await page.reload();
     assert.equal(day(), there);
     await expect.poll(list, "the day survives a reload").toEqual(then);
-    await page.getByRole("link", { name: /^Most in common, / }).click();
+    await page.getByRole("link", { name: /^Most in common: / }).click();
     await expect.poll(day).not.toBe(there);
-    const said = await page.getByRole("link", { name: /^Most in common, / }).innerText(), most = await slider.getAttribute("aria-valuetext");
-    assert.equal(most.replace(/^(.+), (\d+ of \d+) in common$/, "Most in common, $2: $1"), said);
+    const said = await page.getByRole("link", { name: /^Most in common: / }).innerText(), most = await slider.getAttribute("aria-valuetext");
+    assert.equal(most.replace(/^(.+), \d+ of \d+ in common$/, "Most in common: $1"), said);
     await expect(page.locator(".two-shared")).toHaveText(most.split(", ")[1]);
     // Taking the grip by its date and letting go again changes nothing. An arrow on it, 44 px broad, goes to the saved day before or after
     const gripped = async (at) => { const { x, y, width, height } = await page.locator(".day-grip").boundingBox(); await page.mouse.click(x + (at < 0 ? width + at : at), y + height / 2); await page.waitForTimeout(400); return Number(await slider.inputValue()); };
@@ -1310,7 +1310,7 @@ const flows = {
     const today = await lanes();
     const links = plain.locator(".day-jumps a");
     assert((await links.count()) > 5, "the closest day and the months");
-    await links.filter({ hasText: /^Most in common, / }).click();
+    await links.filter({ hasText: /^Most in common: / }).click();
     const another = async () => { const now = await lanes(); return full.test(now) && now !== today; };
     await expect.poll(another).toBe(true);
     await links.filter({ hasText: /^(Today|Latest)$/ }).click();

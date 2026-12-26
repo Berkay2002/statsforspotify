@@ -271,7 +271,7 @@ function DayControl({ days, alone, now, index, closest, here, onDay }: { days: D
         </div>
       </div>
       <div className="day-jumps">
-        {closest && link(closest.index, `Most in common, ${commonOf(days[closest.index])}: ${says(closest.index)}`)}
+        {closest && link(closest.index, `Most in common: ${says(closest.index)}`)}
         {index < today && link(today, says(today))}
       </div>
       <noscript><div className="day-jumps day-plain">{fields.map(({ end, text }) => {
