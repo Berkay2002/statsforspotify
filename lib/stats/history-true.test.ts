@@ -163,9 +163,12 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
     const half = 0.215 * size * text.length, high = (y * tall) / 1000;
     if (!band.some(({ path }) => levelsOf(path).includes(y - THICK / 2))) wrong.push(`the figure ${text} stands on no level`);
     const read = points[at.reduce((a, one, i) => (Math.abs(one - x) < Math.abs(at[a] - x) ? i : a), 0)].rank;
-    // It is what the list under it says. Only the best stay's, when that was given its room, stands as near to its lists as it can
+    // The higher the band, the better the figure
+    const against = (said: number) => ranks.some((one) => one.x !== x && Math.sign(one.y - y) !== Math.sign(Number(one.text) - said));
+    if (against(Number(text))) wrong.push(`the figure ${text} at ${x.toFixed(0)} is not in the order of the heights`);
+    // It is what the list under it says. Only the best stay's, when that was given its room, stands as near to its lists as it can, and so does one that would be out of order
     const about = (rank: number | null) => rank !== null && Math.abs(rank - Number(text)) <= (Number(text) > 10 ? 2 : 1);
-    if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && read !== Number(text) && !(y === heightOf(Number(text)) + THICK / 2 && (read === null || Number(text) === top) && points.some(({ rank }, i) => about(rank) && Math.abs(at[i] - x) < 1000 / levels))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
+    if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && read !== Number(text) && !(y === heightOf(Number(text)) + THICK / 2 && (read === null || Number(text) === top || against(read)) && points.some(({ rank }, i) => about(rank) && Math.abs(at[i] - x) < 1000 / levels))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
     // Printed all round the figure, with air on both sides
     const n = band.findIndex(({ from, to }) => x > from && x < to);
     const bare = n < 0 ? "stands beside the band" : [-1, 1].flatMap((way) => {
