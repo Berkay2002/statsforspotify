@@ -120,7 +120,7 @@ export function FloatingPlayer() {
             {names}
             <div className="player-ink" aria-hidden>
               <span className="player-key player-play" aria-disabled={!!whyNotToggle || undefined}><Glyph fill="currentColor" /></span>
-              {!open && <><span className="player-key player-next" aria-disabled={!!whyNotNext || undefined}><SkipForward fill="currentColor" /></span><SpotifyIcon /></>}
+              {!open && <span className="player-key player-next" aria-disabled={!!whyNotNext || undefined}><SkipForward fill="currentColor" /></span>}
               {names}
             </div>
             {!open && <>

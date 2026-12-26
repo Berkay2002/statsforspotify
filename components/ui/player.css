@@ -27,7 +27,7 @@
 .player-names { grid-area: 1 / 2; min-width: 0; padding: 0.375rem 10px 0.375rem 0; pointer-events: none; }
 .player-name { font: 400 clamp(1.125rem, calc((100cqw - 15.5rem) / var(--len) / 0.41), 1.75rem)/1.05 var(--font-poster); overflow-wrap: anywhere; }
 /* Its drawing of what stands beside the names is only needed on a phone */
-.player-ink > :is(.player-next, .spotify-icon) { display: none; }
+.player-ink > .player-next { display: none; }
 .player-by .explicit { vertical-align: -0.1em; }
 .player-band { --ink: var(--ground); } /* what the E of an explicit song is cut out of */
 .player-ink { --ink: var(--ink-1); }
@@ -102,15 +102,14 @@
   .player-band { --start: 1.875rem; }
   .player-parts > .player-play { grid-area: 2 / 2; }
   .player[data-open] .player-ink .player-play, .player:not([data-open]) .player-time span { display: none; }
-  /* The band goes on under the buttons as far as the cover, so that half a song looks like half. The ink has its own drawing of all that stands on it */
+  /* The band goes on under the buttons as far as Spotify's mark, which stays whole, so that half a song looks like half. The ink has its own drawing of all that stands on it */
   .player:not([data-open]) {
-    .player-band { --free: 42px; --beside: calc(var(--play) + var(--key) + var(--free)); grid-column: 1 / -1; margin-right: calc(var(--small) + 5px); padding-right: var(--beside); }
+    .player-band { --beside: calc(var(--play) + var(--key)); grid-column: 1 / 4; padding-right: var(--beside); }
     .player-ink { padding-right: var(--beside); }
-    .player-ink > :is(.player-key, .spotify-icon) { display: grid; grid-area: auto; position: absolute; right: calc(var(--free) + var(--key)); }
-    .player-ink > .player-next { right: var(--free); width: var(--key); height: 100%; }
-    .player-ink > .spotify-icon { right: 10.5px; color: light-dark(#fff, #000); }
+    .player-ink > .player-key { display: grid; grid-area: auto; position: absolute; right: var(--key); }
+    .player-ink > .player-next { right: 0; width: var(--key); height: 100%; }
     .player-expand { right: var(--beside); }
-    .player-keys > *, .player-link { position: relative; z-index: 1; }
+    .player-keys > * { position: relative; z-index: 1; }
     :is(.player-keys > *, .player-link):focus-visible { z-index: 3; }
   }
   .player-keys { display: contents; }
