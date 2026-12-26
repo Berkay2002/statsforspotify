@@ -1085,14 +1085,29 @@ const flows = {
   },
   async "friends: every frame between two days is whole"() {
     const page = await signIn("noah");
-    /** Looks at every frame: each band one shape, each name in its own place or on its band, and none half under another. */
+    /** Looks at every frame: each band one line as broad in its bend as at its ends, each name in its own place or on its band, and none half under another. */
     const film = () => page.evaluate(() => {
-      const seen = window.seen = { frames: 0, moving: 0, wrong: new Set() };
+      const seen = window.seen = { frames: 0, moving: 0, breadths: 0, shapes: new Set(), wrong: new Set() };
       const look = () => {
         if (window.seen !== seen) return;
         seen.frames++;
-        for (const path of document.querySelectorAll(".two-lanes path")) if (!/^M[^MZ]+Z$/.test(path.getAttribute("d"))) seen.wrong.add(`a band in pieces: ${path.getAttribute("d")}`);
-        const depth = Number(document.querySelector(".two-time").style.getPropertyValue("--depth"));
+        const depth = Number(document.querySelector(".two-time").style.getPropertyValue("--depth")), half = (document.querySelector(".two-lanes").clientHeight / depth - 5) / 2;
+        for (const path of document.querySelectorAll(".two-lanes path")) {
+          if (!/^M[^MZ]+$/.test(path.getAttribute("d"))) seen.wrong.add(`a band in pieces: ${path.getAttribute("d")}`);
+          if (path.matches(".gap") || !path.getAttribute("d").includes("C") || seen.shapes.has(path.getAttribute("d"))) continue;
+          seen.shapes.add(path.getAttribute("d"));
+          // At right angles to its middle: there at 85 % of its breadth, gone at 115 %
+          const screen = path.getScreenCTM(), long = path.getTotalLength(), at = (part) => path.getPointAtLength(long * part).matrixTransform(screen);
+          for (let part = 0.2; part < 0.85; part += 0.1) {
+            const [a, b, c] = [at(part - 0.005), at(part), at(part + 0.005)], step = Math.hypot(c.x - a.x, c.y - a.y);
+            for (const side of [-1, 1]) for (const share of [0.85, 1.15]) {
+              const x = b.x - (side * share * half * (c.y - a.y)) / step, y = b.y + (side * share * half * (c.x - a.x)) / step;
+              if (y < 0 || y >= innerHeight) continue;
+              seen.breadths++;
+              if (document.elementsFromPoint(x, y).includes(path) !== share < 1) seen.wrong.add(`a band ${share < 1 ? "too thin" : "too broad"} in its bend: ${path.getAttribute("d")}`);
+            }
+          }
+        }
         for (const side of document.querySelectorAll(".two-side")) {
           const lanes = [...side.children].map((lane) => ({ name: lane.innerText, value: lane.value - 1, still: lane.matches(".unprinted"), at: Number(lane.style.transform.match(/calc\(([\d.]+)/)[1]) * depth, seen: getComputedStyle(lane.lastElementChild).opacity === "1" }));
           if (lanes.some(({ at }) => Math.abs(at - Math.round(at)) > 0.02)) seen.moving++;
@@ -1119,8 +1134,9 @@ const flows = {
       for (let i = 1; i <= 30; i++) { await page.mouse.move(box.x + box.width * (0.5 + 0.03 * Math.sin(i)), y); await page.waitForTimeout(16); } // back and forth
       await page.mouse.up();
       await page.waitForTimeout(400);
-      const { frames, moving, wrong } = await page.evaluate(() => ({ ...seen, wrong: [...seen.wrong].slice(0, 5) }));
+      const { frames, moving, breadths, wrong } = await page.evaluate(() => ({ ...seen, wrong: [...seen.wrong].slice(0, 5) }));
       assert(frames > 50 && (await slider.inputValue()) !== last, `${frames} frames at ${at}`);
+      assert(breadths > 300, `${breadths} breadths at ${at}`);
       assert.deepEqual(wrong, [], at);
       assert(reducedMotion === "reduce" ? moving === 0 : moving > 10, `${moving} frames move at ${at}`);
     }
@@ -1476,7 +1492,7 @@ const flows = {
                 range.selectNodeContents(name);
                 for (const { left, right, top, bottom } of range.getClientRects()) for (const x of [left + 1, right - 1]) for (const y of [0.2, 0.5, 0.8].map((part) => top + (bottom - top) * part)) {
                   const band = document.elementsFromPoint(x, y).find((one) => one instanceof SVGPathElement);
-                  if (band?.dataset.name !== lane.dataset.name || !band.isPointInFill(new DOMPoint(x, y).matrixTransform(band.getScreenCTM().inverse()))) faults.add(`${name.textContent} is not on its own band, day ${day}`);
+                  if (band?.dataset.name !== lane.dataset.name || band.matches(".gap")) faults.add(`${name.textContent} is not on its own band, day ${day}`);
                 }
               }
             }
