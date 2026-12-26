@@ -208,6 +208,7 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
     // It is what the list under it says. Only the best stay's, when that was given its room, stands as near to its lists as it can, and so does one that would be out of order
     const about = (rank: number | null) => rank !== null && Math.abs(rank - Number(text)) <= (Number(text) > 10 ? 2 : 1);
     if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && read !== Number(text) && !(y === heightOf(Number(text)) + THICK / 2 && (read === null || Number(text) === top || against(read)) && points.some(({ rank }, i) => about(rank) && Math.abs(at[i] - x) < 1000 / levels))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
+    if (highest === top && y === heightOf(top) + THICK / 2 && Number(text) !== top && x !== Math.max(...ranks.map(({ x }) => x)) && points.some(({ rank }, i) => rank === top && Math.abs(at[i] - x) < 450 / levels)) wrong.push(`the best stay says ${text} at ${x.toFixed(0)}, not ${top}`);
     // Printed all round the figure, with air on both sides
     const n = band.findIndex(({ from, to }) => x > from && x < to);
     const bare = n < 0 ? "stands beside the band" : [-1, 1].flatMap((way) => {

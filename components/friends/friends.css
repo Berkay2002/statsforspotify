@@ -61,8 +61,8 @@
 }
 .two-lane[data-under] > * { opacity: 0; } /* a band on its way lies over it: any-day.tsx */
 .two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--edge) 0 0; text-align: right; }
-.two-rank { flex: none; align-self: center; width: var(--figure); font-size: min(var(--rank), 8cqw); line-height: 1; font-variant-numeric: lining-nums; }
-.two-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; container-type: size; }
+.two-rank { flex: none; align-self: center; padding-top: 0.05em; /* so that the letters, not their line, stand in the middle */ width: var(--figure); font-size: min(var(--rank), 8cqw); line-height: 1; font-variant-numeric: lining-nums; }
+.two-text { flex: 1; min-width: 0; padding-top: 0.09em; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; container-type: size; }
 .two-yours .two-text { align-items: flex-end; margin-right: 0.25rem; }
 .two-text > * { max-width: 100%; }
 .two-text > .two-name { max-width: calc(100% + 0.65em); }
@@ -275,7 +275,7 @@
 .friend-go { display: none; }
 .friend-all { min-height: 6rem; }
 .friend-row:not(.friend-pictured):has(.friend-go) { padding-right: var(--gutter); }
-.friend-row:not(.friend-pictured) .friend-go { display: block; flex: none; width: 3rem; height: 3rem; stroke-width: 1.25; }
+.friend-row:not(.friend-pictured) .friend-go { display: block; flex: none; width: 3rem; height: 3rem; margin-right: -0.55rem; /* its point stands at the margin */ stroke-width: 1.25; }
 .friend-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding: 2.5rem var(--gutter) 0; }
 .friend-me { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 2.5rem; }
 .friend-me p { font: 400 1.5rem/1.15 var(--font-poster); overflow-wrap: anywhere; }
@@ -383,7 +383,7 @@
   .friend-name { --least: min(2.5rem, 7vw); --most: var(--name); --two: 3rem; --room: calc(100vw - 9rem - 2 * var(--gutter)); }
   .friend-pictured .friend-name { --room: calc(100vw - 9rem - 2 * var(--gutter) - var(--side)); }
   .friend-one { font-size: min(1rem + var(--name) * 0.17, 5vw); }
-  .friend-row .friend-go.friend-go { display: block; flex: none; width: min(5.5rem, 9vw); height: min(5.5rem, 9vw); stroke-width: 1; }
+  .friend-row .friend-go.friend-go { display: block; flex: none; width: min(5.5rem, 9vw); height: min(5.5rem, 9vw); margin-right: calc(-0.187 * min(5.5rem, 9vw)); stroke-width: 1; }
   .friend-me p { font-size: 1.75rem; }
   .friend-me b { font-size: 3rem; }
   .friend-sees { font-size: 2rem; }
