@@ -10,11 +10,11 @@
 
 /* Two people's lists as the two edges of one picture ---------------------------------------------------------------- */
 /* The bend is 22.5 % of the drawing (throughPath in lib/stats/friends.ts). A computer cuts the drawing at both sides, so that it is 34 % there. */
-/* The lanes are as high as lets all of them stand on the first screen, over the strip of days (--strip) and the floating bar (--base), but never thin. --play is what stands on that bar or, on a computer, at the foot of the screen. --above is where the lanes begin: any-day.tsx measures it, and --head is about what it will be. */
+/* The lanes are as high as lets all of them stand on the first screen, with the strip of days (--strip) under them, over the floating bar (--base) and the player (--play), but never thin. The player always has its room, also while it isn't there, so that nothing moves when it comes. Where they don't all fit, the lists run on under what floats, as every list does, and the days come after the tenth. --above is where the lanes begin: any-day.tsx measures it, and --head is about what it will be. */
 .two-time {
   --lanes: var(--depth); --least: 2.75rem; --most: min(38rem, 6rem + var(--depth) * 5rem); --head: 11rem; --tall: 3.25rem; --strip: calc(var(--tall) + 0.375rem);
-  --base: calc(5.625rem + env(safe-area-inset-bottom, 0px)); --play: var(--player, 0px);
-  --seen: calc(100svh - var(--bar-height, var(--bar)) - var(--base) - var(--strip));
+  --base: calc(5.625rem + env(safe-area-inset-bottom, 0px)); --play: 4.625rem;
+  --seen: calc(100svh - var(--bar-height, var(--bar)) - var(--base) - var(--play) - var(--strip));
   --h: clamp(var(--lanes) * var(--least), var(--seen) - var(--above, var(--head)), var(--most)); --lane: calc(var(--h) / var(--lanes));
 }
 .two { --flat: 38.75cqw; --edge: min(0.625rem, 3cqw); container-type: inline-size; overflow: clip; }
@@ -31,7 +31,7 @@
 .two-choice svg { flex: none; width: 0.8em; height: 0.8em; margin-left: 0.2em; }
 .two-lanes { position: relative; height: var(--h); overflow: clip; }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.two-lanes path { fill: var(--ink); stroke: var(--background); stroke-width: 5px; /* the space between two lanes, and between two bands that cross */ vector-effect: non-scaling-stroke; }
+.two-lanes > svg path { fill: var(--ink); stroke: var(--background); stroke-width: 5px; /* the space between two lanes, and between two bands that cross */ vector-effect: non-scaling-stroke; }
 .two-lane { --figure: min(var(--lane) * 0.52, 2rem, 9cqw); --most: min(var(--lane) * 0.4, 1.25rem); --two: var(--most); position: absolute; left: 0; top: 0; width: var(--flat); height: var(--lane); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
 .two-lane[data-under] > * { opacity: 0; } /* a band on its way lies over it: any-day.tsx */
 .two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--edge) 0 0; text-align: right; }
@@ -48,24 +48,16 @@
 :is(.two-text, .two-choice):focus-visible { outline-offset: -3px; }
 
 /* Nobody to compare with: the picture of a first visit (bands.css), its lanes as high as there. Number one is as high as three and a half of them. */
-.two-time:has(.two-alone) { --lanes: calc(var(--depth) + 2.5); --few: 3.5; --least: 3.36rem; --most: calc(var(--lanes) * 6rem); }
+.two-time:has(.two-alone) { --lanes: calc(var(--depth) + 2.5); --least: 3.36rem; --most: calc(var(--lanes) * 6rem); }
 .two-time:has(.two-alone .lane-by) { --least: 3.84rem; }
 .two-alone .bands { --h: inherit; --date-row: 0rem; }
+/* A cover is as high as what is seen of its unprinted lane, whose edge is a line of the ground */
+.two-alone .lane.unprinted { --full: calc(var(--lane) - 0.004 * var(--tall) - 3px); }
+.two-alone .lane-broad.unprinted .lane-picture { padding-block: 1.5px; }
 .two-alone .col-date { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } /* the heading above says it */
 
-/* The day: one solid strip of months with a broad grip that has the date on it. While the lists are on the screen it stays above the player and the
-   floating bar, or at the foot of a computer's screen, and the lists go under it. On the first screen it covers whole lanes only: --out is how much
-   it would cover, and the rest up to a whole lane is ground below it. Where that would leave no lanes to see, it stays in its place after them. */
-.day {
-  --out: max(0px, var(--above, var(--head)) + var(--h) - var(--seen) + var(--player, 0px) - 2px);
-  --under: calc(var(--base) + var(--play) + round(up, var(--out), var(--lane)) - var(--out));
-  --grip: 7rem; position: sticky; z-index: 2; bottom: calc(-9999 * max(0px, var(--out) - var(--h) + var(--few, 1.5) * var(--lane))); margin-bottom: calc(0.375rem - var(--under)); padding: 0.375rem 0 var(--under); background: var(--background);
-}
-/* Under a question there is less room: where not all ten fit, the day comes after them, or the list would seem to end where the day begins */
-.friend-answer ~ .two-time { --few: 99; }
-.day ~ *, .two-time ~ * { position: relative; z-index: 3; }
-/* What the keyboard reaches above the day never lies under it: this is what it is higher than the room app/parts.css keeps for the floating bar */
-@media (min-height: 480.02px) { :is(.friend-head, .two) :is(a, button) { scroll-margin-bottom: calc(7rem + var(--over-dock)); } }
+/* The day: one solid strip of months under the lists, with a broad grip that has the date on it. It never lies over them, or they would seem to end where it begins. */
+.day { --grip: 7rem; padding: 0.375rem 0; }
 .day-track { position: relative; background: var(--surface); height: var(--tall); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .day[data-held] .day-track { cursor: grabbing; }
 .day-edge, .day-name, .day-grip { position: absolute; top: 0; bottom: 0; --at: calc(var(--grip) / 2 + var(--from) * (100% - var(--grip))); left: var(--at); pointer-events: none; }
@@ -177,14 +169,30 @@
 
 /* Waiting: unprinted, where the lists will stand */
 .two-waiting { display: grid; gap: 0.25rem; padding-top: 11rem; }
-.two-waiting span { display: flex; justify-content: space-between; height: 2.65rem; }
+.two-waiting span { display: flex; justify-content: space-between; height: 2.5rem; }
 .two-waiting i { width: 38.75%; background: var(--surface); }
 
-/* Why there is no list, as a band, and what can be done as the next one */
-.friend-still { display: grid; gap: 0.25rem; }
-.friend-still > p, .friend-none { display: flex; align-items: center; min-height: 10rem; padding: 1rem var(--gutter); background: var(--surface); font: 400 min(2.75rem, 11.2vw)/1 var(--font-poster); text-wrap: balance; }
-.friend-still > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
-.friend-still .button-main { flex: 0 1 auto; min-width: 62%; min-height: 6rem; justify-content: flex-start; padding: 0.5rem 1rem 0.5rem var(--gutter); font: 400 1.75rem/1.05 var(--font-poster); text-align: left; }
+/* A page with little on it fills the screen, over the floating bar and to the foot of a computer's screen. What it has keeps its height, and lanes take the rest:
+   whole ones, as many as there is room for. The lanes of EmptyBands itself are always three, too many for a low screen and too few for a high one. */
+.friend-fill { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar-height, var(--bar)) - 5.625rem - env(safe-area-inset-bottom, 0px)); margin-bottom: -0.875rem; }
+.friend-fill .empty-bands { min-height: 0; margin-bottom: 0.25rem; }
+.friend-fill .empty-bands > span { display: none; }
+.friend-fill .empty-bands > p { padding-block: 1rem; text-wrap: balance; }
+.friend-fill .empty-bands > div { flex-wrap: wrap; }
+.friend-lanes { flex: 1; position: relative; }
+.friend-lanes i { position: absolute; inset: 0; container-type: size; } /* only what is laid out last knows how high it became */
+@container (min-height: 4rem) { .friend-lanes i::before { content: ""; display: block; height: 100cqh; background: linear-gradient(var(--surface) calc(100% - 0.25rem), transparent 0) 0 0 / 100% 4.75rem round; } }
+/* Beside the filled button a word has what is left of the lane, on two lines if need be, or else a line of its own */
+.empty-bands .friend-word { flex: 1 1 calc(5.5rem + var(--gutter)); max-width: max-content; padding-inline: var(--gutter) 0; text-align: left; }
+.empty-bands .friend-said { padding: 0.5rem var(--gutter); font: 400 1.25rem/1.2 var(--font-poster); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.friend-note { display: block; margin-top: 0.5rem; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
+.friend-note > span { display: block; font: inherit; }
+.friend-note a { display: inline-block; min-height: 2.75rem; }
+.friend-note b { font-weight: 400; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.friend-top ~ .empty-bands { margin-top: 1.75rem; }
+.friend-rows + .friend-lanes { margin-top: 0.375rem; }
+.friend-fill > :is(.friend-foot, .friend-end) { padding-bottom: 0.875rem; }
+.friend-asks + .friend-lanes { margin-top: 1.75rem; }
 
 /* What can be done besides the main thing is a word, not a box */
 .friend-word { display: inline-flex; align-items: center; min-height: 3rem; font: 400 1.5rem/1 var(--font-poster); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; cursor: pointer; user-select: none; -webkit-user-select: none; }
@@ -237,7 +245,6 @@
 .friend-all { min-height: 6rem; }
 .friend-row:not(.friend-pictured):has(.friend-go) { padding-right: var(--gutter); }
 .friend-row:not(.friend-pictured) .friend-go { display: block; flex: none; width: 3rem; height: 3rem; stroke-width: 1.25; }
-.friend-none { min-height: 7rem; font-size: min(2.75rem, 11.2vw); }
 .friend-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding: 2.5rem var(--gutter) 0; }
 .friend-me { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 2.5rem; }
 .friend-me p { font: 400 1.5rem/1.15 var(--font-poster); overflow-wrap: anywhere; }
@@ -257,7 +264,7 @@
   .friend-same > span { position: static; clip-path: none; display: block; width: auto; height: 1.75rem; overflow: hidden; padding-top: 0.25rem; font: 400 1.125rem/1.3 var(--font-poster); white-space: nowrap; text-overflow: ellipsis; }
   .friend-answer { padding-block: 0.5rem 0.75rem; }
 
-  .two-time { --least: 2.5625rem; --most: min(42rem, 12rem + var(--depth) * 6rem); --head: 13.4rem; --tall: 4.25rem; --base: 0.75rem; }
+  .two-time { --least: 2.5625rem; --most: min(42rem, 12rem + var(--depth) * 6rem); --head: 13.4rem; --tall: 4.25rem; --base: 0.75rem; --play: 6.125rem; }
   .two { --flat: 33cqw; --edge: 0.75rem; }
   .two-time:has(.two-alone), .two-time:has(.two-alone .lane-by) { --least: 4.48rem; }
   .two-lane { --figure: min(var(--lane) * 0.7, 3.25rem); --most: min(2.75rem, var(--lane) * 0.575); --two: calc(var(--lane) * 0.36); }
@@ -299,7 +306,7 @@
   .two-time:has(.two-yours .two-by) ~ .two-further { --name: 1.375rem; }
   .friend-title { padding-bottom: 1.5rem; font-size: 3.25rem; }
   .two-waiting { padding-top: 13.4rem; }
-  .two-waiting span { height: 3.05rem; }
+  .two-waiting span { height: 2.375rem; }
   .two-waiting i { width: 33%; }
 
   .all { --pic: clamp(6rem, (100svh - 24rem) / var(--rows), 13rem); }
@@ -314,8 +321,11 @@
   .all-waiting { padding-top: 14.7rem; }
   .all-waiting span { height: 6rem; }
 
-  .friend-still > p, .friend-none { min-height: max(14rem, 38vh); font-size: min(7rem, 8vw); }
-  .friend-still .button-main { min-width: 48%; min-height: 8rem; font-size: 3rem; }
+  .friend-fill { min-height: calc(100svh - var(--bar-height, var(--bar))); margin-bottom: calc(var(--foot-strip) - 4rem); } /* the page's own room below, but for what the player takes */
+  .friend-fill > :is(.friend-foot, .friend-end) { padding-bottom: 2rem; }
+  .friend-top ~ .empty-bands { margin-top: 2.5rem; }
+  .friend-note { font-size: 1.75rem; }
+  .empty-bands .friend-said { font-size: 1.75rem; }
   :is(.friend-answer, .friend-asks) .button-main { min-width: min(13rem, 38vw); min-height: 4.25rem; font-size: 2rem; }
   .friend-word { font-size: 2rem; }
 
@@ -346,19 +356,19 @@
 }
 @container (min-width: 900px) { .first-name { font-size: 3rem; } }
 
-/* A low screen: a phone on its side. The name and what to choose share a line, and the day scrolls with the lists instead of covering them */
+/* A low screen: a phone on its side. The name and what to choose share a line */
 @media (max-height: 480px) {
   .two-time { --h: min(29rem, 6rem + var(--depth) * 5rem); --tall: 3.5rem; }
   .two-time:has(.two-alone) { --h: calc(var(--lanes) * var(--least)); }
   .two-choice { margin-bottom: 0; } /* with a date it is higher than the line, and would go on under the lanes */
   .two-heads { min-height: 3rem; padding-block: 0.25rem 0; font-size: min(1.5rem, 5.7cqw); }
   .friend-head .page-heading { flex-flow: row wrap; align-items: flex-end; gap: 0 2rem; padding-block: 0.25rem; & .heading-tabs { flex: 1 0 auto; max-width: 100%; } }
-  .day { --under: 0rem; position: relative; margin-bottom: 0; }
+  .friend-fill .page-heading { padding-bottom: 0.75rem; } /* a lane begins right under the name */
 }
 
 /* Without JavaScript: what only a script can do goes. app/globals.css shows the rest */
 @media (scripting: none) {
-  .day, .friend-foot button, :is(.friend-answer, .friend-asks, .friend-one, .friend-play, .fresh, .friend-me) button, .friend-opens, .two-choice svg { display: none; }
+  .day, .friend-foot button, :is(.friend-answer, .friend-asks, .friend-one, .friend-play, .fresh, .friend-me, .empty-bands) button, .friend-opens, .two-choice svg { display: none; }
   .day-plain { justify-content: flex-start; }
   .two-further:has(template) { display: none; } /* a long list comes in pieces that only a script can put together */
 }

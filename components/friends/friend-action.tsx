@@ -45,9 +45,10 @@ function useFriendAction(to: To, friendUserId: string, onError: (message: string
   return { busy, act };
 }
 
-export function FriendAction({ to, userId, name, main, children }: { to: To; userId: string; name: string; main?: boolean; children: string }) {
+/** `main` is how it looks where it is the one main action of the page. */
+export function FriendAction({ to, userId, name, main, children }: { to: To; userId: string; name: string; main?: string; children: string }) {
   const { busy, act } = useFriendAction(to, userId, toast.error);
-  return <button type="button" className={main ? "button button-main" : "friend-word"} onClick={act} aria-disabled={busy || undefined} aria-label={`${children}: ${name}`}>{children}</button>;
+  return <button type="button" className={main ?? "friend-word"} onClick={act} aria-disabled={busy || undefined} aria-label={`${children}: ${name}`}>{children}</button>;
 }
 
 export function Unfriend({ userId, name }: { userId: string; name: string }) {

@@ -45,7 +45,7 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
 
   const head = ({ name, at }: { name: string; at: string }) => <><span dir="auto" translate="no">{name}</span>{!isNow(at) && <small>{when(at).replace(/([a-z]{3})[a-z]+/i, "$1")}</small>}</>;
   return (
-    <div className="bleed">
+    <div className={enough ? "bleed" : "bleed friend-fill"}>
       <div className="friend-head">
         <PageHeading title="All of you" tabs={<>
           <TabLinks label="List" tabs={(["artist", "track"] as const).map((type) => ({ href: url({ type }), title: type === "artist" ? "Artists" : "Songs", current: type === kind }))} />
@@ -53,7 +53,7 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
         </>} />
         {none && <p className="page-line">{none}</p>}
       </div>
-      {!enough ? <Still>It takes two friends who show their lists</Still> : (
+      {!enough ? <Still action={<Link href="/dashboard/friends" className="band-button">Find a friend</Link>}>It takes two friends who show their lists</Still> : (
         <div className="all" style={{ "--n": columns.length, "--rows": across.length } as CSSProperties}>
           <div className="all-heads">
             {columns.map((person) => person.href ? <Link key={person.id} href={person.href} prefetch={false}>{head(person)}</Link> : <div key={person.id}>{head(person)}</div>)}
@@ -74,10 +74,12 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
           </ol>
         </div>
       )}
-      <div className="friend-foot">
-        <p className="friend-end"><Link href="/dashboard/friends" className="friend-word">All friends</Link></p>
-        {enough && <SpotifyCredit />}
-      </div>
+      {enough && (
+        <div className="friend-foot">
+          <p className="friend-end"><Link href="/dashboard/friends" className="friend-word">All friends</Link></p>
+          <SpotifyCredit />
+        </div>
+      )}
     </div>
   );
 }

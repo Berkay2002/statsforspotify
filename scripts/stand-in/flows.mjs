@@ -905,7 +905,7 @@ const flows = {
     // Your own page says who sees it, and shows a person with closed lists what others see: nothing
     assert((await sent(maja, address("maja"))).includes("Only friends see this"));
     const tomas = await signIn("tomas"), own = await sent(tomas, address("tomas"));
-    assert(own.includes("Only you see your lists") && own.includes("Keeps the lists private"));
+    assert(own.includes("Only you see your lists"));
     assert.deepEqual(traces(own), []);
 
     sql(`update user_profiles set stats_visibility='private' where user_id='${idOf("noah")}'`);
@@ -1233,61 +1233,74 @@ const flows = {
       assert.deepEqual(hidden, [], `hidden ${at}`);
     }
   },
-  async "friends: the days stay clear of the player"() {
-    /** Whether the strip of days is seen whole, and how many lanes above it are cut by it. */
+  async "friends: all ten and the days are seen together, with the player and without it"() {
     const look = (page) => page.evaluate(() => {
-      const grip = document.querySelector(".day-grip").getBoundingClientRect(), strip = document.querySelector(".day").getBoundingClientRect().top;
-      const clear = [grip.top + 1, grip.bottom - 1].every((y) => document.elementFromPoint(innerWidth - 20, y)?.closest(".day-track"));
-      const cut = [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane, .two-alone .lane")].filter((lane) => { const { top, bottom } = lane.getBoundingClientRect(); return top < strip - 3 && bottom > strip + 3; }).length;
-      return { clear, cut };
+      const strip = document.querySelector(".day-track").getBoundingClientRect(), lanes = [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane, .two-alone .lane")].map((lane) => lane.getBoundingClientRect());
+      const floats = [...document.querySelectorAll("#bottom-nav, .player")].map((it) => it.getBoundingClientRect()).filter(({ height }) => height).map(({ top }) => top);
+      return { rows: lanes.length, high: Math.round(lanes.at(-1).height), after: strip.top - Math.max(...lanes.map(({ bottom }) => bottom)), over: Math.min(innerHeight, ...floats) - strip.bottom, ten: Math.min(innerHeight, ...floats) - lanes.at(-1).bottom, first: lanes[0].top - document.querySelector(".top-bar").getBoundingClientRect().bottom };
     });
-    const scrollBy = async (page, top) => { await page.keyboard.press("Shift"); await page.evaluate((top) => window.scrollBy({ top, behavior: "instant" }), top); };
-    const pages = await Promise.all(["Noah%20Berg/1930", "Majken%20Strand/2201", "Maja%20Lindqvist/0417"].map(async (person) => ({ person, page: await signIn("maja", { width: 390, height: 844 }) })));
+    const pages = await Promise.all(["Noah%20Berg/1930", "Iris%20Okafor/7702", "Iris%20Okafor/7702?type=track", "Majken%20Strand/2201", "Maja%20Lindqvist/0417"].map(async (person) => ({ person, page: await signIn("maja", { width: 390, height: 844 }), high: {} })));
     try {
       for (const plays of [null, 3]) {
         await behave("maja", { open: ["kitchen"], plays });
-        await Promise.all(pages.map(async ({ person, page }) => {
+        await Promise.all(pages.map(async ({ person, page, high }) => {
           await page.setViewportSize({ width: 390, height: 844 });
           await page.goto(`${base}/dashboard/friends/${person}`);
           await page.locator(".two-lanes li").first().waitFor();
-          for (const state of plays === null ? ["absent", "absent, with a notice"] : ["closed", "closed, with a notice", "opened"]) {
-            if (plays !== null) await page.locator(".player").waitFor();
-            if (state.endsWith("a notice")) {
-              await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => {} })));
-              await expect(page.locator(".dock > .toast")).toBeVisible();
-            }
-            if (state === "opened") await page.locator(".player-expand").click();
-            for (const [width, height] of [[390, 844], [320, 640], [430, 932], [768, 1024], [1440, 900], [1920, 1080]]) {
-              const at = `${person}, player ${state}, ${width} x ${height}`;
-              await page.setViewportSize({ width, height });
-              await scrollBy(page, -9999);
-              await page.waitForTimeout(350);
-              const { clear, cut } = await look(page);
-              // Nothing that isn't there takes room: all ten and the days stand right on the bar
-              if (state === "absent" && person.startsWith("Noah") && width === 390) {
-                const [room, gap, rows] = await page.evaluate(() => {
-                  const strip = document.querySelector(".day-track").getBoundingClientRect();
-                  return [document.documentElement.style.getPropertyValue("--player"), document.getElementById("bottom-nav").getBoundingClientRect().top - strip.bottom, [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane")].filter((lane) => lane.getBoundingClientRect().bottom <= strip.top + 4).length];
-                });
-                assert(room === "0px" && gap >= 0 && gap < 24 && rows === 10, `${room} for the player, ${gap} px under the days, ${rows} rows`);
-              }
-              // On the lowest phone they come after the lists instead, and so they do after a list alone, whose number one is high, while the player is open on a phone
-              const asks = person.startsWith("Majken"), seen = height > 640 && !asks && !(person.startsWith("Maja") && state === "opened" && width < 700);
-              // Under a question they never cover a lane, so that no list seems to end before its tenth
-              if (asks) assert(await page.evaluate(() => document.querySelector(".day").getBoundingClientRect().top > document.querySelector(".two-side li:last-child").getBoundingClientRect().bottom - 4), `the days cover the list: ${at}`);
-              if (seen) assert(clear, `the days are covered: ${at}`);
-              assert.equal(cut, 0, `a lane is cut: ${at}`);
-              // On the way down, while the bar hides its words, and after it
-              for (const wait of [30, 700]) {
-                await scrollBy(page, 60);
-                await page.waitForTimeout(wait);
-                if (seen) assert((await look(page)).clear, `the days are covered while the page scrolls: ${at}`);
-              }
-            }
+          if (plays !== null) await page.locator(".player").waitFor();
+          for (const [width, height, all] of [[390, 844, true], [320, 640], [430, 932, true], [768, 1024, true], [844, 390], [1440, 900, true], [1920, 1080, true]]) {
+            const at = `${person}, player ${plays === null ? "absent" : "closed"}, ${width} x ${height}`;
+            await page.setViewportSize({ width, height });
+            await page.waitForTimeout(300);
+            const seen = await look(page);
+            assert(seen.rows === 10 && seen.after > -4, `the days come after the tenth, or a list seems to end early: ${at}, ${JSON.stringify(seen)}`);
+            // Under a question, and where number one is as high as three, they may stand further down. Over the player this phone has room for the ten, at 44 px, but not for the days too
+            if (all && !/Majken|Maja/.test(person)) assert((width === 390 && plays !== null ? seen.ten : seen.over) >= 0 && seen.first >= 0, `all ten and the days on one screen: ${at}, ${JSON.stringify(seen)}`);
+            if (width < 700) assert(seen.high >= 44, `a lane is lower than a finger: ${at}, ${seen.high} px`);
+            assert.equal(seen.high, high[width] ??= seen.high, `nothing moves when the player comes: ${at}`);
           }
         }));
       }
     } finally { await behave("maja", { open: [], plays: null }); }
+  },
+  async "friends: a page with little on it fills the screen, and is no higher than it needs to be"() {
+    const F = "/dashboard/friends", empty = "/Empty%20Account/0002", tomas = "/Tomas%20Vidal/0058";
+    sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("empty")}','${idOf("daily")}','pending'),('${idOf("tomas")}','${idOf("daily")}','pending')`);
+    try {
+      // Who looks, where, what it says, and the one filled way on
+      const pages = [
+        ["daily", `${F}/together`, "It takes two friends who show their lists", "Find a friend"], ["maja", F + tomas, "Keeps the lists private", "All friends"], ["first", F, "No friends here yet", "Share your link"],
+        ["maja", `${F}?q=zzqq`, "Nobody goes by that name", "All friends"], ["first", F + empty, "Only friends see the lists", "Ask to be friends"], ["first", F + tomas, "Keeps the lists private", "All friends"],
+        ["empty", F + empty, "No saved artists yet", "Your overview"], ["tomas", F + tomas, "Only you see your lists", "Change who sees them"], ["empty", `${F}/Dagny%20Holm/0365`, "Hasn’t answered yet", "All friends"],
+        ["daily", F + empty, "Wants to be friends", "Accept"], ["daily", F + tomas, "Wants to be friends", "Accept"], ["maja", `${F}?q=majken`, null, null],
+      ];
+      const who = [...new Set(pages.map(([account]) => account))];
+      await Promise.all(who.map(async (account) => {
+        const page = await signIn(account, { width: 390, height: 844 });
+        for (const [, path, says, does] of pages.filter(([one]) => one === account)) {
+          await page.goto(base + path);
+          await page.locator("#main .friend-lanes").waitFor({ state: "attached" });
+          if (says) await expect(page.locator("#main .empty-bands > p")).toContainText(says);
+          const filled = page.locator("#main :is(.band-button, .button-main)");
+          await expect(filled).toHaveCount(does ? 1 : 0);
+          if (does) await expect(filled).toHaveText(does);
+          for (const [width, height, zoom] of [[320, 640, 100], [390, 844, 100], [390, 844, 200], [768, 1024, 100], [844, 390, 100], [1440, 900, 100], [1920, 1080, 100]]) {
+            await page.setViewportSize({ width, height });
+            await page.evaluate((zoom) => { document.documentElement.style.fontSize = `${zoom}%`; }, zoom);
+            await page.waitForTimeout(200);
+            const [foot, bottom, more, lanes, wide] = await page.evaluate(() => {
+              const lanes = document.querySelector(".friend-lanes").getBoundingClientRect(), fill = document.querySelector(".friend-fill").getBoundingClientRect(), bar = document.getElementById("bottom-nav")?.getBoundingClientRect();
+              return [bar?.height ? bar.top : innerHeight, fill.bottom, document.documentElement.scrollHeight - innerHeight, lanes.height, document.documentElement.scrollWidth - innerWidth];
+            });
+            const at = `${account}, ${path}, ${width} x ${height}, ${zoom} %: ${JSON.stringify({ foot, bottom, more, lanes })}`;
+            assert(foot - bottom < 24, `it stops before the foot of the screen: ${at}`);
+            assert(more <= 1 || lanes < 2, `it is higher than the screen for the sake of its lanes: ${at}`);
+            assert(wide <= 0, `it runs out at the side: ${at}`);
+          }
+          await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+        }
+      }));
+    } finally { sql(`delete from friendships where friend_id='${idOf("daily")}' and status='pending'`); }
   },
   async "friends: a link leads where it says"() {
     const page = await signIn("maja"), links = new Map();

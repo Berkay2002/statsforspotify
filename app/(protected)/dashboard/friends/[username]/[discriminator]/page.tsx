@@ -43,12 +43,12 @@ export default async function FriendPage({ params, searchParams }: Props) {
 
   // Your own page is what a friend sees of you
   const own = friendId === user.id, relation = own ? "friends" : relationOf(user.id, friendships, friendId), friends = relation === "friends", closed = person.stats_visibility === "private";
-  const full = person.display_name, name = full.split(" ")[0];
+  const full = person.display_name, name = full.split(" ")[0], list = own ? "Your list" : `${name}’s list`;
   const { data: me } = relation === "asks" ? await supabase.from("user_profiles").select("stats_visibility").eq("user_id", user.id).maybeSingle() : { data: null };
-  const answer = <Answer relation={relation} main={!closed} userId={friendId} name={full} opens={me?.stats_visibility !== "private"} />, quiet = closed || relation === "asked";
-  const sees = own && <p className="friend-sees">{{ public: "Everyone who is signed in sees this", followers: "Only friends see this" }[person.stats_visibility] ?? "Only you see your lists"} <Link href="/profile" className="friend-word">Change</Link></p>;
+  const opens = relation === "asks" && me?.stats_visibility !== "private" && <OpensLists />, answer = (main?: string) => <Answer relation={relation} main={main} userId={friendId} name={full} />;
+  const sees = own && !closed && <p className="friend-sees">{person.stats_visibility === "public" ? "Everyone who is signed in sees this" : "Only friends see this"} <Link href="/profile" className="friend-word">Change</Link></p>;
   let both = "for you both";
-  const page = (children: ReactNode, tabs?: ReactNode, credit?: boolean, same?: SavedItem) => (
+  const page = (children: ReactNode, tabs: ReactNode, same?: SavedItem) => (
     <div className="bleed">
       <FriendHead name={full} both={both} same={same && { ...same, href: statsDetailHref(kind, same.id, range) }} tabs={tabs} />
       <Said />
@@ -57,15 +57,30 @@ export default async function FriendPage({ params, searchParams }: Props) {
       <div className="friend-foot">
         <nav className="friend-end" aria-label={full}>
           <Link href="/dashboard/friends" className="friend-word">All friends</Link>
-          {quiet && answer}
+          {relation === "asked" && answer()}
           {friends && !own && <Unfriend userId={friendId} name={name} />}
         </nav>
-        {credit && <SpotifyCredit />}
+        <SpotifyCredit />
       </div>
     </div>
   );
-  if (closed) return page(<Still>Keeps the lists private</Still>);
-  if (!maySee(person.stats_visibility, relation)) return page(<Still action={!quiet && answer}>{{ none: "Only friends see the lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]}</Still>);
+  // No lists to see: one filled way on, and at most one other thing to do as a word beside it
+  const still = (says: string, tabs?: ReactNode) => (
+    <div className="bleed friend-fill">
+      <FriendHead name={full} both={both} tabs={tabs} />
+      <Said />
+      {sees}
+      <Still
+        note={relation === "asks" && (closed || opens) && <>{closed && <span>Keeps the lists private</span>}{opens}</>}
+        action={own ? <Link href={closed ? "/profile" : "/dashboard"} className="band-button">{closed ? "Change who sees them" : "Your overview"}</Link>
+          : relation === "asks" ? answer("band-button")
+          : relation === "none" && !closed ? <>{answer("band-button")}<Link href="/dashboard/friends" className="friend-word">All friends</Link></>
+          : <><Link href="/dashboard/friends" className="band-button">All friends</Link>{friends ? <Unfriend userId={friendId} name={name} /> : answer()}</>}
+      >{says}</Still>
+    </div>
+  );
+  if (closed && relation !== "asks") return still(own ? "Only you see your lists" : "Keeps the lists private");
+  if (!maySee(person.stats_visibility, relation)) return still({ none: "Only friends see the lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]);
 
   // Everything below comes from saved lists, so nobody waits for Spotify.
   // Beside them stands the viewer, or another friend of the viewer's whose lists the viewer may see
@@ -119,7 +134,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
       {periods()}
     </>
   );
-  if (!theirs) return page(<Still action={!friends && !quiet && answer}>{kind === "artist" ? "No saved artists yet" : "No saved songs yet"}</Still>, tabs);
+  if (!theirs) return still(kind === "artist" ? "No saved artists yet" : "No saved songs yet", tabs);
 
   // Every name that both have on a list here: only where the lists prove who had it first does it lead to that page
   const both10 = days.days.flatMap(({ left, right }) => left.filter((at) => right.includes(at)).map((at) => days.names[at]));
@@ -129,20 +144,20 @@ export default async function FriendPage({ params, searchParams }: Props) {
   ]);
   return page((
     <>
-      {!friends && !quiet && <div className="friend-answer">{answer}</div>}
+      {(relation === "none" || relation === "asks") && <div className="friend-answer">{opens}{answer("button button-main")}</div>}
       <AnyDay
-        key={`${kind}${range}${rightId}`} data={days} kind={kind} range={range} name={name} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})} proven={proven}
+        key={`${kind}${range}${rightId}`} data={days} kind={kind} range={range} name={name} list={list} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})} proven={proven}
         choice={open.length > 0 && [{ name: "You", href: url({ whose: null }), current: !beside }, ...open.map((one) => ({ name: one.display_name, href: url({ whose: one.user_id }), current: one.user_id === beside?.user_id }))]}
       />
       <NewToYou kind={kind} items={unknown} theirHref={theirHref} />
-      <FurtherDown kind={kind} name={name} at={theirs.at} theirs={theirs.items} yours={yours} other={other} hrefOf={(id) => (proven.includes(id) ? url({ item: id }) : theirHref(id))} proven={proven} />
+      <FurtherDown kind={kind} list={list} at={theirs.at} theirs={theirs.items} yours={yours} other={other} hrefOf={(id) => (proven.includes(id) ? url({ item: id }) : theirHref(id))} proven={proven} />
     </>
-  ), tabs, true, theirs.items[0].id === yours[0]?.id ? theirs.items[0] : undefined);
+  ), tabs, theirs.items[0].id === yours[0]?.id ? theirs.items[0] : undefined);
 }
 
-function Answer({ relation, main, opens, ...person }: { relation: Relation; main: boolean; opens: boolean; userId: string; name: string }) {
+function Answer({ relation, main, ...person }: { relation: Relation; main?: string; userId: string; name: string }) {
   if (relation === "none") return <FriendAction to="follow" main={main} {...person}>Ask to be friends</FriendAction>;
   if (relation === "asked") return <FriendAction to="unfollow" {...person}>Take back your request</FriendAction>;
-  if (relation === "asks") return <>{opens && <OpensLists />}<FriendAction to="accept" main={main} {...person}>Accept</FriendAction><FriendAction to="reject" {...person}>Decline</FriendAction></>;
+  if (relation === "asks") return <><FriendAction to="accept" main={main} {...person}>Accept</FriendAction><FriendAction to="reject" {...person}>Decline</FriendAction></>;
   return null;
 }

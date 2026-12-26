@@ -24,8 +24,8 @@ const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffe
 interface Choice { name: string; href: string; current: boolean }
 interface Props {
   data: Days; kind: Kind; range: TimeRange;
-  /** Whose lists they are; `other` is null when the right one is the viewer's. */
-  name: string; other: string | null;
+  /** Whose lists they are; `other` is null when the right one is the viewer's. `list` is what the left one is called. */
+  name: string; list: string; other: string | null;
   /** Whose artist pages the names lead to, when the viewer may open them. */
   leftId?: string; rightId?: string;
   /** The address of this page without a day or an item. */
@@ -41,7 +41,7 @@ interface Props {
  * band, in ink; the rest stops on its own side. From day to day the shared bands glide to their places, whole and on top; everything else, and a
  * day on which one of them is far away, is there at once.
  */
-export function AnyDay({ data: { names, days, newest }, kind, range, name, other, leftId, rightId, here, proven, choice }: Props) {
+export function AnyDay({ data: { names, days, newest }, kind, range, name, list, other, leftId, rightId, here, proven, choice }: Props) {
   const depth = useMemo(() => Math.max(...days.map(({ left, right }) => Math.max(left.length, right.length))), [days]);
   const closest = useMemo(() => closestDay(days), [days]);
   const look = (index: number, inksBefore?: ReadonlyMap<string, number>) => {
@@ -121,7 +121,7 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, other
   const words = (item: number) => <><span className="two-name" dir="auto" translate="no">{names[item].name}</span>{names[item].by && <span className="two-by" dir="auto">{names[item].by}</span>}</>;
   const lengths = (item: number) => ({ "--len": widthOf(names[item].name), "--half": halfOf(names[item].name) });
   const side = (ids: number[], n: 0 | 1) => (
-    <ol className={n ? "two-side two-yours" : "two-side"} aria-label={n ? (other ? `${other}’s list` : "Your list") : `${name}’s list`}>
+    <ol className={n ? "two-side two-yours" : "two-side"} aria-label={n ? (other ? `${other}’s list` : "Your list") : list}>
       {ids.map((item, lane) => {
         const { id } = names[item], back = (n ? left : right).indexOf(item) + 1, first = back > 0 && proven.includes(id);
         return (
@@ -139,11 +139,11 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, other
   /** Nobody to compare with: drawn as the overview of a first visit, number one large and every cover at the edge. */
   const one = () => (
     <BandPicture
-      eager dates={[{ key: "alone", label: `${name}’s list` }]} followed={left.length ? names[left[0]].id : undefined} depth={left.length}
+      eager dates={[{ key: "alone", label: list }]} followed={left.length ? names[left[0]].id : undefined} depth={left.length}
       items={left.map((item, lane) => ({ ...names[item], imageUrl: names[item].imageUrl ?? null, href: statsDetailHref(kind, names[item].id, range, leftId), places: [lane + 1] }))}
     />
   );
-  // How far below the top of the page's content the lanes begin, for the strip that covers whole lanes only
+  // How far below the top of the page's content the lanes begin, so that they are as high as the rest of the screen lets them be
   useBeforePaint(() => {
     const time = root.current!.parentElement!, page = time.closest(".page")!, lanes = time.querySelector(".two-lanes")!;
     const observer = new ResizeObserver(() => time.style.setProperty("--above", `${lanes.getBoundingClientRect().top - page.getBoundingClientRect().top}px`));
@@ -155,7 +155,7 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, other
   return (
     <div className="two-time" style={{ "--depth": depth } as CSSProperties}>
       <div ref={root} className={alone ? "two two-alone" : "two"}>
-        <div className="two-heads">{head(`${name}’s list`, newest[0])}{!alone && <p className="two-shared">{commonOf(days[index]).replaceAll(" ", "\u00a0")} {"in\u00a0common"}</p>}{choice ? <Beside choice={choice} whose={alone ? "Compare" : other ? `${other}’s` : "Yours"}>{!alone && date(newest[1])}</Beside> : !alone && head("Yours", newest[1])}</div>
+        <div className="two-heads">{head(list, newest[0])}{!alone && <p className="two-shared">{commonOf(days[index]).replaceAll(" ", "\u00a0")} {"in\u00a0common"}</p>}{choice ? <Beside choice={choice} whose={alone ? "Compare" : other ? `${other}’s` : "Yours"}>{!alone && date(newest[1])}</Beside> : !alone && head("Yours", newest[1])}</div>
         <div className="two-lanes">
           {alone ? one() : (
             <>

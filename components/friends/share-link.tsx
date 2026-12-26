@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /** Sends the address of your page: with the phone's own sheet, or copied on a computer. What came of it stands beside the button, where it covers nothing. */
-export function ShareLink({ path, name }: { path: string; name: string }) {
+export function ShareLink({ path, name, main }: { path: string; name: string; main?: string }) {
   const [said, setSaid] = useState<{ copied: boolean; url: string }>();
   const share = async () => {
     const url = location.origin + path;
@@ -23,7 +23,7 @@ export function ShareLink({ path, name }: { path: string; name: string }) {
   };
   return (
     <>
-      <button type="button" className="friend-word" onClick={share}>Share your link</button>
+      <button type="button" className={main ?? "friend-word"} onClick={share}>Share your link</button>
       <p role="status" className="friend-said">{said && (said.copied ? "Link copied" : <span ref={choose} translate="no">{said.url}</span>)}</p>
     </>
   );
