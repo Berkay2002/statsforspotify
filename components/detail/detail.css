@@ -71,7 +71,7 @@
   .detail-head, .detail-head:has([data-long]) { --side: min(40vw, 40rem); --line: clamp(1.875rem, 2.8vw, 2.75rem); grid-template-columns: minmax(0, 1fr) var(--side); grid-template-rows: auto auto 2fr auto 3fr; grid-template-areas: "name picture" "rank picture" "facts picture" "actions picture" "tabs picture"; column-gap: 2.5rem; }
   .detail-name, .detail-name[data-long] { padding: 1.5rem 0 0 var(--gutter); }
   .detail-name h1, .detail-name[data-long] h1 { --room: calc(100vw - var(--side) - var(--gutter) - 2.5rem); font-size: clamp(min(3rem, var(--whole)), max(min(calc(var(--room) / var(--len) * 2.2), 13rem), min(calc(var(--room) / var(--half) * 2.2), 9vw, 8.5rem)), 13rem); }
-  .detail-artist { margin-top: 0.375rem; }
+  .detail-artist { margin-top: 0.625rem; }
   .detail-rank { padding: clamp(0.875rem, 2vw, 2.25rem) 0 0 var(--gutter); font-size: clamp(2.25rem, 5.2vw, 6rem); }
   .detail-actions { padding: 1.5rem 0 0 var(--gutter); }
   .detail-actions .button-icon { min-width: clamp(8rem, 13.6vw, 15rem); min-height: clamp(3.5rem, 4.4vw, 5rem); margin-right: 0.5rem; font-size: clamp(1.25rem, 1.7vw, 1.75rem); }
@@ -81,7 +81,7 @@
   .detail-band .history-month { font-size: 1.5rem; }
   .detail-band { padding-top: 0.5rem; }
   .detail-groups { gap: 3rem; padding-top: 3rem; }
-  .detail-groups h2 { font-size: clamp(2.5rem, 3.4vw, 3.5rem); }
+  .detail-groups h2 { padding-bottom: 1rem; font-size: clamp(2.5rem, 3.4vw, 3.5rem); }
   .detail-rows { --row: 6.5rem; --figure: 4.5rem; --most: 3.25rem; --two: 2.25rem; --least: 2rem; --gap: 1.25rem; }
 }
 
