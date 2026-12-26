@@ -169,7 +169,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   };
 
   return (
-    <article className="bleed detail" data-bare={(!drawn && !more.length && !friends.length) || undefined}>
+    <article className="bleed detail" data-bare={more.length || friends.length ? undefined : !drawn ? "all" : new Set(points.map(({ rank }) => rank)).size < 2 ? "level" : undefined}>
       <header className="detail-head">
         <div className="detail-name" data-long={halfOf(item.name) > 10.5 || undefined} style={{ "--len": widthOf(item.name), "--half": halfOf(item.name), "--word": wordOf(item.name) } as CSSProperties}>
           <h1 dir="auto" translate="no">{item.name}</h1>

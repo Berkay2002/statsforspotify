@@ -103,13 +103,14 @@
 /* Nothing below it: the picture grows until it fills the screen, on a phone and an upright tablet over the whole width under the words */
 @media (max-width: 767.9px), (orientation: portrait) {
   .detail[data-bare] .detail-head { grid-template: none / minmax(0, 1fr); grid-template-areas: "name" "rank" "facts" "actions" "tabs" "picture"; }
+  .detail[data-bare="level"] .detail-head { grid-template-areas: "name" "rank" "facts" "actions" "picture" "tabs"; } /* the periods stay with their band, which is only one lane */
   .detail[data-bare] .detail-name { padding: 0.5rem var(--gutter) 0; }
   .detail[data-bare] h1 { --room: calc(100vw - 2 * var(--gutter)); font-size: clamp(min(2.25rem, var(--whole)), max(min(calc(var(--room) / var(--len) * 2.2), 7rem), min(calc(var(--room) / var(--half) * 2.2), 3.25rem)), 7rem); }
   .detail[data-bare] .detail-rank { padding: 0.375rem var(--gutter) 0; }
   .detail[data-bare] .detail-picture { width: 100%; margin-top: 1.25rem; }
   .detail[data-bare] .detail-picture .cover { width: 100%; height: auto; }
 }
-@media (min-width: 768px) and (orientation: landscape) { .detail[data-bare] .detail-head { --side: max(min(40vw, 40rem), min(50vw, 100dvh - var(--under-bar, 4.5rem) - var(--player, 0px))); } }
+@media (min-width: 768px) and (orientation: landscape) { .detail[data-bare="all"] .detail-head { --side: max(min(40vw, 40rem), min(50vw, 100dvh - var(--under-bar, 4.5rem) - var(--player, 0px))); } }
 
 /* While it loads: unprinted where the name, the picture and the band will be */
 .detail-loading :is(.detail-name, .detail-picture, .detail-band) > span { display: block; background: var(--surface); }
