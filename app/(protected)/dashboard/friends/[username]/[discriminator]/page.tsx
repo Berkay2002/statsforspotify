@@ -71,7 +71,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
       <Said />
       {sees}
       <Still
-        note={relation === "asks" && (closed || opens) && <>{closed && <span>Keeps the lists private</span>}{opens}</>}
+        note={relation === "asks" && (closed || opens) && <>{closed && <span>Keeps their lists private</span>}{opens}</>}
         action={own ? <Link href={closed ? "/profile" : "/dashboard"} className="band-button">{closed ? "Change who sees them" : "Your overview"}</Link>
           : relation === "asks" ? answer("band-button")
           : relation === "none" && !closed ? <>{answer("band-button")}<Link href="/dashboard/friends" className="friend-word">All friends</Link></>
@@ -79,8 +79,8 @@ export default async function FriendPage({ params, searchParams }: Props) {
       >{says}</Still>
     </div>
   );
-  if (closed && relation !== "asks") return still(own ? "Only you see your lists" : "Keeps the lists private");
-  if (!maySee(person.stats_visibility, relation)) return still({ none: "Only friends see the lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]);
+  if (closed && relation !== "asks") return still(own ? "Only you see your lists" : "Keeps their lists private");
+  if (!maySee(person.stats_visibility, relation)) return still({ none: "Only friends see their lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]);
 
   // Everything below comes from saved lists, so nobody waits for Spotify.
   // Beside them stands the viewer, or another friend of the viewer's whose lists the viewer may see

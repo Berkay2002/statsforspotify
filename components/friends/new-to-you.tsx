@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Cover } from "@/components/bands/cover";
 import { PlayButton } from "@/components/play-button";
-import { halfOf, widthOf } from "@/lib/stats/bands";
+import { halfOf, signsOf, widthOf } from "@/lib/stats/bands";
 import type { Kind, SavedItem } from "@/lib/stats/friends";
 import "./friends.css";
 
@@ -17,7 +17,7 @@ export function NewToYou({ kind, items, theirHref }: { kind: Kind; items: SavedI
           <li key={id}>
             <Link href={theirHref(id)} prefetch={false} tabIndex={-1} aria-hidden><Cover src={imageUrl} sizes={items.length > 2 ? "34vw" : "(min-width: 768px) 34vw, 50vw"} /></Link>
             <div>
-              <Link href={theirHref(id)} prefetch={false} className="fresh-name" style={{ "--len": widthOf(name), "--half": halfOf(name) } as CSSProperties}><span dir="auto" translate="no">{name}</span>{by && <span className="two-by" dir="auto">{by}</span>}</Link>
+              <Link href={theirHref(id)} prefetch={false} className="fresh-name" style={{ "--len": widthOf(name), "--half": halfOf(name) } as CSSProperties}><span dir="auto" translate="no" data-signs={signsOf(name)}>{name}</span>{by && <span className="two-by" dir="auto" data-signs={signsOf(by)}>{by}</span>}</Link>
               <p className="friend-play"><PlayButton what={`spotify:${kind}:${id}`} name={name} url={`https://open.spotify.com/${kind}/${id}`} /></p>
             </div>
           </li>

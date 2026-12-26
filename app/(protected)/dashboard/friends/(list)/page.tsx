@@ -12,7 +12,7 @@ import { Lanes, Still } from "@/components/friends/two-lists";
 import { PageHeading } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
 import { APP_NAME } from "@/lib/constants";
-import { halfOf, widthOf } from "@/lib/stats/bands";
+import { halfOf, signsOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
 import { maySee, parseSearch, relationOf, type Relation } from "@/lib/stats/friends";
 import { fetchNumberOnes } from "@/lib/stats/friends-time";
@@ -87,7 +87,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
       {top()}
       {asks.map((person, i) => (
         <section key={person.user_id} className="friend-asks">
-          <h2><Link href={hrefOf(person)}><span dir="auto" translate="no">{person.display_name}</span> #{person.discriminator}</Link> wants to be friends</h2>
+          <h2><Link href={hrefOf(person)}><span dir="auto" translate="no" data-signs={signsOf(person.display_name)}>{person.display_name}</span> #{person.discriminator}</Link> wants to be friends</h2>
           {me?.stats_visibility !== "private" && <OpensLists />}
           <p><FriendAction to="accept" userId={person.user_id} name={person.display_name} main={i ? undefined : "button button-main"}>Accept</FriendAction><FriendAction to="reject" userId={person.user_id} name={person.display_name}>Decline</FriendAction></p>
         </section>
@@ -103,8 +103,8 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
               return (
                 <Row key={person.user_id} person={person} picture={one && <Cover src={one.imageUrl} eager sizes="(min-width: 768px) 416px, 200px" />}>
                   {one
-                    ? <Link href={statsDetailHref("artist", one.id, "short_term", person.user_id)} prefetch={false}><span>{one.since ? "New number one" : isNow(one.at) ? "Number one" : `Number one, ${when(one.at).replaceAll(" ", "\u00a0")}`}: <span dir="auto" translate="no">{one.name}</span></span></Link>
-                    : <p>{open.includes(person) ? "Nothing saved yet" : "Keeps the lists private"}</p>}
+                    ? <Link href={statsDetailHref("artist", one.id, "short_term", person.user_id)} prefetch={false}><span>{one.since ? "New number one" : isNow(one.at) ? "Number one" : `Number one, ${when(one.at).replaceAll(" ", "\u00a0")}`}: <span dir="auto" translate="no" data-signs={signsOf(one.name)}>{one.name}</span></span></Link>
+                    : <p>{open.includes(person) ? "Nothing saved yet" : "Keeps their lists private"}</p>}
                 </Row>
               );
             })}
@@ -136,7 +136,7 @@ function Row({ person, picture, numbered, children }: { person: Person; picture?
     <li className={picture ? "friend-row friend-pictured" : "friend-row"}>
       {picture}
       <div>
-        <Link href={hrefOf(person)} className="friend-name" data-person={person.user_id} style={{ "--len": widthOf(name + number), "--half": halfOf(name + number) } as CSSProperties}><span dir="auto" translate="no">{name}</span>{number}</Link>
+        <Link href={hrefOf(person)} className="friend-name" data-person={person.user_id} style={{ "--len": widthOf(name + number), "--half": halfOf(name + number) } as CSSProperties}><span dir="auto" translate="no" data-signs={signsOf(name)}>{name}</span>{number}</Link>
         {children && <div className="friend-one">{children}</div>}
       </div>
       {(picture || numbered) && <ArrowRight className="friend-go" aria-hidden />}

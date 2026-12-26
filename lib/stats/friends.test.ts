@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { maySee, parseSearch, relationOf, shareInks, sharedOf, throughPath } from "./friends";
+import { clearOf, maySee, parseSearch, relationOf, shareInks, sharedOf, throughPath } from "./friends";
 
 test("only friends see friends-only lists, and nobody sees private ones", () => {
   for (const relation of ["none", "asked", "asks", "friends"] as const) {
@@ -62,4 +62,15 @@ test("a band is one shape wherever it is, and lies edge to edge with the next", 
   for (const [left, right] of [[0, 9], [2.37, 2.4], [null, 3], [3.5, null]]) assert.match(throughPath(left, right, 7), /^M[^MNZ]+Z$/);
   const [upper, lower] = [throughPath(3, 3, 7), throughPath(4, 4, 7)];
   assert.equal(upper.match(/V([\d.]+)/)![1], lower.match(/^M-10 ([\d.]+)/)![1]);
+});
+
+test("a name gives way to the bend of a band on top of it, and to no other", () => {
+  assert.equal(clearOf(1, [], 10), 0);
+  assert.equal(clearOf(1, [[0, 0], [5, 5], [0, 1]], 10), 0, "level, far away, or it only comes in beyond the end of the lane");
+  assert.equal(clearOf(1, [[1, 9]], 10), 0, "its own band");
+  assert.equal(clearOf(2, [[1, 0], [3, 9]], 10), 0, "they bend away from it");
+  const down = clearOf(1, [[0, 9]], 10);
+  assert.ok(down > 10, String(down));
+  assert.equal(clearOf(8, [[9, 0]], 10), down, "up as down");
+  for (let depth = 2; depth <= 10; depth++) for (let lane = 0; lane < depth; lane++) for (let i = 0; i < depth * depth; i++) assert.ok(clearOf(lane, [[i % depth, Math.floor(i / depth)]], depth) <= 31, "friends.css counts on it");
 });
