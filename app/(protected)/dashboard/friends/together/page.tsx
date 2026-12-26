@@ -9,6 +9,7 @@ import { SpotifyCredit } from "@/components/spotify-logo";
 import { APP_NAME } from "@/lib/constants";
 import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
+import { signsOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
 import { latestLists, maySee, relationOf, type Kind } from "@/lib/stats/friends";
 import { statsDetailHref } from "@/lib/stats/navigation";
@@ -43,7 +44,7 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
   const enough = columns.length >= 3 || (columns.length === 2 && !withYou);
   const none = enough && !(across[0]?.lists > 1) && `No ${kind === "artist" ? "artist" : "song"} is on two of these lists`;
 
-  const head = ({ name, at }: { name: string; at: string }) => <><span dir="auto" translate="no">{name}</span>{!isNow(at) && <small>{when(at).replace(/([a-z]{3})[a-z]+/i, "$1")}</small>}</>;
+  const head = ({ name, at }: { name: string; at: string }) => <><span dir="auto" translate="no" data-signs={signsOf(name)}>{name}</span>{!isNow(at) && <small>{when(at).replace(/([a-z]{3})[a-z]+/i, "$1")}</small>}</>;
   return (
     <div className={enough ? "bleed" : "bleed friend-fill"}>
       <div className="friend-head">
@@ -64,7 +65,7 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
               return (
                 <li key={id} className={ink ? `ink-${ink}` : "unprinted"}>
                   <Link href={statsDetailHref(kind, id, range, whose.href ? whose.user_id : undefined)} prefetch={false} className="all-name">
-                    <span dir="auto" translate="no">{name}</span>{by && <span className="all-by" dir="auto">{by}</span>}
+                    <span dir="auto" translate="no" data-signs={signsOf(name)}>{name}</span>{by && <span className="all-by" dir="auto" data-signs={signsOf(by)}>{by}</span>}
                   </Link>
                   {places.map((place, i) => <span key={columns[i].id} className="all-rank" data-on={place !== null || undefined}>{place !== null && <><span className="sr-only">{i ? ", " : ""}{columns[i].name} </span>{place + 1}</>}</span>)}
                   <Cover src={imageUrl} sizes="(min-width: 768px) 12rem, 5rem" />

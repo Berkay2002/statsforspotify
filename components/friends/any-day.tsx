@@ -9,9 +9,9 @@ import { BandPicture } from "@/components/bands/band-picture";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TabLinks, type TabLink } from "@/components/page-heading";
 import type { TimeRange } from "@/lib/spotify/types";
-import { halfOf, widthOf } from "@/lib/stats/bands";
+import { halfOf, signsOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
-import { shareInks, sharedOf, throughPath, type Kind } from "@/lib/stats/friends";
+import { clearOf, shareInks, sharedOf, throughPath, type Kind } from "@/lib/stats/friends";
 import { closestDay, commonOf, dayIndex, type Days } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 
@@ -44,6 +44,14 @@ interface Props {
 export function AnyDay({ data: { names, days, newest }, kind, range, name, list, other, leftId, rightId, here, proven, choice }: Props) {
   const depth = useMemo(() => Math.max(...days.map(({ left, right }) => Math.max(left.length, right.length))), [days]);
   const closest = useMemo(() => closestDay(days), [days]);
+  /** The widest name of all days, on one line and on two, but for those far wider than nearly all the others. */
+  const longest = useMemo(() => {
+    const most = (of: (name: string) => number) => {
+      const all = names.map(({ name }) => of(name)).sort((a, b) => a - b), usual = all[Math.floor(0.9 * (all.length - 1))];
+      return all.findLast((width) => width <= 1.6 * usual) ?? 4;
+    };
+    return { "--len": most(widthOf), "--half": most(halfOf) };
+  }, [names]);
   const look = (index: number, inksBefore?: ReadonlyMap<string, number>) => {
     const { left, right } = days[index], shared = sharedOf(left.map(String), right.map(String));
     return { index, inks: shareInks(shared, inksBefore), on: [...new Set([...left, ...right])] };
@@ -118,14 +126,15 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
   /** What lies on what: the first ink on top, then what is shared without one, and under all of it what stops on its own side. */
   const orderOf = (item: number) => inks.get(String(item)) ?? (left.includes(item) && right.includes(item) ? 10 + item : 1e6);
   const ink = (item: number) => (inks.has(String(item)) ? `ink-${inks.get(String(item))}` : "unprinted");
-  const words = (item: number) => <><span className="two-name" dir="auto" translate="no">{names[item].name}</span>{names[item].by && <span className="two-by" dir="auto">{names[item].by}</span>}</>;
-  const lengths = (item: number) => ({ "--len": widthOf(names[item].name), "--half": halfOf(names[item].name) });
+  const words = (item: number) => <><span className="two-name" dir="auto" translate="no" data-signs={signsOf(names[item].name)}>{names[item].name}</span>{names[item].by && <span className="two-by" dir="auto" data-signs={signsOf(names[item].by)}>{names[item].by}</span>}</>;
+  /** What the bends of the bands on top take of a lane. */
+  const clear = (item: number, lane: number, n: 0 | 1) => clearOf(lane, on.filter((other) => orderOf(other) < Math.min(orderOf(item), 1e6)).map((other) => { const [a, b] = lanesOf(other, index); return n ? [b, a] : [a, b]; }), depth);
   const side = (ids: number[], n: 0 | 1) => (
     <ol className={n ? "two-side two-yours" : "two-side"} aria-label={n ? (other ? `${other}’s list` : "Your list") : list}>
       {ids.map((item, lane) => {
         const { id } = names[item], back = (n ? left : right).indexOf(item) + 1, first = back > 0 && proven.includes(id);
         return (
-          <li key={item} data-name={item} data-side={n} data-order={orderOf(item)} value={lane + 1} className={`two-lane ${ink(item)}`} style={{ transform: placeOf(lane), ...lengths(item) } as CSSProperties}>
+          <li key={item} data-name={item} data-side={n} data-order={orderOf(item)} value={lane + 1} className={`two-lane ${ink(item)}`} style={{ transform: placeOf(lane), "--clear": clear(item, lane, n) } as CSSProperties}>
             <span className="two-rank" aria-hidden>{lane + 1}</span>
             <Link className="two-text" prefetch={false} href={first ? `${here}&item=${id}` : statsDetailHref(kind, id, range, n ? rightId : leftId)}>
               {words(item)}
@@ -151,9 +160,9 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
     return () => observer.disconnect();
   }, []);
   const date = (at: string | null) => index === today && at && !isNow(at) && <span className="two-date">{when(at)}</span>;
-  const head = (whose: string, at: string | null) => <p className="two-whose"><span>{whose}</span>{date(at)}</p>;
+  const head = (whose: string, at: string | null) => <p className="two-whose"><span data-signs={signsOf(whose)}>{whose}</span>{date(at)}</p>;
   return (
-    <div className="two-time" style={{ "--depth": depth } as CSSProperties}>
+    <div className="two-time" style={{ "--depth": depth, ...longest } as CSSProperties}>
       <div ref={root} className={alone ? "two two-alone" : "two"}>
         <div className="two-heads">{head(list, newest[0])}{!alone && <p className="two-shared">{commonOf(days[index]).replaceAll(" ", "\u00a0")} {"in\u00a0common"}</p>}{choice ? <Beside choice={choice} whose={alone ? "Compare" : other ? `${other}’s` : "Yours"}>{!alone && date(newest[1])}</Beside> : !alone && head("Yours", newest[1])}</div>
         <div className="two-lanes">
@@ -187,12 +196,12 @@ export function DayTabs({ tabs, label }: { tabs: TabLink[]; label: string }) {
 
 /** Whose list stands at the right: the words are the button. */
 function Beside({ choice, whose, children }: { choice: Choice[]; whose: string; children: ReactNode }) {
-  const withDay = useDay();
+  const withDay = useDay(), button = useRef<HTMLButtonElement>(null), [gap, setGap] = useState(0); // under the whole line, or it would cut the words on it
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="two-choice" suppressHydrationWarning aria-label={`${whose}. Choose another list`}><span className="two-whose"><span>{whose}</span>{children}</span><ChevronDown aria-hidden /></DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {choice.map(({ name, href, current }) => <DropdownMenuItem key={href} asChild><Link href={withDay(href)} replace scroll={false} prefetch={false} aria-current={current || undefined}><span dir="auto" translate="no">{name}</span></Link></DropdownMenuItem>)}
+    <DropdownMenu onOpenChange={() => setGap(button.current!.closest(".two-heads")!.getBoundingClientRect().bottom - button.current!.getBoundingClientRect().bottom)}>
+      <DropdownMenuTrigger ref={button} className="two-choice" suppressHydrationWarning aria-label={`${whose}. Choose another list`}><span className="two-whose"><span data-signs={signsOf(whose)}>{whose}</span>{children}</span><ChevronDown aria-hidden /></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={gap}>
+        {choice.map(({ name, href, current }) => <DropdownMenuItem key={href} asChild><Link href={withDay(href)} replace scroll={false} prefetch={false} aria-current={current || undefined}><span dir="auto" translate="no" data-signs={signsOf(name)}>{name}</span></Link></DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -239,9 +248,10 @@ function DayControl({ days, alone, now, index, closest, here, onDay }: { days: D
     onDay(places.reduce((best, place, i) => (Math.abs(place - x) <= Math.abs(places[best] - x) ? i : best), 0));
   };
   const letGo = () => { press.current.step = 0; setHeld(null); };
-  const link = (day: number, text: string) => (
-    <a href={day === today ? here : `${here}&day=${days[day].day}`} className="friend-word" aria-current={index === day || undefined} onClick={(event) => { if (!event.metaKey && !event.ctrlKey) { event.preventDefault(); onDay(day); if (day === today) track.current!.querySelector("input")!.focus({ preventScroll: true }); } }}>{text}</a>
-  );
+  // The day that is shown has no link to itself, so the keyboard goes on from the strip
+  const link = (day: number, text: string) => (index === day ? <span className="friend-word">{text}</span> : (
+    <a href={day === today ? here : `${here}&day=${days[day].day}`} className="friend-word" onClick={(event) => { if (!event.metaKey && !event.ctrlKey) { event.preventDefault(); onDay(day); track.current!.querySelector("input")!.focus({ preventScroll: true }); } }}>{text}</a>
+  ));
   return (
     <>
       <div className="day" style={{ "--x": at } as CSSProperties} data-held={held !== null || undefined}>

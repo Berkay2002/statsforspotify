@@ -4,6 +4,7 @@ import { Cover } from "@/components/bands/cover";
 import { MoreRows, RankRow } from "@/components/bands/rank-row";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyBands } from "@/components/ui/empty-bands";
+import { signsOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
 import type { Kind, SavedItem } from "@/lib/stats/friends";
 import "./friends.css";
@@ -15,7 +16,7 @@ export function FriendHead({ name, both, same, tabs }: { name: string; both: str
   return (
     <div className="friend-head">
       <div translate="no"><PageHeading title={name} tabs={tabs && <div className="contents" translate="yes">{tabs}</div>} /></div>
-      {same && <Link href={same.href} className="friend-same"><Cover src={same.imageUrl} eager sizes="128px" /><span><span dir="auto" translate="no">{same.name}</span><span className="sr-only">, number one {both}</span></span></Link>}
+      {same && <Link href={same.href} className="friend-same"><Cover src={same.imageUrl} eager sizes="128px" /><span><span dir="auto" translate="no" data-signs={signsOf(same.name)}>{same.name}</span><span className="sr-only">, number one {both}</span></span></Link>}
     </div>
   );
 }
@@ -47,7 +48,7 @@ export function FurtherDown({ kind, list, at, theirs, yours, other, hrefOf, prov
   if (!items.length) return null;
   return (
     <section className="page-part two-further" aria-labelledby="further">
-      <h2 id="further" className="friend-title">{items[0].rank}{items.length > 1 && ` to ${items.at(-1)!.rank}`}{isNow(at) ? " today" : `, ${when(at)}`}<span className="sr-only">, {list}</span></h2>
+      <h2 id="further" className="friend-title">Number {items[0].rank}{items.length > 1 && " and on"}, {isNow(at) ? "today" : when(at)}<span className="sr-only">, {list}</span></h2>
       {rows(items.slice(0, 10))}
       {items.length > 10 && <MoreRows label={`Show 21 to ${items.at(-1)!.rank}`}>{rows(items.slice(10))}</MoreRows>}
     </section>

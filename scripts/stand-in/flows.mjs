@@ -876,8 +876,8 @@ const flows = {
         assert.deepEqual(traces(await answer.text()), []);
       }
     };
-    await closed(maja, "tomas", "Keeps the lists private"); // a friend, and still private
-    await closed(stranger, "tomas", "Keeps the lists private");
+    await closed(maja, "tomas", "Keeps their lists private"); // a friend, and still private
+    await closed(stranger, "tomas", "Keeps their lists private");
     sql(`delete from friendships where user_id='${idOf("stranger")}'`);
     await closed(stranger, "noah", "Only friends see");
     sql(`insert into friendships(user_id,friend_id,status) values ('${idOf("stranger")}','${idOf("noah")}','pending')`);
@@ -920,7 +920,7 @@ const flows = {
     assert.deepEqual(traces(own), []);
 
     sql(`update user_profiles set stats_visibility='private' where user_id='${idOf("noah")}'`);
-    await closed(maja, "noah", "Keeps the lists private"); // changing one's mind works at once
+    await closed(maja, "noah", "Keeps their lists private"); // changing one's mind works at once
     assert(!(await sent(maja, together)).includes("Noah"));
     assert.deepEqual(traces(await sent(maja, `${address("iris")}?with=${idOf("noah")}`)).sort(), plain);
     assert(!ids(await sent(maja, "/dashboard/friends")).includes(first("noah")));
@@ -986,7 +986,7 @@ const flows = {
     assert.equal(between("maja", "noah"), "accepted");
     await page.unroute("**/api/friends/unfollow");
     await page.getByRole("alertdialog").getByRole("button", { name: "Unfriend" }).click();
-    await expect(page.getByText("Only friends see the lists")).toBeVisible();
+    await expect(page.getByText("Only friends see their lists")).toBeVisible();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect.poll(focused).toBe("Noah Berg");
     assert.equal(between("maja", "noah"), "");
@@ -1026,7 +1026,8 @@ const flows = {
     await expect.poll(list, "the day survives a reload").toEqual(then);
     await page.getByRole("link", { name: /^Most in common: / }).click();
     await expect.poll(day).not.toBe(there);
-    const said = await page.getByRole("link", { name: /^Most in common: / }).innerText(), most = await slider.getAttribute("aria-valuetext");
+    await expect(page.getByRole("link", { name: /^Most in common: / }), "the day that is shown has no link to itself").toHaveCount(0);
+    const said = await page.getByText(/^Most in common: /).innerText(), most = await slider.getAttribute("aria-valuetext");
     assert.equal(most.replace(/^(.+), \d+ of \d+ in common$/, "Most in common: $1"), said);
     await expect(page.locator(".two-shared")).toHaveText(most.split(", ")[1]);
     // Taking the grip by its date and letting go again changes nothing. An arrow on it, 44 px broad, goes to the saved day before or after
@@ -1280,8 +1281,8 @@ const flows = {
     try {
       // Who looks, where, what it says, and the one filled way on
       const pages = [
-        ["daily", `${F}/together`, "It takes two friends who show their lists", "Find a friend"], ["maja", F + tomas, "Keeps the lists private", "All friends"], ["first", F, "No friends here yet", "Share your link"],
-        ["maja", `${F}?q=zzqq`, "Nobody goes by that name", "All friends"], ["first", F + empty, "Only friends see the lists", "Ask to be friends"], ["first", F + tomas, "Keeps the lists private", "All friends"],
+        ["daily", `${F}/together`, "It takes two friends who show their lists", "Find a friend"], ["maja", F + tomas, "Keeps their lists private", "All friends"], ["first", F, "No friends here yet", "Share your link"],
+        ["maja", `${F}?q=zzqq`, "Nobody goes by that name", "All friends"], ["first", F + empty, "Only friends see their lists", "Ask to be friends"], ["first", F + tomas, "Keeps their lists private", "All friends"],
         ["empty", F + empty, "No saved artists yet", "Your overview"], ["tomas", F + tomas, "Only you see your lists", "Change who sees them"], ["empty", `${F}/Dagny%20Holm/0365`, "Hasn’t answered yet", "All friends"],
         ["daily", F + empty, "Wants to be friends", "Accept"], ["daily", F + tomas, "Wants to be friends", "Accept"], ["maja", `${F}?q=majken`, null, null],
       ];
@@ -1429,7 +1430,7 @@ const flows = {
       }
     }
   },
-  async "friends: what is in common stands on the middle, and a list has one size of name on a phone"() {
+  async "friends: what is in common stands on the middle"() {
     const page = await signIn("maja", { width: 1440, height: 900 });
     for (const person of ["Noah%20Berg/1930", "Iris%20Okafor/7702", "Majken%20Strand/2201", "Noah%20Berg/1930?with=" + idOf("worst")]) {
       await page.goto(`${base}/dashboard/friends/${person}`);
@@ -1438,15 +1439,55 @@ const flows = {
         await page.setViewportSize({ width, height: 900 });
         for (const step of [0, 1]) {
           if (step) await page.getByRole("slider", { name: "Day" }).press("ArrowLeft");
-          const [off, sizes] = await page.evaluate(() => {
+          const off = await page.evaluate(() => {
             const middle = (part) => { const { left, right } = document.querySelector(part).getBoundingClientRect(); return (left + right) / 2; };
-            return [middle(".two-shared") - middle(".two-lanes"), [...new Set([...document.querySelectorAll(".two-name")].map((name) => getComputedStyle(name).fontSize))]];
+            return middle(".two-shared") - middle(".two-lanes");
           });
           assert(Math.abs(off) < 1, `${off} px off the middle: ${person}, ${width}`);
-          if (width === 390 && !person.includes("with")) assert.equal(sizes.length, 1, `${sizes}: ${person}`);
         }
       }
     }
+  },
+  async "friends: names have one size on every day, whole, on their own lane and under no other band"() {
+    const people = ["Noah%20Berg/1930", "Iris%20Okafor/7702", "Elif%20Demir/4410", "Long%20History/0003"], jobs = people.flatMap((person) => ["artist", "track"].map((kind) => `${person}?type=${kind}`));
+    const page = await signIn("maja"), context = page.context();
+    await Promise.all([0, 1, 2, 3].map(async () => {
+      const page = await context.newPage();
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      for (let path; (path = jobs.shift()); ) {
+        await page.setViewportSize({ width: 390, height: 1400 });
+        await page.goto(`${base}/dashboard/friends/${path}`);
+        await page.locator(".two-name").first().waitFor();
+        for (const width of [390, 768, 1440]) {
+          await page.setViewportSize({ width, height: 1400 });
+          await page.waitForTimeout(200);
+          const [sizes, faults, names] = await page.evaluate(async () => {
+            const slider = document.querySelector(".day-track input"), put = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set, sizes = new Set(), faults = new Set();
+            let names = 0;
+            for (let day = Number(slider.max), step = Math.max(1, Math.ceil(day / 20)); day >= 0; day -= step) {
+              put.call(slider, day);
+              slider.dispatchEvent(new Event("input", { bubbles: true }));
+              await new Promise((done) => requestAnimationFrame(done));
+              for (const lane of document.querySelectorAll(".two-lane")) {
+                const name = lane.querySelector(".two-name"), range = document.createRange();
+                names++;
+                sizes.add(getComputedStyle(name).fontSize);
+                if (name.scrollHeight > name.clientHeight + 3 || name.scrollWidth > name.clientWidth + 1) faults.add(`${name.textContent} is cut`);
+                range.selectNodeContents(name);
+                for (const { left, right, top, bottom } of range.getClientRects()) for (const x of [left + 1, right - 1]) for (const y of [0.2, 0.5, 0.8].map((part) => top + (bottom - top) * part)) {
+                  const band = document.elementsFromPoint(x, y).find((one) => one instanceof SVGPathElement);
+                  if (band?.dataset.name !== lane.dataset.name || !band.isPointInFill(new DOMPoint(x, y).matrixTransform(band.getScreenCTM().inverse()))) faults.add(`${name.textContent} is not on its own band, day ${day}`);
+                }
+              }
+            }
+            return [[...sizes], [...faults], names];
+          });
+          assert(names >= 40, `${names} names`);
+          assert.equal(sizes.length, 1, `${sizes}: ${path}, ${width}`);
+          assert.deepEqual(faults, [], `${path}, ${width}`);
+        }
+      }
+    }));
   },
   async "friends: going back finds the place and the opened rows"() {
     const phone = { width: 390, height: 844 };

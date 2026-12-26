@@ -73,3 +73,22 @@ export function throughPath(left: number | null, right: number | null, depth: nu
   const x = (place: number, off: number) => round(place + off);
   return `M-10 ${a}H${x(from, apart)}C${x(500, apart)} ${a} ${x(500, apart)} ${c} ${x(to, apart)} ${c}H1010V${d}H${x(to, -apart)}C${x(500, -apart)} ${d} ${x(500, -apart)} ${b} ${x(from, -apart)} ${b}H-10Z`;
 }
+
+/**
+ * How much of the end of a lane, in the units of throughPath, the bends of the bands on top of it take. `bands` are the places of those that run
+ * through: first the one on this lane's side, then the one on the other.
+ */
+export function clearOf(lane: number, bands: [number, number][], depth: number, bend = 225): number {
+  const PAD = 0.05; // of a lane: no letter stands nearer to its edge
+  let clear = 0;
+  for (const [here, there] of bands) {
+    // How far along its way over the lanes the band is when its edge comes to the words
+    const way = here < lane ? (lane + PAD - here - 1) / (there - here) : here > lane ? (here - lane - 1 + PAD) / (here - there) : 1;
+    if (way <= 0 || way >= 1) continue;
+    let [t, step] = [0.5, 0.25];
+    for (let i = 0; i < 12; i++, step /= 2) t += t * t * (3 - 2 * t) < way ? step : -step;
+    const apart = Math.min(1, (1000 * Math.abs(there - here)) / depth / 350) * bend * 0.2;
+    clear = Math.max(clear, apart - (bend / 2) * (t ** 3 - (1 - t) ** 3 + 1));
+  }
+  return Math.ceil(clear);
+}
