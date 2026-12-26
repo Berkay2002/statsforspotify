@@ -1528,9 +1528,9 @@ const flows = {
     const reload = async (page, path, top) => {
       const y = () => page.evaluate(() => Math.round(scrollY));
       await page.reload({ waitUntil: "commit" });
-      await expect.poll(y, { message: `${path} loaded again`, timeout: 10_000 }).toBe(top);
+      await expect.poll(async () => Math.abs(await y() - top), { message: `${path} loaded again`, timeout: 10_000 }).toBeLessThanOrEqual(1);
       await page.waitForTimeout(700);
-      assert.equal(await y(), top, `${path} stays there after a reload`);
+      assert(Math.abs(await y() - top) <= 1, `${path} stays there after a reload: ${await y()}, not ${top}`); // a page can end between two pixels
     };
     const apple = await webkit.launch();
     try {

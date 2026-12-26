@@ -250,7 +250,7 @@ function DayControl({ days, alone, now, index, closest, here, onDay }: { days: D
   const letGo = () => { press.current.step = 0; setHeld(null); };
   // The day that is shown has no link to itself, so the keyboard goes on from the strip
   const link = (day: number, text: string) => (index === day ? <span className="friend-word">{text}</span> : (
-    <a href={day === today ? here : `${here}&day=${days[day].day}`} className="friend-word" onClick={(event) => { if (!event.metaKey && !event.ctrlKey) { event.preventDefault(); onDay(day); event.currentTarget.closest(".day-jumps")!.previousElementSibling!.querySelector("input")!.focus({ preventScroll: true }); } }}>{text}</a>
+    <a href={day === today ? here : `${here}&day=${days[day].day}`} className="friend-word" onClick={(event) => { if (!event.metaKey && !event.ctrlKey) { event.preventDefault(); event.currentTarget.closest(".day-jumps")!.previousElementSibling!.querySelector("input")!.focus({ preventScroll: true }); onDay(day); } }}>{text}</a>
   ));
   return (
     <>

@@ -10,3 +10,13 @@ globalThis.fetch = function (input, init) {
   if (!allowed.test(url.hostname) && url.hostname !== own) { console.error(`[stand-in] BLOCKED ${url.origin}${url.pathname}`); return Promise.reject(new Error(`Blocked by the stand-in: ${url.hostname}`)); }
   return real(input, init);
 };
+
+// Next.js asks for pictures with node:https and looks their host up itself.
+const http = require("node:http"), https = require("node:https"), dns = require("node:dns/promises"), realHttps = https.request, realLookup = dns.lookup;
+dns.lookup = (host, ...rest) => (host === "i.scdn.co" ? Promise.resolve([{ address: "1.1.1.1", family: 4 }]) : realLookup(host, ...rest)); // any public address: nothing goes there
+https.request = function (input, options, done) {
+  const { hostname, pathname } = typeof input === "string" || input instanceof URL ? new URL(input) : { hostname: input.hostname ?? input.host };
+  if (hostname === "i.scdn.co" && pathname) return http.request(base + pathname, { signal: options?.signal }, done);
+  if (!allowed.test(hostname) && hostname !== own) { console.error(`[stand-in] BLOCKED ${hostname}`); throw new Error(`Blocked by the stand-in: ${hostname}`); }
+  return realHttps.apply(this, arguments);
+};
