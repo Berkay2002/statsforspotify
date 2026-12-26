@@ -987,7 +987,7 @@ const flows = {
     await page.goto(iris);
     await expect(slider).toHaveAttribute("aria-valuetext", /^(Today|Latest), \d+ in common$/);
     const today = await list();
-    page.on("request", (request) => { if (/friends|rest|rankings/.test(request.url())) requests.push(request.url()); });
+    page.on("request", (request) => { if (/friends|rest|rankings/.test(request.url()) && !request.headers()["next-router-prefetch"]) /* the rows further down fetch their pages ahead */ requests.push(request.url()); });
     const track = page.locator(".day-track");
     await track.scrollIntoViewIfNeeded();
     const box = await track.boundingBox(), middle = box.y + box.height / 2;
