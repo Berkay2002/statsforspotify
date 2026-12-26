@@ -20,7 +20,7 @@ import { isSpotifyId } from "@/lib/spotify/ids";
 import { isTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { authorizeStatsOwner, StatsAccessError } from "@/lib/stats/access";
-import { halfOf, widthOf, wordOf } from "@/lib/stats/bands";
+import { halfOf, signsOf, widthOf, wordOf } from "@/lib/stats/bands";
 import { movementText, moveWord } from "@/lib/stats/changes";
 import { fetchFriendsWithIt, fetchHistories, fetchOnList, fetchSavedItem, fetchSongs, knownOf, type DetailItem } from "@/lib/stats/detail";
 import { briefBest, openingOf, placeOf, when } from "@/lib/stats/facts";
@@ -174,7 +174,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
     <article className="bleed detail" data-bare={more.length || friends.length ? undefined : !drawn ? "all" : historyOf(points, SCREENS[0]).pictures[0].high === THICK ? "level" : undefined}>
       <header className="detail-head">
         <div className="detail-name" data-long={halfOf(item.name) > 10.5 || undefined} style={{ "--len": widthOf(item.name), "--half": halfOf(item.name), "--word": wordOf(item.name) } as CSSProperties}>
-          <h1 dir="auto" translate="no">{item.name}</h1>
+          <h1 dir="auto" translate="no" data-signs={signsOf(item.name)}>{item.name}</h1>
           {item.artist && <Link href={artistHref!} className="detail-artist" dir="auto" translate="no">{item.artist.name}</Link>}
         </div>
         <p className={`detail-rank ${rank ? "" : "detail-why "}${moved && rank ? "ink-1" : "detail-still"}`}>

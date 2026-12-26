@@ -196,9 +196,9 @@
 .fresh [data-n="1"] .fresh-name { font-size: min(2.5rem, calc(var(--room) / var(--half) / 0.47)); }
 
 /* Waiting: unprinted, where the lists will stand */
-.two-waiting { display: grid; gap: 0.25rem; padding-top: 11.3rem; }
-.two-waiting span { display: flex; justify-content: space-between; height: 2.5rem; }
-.two-waiting i { width: 38.75%; background: var(--surface); }
+.two-waiting { --above: 11.5rem; display: grid; gap: 0.25rem; padding-top: var(--above); }
+.two-waiting span { display: flex; justify-content: space-between; height: calc(var(--lane) - 0.25rem); }
+.two-waiting i { width: 39.8%; background: var(--surface); }
 
 /* A page with little on it fills the screen, over the floating bar and to the foot of a computer's screen. What it has keeps its height, and lanes take the rest:
    whole ones, as many as there is room for. The lanes of EmptyBands itself are always three, too many for a low screen and too few for a high one. */
@@ -337,9 +337,8 @@
   .two-time:has(.two-yours) ~ .two-further { --name: 1.75rem; --rank: 1.875rem; }
   .two-time:has(.two-yours .two-by) ~ .two-further { --name: 1.375rem; }
   .friend-title { padding-bottom: 1.5rem; font-size: 3.25rem; }
-  .two-waiting { padding-top: 13.4rem; }
-  .two-waiting span { height: 2.375rem; }
-  .two-waiting i { width: 33%; }
+  .two-waiting { --above: 13.6rem; }
+  .two-waiting i { width: 34.7%; }
 
   .all { --pic: clamp(6rem, (100svh - 24rem) / var(--rows), 13rem); }
   .all-heads, .all li { grid-template-columns: minmax(0, 2.4fr) repeat(var(--n), minmax(0, 1fr)) var(--pic); }

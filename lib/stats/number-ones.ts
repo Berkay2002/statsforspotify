@@ -90,6 +90,13 @@ const withYear = (text: string, iso: string, now: Date) => (needsYear(iso, now) 
 /** "3 October", or "3 October 2025" about a year later. */
 export const dayWithYear = (iso: string, now: Date) => withYear(day(iso), iso, now);
 
+/** "25 to 31 December 2025", "3 March to 2 April": what both have in common is said once. */
+export function daysText(from: string, to: string, now: Date): string {
+  if (from.slice(0, 10) === to.slice(0, 10)) return dayWithYear(from, now);
+  const first = from.slice(0, 7) === to.slice(0, 7) ? String(new Date(from).getUTCDate()) : from.slice(0, 4) === to.slice(0, 4) && needsYear(to, now) ? day(from) : dayWithYear(from, now);
+  return `${first} to ${dayWithYear(to, now)}`;
+}
+
 /** "May to Sept", "Apr", "Dec 2025 to today", or "Today" on the first day. */
 export function monthsText({ from, to, until }: Omit<Reign, "id" | "name">, now: Date): string {
   const month = (iso: string) => withYear(new Date(iso).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), iso, now);
