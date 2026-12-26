@@ -1,13 +1,32 @@
 import type { CSSProperties } from "react";
-import { drawHistory, monthsOf, type Point } from "@/lib/stats/history";
+import { drawHistory, monthsOf, recent, type Point } from "@/lib/stats/history";
 
-/** A phone has room for a year and about seven figures, a computer for two years and twice as many. bands.css chooses between them, and between the shapes of each. */
+/** A phone has room for a year and about seven figures, a computer for two years and twice as many, and for `fewer` months when so many can't be drawn as they were. bands.css chooses between them, and between the shapes of each. */
 export const SCREENS = [
-  { months: 12, shapes: [{ levels: 7, broad: 200, gap: 160 }, { levels: 8, broad: 150, gap: 130 }] },
-  { months: 24, shapes: [{ levels: 14, broad: 110, gap: 80 }, { levels: 14, broad: 82, gap: 80 }] },
+  { months: 12, fewer: [9, 6, 4], shapes: [{ levels: 7, broad: 200, gap: 160 }, { levels: 8, broad: 150, gap: 130 }] },
+  { months: 24, fewer: [18, 12, 9], shapes: [{ levels: 14, broad: 110, gap: 80 }, { levels: 14, broad: 82, gap: 80 }] },
 ];
 
-export const picturesOf = (points: Point[], shapes: (typeof SCREENS)[number]["shapes"]) => shapes.map(({ levels, broad, gap }) => ({ ...drawHistory(points, levels, broad), months: monthsOf(points, gap) }));
+type Screen = (typeof SCREENS)[number];
+const pictureOf = (points: Point[], { levels, broad, gap }: Screen["shapes"][number]) => ({ ...drawHistory(points, levels, broad), months: monthsOf(points, gap) });
+
+export const picturesOf = (points: Point[], shapes: Screen["shapes"]) => shapes.map((shape) => pictureOf(points, shape));
+
+/** The last months that this screen has room for: so many that the band is nowhere for two weeks or more far from what the lists say, or where that is never so, the least untrue. */
+export function historyOf(all: Point[], { months, fewer, shapes }: Screen) {
+  let best: { points: Point[]; pictures: ReturnType<typeof picturesOf>; lies: number } | undefined;
+  for (const length of [months, ...fewer]) {
+    const points = recent(all, length);
+    if (points.length === best?.points.length) continue;
+    const pictures: ReturnType<typeof picturesOf> = [];
+    let lies = 0;
+    for (const shape of shapes) if (lies < 14) { pictures.push(pictureOf(points, shape)); lies = pictures.at(-1)!.lies; }
+    if (!best || lies < best.lies) best = { points, pictures, lies };
+    if (lies < 14) break;
+  }
+  const { points, pictures } = best!;
+  return { points, pictures: [...pictures, ...picturesOf(points, shapes.slice(pictures.length))] };
+}
 
 const css = (vars: Record<`--${string}`, number>) => vars as CSSProperties;
 

@@ -20,7 +20,7 @@ const EM = 0.42;
 const labelWidth = (part: Part, now: Date, unit: number) => Math.min(unit > 2 ? 92 : 62, Math.max(widthOf(part.name) * EM * 5, monthsText(part, now).length * 0.52 * 3.6) * unit);
 
 /** What a piece needs on a computer to hold its name and its months, in rem: the sizes of .ones-wide in lists.css. A shorter piece has neither. */
-const needOf = (part: Part, now: Date) => Math.max(widthOf(part.name) * EM * 1.375, monthsText(part, now).length * 0.5) + 0.5;
+const needOf = (part: Part, now: Date) => Math.max(widthOf(part.name) * EM * 1.375, monthsText(part, now).length * 0.5) + 1.25;
 
 /** The top of the list through the last year: one strip from edge to edge, with an ink for each of the four who were there the longest and have room for their name. Pressing it tells all the names and dates. */
 export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; reigns: Reign[]; range: TimeRange; now: Date }) {

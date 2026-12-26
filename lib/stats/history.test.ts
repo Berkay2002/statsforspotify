@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { historyOf, SCREENS } from "@/components/bands/history-shapes";
 import { drawHistory, monthsOf, recent, THICK, withToday, type Point } from "./history";
 
 const daily = (ranks: (number | null)[], from = "2026-01-10"): Point[] => ranks.map((rank, i) => ({ at: new Date(Date.parse(from) + i * 86_400_000).toISOString(), rank }));
@@ -127,7 +128,7 @@ test("a stay that is broad enough to be seen is printed at its own dates, also w
 });
 
 test("the best four weeks are drawn at the rank held then, also between long times at another", () => {
-  assert.deepEqual(figures(stays([170, 24], [35, 2], [100, 24], [60, 31])), ["24", "2", "24", "31"]);
+  assert.deepEqual(figures(stays([170, 24], [35, 2], [120, 24], [60, 31])), ["24", "2", "24", "31"]);
   assert.deepEqual(figures(stays([250, 13], [40, 1], [15, 12])), ["13", "1", "12"]);
 });
 
@@ -178,6 +179,19 @@ test("the band does not lie level for weeks at a height far from its lists, also
     assert.ok(left < 250 && low >= 650 && right === 0, `${path} of ${levels}`);
     assert.deepEqual([ranks.at(-2)!.text, ranks.at(-1)!.text], ["31", "1"]);
   }
+});
+
+test("where a whole year has no room for a fall that just ended, the picture covers fewer months and shows it", () => {
+  const points = stays([60, 17], [120, 4], [80, 1], [20, 5], [72, 24], [6, 3]), year = drawHistory(points, 7, 200), { points: shown, pictures } = historyOf(points, SCREENS[0]);
+  assert.ok(year.lies >= 14 && shown.length < points.length, `${year.lies} days, ${shown.length} lists`);
+  for (const { lies, ranks } of pictures) assert.ok(lies < 14 && ranks.some(({ text }) => text === "24") && ranks.at(-1)!.text === "3", ranks.map(({ text }) => text).join(" "));
+  const calm = stays([200, 4], [100, 12]);
+  assert.equal(historyOf(calm, SCREENS[0]).points.length, calm.length);
+});
+
+test("a figure is what the list under it says, also where none says the rank of the level", () => {
+  const points = daily(Array.from({ length: 300 }, (_, i) => (i < 200 ? 30 + 2 * (i % 5) : 5)));
+  for (const { x, text } of draw(points).ranks) assert.equal(String(points[Math.round((x * 299) / 1000)].rank), text);
 });
 
 test("a stay without room for bends is level at the rank typical of it", () => {

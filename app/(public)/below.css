@@ -9,7 +9,7 @@
 .yours .below-title { padding: 1rem 0 0.875rem var(--inner); }
 .yours { --inner: max(0.75rem, 1.75cqw); }
 .yours ol { display: contents; }
-.yours-first { display: flex; flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.5rem 0.25rem 0.5rem var(--inner); background: var(--surface); font: 400 max(2rem, 8.6cqw)/1 var(--font-poster); }
+.yours-first { display: flex; flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.5rem 0.25rem 0.5rem var(--inner); background: var(--ink); color: var(--on-ink); font: 400 max(2rem, 8.6cqw)/1 var(--font-poster); }
 .yours-row { --side: max(3rem, 11.5cqw); grid-column: 1 / 3; display: flex; align-items: center; min-height: var(--side); border-top: 2px solid var(--background); background: var(--ink); color: var(--on-ink); font: 400 max(1.5rem, 6.4cqw)/1 var(--font-poster); }
 .yours-row .cover { align-self: flex-start; border-radius: 0; }
 .yours-row .yours-rank { flex: none; width: 1.75em; padding-left: 0.6em; }

@@ -10,7 +10,7 @@ const fit = (width: number) => ({ "--fit": width }) as CSSProperties;
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   return (
-    <PublicLayout>
+    <PublicLayout start>
       <section className="first-screen">
         <SignInError code={(await searchParams).error}>
         <div className="hero">

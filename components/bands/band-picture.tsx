@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { LinkPending } from "@/components/link-pending";
 import { Cover } from "./cover";
-import { bandPath, BROAD, BROAD_STILL, calm, chooseInks, halfOf, lanes, LOWER, RESTLESS, restless, rowsOf, widthOf, wordOf, type Lane, type Placed } from "@/lib/stats/bands";
+import { bandPath, BROAD, BROAD_STILL, calm, chooseInks, halfOf, lanes, LOWER, RESTLESS, restless, rowsOf, signsOf, widthOf, wordOf, type Lane, type Placed } from "@/lib/stats/bands";
 
 /** With one place per date, oldest first. */
 export interface BandItem extends Placed {
@@ -78,7 +78,7 @@ export function BandColumns({ dates, items, inks, rows, depth, calm, eager, onFo
           const cover = <Cover src={item.imageUrl} eager={eager} sizes={main ? "220px" : "80px"} />;
           const text = (
             <>
-              <span className="lane-name" dir="auto" translate="no">{item.name}</span>
+              <span className="lane-name" dir="auto" translate="no" data-signs={signsOf(item.name)}>{item.name}</span>
               {now && item.by && !lower && <span className="lane-note">{item.explicit && <Explicit />}<span className="lane-by" dir="auto">{item.by}</span></span>}
               {now && item.move && <span className={arrived && !(calm && main) ? "lane-note" : "sr-only"}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
             </>

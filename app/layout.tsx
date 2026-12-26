@@ -37,6 +37,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
+  colorScheme: "light dark", // for a page that is not found: Next sends it empty, without our CSS, and it should not be white at night until the browser has filled it
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: BACKGROUND.light },
     { media: "(prefers-color-scheme: dark)", color: BACKGROUND.dark },

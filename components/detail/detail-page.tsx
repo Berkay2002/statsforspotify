@@ -131,11 +131,14 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
 
   const href = (to: StatsItemType, toId: string, next: { range?: TimeRange | null; own?: boolean } = {}) => statsDetailHref(to, toId, next.range === null ? undefined : next.range ?? range, friend?.userId, next.own ?? own);
   const here = href(type, id), { points } = histories.find((one) => one.range === range)!, ever = histories.some(({ on }) => on);
+  // A period is only worth a tab when one of them has something, on these lists or on a friend's
+  const withFriends = async (of: TimeRange) => (await fetchFriendsWithIt(supabase, user.id, type, id, () => knownIn(of), of)).some(({ userId }) => own || userId !== ownerId);
+  const periods = ever || songs.length > 0 || theirs.length > 0 || friends.length > 0 || (await Promise.all(PERIODS.map(({ value }) => value !== range && withFriends(value)))).some(Boolean);
   const tabs = (
     <>
       {friend && <TabLinks label="Whose list" tabs={[{ href: href(type, id, { own: false }), title: friend.displayName, current: !own }, { href: href(type, id, { own: true }), title: "You", current: own }]} />}
-      <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: href(type, id, { range: period.value }), title: period.short, spoken: period.long, current: period.value === range,
-        none: ever && !histories.find((one) => one.range === period.value)!.on ? `never on ${own ? "your" : "this"} list` : undefined }))} />
+      {periods && <TabLinks label="Period" tabs={PERIODS.map((period) => ({ href: href(type, id, { range: period.value }), title: period.short, spoken: period.long, current: period.value === range,
+        none: ever && !histories.find((one) => one.range === period.value)!.on ? `never on ${own ? "your" : "this"} list` : undefined }))} />}
     </>
   );
   if (answer instanceof SpotifyAPIError) return (
@@ -163,7 +166,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   };
 
   return (
-    <article className="bleed detail">
+    <article className="bleed detail" data-bare={(!drawn && !more.length && !friends.length) || undefined}>
       <header className="detail-head">
         <div className="detail-name" data-long={halfOf(item.name) > 10.5 || undefined} style={{ "--len": widthOf(item.name), "--half": halfOf(item.name), "--word": wordOf(item.name) } as CSSProperties}>
           <h1 dir="auto" translate="no">{item.name}</h1>
@@ -186,7 +189,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
           {type === "artist" && <FollowArtist id={id} />}
           <a href={spotifyUrl} target="_blank" rel="noreferrer" className="detail-spotify" aria-label={`${item.name} on Spotify`}><SpotifyLogo aria-hidden /></a>
         </div>
-        <div className="page-tabs detail-tabs">{tabs}</div>
+        {(friend || periods) && <div className="page-tabs detail-tabs">{tabs}</div>}
       </header>
 
       {drawn && <section aria-label="Every saved list" className="detail-band"><RankHistory key={`${ownerId}${range}`} name={item.name} points={points} /></section>}
