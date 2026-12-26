@@ -136,7 +136,7 @@ const SEEN = 0.45;
 /**
  * The calm picture of two dates: the ranks of today are whole lanes from edge to edge, and only three bands at the most come from their old rank and cross over them.
  * The followed one is always among them when it moved, then the largest moves. At most two come from below the ranks, on a row of their own there.
- * One that another would hide most of the way, going the same way, makes room for the next, and is among the `hidden`: its lane says in a word that it moved.
+ * One that another would hide most of the way, going the same way, makes room for the next.
  * Without an old rank there is nowhere to come from: whoever is followed is then printed on its own lane.
  */
 export function calm(items: Placed[], depth: number, followed?: string) {
@@ -150,7 +150,7 @@ export function calm(items: Placed[], depth: number, followed?: string) {
     const old = (item: Placed) => { const lane = all[then(item) > depth ? depth + below.indexOf(item) : then(item) - 1]; return then(item) > depth ? lane : { top: lane.top + (lane.height - height) / 2, height }; };
     return { below, all, way: (item: Placed): [Lane, Lane] => [old(item), all[now(item) - 1]] };
   };
-  const sweeping: Placed[] = [], hidden: string[] = [], most = main && !still && !far(main) ? 2 : 3; // the followed one that is new is the third
+  const sweeping: Placed[] = [], most = main && !still && !far(main) ? 2 : 3; // the followed one that is new is the third
   /** Whether one of these is hardly seen behind one that goes the same way: two that change places are seen on both sides of each other. The followed one lies on top, and of the others the one that is lower today. */
   const sliver = (some: Placed[]) => {
     const { way } = drawn(some), layers = [...today.filter((item) => item !== main && some.includes(item)), ...(main && some.includes(main) ? [main] : [])];
@@ -158,12 +158,12 @@ export function calm(items: Placed[], depth: number, followed?: string) {
   };
   for (const item of today.filter(far).sort((a, b) => Number(b === main) - Number(a === main) || far(b) - far(a) || now(a) - now(b))) {
     if (sweeping.length >= most || (then(item) > depth && sweeping.filter((one) => then(one) > depth).length >= 2)) continue;
-    if (sliver([...sweeping, item])) hidden.push(item.id); else sweeping.push(item);
+    if (!sliver([...sweeping, item])) sweeping.push(item);
   }
   const { below, all, way } = drawn(sweeping);
   const others = sweeping.filter((item) => item !== main).sort((a, b) => far(b) - far(a));
   return {
-    today, still, hidden, below: below.length, lanes: all.slice(0, depth),
+    today, still, below: below.length, lanes: all.slice(0, depth),
     inks: new Map([...(main && !still ? [main] : []), ...others].map(({ id }, i) => [id, main && !still ? i + 1 : i + 2])),
     at: new Map(today.map((item) => [item.id, [sweeping.includes(item) ? way(item)[0] : undefined, all[now(item) - 1]] as const])),
   };

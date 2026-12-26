@@ -178,8 +178,8 @@
 .bands-calm .lane { --same: min(1.3125rem, 5.5cqw); }
 .bands-calm .lane:not(.lane-broad) .lane-name { font-size: var(--same); line-height: 1.1; }
 .bands-calm .lane.lane-broad { --least: var(--same); }
-/* What moved is there where it fits on the two lines with the name, and gone where it would be cut */
-@container (width < 37.5rem) { .bands-calm .lane-move { font-size: min(1em, max(0px, 999 * (var(--room) + 0.5rem - (var(--half) + 0.5) * 0.43 * var(--same)))); } }
+/* On a phone the rows stay calm: what moved is on the lists */
+@container (width < 37.5rem) { .bands-calm :is(.lane-move, .lane-note:not(:has(.lane-by))) { display: none; } }
 @container (37.5rem <= width < 62.5rem) { .bands-calm .lane { --same: min(1.75rem, 3.6cqw); } }
 @container (width >= 62.5rem) {
   .bands-calm .pan { --pitch: 88cqw; }
@@ -225,7 +225,7 @@
   display: grid; grid-template-columns: var(--side) minmax(0, 1fr); margin-bottom: 0.3125rem; background: var(--ink, transparent); break-inside: avoid;
 }
 .rank-row[class*="ink-"] { color: var(--on-ink); }
-.rank-row-picture { min-height: var(--side); background: var(--background); }
+.rank-row-picture { display: grid; align-content: center; /* level with the figure, however many lines the name takes */ min-height: var(--side); background: var(--background); }
 .rank-row-text {
   display: grid; grid-template-columns: var(--figure) minmax(0, 1fr); align-content: center; align-items: center; column-gap: var(--gap);
   min-height: var(--side); padding: 0.125rem var(--gutter) 0.125rem 0; overflow-wrap: anywhere;

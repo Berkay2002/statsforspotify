@@ -61,19 +61,19 @@ function lanesOf(items: BandItem[], inks: Inks, dates: number, depth: number) {
 }
 type Rows = ReturnType<typeof lanesOf>;
 
-interface Columns { dates: BandDate[]; items: BandItem[]; inks: Inks; rows: Pick<Rows, "laneOf" | "rowOf">; depth: number; calm?: boolean; /** Whose band is not drawn because another would hide it: their lanes say what moved. */ hidden?: string[]; eager?: boolean; onFollow?: (id: string) => void }
+interface Columns { dates: BandDate[]; items: BandItem[]; inks: Inks; rows: Pick<Rows, "laneOf" | "rowOf">; depth: number; calm?: boolean; eager?: boolean; onFollow?: (id: string) => void }
 
 /** The words and covers on the bands, one list for each date. A band with an `href` leads to its own page. With `onFollow` every band that is on the last date can be pressed: that follows it, and only the next press on it opens the page. */
-export function BandColumns({ dates, items, inks, rows, depth, calm, hidden, eager, onFollow }: Columns) {
-  const last = dates.length - 1, id = useId(), fresh = items.filter(({ places }) => places[0] == null).length;
+export function BandColumns({ dates, items, inks, rows, depth, calm, eager, onFollow }: Columns) {
+  const last = dates.length - 1, id = useId();
   return dates.map((date, i) => (
     <div className="col" key={date.key} style={{ "--i": i } as CSSProperties} data-last={i === last || undefined} data-first={i === 0 || undefined}>
       <p className="col-date" id={id + date.key}>{date.label}</p>
       <ol className="col-list" aria-labelledby={id + date.key}>
         {items.filter((item) => rows.rowOf(item)[i] !== undefined).sort((a, b) => rows.rowOf(a)[i]! - rows.rowOf(b)[i]!).map((item) => {
           const rank = item.places[i], lane = rows.laneOf(item)[i]!, now = i === last, followed = item === inks.main, main = followed && (now || !calm), lower = rows.rowOf(item)[i]! >= depth;
-          // Whoever has no band to come from says why, but not one after the other
-          const arrived = calm ? item.places[0] == null && fresh <= 3 : !item.by && rows.rowOf(item)[0] === undefined, told = !!item.move && now && !lower && (arrived || !!hidden?.includes(item.id)), press = onFollow && rows.rowOf(item)[last] !== undefined ? () => onFollow(item.id) : undefined;
+          // Whoever moved and has no band to say so has it in a word: all of them, or the others would seem to have stood still
+          const told = !!item.move && now && !lower && rows.rowOf(item)[0] === undefined, press = onFollow && rows.rowOf(item)[last] !== undefined ? () => onFollow(item.id) : undefined;
           // It follows the last word of the name, except on the followed band, which has a line for it
           const moved = told && !main && item.move!.short, named = moved ? `${item.name} ${moved}` : item.name;
           const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(named), "--half": halfOf(named), "--word": wordOf(item.name) } as CSSProperties;
@@ -82,7 +82,7 @@ export function BandColumns({ dates, items, inks, rows, depth, calm, hidden, eag
             <>
               <span className="lane-name" dir="auto" translate="no" data-signs={signsOf(item.name)}><span>{item.name}</span>{moved && <> <span className="lane-move" dir="ltr" translate="yes" aria-hidden>{moved}</span></>}</span>
               {now && item.by && !lower && <span className="lane-note">{item.explicit && <Explicit />}<span className="lane-by" dir="auto">{item.by}</span></span>}
-              {now && item.move && <span className={told && main && !calm ? "lane-note" : "sr-only"}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
+              {now && item.move && <span className={told && main && !item.by ? "lane-note" : "sr-only"}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
             </>
           );
           return (
@@ -100,7 +100,7 @@ export function BandColumns({ dates, items, inks, rows, depth, calm, hidden, eag
   ));
 }
 
-type PictureProps = { followed?: string; depth?: number } & Omit<Columns, "inks" | "rows" | "depth" | "calm" | "hidden">;
+type PictureProps = { followed?: string; depth?: number } & Omit<Columns, "inks" | "rows" | "depth" | "calm">;
 
 function Frame({ dates, still, below, high, depth, calm, children }: { dates: number; still: boolean; below: number; high: number; depth: number; calm?: boolean; children: ReactNode }) {
   const style = { "--n": dates, "--ranks": depth + high - 1, "--below": below } as CSSProperties;
@@ -120,14 +120,14 @@ export function WholePicture({ followed, depth = 10, history, widths = [5.4, 10.
 
 /** Today's list in whole lanes, and only the largest moves come from their old rank over them (`calm`). */
 function CalmPicture({ followed, depth = 10, ...columns }: PictureProps) {
-  const { dates } = columns, { today, inks: chosen, at, lanes: floor, still, below, hidden } = calm(columns.items, depth, followed);
+  const { dates } = columns, { today, inks: chosen, at, lanes: floor, still, below } = calm(columns.items, depth, followed);
   const items = columns.items.filter((item) => today.includes(item)), inks = inkOf(items, chosen, followed);
   const laneOf = ({ id }: BandItem) => [...at.get(id)!];
   const rowOf = (item: BandItem) => [at.get(item.id)![0] && item.places[0]! - 1, item.places[1]! - 1];
   return (
     <Frame calm dates={dates.length} still={still} below={below * LOWER} high={inks.main ? (still ? BROAD_STILL : BROAD) : 1} depth={depth}>
       <BandShapes inks={inks} dates={dates.length} laneOf={laneOf} floor={floor} widths={[5.4, 10.4, 19]} keep={CALM} lane={Math.min(...floor.map(({ height }) => height))} />
-      <BandColumns {...columns} calm hidden={hidden} items={items} inks={inks} rows={{ laneOf, rowOf }} depth={Infinity} />
+      <BandColumns {...columns} calm items={items} inks={inks} rows={{ laneOf, rowOf }} depth={Infinity} />
     </Frame>
   );
 }

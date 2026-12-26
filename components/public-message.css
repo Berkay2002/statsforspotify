@@ -1,7 +1,7 @@
 /* One message across the screen of a public page, and the one way on: a sign-in that did not work */
 .public-message { display: grid; justify-items: center; gap: 1.5rem; padding: 1rem var(--gutter) 2rem; text-align: center; }
 .public-message h1 { font: 400 min(calc((100vw - 2 * var(--gutter)) / var(--len) * 4), 5.5rem) / 0.92 var(--font-poster); text-wrap: balance; }
-.public-message p { max-width: 24em; margin: 1rem auto 0; font: 400 min(1.75rem, 9vw)/1.1 var(--font-poster); text-wrap: balance; }
+.public-message p { max-width: 24em; margin: 1rem auto 0; font: 400 min(1.75rem, 9vw)/1.1 var(--font-poster); text-wrap: balance; word-spacing: 0.08em; /* the space after a full stop is narrow in this type */ }
 .public-message p a { padding-block: 0.4em; text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.16em; }
 .public-message .hero-button { margin: 0; }
 @media (min-width: 768px) {
