@@ -568,7 +568,7 @@ const flows = {
       page.on("popup", () => assert.fail("a press opened another tab"));
       for (const part of [".lane-name", ".cover"]) {
         await page.goto(`${base}/dashboard?type=artist&time_range=short_term`, { waitUntil: "networkidle" });
-        const name = (await band.locator(".lane-name").innerText()).trim(), same = page.locator(".col[data-last] .lane:visible").filter({ has: page.getByText(name, { exact: true }) }).first();
+        const name = (await band.locator(".lane-name > span").first().innerText()).trim(), same = page.locator(".col[data-last] .lane:visible").filter({ has: page.getByText(name, { exact: true }) }).first();
         const press = async () => { const { x, y, width, height } = await same.locator(part).boundingBox(); await page.mouse.click(x + width / 2, y + height / 2); };
         await expect(title).not.toHaveText(name);
         await press(); await expect(title).toHaveText(name); assert.match(page.url(), /\/dashboard\?/);

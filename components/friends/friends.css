@@ -161,7 +161,7 @@
 .all-waiting { display: grid; gap: 0.375rem; padding-top: 10.8rem; }
 .all-waiting span { height: 8rem; background: var(--surface); }
 
-/* New to you: covers that share the width of the screen */
+/* New to you: covers that share the width of the screen, names in one size: --len and --half are of the longest */
 .fresh { padding-top: 2.5rem; }
 .fresh ul { --n: 3; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(50% - 2px, 6.25rem), 1fr)); gap: 3px; } /* three, or with very large text two */
 .fresh ul[data-n="2"] { --n: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -16,7 +16,7 @@ if (out) await mkdir(out, { recursive: true });
 function measure() {
   const seen = (el) => el.getClientRects().length > 0, box = (el) => el.getBoundingClientRect();
   const cols = [...document.querySelectorAll(".col")].filter(seen), say = [];
-  const textOf = (el, from = 0, to) => { const node = [...el.childNodes].find(({ nodeType }) => nodeType === 3), range = document.createRange(); range.setStart(node, from); range.setEnd(node, to ?? node.length); return range; };
+  const textOf = (el, from = 0, to) => { const node = [...(el.querySelector(":scope > span") ?? el).childNodes].find(({ nodeType }) => nodeType === 3), range = document.createRange(); range.setStart(node, from); range.setEnd(node, to ?? node.length); return range; };
   for (const col of cols) {
   // Which ink is printed at a point: the topmost path there
   const paths = [...col.closest(".pan").querySelectorAll(".pan-bands path")].filter(seen).reverse(), toPaths = paths[0].getScreenCTM().inverse();

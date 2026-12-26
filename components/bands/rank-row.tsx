@@ -26,7 +26,7 @@ export function RankRow({ item, href, since, large, note }: { item: RankRowItem;
       <Link className="rank-row-picture" href={href} prefetch={false} tabIndex={-1} aria-hidden><Cover src={item.imageUrl} eager={rank < 10} sizes={large ? "300px" : "72px"} /><LinkPending /></Link>
       <Link href={href} className="rank-row-text">
         <span className="rank-row-rank" aria-hidden>{rank}</span>
-        <span className="rank-row-name" dir="auto" translate="no" data-signs={signsOf(name)}>{name}{moved && !under && <> {moved}</>}</span>
+        <span className="rank-row-name" dir="auto" translate="no" data-signs={signsOf(name)}><span>{name}</span>{moved && !under && <> {moved}</>}</span>
         {under && moved}
         {(by || note) && <span className="rank-row-by">{item.explicit && <Explicit />}<span>{by && <bdi>{by}</bdi>}{note && <span>{by && ", "}{note}</span>}</span></span>}
         {move && <span className="sr-only">{since ? `${move} since ${since}` : move}</span>}

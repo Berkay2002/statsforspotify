@@ -73,14 +73,16 @@ export function BandColumns({ dates, items, inks, rows, depth, calm, hidden, eag
         {items.filter((item) => rows.rowOf(item)[i] !== undefined).sort((a, b) => rows.rowOf(a)[i]! - rows.rowOf(b)[i]!).map((item) => {
           const rank = item.places[i], lane = rows.laneOf(item)[i]!, now = i === last, followed = item === inks.main, main = followed && (now || !calm), lower = rows.rowOf(item)[i]! >= depth;
           // Whoever has no band to come from says why, but not one after the other
-          const arrived = !item.by && (calm ? item.places[0] == null && fresh <= 3 : rows.rowOf(item)[0] === undefined), told = hidden?.includes(item.id), press = onFollow && rows.rowOf(item)[last] !== undefined ? () => onFollow(item.id) : undefined;
-          const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(item.name), "--half": halfOf(item.name), "--word": wordOf(item.name) } as CSSProperties;
+          const arrived = calm ? item.places[0] == null && fresh <= 3 : !item.by && rows.rowOf(item)[0] === undefined, told = !!item.move && now && !lower && (arrived || !!hidden?.includes(item.id)), press = onFollow && rows.rowOf(item)[last] !== undefined ? () => onFollow(item.id) : undefined;
+          // It follows the last word of the name, except on the followed band, which has a line for it
+          const moved = told && !main && item.move!.short, named = moved ? `${item.name} ${moved}` : item.name;
+          const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(named), "--half": halfOf(named), "--word": wordOf(item.name) } as CSSProperties;
           const cover = <Cover src={item.imageUrl} eager={eager} sizes={main ? "220px" : "80px"} />;
           const text = (
             <>
-              <span className="lane-name" dir="auto" translate="no" data-signs={signsOf(item.name)}>{item.name}</span>
-              {now && item.by && !lower && <span className="lane-note">{item.explicit && <Explicit />}<span className="lane-by" dir="auto">{item.by}</span>{told && item.move && <span aria-hidden>{item.move.short}</span>}</span>}
-              {now && item.move && <span className={(arrived && !(calm && main)) || (told && !item.by) ? "lane-note" : "sr-only"}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
+              <span className="lane-name" dir="auto" translate="no" data-signs={signsOf(item.name)}><span>{item.name}</span>{moved && <> <span className="lane-move" dir="ltr" translate="yes" aria-hidden>{moved}</span></>}</span>
+              {now && item.by && !lower && <span className="lane-note">{item.explicit && <Explicit />}<span className="lane-by" dir="auto">{item.by}</span></span>}
+              {now && item.move && <span className={told && main && !calm ? "lane-note" : "sr-only"}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
             </>
           );
           return (

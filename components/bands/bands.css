@@ -76,7 +76,6 @@
 .lane-lower:not(.lane-broad) .lane-name { --most: 1.25rem; -webkit-line-clamp: 1; }
 .lane-lower:not(.lane-broad) .lane-rank { font-size: min(calc(var(--lane) * 0.5), 1.625rem); }
 .lane-lower.lane-out:not(.lane-broad) .lane-rank { font-size: 1.0625rem; }
-.lane-by ~ span { flex: none; }
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.6875rem; /* half the height of the mark is free on each side of it */ height: 100%; }
 .cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; }
@@ -92,7 +91,7 @@
 :is(button, a).lane-text:focus-visible { outline: none !important; }
 :is(button, a).lane-text:focus-visible::before { left: -0.625rem; outline: 3px solid var(--on-ink); outline-offset: -5px; }
 .lane-press .lane-picture { pointer-events: none; }
-@media (hover: hover) and (pointer: fine) { :is(.lane-press:not(.lane-broad), .lane:has(a.lane-text)):hover .lane-name { text-decoration: underline 0.09em; text-underline-offset: 0.12em; } }
+@media (hover: hover) and (pointer: fine) { :is(.lane-press:not(.lane-broad), .lane:has(a.lane-text)):hover .lane-name > span:first-child { text-decoration: underline 0.09em; text-underline-offset: 0.12em; } }
 .explicit { flex: none; display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; font-size: 0.75em; line-height: 1; border-radius: 2px; background: currentColor; }
 .explicit > span:first-child { color: var(--ink, var(--background)); }
 
@@ -179,6 +178,8 @@
 .bands-calm .lane { --same: min(1.3125rem, 5.5cqw); }
 .bands-calm .lane:not(.lane-broad) .lane-name { font-size: var(--same); line-height: 1.1; }
 .bands-calm .lane.lane-broad { --least: var(--same); }
+/* What moved is there where it fits on the two lines with the name, and gone where it would be cut */
+@container (width < 37.5rem) { .bands-calm .lane-move { font-size: min(1em, max(0px, 999 * (var(--room) + 0.5rem - (var(--half) + 0.5) * 0.43 * var(--same)))); } }
 @container (37.5rem <= width < 62.5rem) { .bands-calm .lane { --same: min(1.75rem, 3.6cqw); } }
 @container (width >= 62.5rem) {
   .bands-calm .pan { --pitch: 88cqw; }
@@ -234,8 +235,12 @@
 .rank-row-text:has(> .rank-row-move) .rank-row-rank { grid-row: 1 / span 3; }
 .rank-row-rank { grid-column: 1; grid-row: 1; font: 400 2.375rem/1 var(--font-poster); text-align: right; }
 .rank-row-name { grid-column: 2; grid-row: 1; justify-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-block: 0.08em; text-wrap: balance; font: 400 var(--size)/1 var(--font-poster); }
-.rank-row-move { display: inline-block; /* a line under the name is not under it */ margin-inline-start: 0.3em; white-space: nowrap; }
-.rank-row-text > .rank-row-move { grid-column: 2; margin: 0; font: 400 var(--size)/1.12 var(--font-poster); }
+.rank-row-move, .lane-move { white-space: nowrap; }
+/* The space before what moved is a wide one, and gone where it begins a line */
+:is(.rank-row-name, .lane-name):has(> :nth-child(2)) { word-spacing: 0.3em; text-wrap: wrap; }
+:is(.rank-row-name, .lane-name) > span { word-spacing: normal; }
+.lane:not([class*="ink-"]) .lane-move { color: var(--muted-foreground); }
+.rank-row-text > .rank-row-move { grid-column: 2; font: 400 var(--size)/1.12 var(--font-poster); }
 .rank-row:not([class*="ink-"]) .rank-row-move { color: var(--muted-foreground); }
 .rank-row-by { grid-column: 2; display: flex; align-items: baseline; gap: 0.35em; font-size: 0.9375rem; line-height: 1.25; }
 .rank-row-by > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -245,9 +250,9 @@
 .more-rows[open] summary { display: none; }
 .more-rows .rank-rows { padding-top: 0; }
 @media (min-width: 59rem) { .more-rows[open] { margin-top: 3rem; } } /* two more columns, or 21 would seem to follow 15 */
-@media (hover: hover) and (pointer: fine) { .rank-row-text:hover .rank-row-name, .more-rows summary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; } }
+@media (hover: hover) and (pointer: fine) { .rank-row-text:hover .rank-row-name > span:first-child, .more-rows summary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; } }
 /* Pressed, and the next page is on its way */
-.rank-row-text:has([data-waiting]) .rank-row-name { text-decoration: underline 0.16em var(--accent); text-underline-offset: 0.12em; }
+.rank-row-text:has([data-waiting]) .rank-row-name > span:first-child { text-decoration: underline 0.16em var(--accent); text-underline-offset: 0.12em; }
 @container rows (min-width: 59rem) { .rank-row { --column: calc(50cqi - 1.5rem); } }
 /* Text twice as large on a phone */
 @container rows (max-width: 16rem) {
