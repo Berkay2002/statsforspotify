@@ -4,14 +4,14 @@ import type { CSSProperties } from "react";
 import { Cover } from "@/components/bands/cover";
 import { LinkPending } from "@/components/link-pending";
 import type { Genre } from "@/lib/stats/genres";
-import { widthOf } from "@/lib/stats/bands";
+import { wordOf } from "@/lib/stats/bands";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import type { TimeRange } from "@/lib/spotify/types";
 
 /** One genre: its name, and its artists as pictures, so that their number is seen and not read. Goes in an <ol className="genre-rows">. */
 export function GenreRow({ genre: { name, artists }, range, eager, large }: { genre: Genre; range: TimeRange; eager?: boolean; large?: boolean }) {
   return (
-    <li className="genre" style={{ "--word": Math.max(...name.split(/[\s-]+/).map(widthOf)), "--own": artists.length } as CSSProperties}>
+    <li className="genre" style={{ "--word": wordOf(name), "--own": artists.length } as CSSProperties}>
       <div className="genre-text">
         <h2 className="genre-name" dir="auto" translate="no">{name}</h2>
         <p className="genre-by">{artists.map((artist) => artist.name).join(", ")}</p>

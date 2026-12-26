@@ -55,6 +55,8 @@
 .two-text > .two-name { max-width: calc(100% + 0.65em); }
 .two-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding: 0.15em 0.65em 0.05em 0; margin: -0.15em -0.65em -0.05em 0; /* room for the ring of an Å, the tail of a y and the dots of a name that is cut, which hang outside a line that ends on the right, but not for the top of a third line */ }
 .two-by { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 min(0.8125rem, 3.8vw)/1 var(--font-sans); padding-block: 0.2em; margin-block: -0.2em; }
+.two-name:has(+ .two-by) { -webkit-line-clamp: 1; word-break: break-all; } /* there is room for one line and the artist */
+@container (min-height: 3.4375rem) { .two-name:has(+ .two-by) { -webkit-line-clamp: 2; word-break: normal; } }
 @container (min-height: 84px) { .two-name { -webkit-line-clamp: 3; } } /* very large text */
 :is(.two-text, .two-choice):focus-visible { outline-offset: -3px; }
 
@@ -252,7 +254,7 @@
 .friend-name:focus-visible::after { outline: 3px solid var(--foreground); outline-offset: -3px; }
 .friend-one { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 3rem; font: 400 min(1.375rem, 5.8vw)/1.1 var(--font-poster); overflow-wrap: anywhere; }
 .friend-one > :is(a, button) { position: relative; z-index: 1; }
-.friend-one > a { display: flex; align-items: center; gap: 0.5rem; min-height: 3rem; min-width: 0; }
+.friend-one > a { display: flex; align-items: center; gap: 0.5rem; min-height: 3rem; min-width: 0; padding-block: calc(1.5rem - 0.55em); } /* as far under the name with two lines as with one */
 .friend-one > a > span { min-width: 0; }
 .friend-one > a span span { display: inline-block; } /* the artist stays in one piece when the line breaks */
 .friend-go { display: none; }
@@ -288,7 +290,6 @@
   .two-date { font-size: min(1.375rem, 3.4cqw); }
   .two-by { font-size: 1rem; }
   .two-lane:has(.two-by) { --most: calc(var(--lane) * 0.44); --two: calc(var(--lane) * 0.3); }
-  .two-name:has(+ .two-by) { -webkit-line-clamp: 1; word-break: break-all; } /* there is room for one line and the artist */
   .day { --grip: 11rem; }
   .day-edge, .day-name { font-size: 1.625rem; }
   .day-grip { font-size: 2.25rem; }
@@ -374,7 +375,6 @@
 /* A tablet has high lanes that are not broad: two lines of a song's name, where they fit above the artist */
 @media (min-width: 768px) and (max-width: 1023.9px) {
   .two-lane:has(.two-by) { --floor: 1.0625rem; --two: calc(var(--lane) * 0.306); --most: var(--two); }
-  @container (min-height: 3.4375rem) { .two-name:has(+ .two-by) { -webkit-line-clamp: 2; word-break: normal; } }
 }
 @container (min-width: 900px) { .first-name { font-size: 3rem; } }
 

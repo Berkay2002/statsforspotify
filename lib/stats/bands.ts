@@ -158,8 +158,8 @@ export function halfOf(name: string): number {
   return Math.min(widthOf(name), ...words.slice(1).map((_, i) => Math.max(widthOf(words.slice(0, i + 1).join(" ")), widthOf(words.slice(i + 1).join(" ")))));
 }
 
-/** The width of its longest word: a name never gets less room than that. */
-export const wordOf = (name: string): number => Math.max(...name.split(/\s+/).map(widthOf));
+/** The width of its longest word, or part of one with a hyphen: a name never gets less room than that. */
+export const wordOf = (name: string): number => Math.max(...name.split(/[\s-]+/).map(widthOf));
 
 /** For a name with Arabic, Indic, Thai or other signs that stand far above and below their line: `data-signs` in bands.css keeps them off the words around it. */
 export const signsOf = (name: string) => /[\u0600-\u109f\u1780-\u17ff]/.test(name) || undefined;

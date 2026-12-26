@@ -10,7 +10,6 @@
 .ones-title { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 var(--gutter); font: 400 min(1.5rem, 7cqw)/1 var(--font-poster); }
 .ones-title svg { width: 0.95em; height: 0.95em; transition: rotate 180ms var(--ease-out); }
 .ones details[open] .ones-title svg { rotate: 180deg; }
-.ones > .spotify-credit { position: absolute; top: 0; right: var(--gutter); }
 /* Where a piece has no room for its name, the names stand above and below the strip. Their places are worked out for five rooms in lib/stats/number-ones.ts,
    measured in rem, so that whoever reads larger text gets larger names, and fewer of them. */
 .ones-strip { --unit: min(var(--least, 1) * 1cqw, 0.25rem); display: flex; height: min(1rem, 4.5cqw); margin-block: 3.125rem; }

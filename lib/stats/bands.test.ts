@@ -46,6 +46,7 @@ test("a name is split where its two lines are most alike", () => {
   assert.equal(halfOf("DJ Amber Alley"), widthOf("DJ Amber"));
   assert.equal(halfOf("Sixfold"), widthOf("Sixfold"));
   assert.equal(wordOf("The Understudies"), widthOf("Understudies"));
+  assert.equal(wordOf("Wolfe-Montgomery"), widthOf("Montgomery"));
   assert.deepEqual(["ليلة طويلة", "ที่รัก", "कृष्णा", "Ångström", "夜の自動販売機"].map(signsOf), [true, true, true, undefined, undefined]); // whose signs reach far above and below their line
 });
 

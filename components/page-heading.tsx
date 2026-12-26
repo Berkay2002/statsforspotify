@@ -32,7 +32,7 @@ export function PageHeading({ title, tabs }: { title: string; tabs?: ReactNode }
   const len = widthOf(title);
   return (
     <header className="page-heading">
-      <h1 dir="auto" style={{ "--len": len > ONE_LINE ? halfOf(title) : len } as CSSProperties}>{title}</h1>
+      <h1 dir="auto" style={{ "--len": len > ONE_LINE ? halfOf(title) : len, "--word": wordOf(title) } as CSSProperties}>{title}</h1>
       {tabs && <div className="heading-tabs">{tabs}</div>}
     </header>
   );

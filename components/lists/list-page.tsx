@@ -50,7 +50,7 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   // Today's list is on Spotify before we have saved it, so the strip ends with the same number one as the page
   const today = "answer" in live ? live.answer[0].items : [];
   const firsts = await underNewestIds(supabase, user.id, kind, range, today.length ? [...beforeToday(saved, now.toISOString()), { name: today[0].name, ...alone(kind, today)[0], at: now.toISOString() }] : saved);
-  // The strip needs two dates to have a length. Where it stands, the logo stands on its line.
+  // The strip needs two dates to have a length
   const reigns = reignsOf(firsts, now), parts = firsts.length > 1 ? stripOf(reigns, now) : [], strip = showsAYear(parts);
   const last = "problem" in live ? await fetchLastSaved(supabase, user.id, kind, range) : null;
   // Whoever is on the list has its name there, and only the others are looked up
@@ -59,7 +59,7 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   const again = `${path}?time_range=${range}`;
   const top = (
     <>
-      <PageHeading title={`Your ${WORDS[kind]}`} tabs={<><PeriodTabs path={path} range={range} />{!strip && <SpotifyCredit />}</>} />
+      <PageHeading title={`Your ${WORDS[kind]}`} tabs={<><PeriodTabs path={path} range={range} /><SpotifyCredit /></>} />
       {"problem" in live && last && <CalmNotice problem={live.problem} href={again}>This is your list from {dayWithYear(last.at, now)}.</CalmNotice>}
       {strip && <NumberOnes kind={kind} reigns={withNewestNames(reigns, names)} range={range} now={now} />}
     </>

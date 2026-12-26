@@ -53,7 +53,7 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
 /* Headings --------------------------------------------------------------------------------------------------------- */
 /* The name of a page: --most is its size everywhere, and only a name that has no room for it is smaller */
 .page-heading { --most: 3.75rem; display: flex; flex-direction: column; padding: 0.25rem var(--gutter) 0.75rem; }
-.page-heading h1 { font: 400 max(1.75rem, min(var(--most), calc((100vw - 2 * var(--gutter) - var(--beside, 0px)) / var(--len) / 0.47)))/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.page-heading h1 { --room: calc(100vw - 2 * var(--gutter) - var(--beside, 0px)); font: 400 max(min(1.75rem, max(1.25rem, calc(var(--room) * 2.1 / var(--word)))), min(var(--most), calc(var(--room) / var(--len) / 0.47)))/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .heading-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
 .heading-tabs .tabs { flex: 1 0 auto; justify-content: space-between; }
 @media (max-width: 767.9px) { .heading-tabs:has(> .spotify-credit) { justify-content: space-between; } .heading-tabs:has(> .spotify-credit) .tabs { flex: none; } } /* the logo stands in the margin, clear of the tabs: it is not one of them */
