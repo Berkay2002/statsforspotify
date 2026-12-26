@@ -232,7 +232,7 @@
 .rank-row:not([class*="ink-"]) .rank-row-move { color: var(--muted-foreground); }
 .rank-row-by { grid-column: 2 / -1; grid-row: 2; display: flex; align-items: baseline; gap: 0.35em; font-size: 0.9375rem; line-height: 1.25; }
 .rank-row-by > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.more-rows summary { display: flex; align-items: center; gap: 0.625rem; min-height: 4.5rem; padding-left: min(3.875rem, 19vw); font: 400 1.75rem/1 var(--font-poster); list-style: none; cursor: pointer; }
+.more-rows summary { display: flex; align-items: center; gap: 0.625rem; min-height: 4.5rem; padding-left: min(3.875rem, 19vw); font: 400 1.3125rem/1 var(--font-poster); list-style: none; cursor: pointer; }
 .more-rows summary::-webkit-details-marker { display: none; }
 .more-rows summary svg { flex: none; width: min(2.75rem, 14vw); height: 2.25rem; padding-left: min(0.75rem, 4vw); fill: none; stroke: currentColor; stroke-width: 3; }
 .more-rows[open] summary { display: none; }
@@ -256,17 +256,21 @@
 .spotify-credit a { display: flex; align-items: center; min-height: 2.75rem; color: light-dark(#000, #fff); }
 .spotify-credit svg { width: min(5.25rem, 21.6vw); min-width: 70px; height: auto; overflow: visible; }
 .since { position: relative; container-type: inline-size; }
+/* The ten while they are being fetched, as high as .bands with number one followed */
+.loading-ten { display: grid; grid-template-rows: 2fr repeat(9, 1fr); gap: 0.25rem; height: 42rem; margin-top: 2.5rem; }
+.loading-ten > span { background: var(--surface); }
 .since > .spotify-credit { position: absolute; z-index: 1; top: 0; right: var(--gutter); height: 2.5rem; }
 
 @media (min-width: 768px) {
   .bands { --h: 46rem; }
+  .loading-ten { height: 46rem; }
   .history { --tall: 24rem; --months: 3rem; }
   .rank-row { --side: 4.125rem; --figure: 3.75rem; --most: 2.5rem; --least: 1.75rem; }
   .rank-row-text { column-gap: 1rem; }
   .rank-row-rank { font-size: 3rem; }
   .rank-row:has(.rank-row-by) { --most: 2rem; }
   .rank-row-by { font-size: 1.0625rem; }
-  .more-rows summary { gap: 1rem; min-height: 5.5rem; padding-left: 4.125rem; font-size: 2.5rem; }
+  .more-rows summary { gap: 1rem; min-height: 5.5rem; padding-left: 4.125rem; font-size: 1.75rem; }
   .more-rows summary svg { width: 3.75rem; height: 2.75rem; }
   .since > .bands:has(.col[data-first][data-last]) { --h: 56rem; } /* nothing but names: the lanes, and the names with them, grow */
 }
@@ -274,9 +278,7 @@
 /* Number 11 and on under the ten: never larger than the names and figures in the lanes above */
 .page-part .rank-row { --most: min(1.3125rem, 5.5cqw); --least: min(1.3125rem, 5.5cqw); }
 .page-part .rank-row-rank { font-size: 2rem; }
-.page-part .more-rows summary { font-size: 1.3125rem; }
 @container rows (width < 37.5rem) { .since:has(.col[data-first][data-last]) ~ .page-part .rank-row { --most: min(1.625rem, 6.6cqw); } } /* there the lanes have the whole width, and larger names */
 @container rows (37.5rem <= width < 62.5rem) { .page-part .rank-row { --most: min(1.75rem, 3.5cqw); } }
 @container rows (width >= 62.5rem) { .page-part .rank-row { --most: min(2.125rem, 2.6cqw); --least: 1.5rem; } .page-part .rank-row:has(.rank-row-by) { --most: min(2rem, 2.6cqw); } .page-part .rank-row-rank { font-size: 2.5rem; } }
-@media (min-width: 768px) { .page-part .more-rows summary { font-size: 1.75rem; } }
-@media (min-width: 62.5rem) { .page-part .more-rows summary { font-size: 2.125rem; } }
+@media (min-width: 62.5rem) { .more-rows summary { font-size: 2.125rem; } }

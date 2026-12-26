@@ -66,7 +66,7 @@ export function bendOf(from: Lane, to: Lane, { aspect, keep, room = 0 }: Bend) {
   return { apart, wide: width(apart), before: Math.min(apart, room) / 2 };
 }
 
-/** The outline of a band in a picture 1000 units high and 1000 wide per date, from its lane on each date. Without one it is cut. It comes in from before the first date when it was there then. */
+/** The outline of a band in a picture 1000 units high and 1000 wide per date, from its lane on each date. Without one it is cut. It comes in from before the first date when it was there then, and runs on past the last one: the line round it stays outside the picture. */
 export function bandPath(places: (Lane | undefined)[], bend: Bend = { aspect: 0, keep: 0 }): string {
   const at = (date: number) => [places[date]!.top, places[date]!.top + places[date]!.height - GAP];
   const pieces: string[] = [];
@@ -75,7 +75,7 @@ export function bandPath(places: (Lane | undefined)[], bend: Bend = { aspect: 0,
     let to = from;
     while (to + 1 < places.length && places[to + 1] !== undefined) to++;
     const run = Array.from({ length: to - from + 1 }, (_, i) => at(from + i));
-    const left = from ? from + CROSSING * 0.75 : -2, right = to === places.length - 1 ? to + 1 : to + 1.08;
+    const left = from ? from + CROSSING * 0.75 : -2, right = to + 1.08;
     let upper = `M${round(left)} ${round(run[0][0])}`, lower = "";
     for (let i = 1; i < run.length; i++) {
       const x = from + i, { apart, wide, before } = bendOf(places[x - 1]!, places[x]!, bend), rises = run[i][0] < run[i - 1][0];

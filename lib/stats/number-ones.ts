@@ -62,15 +62,22 @@ export const showsAYear = (parts: Part[]) => parts.length > 1 && parts[0].start 
 /** Someone who changes number one every few days would get a barcode, so there the stays of less than about two weeks are left unprinted. All of them stand in the list under the strip. */
 export const shortStays = (parts: Part[]) => new Set(parts.length > 12 ? parts.slice(0, -1).filter(({ start, end }) => end - start < 3.5) : []);
 
+/** Which pieces hold their name in a strip so many rem wide. Whoever comes last always does: that piece takes what it needs from the others. The first and the last keep to the margin of the page. The same sum is in .ones-wide in lists.css. */
+export function namedInside(parts: Part[], need: (part: Part) => number, wide: number, margin = 2.5): Part[] {
+  const last = parts.at(-1)!, share = (part: Part) => (wide * (part.end - part.start)) / 100, line = 0.25; // what parts two neighbours
+  const own = share(last), grown = Math.max(own, Math.min(0.45 * wide, need(last) + line + (last.end > 99.99 ? margin : 0))), left = own < wide ? (wide - grown) / (wide - own) : 1;
+  return parts.filter((part, i) => part === last || share(part) * left - line - (i ? 0 : margin) >= need(part));
+}
+
 /**
- * An ink for each of the four who were number one the longest, and none for the others. Nobody shares one, so neighbours never do.
+ * An ink for each of the four who were number one the longest, of those whose name stands on the strip (`named`): an ink without a name says nothing. Nobody shares one, so neighbours never do.
  * Inks 3 and 4 are the same colour by day to many who can't tell red from green, so they go to two who never stand beside each other, if there are such two.
  */
-export function inkReigns(parts: Part[]): Map<string, number> {
+export function inkReigns(parts: Part[], named = parts): Map<string, number> {
   const held = new Map<string, number>();
   for (const { id, start, end } of parts) held.set(id, (held.get(id) ?? 0) + end - start);
   // Rounded, so that of two who were there equally long the same one has the ink on every visit
-  const four = [...held.keys()].sort((a, b) => Math.round(1e6 * (held.get(b)! - held.get(a)!))).slice(0, 4);
+  const four = [...new Set(named.map(({ id }) => id))].sort((a, b) => Math.round(1e6 * (held.get(b)! - held.get(a)!))).slice(0, 4);
   const beside = (a: string, b: string) => parts.some(({ id }, i) => (id === a && parts[i + 1]?.id === b) || (id === b && parts[i + 1]?.id === a));
   const apart = four.length < 4 ? [] : four.flatMap((a, i) => four.slice(i + 1).filter((b) => !beside(a, b)).map((b) => [a, b])).at(-1) ?? [];
   return new Map([...four.filter((id) => !apart.includes(id)), ...apart].map((id, i) => [id, i + 1]));

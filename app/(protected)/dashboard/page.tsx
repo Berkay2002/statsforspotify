@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AutoSnapshotTrigger } from "@/components/auto-snapshot-trigger";
 import { MoreRows, RankRow } from "@/components/bands/rank-row";
+import { OverviewLoading } from "@/components/dashboard/overview-loading";
 import { TopTen } from "@/components/dashboard/top-ten";
 import { NewsHeading, TabLinks } from "@/components/page-heading";
 import { SpotifyCredit } from "@/components/spotify-logo";
-import { EmptyBands, LoadingBands } from "@/components/ui/empty-bands";
+import { EmptyBands } from "@/components/ui/empty-bands";
 import { CalmNotice, Notice } from "@/components/ui/notice";
 import { APP_NAME } from "@/lib/constants";
 import { SpotifyAPIError, whyMissing } from "@/lib/spotify/errors";
@@ -29,7 +30,7 @@ type Props = { searchParams: Promise<{ type?: string; time_range?: string }> };
 
 // Not a loading.tsx, which would also stand before every page below this address
 export default function DashboardPage(props: Props) {
-  return <Suspense fallback={<LoadingBands />}><Overview {...props} /></Suspense>;
+  return <Suspense fallback={<OverviewLoading />}><Overview {...props} /></Suspense>;
 }
 
 async function Overview({ searchParams }: Props) {

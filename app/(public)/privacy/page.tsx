@@ -4,7 +4,7 @@ import { StatisticsChoice } from "@/components/ui/cookies";
 import { APP_NAME } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: `Privacy policy | ${APP_NAME}`,
+  title: `Privacy policy, ${APP_NAME}`,
   description: `What ${APP_NAME} reads from Spotify, what it saves, who can see your lists, and how you delete everything.`,
 };
 

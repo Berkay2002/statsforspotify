@@ -176,7 +176,7 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
 .empty-bands > p { min-height: 8rem; padding: 0 var(--gutter); font: 400 2.25rem/1 var(--font-poster); }
 .empty-bands > div { min-height: 4.5rem; }
 .empty-bands .band-button { align-self: stretch; min-width: 60%; min-height: 4.5rem; padding-left: var(--gutter); }
-.loading-bands { margin: 8.5rem calc(var(--gutter) * -1) 0; }
+.loading-bands { margin-top: 0.75rem; }
 /* Without JavaScript a page that is fetched in parts never gets further than its loading bands */
 .needs-script { display: none; padding: 1.25rem 0; font: 400 1.8125rem/1.05 var(--font-poster); text-wrap: balance; }
 @media (scripting: none) { .page:has([aria-busy="true"]) .needs-script { display: block; } .page [aria-busy="true"] { display: none; } }

@@ -96,7 +96,7 @@ export default async function SettingsPage() {
           <div className="words">
             <Link className="word word-act" href="/privacy">Privacy</Link>
             <Link className="word word-act" href="/terms">Terms</Link>
-            <a className="word word-act" href="https://github.com/Berkay2002/statsforspotify">Code</a>
+            <a className="word word-act" href="https://github.com/Berkay2002/statsforspotify">Source code</a>
           </div>
         </Setting>
       </div>

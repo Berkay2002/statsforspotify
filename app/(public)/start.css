@@ -5,11 +5,11 @@
 .hero { flex: none; text-align: center; }
 .hero-title { padding: 0.875rem var(--gutter) 0; font: 400 1rem/0.9 var(--font-poster); white-space: nowrap; }
 .hero-title > span { display: block; font-size: calc((100vw - 2 * var(--gutter)) / var(--fit)); }
-.hero-button { justify-content: center; width: min(77.5vw, 24rem); min-height: 3.5rem; margin: 1.75rem 0 1.25rem; padding: 0.5rem; font: 400 min(1.4375rem, max(6vw, 1.125rem))/1.1 var(--font-sans); }
+.hero-button { justify-content: center; width: min(77.5vw, 24rem); min-height: 3.5rem; margin: 1.75rem 0 1.25rem; padding: 0.5rem; font-size: min(1.625rem, max(7vw, 1.25rem)); }
 
 /* --h is what is left of the screen. The first date takes --from of the width, and the crossing the --cross part of a --pitch. */
-.first-screen .bands { --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); flex: 1 0 max(19rem, var(--date-row) + max(11 * var(--press), var(--ranks) * var(--press-least))); --press: 0px; --press-least: 0px; container-type: size; }
-@media (max-width: 999.9px), (pointer: coarse) { .first-screen .bands { --press: 46px; --press-least: 42.5px; } } /* 44 px without the gap, and 40 when the one that is followed is broader still; below the screen if need be */
+.first-screen .bands { --date-row: 2.25rem; --h: calc(100cqh - var(--date-row)); flex: 1 0 max(19rem, var(--date-row) + var(--ranks) * var(--press) / (1 - 0.004 * var(--ranks))); --press: 0px; container-type: size; }
+@media (max-width: 999.9px), (pointer: coarse) { .first-screen .bands { --press: 44.1px; } } /* what a finger needs, without the gap under the band; below the screen if need be */
 .first-screen .pan { --cap: 26cqw; --from: min(calc(var(--gutter) + 1.75rem), 11.4cqw); --pitch: calc(100cqw - var(--from)); margin-left: calc(var(--from) - var(--pitch)); }
 .first-screen .pan .col[data-first] :is(.lane, .col-date) { left: calc(var(--pitch) - var(--from) + var(--gutter)); }
 .first-screen .col[data-last] { right: calc(var(--from) + var(--pitch) - 100cqw); width: auto; }
@@ -39,19 +39,18 @@
 .first-screen .lane-picture { align-items: center; }
 .first-screen .cover { border-radius: 0; }
 
-/* A low phone: the headline and the button give way so that all ten bands stay on the first screen */
+/* A low phone: the headline and the button give way to the bands */
 @media (max-width: 767px) and (max-height: 740px) {
-  .first-screen .bands { --press: 0px; }
   .hero-title > span { font-size: min(calc((100vw - 2 * var(--gutter)) / var(--fit)), max(9.5svh, 2.5rem)); }
   .hero-button { min-height: 3rem; margin: 1.125rem 0 0.75rem; }
 }
 @media (min-width: 768px) {
   .hero-title { padding-top: 0.25rem; font-size: calc((100vw - 2 * var(--gutter)) / var(--fit)); }
   .hero-title > span { display: inline; font-size: inherit; }
-  .hero-button { min-height: 4rem; margin: 2rem 0 1.75rem; font-size: 1.75rem; }
+  .hero-button { min-height: 4rem; margin: 2rem 0 1.75rem; font-size: 2rem; }
   .first-screen .bands { --date-row: 2.5rem; }
 }
-@media (min-width: 768px) and (max-height: 559px) { .hero-button { min-height: 3rem; margin: 1rem 0 0.75rem; font-size: 1.4375rem; } }
+@media (min-width: 768px) and (max-height: 559px) { .hero-button { min-height: 3rem; margin: 1rem 0 0.75rem; font-size: 1.625rem; } }
 /* With text twice as large on a phone no lane has room for its picture */
 @container (max-width: 15rem) { .first-screen .lane-broad { --full: 0rem; --small: 0rem; --side: 0rem; --most: 1.4375rem; --two: calc(var(--lane) * 0.4); --least: min(1.4375rem, calc(var(--one) * 0.58), calc(var(--beside-small) / var(--half) / 0.4)); } .first-screen .lane-broad .cover { display: none; } .first-screen .lane-broad .lane-text { padding-right: 0; } }
 @container (width >= 37.5rem) {

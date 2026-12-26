@@ -3,7 +3,7 @@ import { LegalPage, LegalPart } from "@/components/legal-page";
 import { APP_NAME } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: `Terms | ${APP_NAME}`,
+  title: `Terms, ${APP_NAME}`,
   description: `What you agree to when you connect Spotify to ${APP_NAME}, what the app promises and what it does not.`,
 };
 

@@ -1,3 +1,4 @@
+import "./lists.css";
 import { PageHeading } from "@/components/page-heading";
 import { TabsRoom } from "./period-tabs";
 

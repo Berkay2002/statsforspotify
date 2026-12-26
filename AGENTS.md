@@ -31,7 +31,7 @@ Before you hand in: `bun run typecheck`, `bun run lint`, `bun run test`, a produ
 
 Every artist is a band of printed ink through time at the height of its rank. It crosses the others when it climbs, goes on unprinted while it is off the list, and ends today with its cover.
 
-1. Ink means moved or followed, and on the strip of number ones who was there the longest. All else is unprinted (`--surface`): what stood still, a first visit.
+1. Ink means moved or followed, and on the strip of number ones who was there the longest, each with its name. All else is unprinted (`--surface`): what stood still, a first visit.
 2. At most four inks in a view, for the largest moves. Bands are solid: nothing mixes where they cross. `chooseInks` does it.
 3. One full band drawing per page. Only the overview has a second one, of the artist that is followed.
 4. All bands are as broad, and broad enough for the rank, the name and one line. The followed one is twice as broad, and broader still when it has not moved. The crossings are the big shape of the screen: never thin stripes. A steep bend keeps at least half of its breadth on a phone and 70 % on a computer (`bendOf`), and slants as far as the room beside the figures lets it: never an upright pillar. The start page's picture has the slope and the breadth of the one the owner chose. So tell `BandShapes` how wide a date is. The pictures change their layout at widths in rem, not px, so that large text gets the narrower one.
@@ -70,7 +70,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | Cover | `components/bands/cover.tsx` |
 | Geometry, inks and headline words, with tests | `lib/stats/bands.ts`, `lib/stats/history.ts` |
 | The name of a page or person, one size and height everywhere, with its tabs | `PageHeading` and `TabLinks` in `components/page-heading.tsx`; pages never set its size. `--beside` is the room a picture beside it takes. Only the overview has a sentence there, `NewsHeading` |
-| "Your number ones" on the lists | `NumberOnes` in `components/lists/number-ones.tsx`: an ink for each of the four who were there the longest (`inkReigns`), the others unprinted; a piece too short for its name has none, and time without a list, also up to today, is two lines with nobody between them (`.one-none`) |
+| "Your number ones" on the lists | `NumberOnes` in `components/lists/number-ones.tsx`: an ink for each of the four who were there the longest of those whose name has room (`inkReigns`, `namedInside`), so that no ink is without a name, the others unprinted; a piece too short for its name has none, and time without a list, also up to today, is two lines with nobody between them (`.one-none`) |
 | Top bar, floating bar, menus | `components/top-navigation.tsx`, `mobile-navigation.tsx`, `user-menu.tsx`; `LinkPending` in a link answers a tap at once while the next page is on its way |
 | The bar that shows and steers the person's own Spotify (nothing ever sounds from our page), and the dock that holds everything that floats | `lib/spotify/player-context.tsx`, `components/ui/floating-player.tsx`, `player.css`; put a new notice in `Dock` in `app/(protected)/layout.tsx` |
 | Scrolling: the document scrolls, never `<main>`; where a page stood when it was left or loaded again, and the opened rows, are kept in the browser's history entry | `KeepPlace` in `components/keep-place.tsx`, `MoreRows`; the frame's measures `--under-bar`, `--over-dock` and `--player` (the height of all that floats, from `Dock` in `components/dock.tsx`) at the top of `app/parts.css` |
@@ -79,7 +79,7 @@ Use these before you make anything new, and server components and CSS before Jav
 | Spotify's logo | `SpotifyCredit` in `components/spotify-logo.tsx`: the logo alone, without words; it links to Spotify and stands on every page with their data |
 | Button, field, radio, menu, dialog, toast, notice | `components/ui/` |
 | Where the keyboard goes when a press takes its own button away | `changeAndFocus` in `lib/focus.ts` |
-| Loading, empty, error, not found | `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx`; `CalmNotice` in `components/ui/notice.tsx` when a saved list still stands below the failure, `Notice` when nothing does; `PublicMessage` in `components/public-message.tsx` on public pages |
+| Loading, empty, error, not found | `OverviewLoading` in `components/dashboard/overview-loading.tsx` and `ListLoading` in `components/lists/list-loading.tsx` take the places of the real page, and a loading screen imports the CSS of its page itself; `LoadingBands` and `EmptyBands` in `components/ui/empty-bands.tsx`, `components/trouble.tsx`, `app/not-found.tsx`; `CalmNotice` in `components/ui/notice.tsx` when a saved list still stands below the failure, `Notice` when nothing does; `PublicMessage` in `components/public-message.tsx` on public pages |
 | Icons | `public/icon.svg`, then `node scripts/generate-icons.js` |
 
 ## Spotify Web API
