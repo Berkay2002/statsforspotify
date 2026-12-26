@@ -23,6 +23,7 @@
 .ones-strip > * { flex-basis: 0; min-width: 0; }
 .one { position: relative; background: var(--ink); color: var(--on-ink); }
 .one-short { background: var(--surface); }
+.one-none { border-block: 2px solid var(--muted-foreground); } /* no list from then, up to today: the strip goes on, and nobody is in it */
 /* Neighbours are parted by more than their ink */
 .one + :is(.one, .one-short), .one-short + .one { border-left: 2px solid var(--background); }
 .one-label { position: absolute; left: calc(var(--off) * 1cqw); display: grid; justify-items: center; width: max-content; max-width: 62cqw; translate: -50%; white-space: nowrap; color: var(--foreground); }

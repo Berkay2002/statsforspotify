@@ -93,8 +93,8 @@ export function FloatingPlayer() {
   const names = (
     <>
       <div className="player-names">
-        <p className="player-name" dir="auto" style={{ "--len": widthOf(item.name) + (item.explicit ? 3 : 0) } as CSSProperties}>{item.name}{item.explicit && <> <Explicit /></>}</p>
-        {!!item.artists.length && <p className="player-by" dir="auto">{item.artists.map((artist) => artist.name).join(", ")}</p>}
+        <p className="player-name" dir="auto" style={{ "--len": widthOf(item.name) } as CSSProperties}>{item.name}</p>
+        {(item.explicit || !!item.artists.length) && <p className="player-by" dir="auto">{item.explicit && <><Explicit /> </>}{item.artists.map((artist) => artist.name).join(", ")}</p>}
         {(open || isOnSpeaker) && deviceName && <p className="player-by player-where">On {deviceName}</p>}
       </div>
       {(!!duration || !open) && (

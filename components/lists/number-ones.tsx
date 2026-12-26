@@ -29,7 +29,7 @@ export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; 
           const label = labels?.get(part), months = monthsText(part, now), pause = part.start - (parts[i - 1]?.end ?? 0);
           return (
             <Fragment key={part.from}>
-              {pause > 0.01 && <span style={{ flexGrow: pause }} />}
+              {pause > 0.01 && <span className="one-none" style={{ flexGrow: pause }} />}
               {short.has(part) ? <span className="one-short" style={{ flexGrow: part.end - part.start }} /> : <div className={`one ${inks.has(part.id) ? `ink-${inks.get(part.id)}` : "unprinted"}`} data-label={label && (label.below ? "below" : "above")}
                 style={{ flexGrow: part.end - part.start, "--off": label && label.at - part.start, "--need": needOf(part, now) } as CSSProperties}>
                 {(label || !labels) && <span className="one-label"><span className="one-name" dir="auto">{part.name}</span><span className="one-months">{months}</span></span>}
@@ -37,7 +37,7 @@ export function NumberOnes({ kind, reigns, range, now }: { kind: StatsItemType; 
             </Fragment>
           );
         })}
-        {parts.at(-1)!.end < 99.99 && <span style={{ flexGrow: 100 - parts.at(-1)!.end }} />}
+        {parts.at(-1)!.end < 99.99 && <span className="one-none" style={{ flexGrow: 100 - parts.at(-1)!.end }} />}
       </div>
     );
   };

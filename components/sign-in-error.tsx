@@ -8,7 +8,7 @@ export function SignInError({ code, children }: { code: unknown; children: React
   const problem = signInMessage(code);
   if (!problem) return children;
   return (
-    <PublicMessage alert title={problem.title} action={<a href={CONNECT} className="band-button">Connect with Spotify</a>}>
+    <PublicMessage alert title={problem.title} action={<a href={CONNECT} className="band-button hero-button">Connect with Spotify</a>}>
       {problem.text}{problem === SIGN_IN_MESSAGES.session_ended && <> You can still open <a href="/profile">your settings</a>.</>}
     </PublicMessage>
   );
