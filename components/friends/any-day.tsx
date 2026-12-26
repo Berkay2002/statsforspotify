@@ -128,13 +128,13 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
   const ink = (item: number) => (inks.has(String(item)) ? `ink-${inks.get(String(item))}` : "unprinted");
   const words = (item: number) => <><span className="two-name" dir="auto" translate="no" data-signs={signsOf(names[item].name)}>{names[item].name}</span>{names[item].by && <span className="two-by" dir="auto" data-signs={signsOf(names[item].by)}>{names[item].by}</span>}</>;
   /** What the bends of the bands on top take of a lane. */
-  const clear = (item: number, lane: number, n: 0 | 1) => clearOf(lane, on.filter((other) => orderOf(other) < Math.min(orderOf(item), 1e6)).map((other) => { const [a, b] = lanesOf(other, index); return n ? [b, a] : [a, b]; }), depth);
+  const clearFor = (item: number, lane: number, n: 0 | 1) => clearOf(lane, on.filter((other) => orderOf(other) < Math.min(orderOf(item), 1e6)).map((other) => { const [a, b] = lanesOf(other, index); return n ? [b, a] : [a, b]; }), depth);
   const side = (ids: number[], n: 0 | 1) => (
     <ol className={n ? "two-side two-yours" : "two-side"} aria-label={n ? (other ? `${other}’s list` : "Your list") : list}>
       {ids.map((item, lane) => {
-        const { id } = names[item], back = (n ? left : right).indexOf(item) + 1, first = back > 0 && proven.includes(id);
+        const { id } = names[item], [clear, byLane] = clearFor(item, lane, n), back = (n ? left : right).indexOf(item) + 1, first = back > 0 && proven.includes(id);
         return (
-          <li key={item} data-name={item} data-side={n} data-order={orderOf(item)} value={lane + 1} className={`two-lane ${ink(item)}`} style={{ transform: placeOf(lane), "--clear": clear(item, lane, n) } as CSSProperties}>
+          <li key={item} data-name={item} data-side={n} data-order={orderOf(item)} value={lane + 1} className={`two-lane ${ink(item)}`} style={{ transform: placeOf(lane), "--clear": clear, "--clear-lane": byLane } as CSSProperties}>
             <span className="two-rank" aria-hidden>{lane + 1}</span>
             <Link className="two-text" prefetch={false} href={first ? `${here}&item=${id}` : statsDetailHref(kind, id, range, n ? rightId : leftId)}>
               {words(item)}
@@ -170,7 +170,10 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
             <>
               {/* Always solid: a band may move, but never fade or show another through */}
               <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden>
-                {on.toSorted((a, b) => orderOf(b) - orderOf(a)).map((item) => <path key={item} data-name={item} className={ink(item)} d={path(item)} />)}
+                {on.toSorted((a, b) => orderOf(b) - orderOf(a)).flatMap((item) => [
+                  orderOf(item) < 1e6 && <path key={`${item} gap`} data-name={item} className="gap" d={path(item)} />,
+                  <path key={item} data-name={item} className={ink(item)} d={path(item)} />,
+                ])}
               </svg>
               {side(left, 0)}
               {side(right, 1)}

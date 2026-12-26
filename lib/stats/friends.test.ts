@@ -50,27 +50,50 @@ test("whoever is still among the four keeps the ink from one day to the next", (
   assert.deepEqual([...shareInks(four("xc"), before)], [["x", 1], ["c", 3]]);
 });
 
-test("a steep band stays broad halfway, and what is not shared stops on its own side", () => {
-  const numbers = (path: string) => path.match(/-?[\d.]+/g)!.map(Number), at = (left: number | null, right: number | null) => throughPath(left, right, 10);
-  const whole = numbers(at(9, 0)), upper = whole[3], lower = whole.at(-7)!;
-  assert.ok(lower - upper > 80);
-  assert.ok(numbers(at(2, null))[2] < 500);
-  assert.match(at(null, 2), /^M1010 200H/);
+/** The points of a band's middle, and how round it is there, in the units of a drawing whose lanes are `high` thousandths of its breadth. */
+function pointsOf(path: string, depth: number, high: number) {
+  const [from, start, ...rest] = path.match(/-?[\d.]+/g)!.slice(1).map(Number), points: { x: number; y: number; round: number }[] = [{ x: -10, y: from, round: Infinity }];
+  for (let [x, y, i] = [start, from, 0]; i + 6 < rest.length; [x, y, i] = [rest[i + 4], rest[i + 5], i + 6]) for (let step = 0; step <= 100; step++) {
+    const t = step / 100, u = 1 - t, [xs, ys] = [[x, rest[i], rest[i + 2], rest[i + 4]], [y, rest[i + 1], rest[i + 3], rest[i + 5]].map((y) => (y * high * depth) / 1000)];
+    const at = ([a, b, c, d]: number[]) => u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d;
+    const speed = ([a, b, c, d]: number[]) => 3 * (u * u * (b - a) + 2 * u * t * (c - b) + t * t * (d - c)), turn = ([a, b, c, d]: number[]) => 6 * (u * (c - 2 * b + a) + t * (d - 2 * c + b));
+    points.push({ x: at(xs), y: (at(ys) * 1000) / depth / high, round: Math.hypot(speed(xs), speed(ys)) ** 3 / Math.abs(speed(xs) * turn(ys) - speed(ys) * turn(xs)) });
+  }
+  return points;
+}
+
+test("a band is one line that nothing cuts, and what is not shared stops on its own side", () => {
+  for (const [left, right] of [[0, 9], [9, 0], [2.37, 2.4], [3, 3], [3, 3.0001]]) assert.match(throughPath(left, right, 10), /^M-10 [\d.]+H348C([\d.]+ ){11}[\d.]+H1010$/);
+  assert.equal(throughPath(2, null, 10), "M-10 250H398");
+  assert.equal(throughPath(null, 2, 10), "M1010 250H602");
 });
 
-test("a band is one shape wherever it is, and lies edge to edge with the next", () => {
-  for (const [left, right] of [[0, 9], [2.37, 2.4], [null, 3], [3.5, null]]) assert.match(throughPath(left, right, 7), /^M[^MNZ]+Z$/);
-  const [upper, lower] = [throughPath(3, 3, 7), throughPath(4, 4, 7)];
-  assert.equal(upper.match(/V([\d.]+)/)![1], lower.match(/^M-10 ([\d.]+)/)![1]);
+// The stroke has one breadth wherever its middle is rounder than half of it: a sharper bend has a corner on its inside
+test("a band is as broad in its bend as at its ends, on every screen, also on its way from one day to the next", () => {
+  for (const [screen, height] of [[320, 640], [390, 844], [480, 900], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) for (let depth = 2; depth <= 10; depth++) {
+    const phone = screen < 768, drawn = phone ? screen : 1.5 * screen, room = height - (phone ? 458 : 470); // the measures of .two-time in friends.css
+    const lane = Math.min(Math.max(room / depth, phone ? 44 : 41), phone ? 608 / depth : 672 / depth, phone ? 80 + 96 / depth : 96 + 192 / depth);
+    for (let way = 0.1; way < depth; way += 0.1) {
+      const round = Math.min(...pointsOf(throughPath(0, way, depth), depth, (1000 * lane) / drawn).map(({ round }) => round)) / ((500 * (lane - 5)) / drawn);
+      assert.ok(round > (phone && depth < 7 ? 0.55 : 1), `${round.toFixed(2)} at ${screen}, ${depth} lanes, ${way.toFixed(1)} of them on its way`);
+    }
+  }
 });
 
 test("a name gives way to the bend of a band on top of it, and to no other", () => {
-  assert.equal(clearOf(1, [], 10), 0);
-  assert.equal(clearOf(1, [[0, 0], [5, 5], [0, 1]], 10), 0, "level, far away, or it only comes in beyond the end of the lane");
-  assert.equal(clearOf(1, [[1, 9]], 10), 0, "its own band");
-  assert.equal(clearOf(2, [[1, 0], [3, 9]], 10), 0, "they bend away from it");
-  const down = clearOf(1, [[0, 9]], 10);
-  assert.ok(down > 10, String(down));
-  assert.equal(clearOf(8, [[9, 0]], 10), down, "up as down");
-  for (let depth = 2; depth <= 10; depth++) for (let lane = 0; lane < depth; lane++) for (let i = 0; i < depth * depth; i++) assert.ok(clearOf(lane, [[i % depth, Math.floor(i / depth)]], depth) <= 31, "friends.css counts on it");
+  const none = [0, 0], all = (lane: number, band: [number, number], depth: number, high: number) => { const [clear, byLane] = clearOf(lane, [band], depth); return clear + byLane * high; };
+  assert.deepEqual(clearOf(1, [], 10), none);
+  assert.deepEqual(clearOf(1, [[0, 0], [5, 5]], 10), none, "level or far away");
+  assert.deepEqual(clearOf(1, [[1, 9]], 10), none, "its own band");
+  assert.deepEqual(clearOf(2, [[1, 0], [3, 9]], 10), none, "they bend away from it");
+  assert.deepEqual(clearOf(8, [[9, 0]], 10), clearOf(1, [[0, 9]], 10), "up as down");
+  for (let depth = 2; depth <= 10; depth++) for (const high of [25, 60, 110, 140, Math.min(330, 1400 / depth)]) for (let way = 1; way < depth; way++) {
+    const band = pointsOf(throughPath(0, way, depth), depth, high), far = (x: number, lane: number) => Math.min(...band.map((point) => Math.hypot(point.x - x, (point.y * depth) / 1000 * high - lane * high)));
+    for (let lane = 1; lane <= way; lane++) {
+      const clear = all(lane, [0, way], depth, high), at = `lane ${lane}, ${way} of ${depth}, ${high} high`;
+      assert.ok(clear <= Math.max(31, 0.36 * high - 18) + 3, `${clear}: friends.css counts on it: ${at}`);
+      for (const part of [0.09, 0.5, 0.91]) assert.ok(far(387.5 - clear, lane + part) >= high / 2 - 2, `${far(387.5 - clear, lane + part) - high / 2} under the band: ${at}, part ${part}`);
+    }
+    for (const part of [0.1, 0.5, 0.9]) assert.ok(far(385, part) <= high / 2, `off its own band: ${way} of ${depth}, ${high} high`);
+  }
 });
