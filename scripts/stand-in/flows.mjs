@@ -1043,10 +1043,15 @@ const flows = {
     await page.locator("#main").getByRole("link", { name: "Songs", exact: true }).click();
     await expect(page).toHaveURL(/type=track/);
     assert.equal(day(), kept);
+    const chosen = page.locator('[role="menuitem"][aria-current]');
     await page.getByRole("button", { name: /Choose another list/ }).click();
+    await expect(chosen).toHaveText(["You"]);
     await page.getByRole("menuitem", { name: "Noah Berg" }).click();
     await expect(page).toHaveURL(/with=/);
     assert.equal(day(), kept);
+    await page.getByRole("button", { name: /^Noah’s. Choose another list/ }).click();
+    await expect(chosen).toHaveText(["Noah Berg"]);
+    await page.keyboard.press("Escape");
     await page.goto(`${iris}?day=nonsense&item=nonsense&with=nonsense`);
     await expect.poll(list).toEqual(today);
     // Who had it first, reached from a row, and the way back
@@ -1267,7 +1272,9 @@ const flows = {
                 assert(room === "0px" && gap >= 0 && gap < 24 && rows === 10, `${room} for the player, ${gap} px under the days, ${rows} rows`);
               }
               // On the lowest phone they come after the lists instead, and so they do after a list alone, whose number one is high, while the player is open on a phone
-              const seen = height > 640 && !(person.startsWith("Maja") && state === "opened" && width < 700);
+              const asks = person.startsWith("Majken"), seen = height > 640 && !asks && !(person.startsWith("Maja") && state === "opened" && width < 700);
+              // Under a question they never cover a lane, so that no list seems to end before its tenth
+              if (asks) assert(await page.evaluate(() => document.querySelector(".day").getBoundingClientRect().top > document.querySelector(".two-side li:last-child").getBoundingClientRect().bottom - 4), `the days cover the list: ${at}`);
               if (seen) assert(clear, `the days are covered: ${at}`);
               assert.equal(cut, 0, `a lane is cut: ${at}`);
               // On the way down, while the bar hides its words, and after it
@@ -1395,6 +1402,25 @@ const flows = {
       for (const part of [".fresh-name > :first-child", ".friend-play"]) {
         const lines = await tops(part);
         assert(lines.length > 1 && new Set(lines).size === 1, `${part} at ${lines}, ${at}`);
+      }
+    }
+  },
+  async "friends: what is in common stands on the middle, and a list has one size of name on a phone"() {
+    const page = await signIn("maja", { width: 1440, height: 900 });
+    for (const person of ["Noah%20Berg/1930", "Iris%20Okafor/7702", "Majken%20Strand/2201", "Noah%20Berg/1930?with=" + idOf("worst")]) {
+      await page.goto(`${base}/dashboard/friends/${person}`);
+      await page.locator(".two-name").first().waitFor();
+      for (const width of [320, 390, 768, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const step of [0, 1]) {
+          if (step) await page.getByRole("slider", { name: "Day" }).press("ArrowLeft");
+          const [off, sizes] = await page.evaluate(() => {
+            const middle = (part) => { const { left, right } = document.querySelector(part).getBoundingClientRect(); return (left + right) / 2; };
+            return [middle(".two-shared") - middle(".two-lanes"), [...new Set([...document.querySelectorAll(".two-name")].map((name) => getComputedStyle(name).fontSize))]];
+          });
+          assert(Math.abs(off) < 1, `${off} px off the middle: ${person}, ${width}`);
+          if (width === 390 && !person.includes("with")) assert.equal(sizes.length, 1, `${sizes}: ${person}`);
+        }
       }
     }
   },

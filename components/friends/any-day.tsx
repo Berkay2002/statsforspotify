@@ -21,6 +21,7 @@ const HURRY = 24; // how fast a band finds its place: about a fifth of a second
 const NEAR = 2; // lanes. Further than that nobody follows it, and it would run over all the names on its way
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+interface Choice { name: string; href: string; current: boolean }
 interface Props {
   data: Days; kind: Kind; range: TimeRange;
   /** Whose lists they are; `other` is null when the right one is the viewer's. */
@@ -32,7 +33,7 @@ interface Props {
   /** The names where the lists prove who had it first. */
   proven: string[];
   /** Who may stand at the right, when there is a choice. */
-  choice: { name: string; href: string }[] | false;
+  choice: Choice[] | false;
 }
 
 /**
@@ -185,13 +186,13 @@ export function DayTabs({ tabs, label }: { tabs: TabLink[]; label: string }) {
 }
 
 /** Whose list stands at the right: the words are the button. */
-function Beside({ choice, whose, children }: { choice: { name: string; href: string }[]; whose: string; children: ReactNode }) {
+function Beside({ choice, whose, children }: { choice: Choice[]; whose: string; children: ReactNode }) {
   const withDay = useDay();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="two-choice" suppressHydrationWarning aria-label={`${whose}. Choose another list`}><span className="two-whose"><span>{whose}</span>{children}</span><ChevronDown aria-hidden /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {choice.map(({ name, href }) => <DropdownMenuItem key={href} asChild><Link href={withDay(href)} replace scroll={false} prefetch={false}><span dir="auto" translate="no">{name}</span></Link></DropdownMenuItem>)}
+        {choice.map(({ name, href, current }) => <DropdownMenuItem key={href} asChild><Link href={withDay(href)} replace scroll={false} prefetch={false} aria-current={current || undefined}><span dir="auto" translate="no">{name}</span></Link></DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   );
