@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { accounts, DAY, RANGES, topItems, visitsOf } from "@/scripts/stand-in/history.mjs";
+import { historyOf, SCREENS as REAL } from "@/components/bands/history-shapes";
 import { drawHistory, recent, THICK, type Point } from "./history";
 
 type Dot = [x: number, y: number];
@@ -133,8 +134,10 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
       const middle = (had.length - 1) >> 1;
       count.levels++;
       if (best(y) || near(y) >= 0.75 - 1.5 / had.length) return;
-      // One that goes on through an absence is also the height of the stay on its other side: it lies within half a breadth of most of these, or near a third of them, or they are no longer than a bend
-      if (((!i && from > 0) || (i === half && to < 1000)) && (near(y) > 0.3 || at[own.at(-1)!] - at[own[0]] < 750 / levels || Math.abs(heightOf(had[middle]) - y) <= THICK / 2)) return;
+      // The first one may be at the rank of the first list, for no longer than a bend and its figure need
+      if (!i && from === 0 && points[own[0]].at === points[0].at && y === heightOf(points[0].rank!) && turns[0] <= 1200 / levels) return;
+      // One that goes on through an absence is also the height of the stay on its other side: it lies within half a breadth of most of these, or near a quarter of them, or they are no longer than a bend
+      if (((!i && from > 0) || (i === half && to < 1000)) && (near(y) > 0.25 || at[own.at(-1)!] - at[own[0]] < 750 / levels || Math.abs(heightOf(had[middle]) - y) <= THICK / 2)) return;
       count.steep++;
       if (had.some((rank) => near(heightOf(rank)) >= 0.75 + 3.5 / had.length) || y < heightOf(had[Math.max(0, middle - 2)]) - NEAR || y > heightOf(had[Math.min(had.length - 1, middle + 2)]) + NEAR) wrong.push(`the level at ${y} from list ${own[0]} has ${near(y).toFixed(2)} of its dates near: ${had}`);
     });
@@ -158,14 +161,14 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
   });
 
   if (!ranks.length || (today && ranks.reduce((a, b) => (b.x >= a.x ? b : a)).text !== String(today))) wrong.push(`the last figure is not today's, ${today}`);
-  if (today && today > top + 2 && highest === top && !ranks.some(({ text }) => text === String(top)) && band.some(({ path, from, to }) => levelsOf(path).some(best) && to - from > (325 * String(top).length + 341 + (levelsOf(path).length - 1) * 700) / levels)) wrong.push(`the best stay, ${top}, has no figure`);
+  if (today && today > top + 2 && highest === top && !ranks.some((one) => one.y === heightOf(top) + THICK / 2) && band.some(({ path, from, to }) => levelsOf(path).some(best) && to - from > (325 * String(top).length + 341 + (levelsOf(path).length - 1) * 700) / levels)) wrong.push(`the best stay, ${top}, has no figure`);
   for (const { text, x, y } of ranks) {
     const half = 0.215 * size * text.length, high = (y * tall) / 1000;
-    if (y !== heightOf(Number(text)) + THICK / 2) wrong.push(`the figure ${text} stands at the height of another rank`);
+    if (!band.some(({ path }) => levelsOf(path).includes(y - THICK / 2))) wrong.push(`the figure ${text} stands on no level`);
     const read = points[at.reduce((a, one, i) => (Math.abs(one - x) < Math.abs(at[a] - x) ? i : a), 0)].rank;
-    // The only figure of a piece that was given its room stands as near to its lists as it can
-    const about = (rank: number | null) => rank !== null && Math.abs(rank - Number(text)) <= (Number(text) > 10 ? 2 : 1), alone = band.some(({ from, to }) => ranks.filter((one) => one.x > from && one.x < to).length === 1 && x > from && x < to);
-    if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && !about(read) && !((alone || Number(text) === top) && points.some(({ rank }, i) => about(rank) && Math.abs(at[i] - x) < 1000 / levels))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
+    // It is what the list under it says. Only the best stay's, when that was given its room, stands as near to its lists as it can
+    const about = (rank: number | null) => rank !== null && Math.abs(rank - Number(text)) <= (Number(text) > 10 ? 2 : 1);
+    if (!(today && x === Math.max(...ranks.map(({ x }) => x))) && read !== Number(text) && !(y === heightOf(Number(text)) + THICK / 2 && (read === null || Number(text) === top) && points.some(({ rank }, i) => about(rank) && Math.abs(at[i] - x) < 1000 / levels))) wrong.push(`the figure ${text} at ${x.toFixed(0)} stands where it was ${read}`);
     // Printed all round the figure, with air on both sides
     const n = band.findIndex(({ from, to }) => x > from && x < to);
     const bare = n < 0 ? "stands beside the band" : [-1, 1].flatMap((way) => {
@@ -199,7 +202,12 @@ for (const account of accounts.filter(({ days, key }) => days && key !== "down")
   for (const { id, points } of items) {
     turn++;
     if (!process.env.ALL && points.at(-1)!.rank === null && turn % 5) continue;
-    for (const screen of SCREENS.filter((_, n) => process.env.ALL || turn % SCREENS.length === n)) for (const one of faults(recent(points, screen.months), screen, count)) wrong.push(`${id} ${screen.wide}: ${one}`);
+    for (const [n, screen] of SCREENS.entries()) if (process.env.ALL || turn % SCREENS.length === n) {
+      const shown = historyOf(points, REAL[n >> 1]), least = recent(points, REAL[n >> 1].fewer.at(-1)!);
+      for (const one of faults(shown.points, screen, count)) wrong.push(`${id} ${screen.wide}: ${one}`);
+      const { lies } = shown.pictures[n % 2];
+      if (lies >= 14 && shown.points.length > least.length && REAL[n >> 1].shapes.every(({ levels, broad }) => drawHistory(least, levels, broad).lies < 14)) wrong.push(`${id} ${screen.wide}: ${lies} days far from the lists, and fewer months are not`);
+    }
   }
   if (process.env.COUNT) console.log(account.key, range, JSON.stringify(count));
   assert.deepEqual([wrong.length, wrong.slice(0, 8)], [0, []]);

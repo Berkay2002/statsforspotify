@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type PointerEvent } from "react";
-import { drawHistory, recent, type Point } from "@/lib/stats/history";
+import { useMemo, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
+import { drawHistory, type Point } from "@/lib/stats/history";
 import { lifeOf } from "@/lib/stats/bands";
-import { HistoryShapes, picturesOf, SCREENS } from "./history-shapes";
+import { HistoryShapes, historyOf, SCREENS } from "./history-shapes";
 
 const full = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const placed = ({ rank }: Point) => (rank ? `Number ${rank}` : "Not on the list");
+const resized = (then: () => void) => { window.addEventListener("resize", then); return () => window.removeEventListener("resize", then); };
 const css = (vars: Record<`--${string}`, number>) => vars as CSSProperties;
 
 /**
@@ -15,9 +16,11 @@ const css = (vars: Record<`--${string}`, number>) => vars as CSSProperties;
  */
 export function RankHistory({ name, points }: { name: string; points: Point[] }) {
   const since = points.slice(points.findIndex(({ rank }) => rank !== null)), moved = since.some(({ rank }) => rank !== since[0].rank), kept = useMemo(() => drawHistory(points, 14, 82).kept, [points]);
+  // A phone never draws the band of a computer, which takes the longest: only the page that comes from the server has both
+  const narrow = useSyncExternalStore(resized, () => window.innerWidth < 900, () => false);
   return (
     <figure className={`history ${moved ? "ink-1" : "unprinted"}`}>
-      {SCREENS.map((screen) => <Band key={screen.months} name={name} all={points} {...screen} />)}
+      {(narrow ? SCREENS.slice(0, 1) : SCREENS).map((screen) => <Band key={screen.months} name={name} all={points} screen={screen} />)}
       <figcaption className="sr-only">{lifeOf(name, points)}</figcaption>
       <div className="sr-only"><table>
         <caption>{name}, rank by date</caption>
@@ -29,10 +32,9 @@ export function RankHistory({ name, points }: { name: string; points: Point[] })
 }
 
 /** Pointing at it, touching it or the arrow keys tell the rank on any one date. */
-function Band({ name, all, months, shapes }: { name: string; all: Point[] } & (typeof SCREENS)[number]) {
+function Band({ name, all, screen }: { name: string; all: Point[]; screen: (typeof SCREENS)[number] }) {
   const [chosen, setChosen] = useState<number | null>(null);
-  const points = useMemo(() => recent(all, months), [all, months]);
-  const pictures = useMemo(() => picturesOf(points, shapes), [points, shapes]), [{ at }] = pictures;
+  const { points, pictures } = useMemo(() => historyOf(all, screen), [all, screen]), [{ at }] = pictures;
   const point = chosen === null ? undefined : points[chosen];
   const follow = ({ currentTarget, clientX }: PointerEvent) => {
     const { left, width } = currentTarget.getBoundingClientRect(), x = ((clientX - left) / width) * 1000;
