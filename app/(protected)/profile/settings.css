@@ -13,5 +13,5 @@
 @container settings (min-width: 60rem) {
   .settings-list { gap: 0.55em; font-size: clamp(2.25rem, 3.5vw, 4rem); }
   .setting { display: grid; grid-template-columns: 8.7em minmax(0, 1fr); align-items: center; }
-  .settings-list h2 { margin: 0; }
+  .settings-list h2 { margin: 0; padding-right: 0.35em; }
 }

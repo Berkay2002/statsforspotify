@@ -632,11 +632,11 @@ const flows = {
       assert(!/undefined|NaN|Something went wrong|popularity/i.test(text), `${path}: ${text.slice(0, 300)}`);
     }
     await page.goto(`${base}/dashboard/genres`); // Spotify sends none, and what old lists still hold is not shown either
-    await expect(page.getByText("Spotify does not send genres to this app.")).toBeVisible();
+    await expect(page.getByText("Spotify does not send genres to this app")).toBeVisible();
     await expect(page.locator(".genre")).toHaveCount(0);
     const none = await signIn("noah");
     await none.goto(`${base}/dashboard/genres`);
-    await expect(none.getByText("Spotify does not send genres to this app.")).toBeVisible();
+    await expect(none.getByText("Spotify does not send genres to this app")).toBeVisible();
     await shot(none, "genres-personal");
     await behave("noah", { business: true });
     const again = await signIn("noah"); // a new key, so that no answer comes from the page's cache of one minute

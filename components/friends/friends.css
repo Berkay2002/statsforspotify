@@ -47,9 +47,10 @@
 .two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--edge) 0 0; text-align: right; }
 .two-rank { flex: none; align-self: center; width: var(--figure); font-size: min(var(--rank), 8cqw); line-height: 1; font-variant-numeric: lining-nums; }
 .two-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; container-type: size; }
-.two-yours .two-text { align-items: flex-end; }
+.two-yours .two-text { align-items: flex-end; margin-right: 0.25rem; }
 .two-text > * { max-width: 100%; }
-.two-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; padding-block: 0.15em 0.05em; margin-block: -0.15em -0.05em; /* room for the ring of an Å and the tail of a y, but not for the top of a third line */ }
+.two-text > .two-name { max-width: calc(100% + 0.65em); }
+.two-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding: 0.15em 0.65em 0.05em 0; margin: -0.15em -0.65em -0.05em 0; /* room for the ring of an Å, the tail of a y and the dots of a name that is cut, which hang outside a line that ends on the right, but not for the top of a third line */ }
 .two-by { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 min(0.8125rem, 3.8vw)/1 var(--font-sans); padding-block: 0.2em; margin-block: -0.2em; }
 @container (min-height: 84px) { .two-name { -webkit-line-clamp: 3; } } /* very large text */
 :is(.two-text, .two-choice):focus-visible { outline-offset: -3px; }

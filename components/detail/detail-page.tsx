@@ -5,6 +5,7 @@ import { cache, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { historyOf, SCREENS } from "@/components/bands/history-shapes";
 import { Cover } from "@/components/bands/cover";
 import { RankHistory } from "@/components/bands/rank-history";
 import { FollowArtist } from "./follow-artist";
@@ -23,6 +24,7 @@ import { halfOf, widthOf, wordOf } from "@/lib/stats/bands";
 import { movementText, moveWord } from "@/lib/stats/changes";
 import { fetchFriendsWithIt, fetchHistories, fetchOnList, fetchSavedItem, fetchSongs, knownOf, type DetailItem } from "@/lib/stats/detail";
 import { briefBest, openingOf, placeOf, when } from "@/lib/stats/facts";
+import { THICK } from "@/lib/stats/history";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { createStatsAccessStore } from "@/lib/stats/server";
 import { isRelease, listBefore, type Known } from "@/lib/stats/timeline";
@@ -169,7 +171,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   };
 
   return (
-    <article className="bleed detail" data-bare={more.length || friends.length ? undefined : !drawn ? "all" : new Set(points.map(({ rank }) => rank)).size < 2 ? "level" : undefined}>
+    <article className="bleed detail" data-bare={more.length || friends.length ? undefined : !drawn ? "all" : historyOf(points, SCREENS[0]).pictures[0].high === THICK ? "level" : undefined}>
       <header className="detail-head">
         <div className="detail-name" data-long={halfOf(item.name) > 10.5 || undefined} style={{ "--len": widthOf(item.name), "--half": halfOf(item.name), "--word": wordOf(item.name) } as CSSProperties}>
           <h1 dir="auto" translate="no">{item.name}</h1>

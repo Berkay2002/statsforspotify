@@ -96,6 +96,7 @@
 @container list (min-width: 68.75rem) {
   .places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; align-items: start; }
   .places .rank-rows { columns: 1; padding-top: 0; }
+  .places .more-rows[open] { margin-top: 0; }
   /* A little smaller than the name of number one */
   .places .rank-row { --column: 100cqi; --most: 2.125rem; --least: 1.625rem; }
   .places .rank-row:has(.rank-row-by) { --most: 1.875rem; }
