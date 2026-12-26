@@ -12,7 +12,7 @@
 @container dock (max-width: 22rem) { .dock > .toast { flex-wrap: wrap; row-gap: 0; } .dock > .toast .toast-text { flex-basis: calc(100% - 3.5rem); } .dock > .toast > :is(a, button:not(.toast-close)) { order: 1; margin-left: -0.25rem; } }
 .dock > .toast :focus-visible { outline-color: currentColor !important; outline-offset: -3px !important; }
 
-.player { container: player / inline-size; background: var(--ground); outline: 0.375rem solid var(--background); color: var(--foreground); }
+.player { container: player / inline-size; background: var(--background); outline: 0.375rem solid var(--background); color: var(--foreground); }
 .player-parts { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
 .player-says { grid-area: 1 / 1 / 2 / -1; }
 .player-parts > :is(.player-band, .player-play) { grid-area: 2 / 1; }
@@ -20,7 +20,8 @@
 .player-link { grid-area: 2 / 3; }
 
 /* The band ---------------------------------------------------------------------------------------------------------- */
-.player-band { --start: min(3.25rem, 16cqw); position: relative; min-height: 4.25rem; overflow: clip; }
+/* Only the band has its colour, so that it is seen to end where the song does */
+.player-band { --start: min(3.25rem, 16cqw); position: relative; background: var(--ground); min-height: 4.25rem; overflow: clip; }
 .player-band, .player-ink { display: grid; grid-template: var(--rows, minmax(0, 1fr)) / var(--start) minmax(0, auto) minmax(auto, 1fr); align-items: center; }
 .player-ink { display: grid; grid-template: var(--rows, minmax(0, 1fr)) / var(--start) minmax(0, 1fr) auto; align-items: center; }
 .player-ink { position: absolute; z-index: 2; inset: 0; background: var(--ink-1); color: var(--on-ink); pointer-events: none; clip-path: inset(0 calc(100% - var(--played) * 100%) 0 0); }

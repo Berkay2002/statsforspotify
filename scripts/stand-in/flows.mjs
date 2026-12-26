@@ -573,6 +573,7 @@ const flows = {
         await expect(title).not.toHaveText(name);
         await press(); await expect(title).toHaveText(name); assert.match(page.url(), /\/dashboard\?/);
         await press(); await page.waitForURL(/\/dashboard\/artists\/./); await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+        for (const back of ["goBack", "reload"]) { await page[back]({ waitUntil: "networkidle" }); await expect(title, `${back}: the same one is followed`).toHaveText(name); }
       }
       await page.goto(`${base}/dashboard?type=artist&time_range=short_term`, { waitUntil: "networkidle" });
       await band.getByRole("link").focus();
