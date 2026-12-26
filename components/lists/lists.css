@@ -19,7 +19,9 @@
 @container ones (18.5rem <= width < 24rem) { .ones-small { display: flex; } }
 @container ones (24rem <= width < 48rem) { .ones-phone { display: flex; } }
 @container ones (48rem <= width < 62rem) { .ones-tablet { display: flex; } }
-@container ones (width >= 62rem) { .ones-wide { display: flex; } }
+@container ones (62rem <= width < 75rem) { .ones-from-62 { display: flex; } }
+@container ones (75rem <= width < 90rem) { .ones-from-75 { display: flex; } }
+@container ones (width >= 90rem) { .ones-from-90 { display: flex; } }
 .ones-strip > * { flex-basis: 0; min-width: 0; }
 .one { position: relative; background: var(--ink); color: var(--on-ink); }
 .one-short { background: var(--surface); }

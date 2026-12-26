@@ -4,7 +4,7 @@ import { PublicLayout } from "@/components/public-layout";
 import { PublicMessage } from "@/components/public-message";
 import { APP_NAME } from "@/lib/constants";
 
-export const metadata: Metadata = { title: "Not on any list" };
+export const metadata: Metadata = { title: `Not on any list, ${APP_NAME}` };
 
 /** The way back is one address for all: the start page sends whoever is signed in on to the overview (proxy.ts). Asking here who it is would keep every public page from being ready made. */
 export default function NotFound() {

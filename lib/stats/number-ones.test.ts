@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayWithYear, fetchSavedNames, inkReigns, labelsOf, monthsText, reignsOf, shortStays, showsAYear, stripOf, underNewestIds, withNewestNames } from "./number-ones";
+import { dayWithYear, fetchSavedNames, inkReigns, labelsOf, monthsText, namedInside, reignsOf, shortStays, showsAYear, stripOf, underNewestIds, withNewestNames } from "./number-ones";
 
 const now = new Date("2026-12-25T10:00:00Z");
 const lists = (...all: [string, string][]) => all.map(([name, date]) => ({ id: name, name, at: `${date}T06:00:00Z` }));
@@ -73,6 +73,20 @@ test("only the four who were number one the longest have an ink, each their own"
   assert.deepEqual([...inks.keys()].sort(), ["A", "C", "D", "E"]);
   assert.deepEqual([...inks.values()].sort(), [1, 2, 3, 4]);
   assert.deepEqual([...inkReigns(stripOfNames("ABBA")).values()].sort(), [1, 2]);
+});
+
+test("only a name on the strip brings an ink, and it goes to the next longest instead", () => {
+  const parts = stripOfNames("AAABCCDDDDEEF"), without = parts.filter(({ id }) => id !== "D");
+  assert.deepEqual([...inkReigns(parts, without).keys()].sort(), ["A", "B", "C", "E"]);
+  assert.equal(inkReigns(parts, []).size, 0);
+});
+
+test("a name stands inside its piece when it fits beside the margin of the page, and the one of today always", () => {
+  const parts = [[0, 20], [20, 40], [40, 95], [95, 100]].map(([start, end], i) => ({ ...stripOfNames("ABCD")[i], start, end })), named = (need: number, wide: number) => namedInside(parts, () => need, wide).map(({ id }) => id).join("");
+  assert.equal(named(10, 100), "ABCD"); // the last one takes 12.75, and the others have 18.4 for each 20
+  assert.equal(named(16, 100), "BCD"); // the first piece also holds the margin
+  assert.equal(named(18.4, 100), "CD");
+  assert.equal(named(90, 100), "D");
 });
 
 test("of five who were there equally long the same four have the inks on every visit", () => {
