@@ -928,6 +928,7 @@ const flows = {
   },
   async "friends: asking, accepting and unfriending"() {
     const page = await signIn("maja", { width: 390, height: 844 });
+    await page.addInitScript(() => localStorage.setItem("pwa-install-dismissed", "true")); // its timer woke a page that Next 16.2 had left stuck, and so hid the fault
     const button = (name) => page.getByRole("button", { name }), between = (a, b) => sql(`select status from friendships where user_id='${idOf(a)}' and friend_id='${idOf(b)}'`);
     await page.goto(`${base}/dashboard/friends`);
     const focused = () => page.evaluate(() => document.activeElement.textContent), said = page.locator("#friend-said");
