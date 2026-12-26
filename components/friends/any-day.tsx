@@ -11,16 +11,17 @@ import { TabLinks, type TabLink } from "@/components/page-heading";
 import type { TimeRange } from "@/lib/spotify/types";
 import { halfOf, signsOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
-import { bendsOf, clearOf, shareInks, sharedOf, throughPath, WIDE, type Kind } from "@/lib/stats/friends";
+import { bendsOf, clearOf, layersOf, shareInks, sharedOf, throughPath, type Kind } from "@/lib/stats/friends";
 import { closestDay, commonOf, dayIndex, type Days } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 
-/** Where a band stands: its lanes at the left and at the right, below zero where it is not, and how far its bend is moved (bendsOf), in tenths of the drawing. */
-type Stand = [left: number, right: number, bend: number];
+/** Where a band stands: its lanes at the left and at the right, below zero where it is not, and how far its bend is moved on a phone and on a computer (bendsOf), in tenths of the drawing. */
+type Stand = [left: number, right: number, near: number, wide: number];
 /** A band on its way from where it is to where it belongs. */
 interface Moving { now: Stand; speed: Stand; goal: Stand }
 const HURRY = 24; // how fast a band finds its place: about a fifth of a second
 const NEAR = 2; // lanes. Further than that nobody follows it, and it would run over all the names on its way
+const SONG = 440; // thousandths of the picture: how far a song's lane goes on a phone, so that its name is whole (--flat in friends.css)
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 interface Choice { name: string; href: string; current: boolean }
@@ -66,19 +67,20 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
 
   const placeOf = (lane: number) => `translateY(calc(${(lane / depth).toFixed(4)} * var(--h)))`;
   const stands = useMemo(() => days.map(({ left, right }) => {
-    const both = left.filter((item) => right.includes(item)), bends = bendsOf(both.map((item) => [left.indexOf(item), right.indexOf(item)]), depth);
-    return new Map([...new Set([...left, ...right])].map((item): [number, Stand] => [item, [left.indexOf(item), right.indexOf(item), (bends[both.indexOf(item)] ?? 0) / 100]]));
+    const both = left.filter((item) => right.includes(item)), places = both.map((item): [number, number] => [left.indexOf(item), right.indexOf(item)]);
+    const [near, wide] = [false, true].map((wide) => bendsOf(places, depth, wide)), at = (bends: number[], item: number) => (bends[both.indexOf(item)] ?? 0) / 100;
+    return new Map([...new Set([...left, ...right])].map((item): [number, Stand] => [item, [left.indexOf(item), right.indexOf(item), at(near, item), at(wide, item)]]));
   }), [days, depth]);
   const standOf = (item: number, day: number) => stands[day].get(item)!;
-  const path = ([a, b, bend]: Stand, wide = false) => throughPath(a < 0 ? null : a, b < 0 ? null : b, depth, 100 * bend * (wide ? WIDE : 1));
+  const path = ([a, b, ...bends]: Stand, wide = false) => throughPath(a < 0 ? null : a, b < 0 ? null : b, depth, 100 * bends[+wide], kind === "track" && !wide ? SONG : undefined);
   const paint = () => {
-    const names: { lane: HTMLLIElement; side: number; order: number; at: number }[] = [];
+    const names: { lane: HTMLLIElement; side: number; order: number; at: number }[] = [], screen = matchMedia("(min-width: 768px)").matches ? "wide" : "near";
     for (const element of root.current?.querySelectorAll<SVGPathElement | HTMLLIElement>("[data-name]") ?? []) {
       const item = Number(element.dataset.name), places = bands.current.get(item)?.now ?? standOf(item, latest.current);
       if (element instanceof SVGPathElement) { element.setAttribute("d", path(places, element.matches(".wide"))); continue; }
       const side = Number(element.dataset.side);
       element.style.transform = placeOf(places[side]);
-      names.push({ lane: element, side, order: Number(element.dataset.order), at: places[side] });
+      names.push({ lane: element, side, order: Number(element.dataset[screen]), at: places[side] });
     }
     // A name is there whole or not at all: not while a band on its way lies over its lane
     for (const { lane, side, order, at } of names) lane.toggleAttribute("data-under", names.some((other) => other.side === side && other.order < order && Math.abs(other.at - at) < 0.98));
@@ -90,13 +92,13 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
       const seconds = Math.min(0.05, Math.max(0, time - last) / 1000), left = Math.exp(-HURRY * seconds);
       last = time;
       for (const [item, band] of bands.current) {
-        for (const n of [0, 1, 2] as const) {
+        for (const n of [0, 1, 2, 3] as const) {
           // A spring without a bounce, solved exactly, so that a slow frame can't throw it off
           const away = band.now[n] - band.goal[n], pull = band.speed[n] + HURRY * away;
           band.now[n] = band.goal[n] + (away + pull * seconds) * left;
           band.speed[n] = (band.speed[n] - HURRY * pull * seconds) * left;
         }
-        if ([0, 1, 2].every((n) => Math.abs(band.now[n] - band.goal[n]) < 0.01 && Math.abs(band.speed[n]) < 0.1)) bands.current.delete(item);
+        if ([0, 1, 2, 3].every((n) => Math.abs(band.now[n] - band.goal[n]) < 0.01 && Math.abs(band.speed[n]) < 0.1)) bands.current.delete(item);
       }
       paint();
       if (bands.current.size) frame.current = requestAnimationFrame(step);
@@ -108,7 +110,7 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
     if (day === latest.current) return;
     const both = (at: number) => days[at].left.filter((item) => days[at].right.includes(item)), before = both(latest.current);
     const some = both(day).filter((item) => before.includes(item)).map((item): [number, Moving] => {
-      const { now, speed } = bands.current.get(item) ?? { now: standOf(item, latest.current), speed: [0, 0, 0] };
+      const { now, speed } = bands.current.get(item) ?? { now: standOf(item, latest.current), speed: [0, 0, 0, 0] };
       return [item, { now, speed, goal: standOf(item, day) }];
     });
     const far = ({ now, goal }: Moving) => Math.max(...now.map((at, n) => Math.abs(at - goal[n])));
@@ -129,18 +131,28 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
     return () => clearTimeout(timer);
   }, [moved, index, today, here, days]);
 
-  /** What lies on what: the inks on top, then what is shared without one, and under all of it what stops on its own side. Among themselves always the same, whichever way one came to a day. */
-  const orderOf = (item: number) => (inks.has(String(item)) ? item : left.includes(item) && right.includes(item) ? 1e5 + item : 1e6);
+  /** What lies on what, on a phone and on a computer: the inks on top, in an order that leaves no splinter, then what is shared without one, and under all of it what stops on its own side. */
+  const layers = useMemo(() => {
+    const both = on.filter((item) => left.includes(item) && right.includes(item)).sort((a, b) => a - b), inked = both.filter((item) => inks.has(String(item))), rest = both.filter((item) => !inks.has(String(item)));
+    return [false, true].map((wide) => [...layersOf(inked.map((item) => { const [a, b, ...bends] = stands[index].get(item)!; return [a, b, 100 * bends[+wide]]; }), depth, wide).map((i) => inked[i]), ...rest]);
+  }, [on, left, right, inks, stands, index, depth]);
+  const orderOf = (item: number, wide: boolean) => { const at = layers[+wide].indexOf(item); return at < 0 ? depth : at; };
   const ink = (item: number) => (inks.has(String(item)) ? `ink-${inks.get(String(item))}` : "unprinted");
   const words = (item: number) => <><span className="two-name" dir="auto" translate="no" data-signs={signsOf(names[item].name)}>{names[item].name}</span>{names[item].by && <span className="two-by" dir="auto" data-signs={signsOf(names[item].by)}>{names[item].by}</span>}</>;
   /** What the bends of its own band and of those on top take of a lane. */
-  const clearFor = (item: number, lane: number, n: 0 | 1) => clearOf(lane, on.filter((other) => orderOf(other) <= orderOf(item) && orderOf(other) < 1e6).map((other) => { const [a, b, bend] = standOf(other, index); return n ? [b, a, -100 * bend] : [a, b, 100 * bend]; }), depth);
+  const clearFor = (item: number, lane: number, n: 0 | 1) => {
+    const [near, wide] = layers.map((order, wide) => order.filter((other) => orderOf(other, !!wide) <= orderOf(item, !!wide)).map((other): [number, number, number] => {
+      const [a, b, ...bends] = standOf(other, index), bend = 100 * bends[wide];
+      return n ? [b, a, -bend] : [a, b, bend];
+    }));
+    return { ...clearOf(lane, wide, depth, true), ...(kind === "track" ? { ...clearOf(lane, near, depth, false, SONG, "name"), ...clearOf(lane, near, depth, false, SONG, "by") } : clearOf(lane, near, depth)) };
+  };
   const side = (ids: number[], n: 0 | 1) => (
     <ol className={n ? "two-side two-yours" : "two-side"} aria-label={n ? (other ? `${other}’s list` : "Your list") : list}>
       {ids.map((item, lane) => {
         const { id } = names[item], back = (n ? left : right).indexOf(item) + 1, first = back > 0 && proven.includes(id);
         return (
-          <li key={item} data-name={item} data-side={n} data-order={orderOf(item)} value={lane + 1} className={`two-lane ${ink(item)}`} style={{ transform: placeOf(lane), ...clearFor(item, lane, n) } as CSSProperties}>
+          <li key={item} data-name={item} data-side={n} data-near={orderOf(item, false)} data-wide={orderOf(item, true)} value={lane + 1} className={`two-lane ${ink(item)}`} style={{ transform: placeOf(lane), ...clearFor(item, lane, n) } as CSSProperties}>
             <span className="two-rank" aria-hidden>{lane + 1}</span>
             <Link className="two-text" prefetch={false} href={first ? `${here}&item=${id}` : statsDetailHref(kind, id, range, n ? rightId : leftId)}>
               {words(item)}
@@ -176,12 +188,10 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
             <>
               {/* Always solid: a band may move, but never fade or show another through */}
               <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden>
-                {on.toSorted((a, b) => orderOf(b) - orderOf(a)).flatMap((item) => {
-                  const d = path(standOf(item, index)), wide = path(standOf(item, index), true);
-                  if (orderOf(item) === 1e6) return <path key={item} data-name={item} className={ink(item)} d={d} />;
-                  // A phone and a computer have each their own bend: friends.css shows one of them
-                  return [["near gap", d], [`near ${ink(item)}`, d], ["wide gap", wide], [`wide ${ink(item)}`, wide]].map(([look, d]) => <path key={`${item} ${look}`} data-name={item} className={look} d={d} />);
-                })}
+                {/* A phone and a computer have each their own bends and layers: friends.css shows one of them */}
+                {["near", "wide"].flatMap((look, wide) => [...on.filter((item) => !layers[0].includes(item)), ...layers[wide].toReversed()].flatMap((item) => (layers[0].includes(item) ? ["gap", ink(item)] : [ink(item)]).map((of) => (
+                  <path key={`${item} ${look} ${of === "gap"}`} data-name={item} className={`${look} ${of}`} d={path(standOf(item, index), !!wide)} />
+                ))))}
               </svg>
               {side(left, 0)}
               {side(right, 1)}
