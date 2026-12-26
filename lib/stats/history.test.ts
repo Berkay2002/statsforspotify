@@ -198,6 +198,19 @@ test("a figure is what the list under it says, also where none says the rank of 
   for (const { x, text } of draw(points).ranks) assert.equal(String(points[Math.round((x * 299) / 1000)].rank), text);
 });
 
+test("the higher the band, the better the figure in it", () => {
+  let seed = 7;
+  const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+  for (let i = 0; i < 100; i++) {
+    let rank = 1 + random(12);
+    const points = daily(Array.from({ length: 200 + random(200) }, (_, day) => { if (!(day % 3)) rank = Math.max(1, Math.min(50, rank + random(5) - 2)); return rank; }));
+    for (const [levels, broad] of [[7, 200], [8, 150], [14, 82]]) {
+      const { ranks } = drawHistory(points, levels, broad);
+      for (const a of ranks) for (const b of ranks) assert.equal(Math.sign(a.y - b.y), Math.sign(Number(a.text) - Number(b.text)), `${i} of ${levels}: ${ranks.map(({ y, text }) => `${text} at ${y}`)}`);
+    }
+  }
+});
+
 test("a stay without room for bends is level at the rank typical of it", () => {
   const shown = (points: Point[]) => [draw(points).band.map(({ path }) => path.includes("C")), figures(points)];
   assert.deepEqual(shown(stays([12, 47], [4, 3], [40, 40], [250, null])), [[false], ["40"]]);

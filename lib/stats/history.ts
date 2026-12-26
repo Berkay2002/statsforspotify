@@ -95,7 +95,7 @@ const close = (a: number, b: number) => Math.abs(a - b) <= (Math.min(a, b) > 10 
  * Each stay is drawn as the levels that lie nearest its ranks, at most about `levels` in the whole picture, each at the median of its own dates. A peak or a dip too brief for a level and both its bends is not drawn, and a stay without room for bends is level.
  * Where today's list holds it the band ends at today's rank, with one more bend when that is another than it held before: the only level that may be wider than its own dates.
  * The best four weeks are always drawn, at the rank held then: only the saved lists choose them, never what fits.
- * Every figure is the rank on the list under it: of those where it has room, the one nearest the rank of its level, and never one that belongs more than half a breadth higher or lower.
+ * Every figure is the rank on the list under it: of those where it has room, the one nearest the rank of its level, and never one that belongs more than half a breadth higher or lower. Where that would put the same or a worse figure higher up, it is the rank of its level.
  * While it is off the list the band goes on unprinted at the height where it left. An absence of less than about four weeks is no break. A stay broad enough to be seen, about three weeks where the picture is full, is always printed, without a figure where it has no room for one. Only shorter ones are left out. The list for screen readers has them all.
  * `broad` is how far the band reaches along the picture where it stands on end, which depends on the shape of the screen.
  */
@@ -328,26 +328,33 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
   const drawn = (stands: Stand[]) => {
     const bends = stands.slice(1).map((next, n): Bend => ({ x: next.from, from: stands[n].y, to: next.y, half: broad * 0.1 }));
     // The figures come first, clear of the shortest bends: wherever one has room it is what the list under it says, nearest the rank of its level. Today's stands at the end in any case, and the best stay's as near to its lists as there is room
-    const least = [edge(bends, 0), edge(bends, THICK)], figures = runs.flatMap((run) => {
-      const figureIn = ({ rank, y, from: left, to: right }: Stand, n: number, sure: boolean, only = false) => {
-        const from = Math.max(run.from, left), to = Math.min(run.to, right), middle = (from + to) / 2;
-        const put = (x: number, rank: number) => ({ n, x, half: figureOf(rank) / 2, y: y + THICK / 2, text: String(rank), room: to - from });
-        if (today && run === newest && n === stands.length - 1) return [put(1000 - figureOf(rank) / 2 - air, rank)];
-        let found: ReturnType<typeof put> | undefined, away = 1e6 + wide;
-        for (let x = middle - Math.floor(((to - from) * 8) / wide) * (wide / 16), i = 0; x <= to; x += wide / 16) {
-          while (i < last && at[i + 1] - x < x - at[i]) i++; // the list under it
-          const said = points[i].rank, own = said !== null && (only || Math.abs(top(said) - y) <= THICK / 2), under = own ? said : sure ? rank : null;
-          if (under === null) continue;
-          const side = figureOf(under) / 2 + air, far = own ? Math.abs(under - rank) * 1000 + Math.abs(x - middle) : 1e6 + Math.min(...run.of.map((i) => (close(rankAt(i), rank) ? Math.abs(at[i] - x) : 1000)));
-          if (far >= away || x - side < from - 0.01 || x + side > to + 0.01) continue;
-          // Wholly in the band
-          if ([x - side, x + side].every((x) => heightAt(least[0], x, y) <= y + THICK / 2 - 95 && heightAt(least[1], x, y + THICK) >= y + THICK / 2 + 95)) { found = put(x, under); away = far; }
-        }
-        return found ? [found] : [];
-      };
-      const all = stands.flatMap((stand, n) => figureIn(stand, n, lasted && run === home && stand.least > 0));
-      return all.length || run !== home ? all : stands.flatMap((stand, n) => figureIn(stand, n, true, true)).sort((a, b) => b.room - a.room).slice(0, 1);
+    const least = [edge(bends, 0), edge(bends, THICK)];
+    const figureIn = (run: Run, { rank, y, from: left, to: right }: Stand, n: number, sure: boolean, only = false, typical = false) => {
+      const from = Math.max(run.from, left), to = Math.min(run.to, right), middle = (from + to) / 2;
+      const put = (x: number, rank: number) => ({ run, n, x, half: figureOf(rank) / 2, y: y + THICK / 2, text: String(rank), room: to - from });
+      if (today && run === newest && n === stands.length - 1) return [put(1000 - figureOf(rank) / 2 - air, rank)];
+      let found: ReturnType<typeof put> | undefined, away = 1e6 + wide;
+      for (let x = middle - Math.floor(((to - from) * 8) / wide) * (wide / 16), i = 0; x <= to; x += wide / 16) {
+        while (i < last && at[i + 1] - x < x - at[i]) i++; // the list under it
+        const said = points[i].rank, own = !typical && said !== null && (only || Math.abs(top(said) - y) <= THICK / 2), under = own ? said : sure ? rank : null;
+        if (under === null) continue;
+        const side = figureOf(under) / 2 + air, far = own ? Math.abs(under - rank) * 1000 + Math.abs(x - middle) : 1e6 + Math.min(...run.of.map((i) => (close(rankAt(i), rank) ? Math.abs(at[i] - x) : 1000)));
+        if (far >= away || x - side < from - 0.01 || x + side > to + 0.01) continue;
+        // Wholly in the band
+        if ([x - side, x + side].every((x) => heightAt(least[0], x, y) <= y + THICK / 2 - 95 && heightAt(least[1], x, y + THICK) >= y + THICK / 2 + 95)) { found = put(x, under); away = far; }
+      }
+      return found ? [found] : [];
+    };
+    const figures = runs.flatMap((run) => {
+      const all = stands.flatMap((stand, n) => figureIn(run, stand, n, lasted && run === home && stand.least > 0));
+      return all.length || run !== home ? all : stands.flatMap((stand, n) => figureIn(run, stand, n, true, true)).sort((a, b) => b.room - a.room).slice(0, 1);
     });
+    // The higher the band, the better the figure in it. Where single lists say something else, the figures are the ranks of the levels
+    for (;;) {
+      const n = figures.findIndex((a) => Number(a.text) !== stands[a.n].rank && figures.some((b) => Math.sign(b.y - a.y) !== Math.sign(Number(b.text) - Number(a.text))));
+      if (n < 0) break;
+      figures.splice(n, 1, ...figureIn(figures[n].run, stands[figures[n].n], figures[n].n, true, false, true));
+    }
     return { stands, bends, figures };
   };
   // Without any figure, or without the best stay's, the longer bends are better after all

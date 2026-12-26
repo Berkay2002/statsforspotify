@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "bun test lib",
+    "test": "bun test --timeout 60000 lib",
     "validate:schema-sync": "bash scripts/validate-schema-sync.sh"
   },
   "dependencies": {

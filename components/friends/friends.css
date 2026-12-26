@@ -328,7 +328,8 @@
   .all-name { grid-column: 1; min-height: var(--pic); padding: 0.5rem 1rem 0.5rem var(--gutter); font-size: min(3rem, 4vw); }
   .all-by { font-size: 1.375rem; }
   .all-rank { min-height: 0; font-size: min(4.5rem, 6vw); }
-  .all .cover { position: static; align-self: stretch; height: 100%; }
+  .all-rank:not([data-on]):has(+ .cover) { margin-right: calc(-1 * var(--pic)); } /* and behind the corners of the cover */
+  .all .cover { position: relative; align-self: stretch; height: 100%; }
   .all-waiting { padding-top: 14.7rem; }
   .all-waiting span { height: 6rem; }
 

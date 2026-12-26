@@ -128,7 +128,7 @@ export async function fetchPlaces(
       if (row.id === item.id) own.set(newest.id, row.rank);
       else if (isRelease(item, row)) others.push({ ...row, list: newest.id, user: userId });
     }
-    if (!data.length) lists.pop();
+    if (!data.length && lists.length > 1) lists.pop(); // the only one stays: Spotify may have nothing for this person, and then it is saved all the same
   }
   const inOrder = lists.map(({ id }) => id);
   const lastOn = async (id: string) => {
