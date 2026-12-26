@@ -80,7 +80,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
     </div>
   );
   if (closed && relation !== "asks") return still(own ? "Only you see your lists" : "Keeps their lists private");
-  if (!maySee(person.stats_visibility, relation)) return still({ none: "Only friends see their lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]);
+  if (!maySee(person.stats_visibility, relation)) return still({ none: "Only friends see the lists", asked: "Hasn’t answered yet", asks: "Wants to be friends", friends: "" }[relation]);
 
   // Everything below comes from saved lists, so nobody waits for Spotify.
   // Beside them stands the viewer, or another friend of the viewer's whose lists the viewer may see

@@ -986,7 +986,7 @@ const flows = {
     assert.equal(between("maja", "noah"), "accepted");
     await page.unroute("**/api/friends/unfollow");
     await page.getByRole("alertdialog").getByRole("button", { name: "Unfriend" }).click();
-    await expect(page.getByText("Only friends see their lists")).toBeVisible();
+    await expect(page.getByText("Only friends see the lists")).toBeVisible();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect.poll(focused).toBe("Noah Berg");
     assert.equal(between("maja", "noah"), "");
@@ -1282,7 +1282,7 @@ const flows = {
       // Who looks, where, what it says, and the one filled way on
       const pages = [
         ["daily", `${F}/together`, "It takes two friends who show their lists", "Find a friend"], ["maja", F + tomas, "Keeps their lists private", "All friends"], ["first", F, "No friends here yet", "Share your link"],
-        ["maja", `${F}?q=zzqq`, "Nobody goes by that name", "All friends"], ["first", F + empty, "Only friends see their lists", "Ask to be friends"], ["first", F + tomas, "Keeps their lists private", "All friends"],
+        ["maja", `${F}?q=zzqq`, "Nobody goes by that name", "All friends"], ["first", F + empty, "Only friends see the lists", "Ask to be friends"], ["first", F + tomas, "Keeps their lists private", "All friends"],
         ["empty", F + empty, "No saved artists yet", "Your overview"], ["tomas", F + tomas, "Only you see your lists", "Change who sees them"], ["empty", `${F}/Dagny%20Holm/0365`, "Hasn’t answered yet", "All friends"],
         ["daily", F + empty, "Wants to be friends", "Accept"], ["daily", F + tomas, "Wants to be friends", "Accept"], ["maja", `${F}?q=majken`, null, null],
       ];
