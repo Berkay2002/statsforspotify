@@ -1518,7 +1518,8 @@ const flows = {
                 const name = lane.querySelector(".two-name"), range = document.createRange();
                 names++;
                 sizes.add(getComputedStyle(name).fontSize);
-                if (name.scrollHeight > name.clientHeight + 3 || name.scrollWidth > name.clientWidth + 1) faults.add(`${name.textContent} is cut`);
+                const { fontSize } = getComputedStyle(name);
+                if (name.scrollHeight > name.clientHeight + 0.3 * parseFloat(fontSize) || name.scrollWidth > name.clientWidth + 1) faults.add(`${name.textContent} is cut: ${name.scrollHeight - name.clientHeight} of ${fontSize}, ${name.scrollWidth - name.clientWidth}`); // the typeface has empty room under its letters, a hidden line is more than three times that
                 range.selectNodeContents(name);
                 for (const { left, right, top, bottom } of range.getClientRects()) for (const x of [left + 1, right - 1]) for (const y of [0.2, 0.5, 0.8].map((part) => top + (bottom - top) * part)) {
                   const band = document.elementsFromPoint(x, y).find((one) => one instanceof SVGPathElement);
