@@ -94,8 +94,7 @@
 :is(button, a).lane-text:focus-visible::before { left: -0.625rem; outline: 3px solid var(--on-ink); outline-offset: -5px; }
 .lane-press .lane-picture { pointer-events: none; }
 @media (hover: hover) and (pointer: fine) { :is(.lane-press:not(.lane-broad), .lane:has(a.lane-text)):hover .lane-name > span:first-child { text-decoration: underline 0.09em; text-underline-offset: 0.12em; } }
-.explicit { flex: none; display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; font-size: 0.75em; line-height: 1; border-radius: 2px; background: currentColor; }
-.explicit > span:first-child { color: var(--ink, var(--background)); }
+.explicit { position: relative; top: 0.08em; flex: none; display: inline-block; width: 0.825em; height: 0.825em; vertical-align: baseline; }
 
 /* The rank of the date before, at the left edge */
 .col[data-first]:not([data-last]) :is(.lane, .col-date) { left: calc(max(0px, 2 * var(--pitch) - 100cqw) + var(--gutter)); }

@@ -28,9 +28,6 @@
 .player-name { font: 400 clamp(1.125rem, calc((100cqw - 15.5rem) / var(--len) / 0.45), 1.75rem)/1.05 var(--font-poster); overflow-wrap: anywhere; }
 /* Its drawing of what stands beside the names is only needed on a phone */
 .player-ink > .player-next { display: none; }
-.player-by .explicit { vertical-align: -0.1em; }
-.player-band { --ink: var(--ground); } /* what the E of an explicit song is cut out of */
-.player-ink { --ink: var(--ink-1); }
 .player-by { font-size: 0.9375rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
 .player:not([data-open]) .player-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-bottom: 0.15em; margin-bottom: -0.15em; }
 .player:not([data-open]) .player-by { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

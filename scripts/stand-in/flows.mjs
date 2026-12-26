@@ -1134,6 +1134,12 @@ const flows = {
       for (let i = 1; i <= 30; i++) { await page.mouse.move(box.x + box.width * (0.5 + 0.03 * Math.sin(i)), y); await page.waitForTimeout(16); } // back and forth
       await page.mouse.up();
       await page.waitForTimeout(400);
+      // There and back again, and at rest: the list of a day is the one it was
+      await slider.press("End");
+      for (const key of ["ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"]) {
+        await slider.press(key);
+        await expect.poll(() => page.locator(".two-side").evaluateAll((sides) => { const depth = Number(document.querySelector(".two-time").style.getPropertyValue("--depth")); return sides.flatMap((side) => [...side.children].filter((lane) => Math.abs(Number(lane.style.transform.match(/calc\(([\d.]+)/)[1]) * depth - lane.value + 1) > 0.02).map((lane) => lane.innerText)); }), `out of place after ${key} at ${at}`).toEqual([]);
+      }
       const { frames, moving, breadths, wrong } = await page.evaluate(() => ({ ...seen, wrong: [...seen.wrong].slice(0, 5) }));
       assert(frames > 50 && (await slider.inputValue()) !== last, `${frames} frames at ${at}`);
       assert(breadths > 300, `${breadths} breadths at ${at}`);

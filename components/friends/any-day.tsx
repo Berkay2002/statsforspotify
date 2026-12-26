@@ -16,9 +16,9 @@ import { closestDay, commonOf, dayIndex, type Days } from "@/lib/stats/friends-t
 import { statsDetailHref } from "@/lib/stats/navigation";
 
 /** Where a band stands: its lanes at the left and at the right, below zero where it is not, and how far its bend is moved on a phone and on a computer (bendsOf), in tenths of the drawing. */
-type Stand = [left: number, right: number, near: number, wide: number];
+type Stand = readonly [left: number, right: number, near: number, wide: number];
 /** A band on its way from where it is to where it belongs. */
-interface Moving { now: Stand; speed: Stand; goal: Stand }
+interface Moving { now: [...Stand]; speed: [...Stand]; goal: Stand } // the first two change on the way: never the days’ own
 const HURRY = 24; // how fast a band finds its place: about a fifth of a second
 const NEAR = 2; // lanes. Further than that nobody follows it, and it would run over all the names on its way
 const SONG = 440; // thousandths of the picture: how far a song's lane goes on a phone, so that its name is whole (--flat in friends.css)
@@ -110,7 +110,7 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, list,
     if (day === latest.current) return;
     const both = (at: number) => days[at].left.filter((item) => days[at].right.includes(item)), before = both(latest.current);
     const some = both(day).filter((item) => before.includes(item)).map((item): [number, Moving] => {
-      const { now, speed } = bands.current.get(item) ?? { now: standOf(item, latest.current), speed: [0, 0, 0, 0] };
+      const { now, speed } = bands.current.get(item) ?? { now: [...standOf(item, latest.current)], speed: [0, 0, 0, 0] };
       return [item, { now, speed, goal: standOf(item, day) }];
     });
     const far = ({ now, goal }: Moving) => Math.max(...now.map((at, n) => Math.abs(at - goal[n])));

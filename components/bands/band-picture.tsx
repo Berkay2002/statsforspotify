@@ -145,5 +145,6 @@ export function BandPicture(props: PictureProps) {
 }
 
 export function Explicit() {
-  return <span className="explicit"><span aria-hidden>E</span><span className="sr-only">Explicit</span></span>;
+  // A drawing, not a letter: Chrome puts so small a letter up to 2 px too high
+  return <svg className="explicit" viewBox="0 0 12 12" role="img" aria-label="Explicit"><path fill="currentColor" fillRule="evenodd" d="M2 0H10Q12 0 12 2V10Q12 12 10 12H2Q0 12 0 10V2Q0 0 2 0ZM4 2.5V9.5H8.25V8.2H5.5V6.6H7.9V5.35H5.5V3.8H8.25V2.5Z" /></svg>;
 }
