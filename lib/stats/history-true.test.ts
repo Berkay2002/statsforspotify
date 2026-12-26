@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { accounts, DAY, RANGES, topItems, visitsOf } from "@/scripts/stand-in/history.mjs";
 import { historyOf, SCREENS as REAL } from "@/components/bands/history-shapes";
-import { drawHistory, recent, THICK, type Point } from "./history";
+import { drawHistory, recent, THICK, TIGHT, type Point } from "./history";
 
 type Dot = [x: number, y: number];
 /** The upper and the lower edge of a piece on the screen, from left to right, as points close together. */
@@ -189,6 +189,12 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
       if (breadth < (levels < 14 ? 0.5 : 0.63) * thick || breadth > 1.25 * thick) { wrong.push(`${breadth.toFixed(0)} px broad at ${dot[0].toFixed(0)}`); return; }
     }
   });
+
+  // No bend is a wall: each edge of one that goes half a breadth or more runs at least 0.36 of its drop along the screen
+  for (const { path } of parts) for (const [, x0, y0, x1, y1] of path.matchAll(/H([-.\d]+)C\S+ (\S+) \S+ \S+ (\S+) (\d+)/g)) {
+    const drop = Math.abs(Number(y1) - Number(y0)), run = Math.abs(Number(x1) - Number(x0));
+    if (drop >= THICK / 2 && run < (0.9 * TIGHT * drop * broad) / THICK) { wrong.push(`an edge at ${x0} drops ${drop} and runs only ${run.toFixed(0)}`); break; }
+  }
 
   if (!ranks.length || (today && ranks.reduce((a, b) => (b.x >= a.x ? b : a)).text !== String(today))) wrong.push(`the last figure is not today's, ${today}`);
   if (today && today > top + 2 && highest === top && !ranks.some((one) => one.y === heightOf(top) + THICK / 2) && band.some(({ path, from, to }) => levelsOf(path).some(best) && to - from > (325 * String(top).length + 341 + (levelsOf(path).length - 1) * 700) / levels)) wrong.push(`the best stay, ${top}, has no figure`);
