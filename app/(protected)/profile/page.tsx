@@ -10,10 +10,13 @@ import { getCurrentUser } from "@/lib/spotify/api";
 import { reconnectBefore } from "@/lib/spotify/connection-end";
 import { SpotifyAPIError } from "@/lib/spotify/errors";
 import { day } from "@/lib/stats/bands";
+import { isPast } from "@/lib/stats/past";
+import { everyPage } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteDialog } from "./delete-dialog";
 import { DeviceSettings } from "./device-settings";
 import { ListsActions } from "./lists-actions";
+import { PastLists } from "./past-lists";
 import { PrivacyChoice, type Visibility } from "./privacy-choice";
 import { Setting } from "./setting";
 
@@ -34,15 +37,16 @@ export default async function SettingsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
 
-  const [{ data: profile }, { data: connection, error: connectionError }, { count: days }] = await Promise.all([
+  const [{ data: profile }, { data: connection, error: connectionError }, saved] = await Promise.all([
     supabase.from("user_profiles").select("display_name, discriminator, stats_visibility").eq("user_id", user.id).maybeSingle(),
     supabase.from("spotify_connections").select("connected_at, status").eq("user_id", user.id).maybeSingle(),
     // Every saved day has one list of each period, so one period counts the days
-    supabase.from("snapshots").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("time_range", "short_term"),
+    everyPage((from, to) => supabase.from("snapshots").select("created_at").eq("user_id", user.id).eq("time_range", "short_term").order("created_at").order("id").range(from, to)).catch(() => null),
   ]);
   const ended = !connectionError && connection?.status !== "connected";
   const ends = connection && !ended ? reconnectBefore(connection.connected_at) : null;
   const well = ends ? `Spotify is connected until ${day(ends)}` : "Spotify is connected";
+  const days = saved?.length, past = saved?.filter(({ created_at }) => isPast(created_at)) ?? [];
   const counted = days && `${days.toLocaleString("en-GB")} ${days === 1 ? "day" : "days"}`;
 
   // Comes first when it has ended, because nothing is saved until it is connected again. The key lets it move with the focus in it.
@@ -81,6 +85,17 @@ export default async function SettingsPage() {
                 They cannot be brought back.{!ended && " Spotify stays connected: new lists are saved the next morning, or when you open the overview."}
               </DeleteDialog>
             </ListsActions>
+          </Setting>
+        )}
+        {!ended && (
+          <Setting id="past" title={past.length ? `Your lists begin in ${new Date(past[0].created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}` : "Your years before this"}>
+            <PastLists>
+              {past.length > 0 && (
+                <DeleteDialog opener="Take them out" title="Take out the lists from your file?" action="Take them out" address="/api/user/delete-past" done="The lists from your file are gone">
+                  The lists that were saved here day by day stay.
+                </DeleteDialog>
+              )}
+            </PastLists>
           </Setting>
         )}
         {!ended && spotify}

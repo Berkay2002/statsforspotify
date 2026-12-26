@@ -19,7 +19,7 @@ interface DeleteDialogProps {
   /** What goes, and what stays. */
   children: ReactNode;
   action: string;
-  address: "/api/user/delete-data" | "/api/user/disconnect" | "/api/user/delete-account";
+  address: "/api/user/delete-data" | "/api/user/delete-past" | "/api/user/disconnect" | "/api/user/delete-account";
   done: string;
   /** What `done` means for the person when it also signs them out. The sheet then stays, because the page behind it is over. */
   signsOut?: string;

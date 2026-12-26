@@ -196,3 +196,6 @@
 /* Before Spotify has answered -------------------------------------------------------------------------------------------- */
 .list-loading .cover { background: var(--surface); }
 .list-loading .lead-picture .cover { background: none; }
+
+/* A year where others have their rank: four figures wide */
+.years .rank-row { --figure: 4.25rem; }

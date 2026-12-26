@@ -2,6 +2,7 @@ import { getTopArtists, getTopTracks, extractAlbumsFromTracks } from "@/lib/spot
 import { NextResponse } from "next/server";
 import { deleteSavedLists, isDisconnected } from "@/lib/spotify/connection";
 import { authenticateUser, unauthorizedResponse, handleAPIError } from "@/lib/api/utils";
+import { rankingRows } from "@/lib/api/ranking-rows";
 import type { TimeRange, RankedArtist, RankedTrack, RankedAlbum } from "@/lib/spotify/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
@@ -13,45 +14,6 @@ const TIME_RANGE_DELAY_MS = 500; // 500ms delay between time ranges
 // Helper: Calculate previous ranks
 // ============================================================================
 
-interface RankingsWithPrevious {
-  artists: Array<{
-    snapshot_id: string;
-    user_id: string;
-    artist_id: string;
-    artist_name: string;
-    artist_image_url: string | null;
-    genres: string[];
-    rank: number;
-    previous_rank: number | null;
-  }>;
-  tracks: Array<{
-    snapshot_id: string;
-    user_id: string;
-    track_id: string;
-    track_name: string;
-    track_image_url: string | null;
-    artist_id: string;
-    artist_name: string;
-    album_id: string;
-    album_name: string;
-    duration_ms: number;
-    rank: number;
-    previous_rank: number | null;
-  }>;
-  albums: Array<{
-    snapshot_id: string;
-    user_id: string;
-    album_id: string;
-    album_name: string;
-    album_image_url: string | null;
-    artist_id: string;
-    artist_name: string;
-    track_count: number;
-    rank: number;
-    previous_rank: number | null;
-  }>;
-}
-
 async function calculatePreviousRanks(
   supabase: SupabaseClient<Database>,
   userId: string,
@@ -60,7 +22,7 @@ async function calculatePreviousRanks(
   artists: RankedArtist[],
   tracks: RankedTrack[],
   albums: RankedAlbum[]
-): Promise<RankingsWithPrevious> {
+): Promise<ReturnType<typeof rankingRows>> {
   const startTime = Date.now();
   
   // Fetch previous snapshot for this time range (excluding current one)
@@ -78,44 +40,7 @@ async function calculatePreviousRanks(
   
   if (!previousSnapshot) {
     console.log(`[Previous Rank] No previous snapshot for ${timeRange} - first snapshot`);
-    return {
-      artists: artists.map(artist => ({
-        snapshot_id: snapshotId,
-        user_id: userId,
-        artist_id: artist.id,
-        artist_name: artist.name,
-        artist_image_url: artist.imageUrl,
-        genres: artist.genres,
-        rank: artist.rank,
-        previous_rank: null,
-      })),
-      tracks: tracks.map(track => ({
-        snapshot_id: snapshotId,
-        user_id: userId,
-        track_id: track.id,
-        track_name: track.name,
-        track_image_url: track.imageUrl,
-        artist_id: track.artistId,
-        artist_name: track.artistName,
-        album_id: track.albumId,
-        album_name: track.albumName,
-        duration_ms: track.durationMs,
-        rank: track.rank,
-        previous_rank: null,
-      })),
-      albums: albums.map(album => ({
-        snapshot_id: snapshotId,
-        user_id: userId,
-        album_id: album.id,
-        album_name: album.name,
-        album_image_url: album.imageUrl,
-        artist_id: album.artistId,
-        artist_name: album.artistName,
-        track_count: album.trackCount,
-        rank: album.rank,
-        previous_rank: null,
-      })),
-    };
+    return rankingRows({ snapshot_id: snapshotId, user_id: userId }, { artists, tracks, albums });
   }
   
   // Fetch previous rankings in parallel
@@ -144,44 +69,7 @@ async function calculatePreviousRanks(
   
   console.log(`[Previous Rank] Calculated in ${Date.now() - startTime}ms for ${timeRange}`);
   
-  return {
-    artists: artists.map(artist => ({
-      snapshot_id: snapshotId,
-      user_id: userId,
-      artist_id: artist.id,
-      artist_name: artist.name,
-      artist_image_url: artist.imageUrl,
-      genres: artist.genres,
-      rank: artist.rank,
-      previous_rank: artistRankMap.get(artist.id) ?? null,
-    })),
-    tracks: tracks.map(track => ({
-      snapshot_id: snapshotId,
-      user_id: userId,
-      track_id: track.id,
-      track_name: track.name,
-      track_image_url: track.imageUrl,
-      artist_id: track.artistId,
-      artist_name: track.artistName,
-      album_id: track.albumId,
-      album_name: track.albumName,
-      duration_ms: track.durationMs,
-      rank: track.rank,
-      previous_rank: trackRankMap.get(track.id) ?? null,
-    })),
-    albums: albums.map(album => ({
-      snapshot_id: snapshotId,
-      user_id: userId,
-      album_id: album.id,
-      album_name: album.name,
-      album_image_url: album.imageUrl,
-      artist_id: album.artistId,
-      artist_name: album.artistName,
-      track_count: album.trackCount,
-      rank: album.rank,
-      previous_rank: albumRankMap.get(album.id) ?? null,
-    })),
-  };
+  return rankingRows({ snapshot_id: snapshotId, user_id: userId }, { artists, tracks, albums }, { artists: artistRankMap, tracks: trackRankMap, albums: albumRankMap });
 }
 
 // ============================================================================

@@ -1,4 +1,6 @@
 import { cookies, headers } from "next/headers";
+import { isPast } from "@/lib/stats/past";
+import { everyPage } from "@/lib/stats/timeline";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { SpotifyAPIError } from "./errors";
@@ -113,4 +115,20 @@ export async function deleteSavedLists(supabase: SupabaseServerClient, userId: s
   } while (Date.now() < stopAt);
   // Without this the page would ask for ever if the database let nothing be deleted.
   return { error: deleted > 0 ? null : { code: "no list was deleted" }, done: false };
+}
+
+/** The same for the lists from the person's own file. Those that Spotify ranked stay. */
+export async function deletePastLists(supabase: SupabaseServerClient, userId: string): Promise<Outcome & { done: boolean }> {
+  const stopAt = Date.now() + TIME_PER_REQUEST_MS;
+  try {
+    const all = await everyPage((from, to) => supabase.from("snapshots").select("id, created_at").eq("user_id", userId).order("created_at").order("id").range(from, to));
+    const past = all.filter(({ created_at }) => isPast(created_at)).map(({ id }) => id);
+    while (past.length && Date.now() < stopAt) {
+      const { error } = await supabase.from("snapshots").delete().eq("user_id", userId).in("id", past.splice(0, LISTS_PER_BATCH));
+      if (error) return { error, done: false };
+    }
+    return { error: null, done: !past.length };
+  } catch (error) {
+    return { error: { code: (error as { code?: string }).code ?? "unread" }, done: false };
+  }
 }

@@ -76,6 +76,39 @@ export const getCurrentUser = cache(async (): Promise<SpotifyUser> => {
   return spotifyFetch<SpotifyUser>("/me");
 });
 
+/** An artist as the list says it. Spotify orders images largest first: the large one, because next/image makes the smaller versions. Apps in the Personal tier get no genres. */
+export const rankedArtist = (artist: SpotifyArtist, index: number): RankedArtist => ({
+  rank: index + 1,
+  id: artist.id,
+  name: artist.name,
+  imageUrl: artist.images[0]?.url ?? null,
+  genres: artist.genres ?? [],
+});
+
+/** A song as the list says it, with a picture of the middle size. */
+export const rankedTrack = (track: SpotifyTrack, index: number): RankedTrack => ({
+  rank: index + 1,
+  id: track.id,
+  name: track.name,
+  imageUrl: track.album.images[1]?.url ?? track.album.images[0]?.url ?? null,
+  artistId: track.artists[0]?.id ?? "",
+  artistName: track.artists.map((artist) => artist.name).join(", "),
+  largeImageUrl: track.album.images[0]?.url ?? null,
+  albumId: track.album.id,
+  albumName: track.album.name,
+  durationMs: track.duration_ms,
+  explicit: track.explicit ?? false,
+});
+
+/** Many songs or artists by id, for which Spotify takes so many at once. What it no longer has is left out. */
+async function fetchMany<T extends { id: string }>(type: "artists" | "tracks", ids: string[], atOnce: number): Promise<Map<string, T>> {
+  const known = [...new Set(ids)].filter(isSpotifyId);
+  const answers = await Promise.all(Array.from({ length: Math.ceil(known.length / atOnce) }, (_, i) => spotifyFetch<Record<string, (T | null)[]>>(`/${type}?ids=${known.slice(i * atOnce, (i + 1) * atOnce)}`)));
+  return new Map(answers.flatMap((answer) => answer[type]).flatMap((item) => (item ? [[item.id, item]] : [])));
+}
+export const getTracks = (ids: string[]) => fetchMany<SpotifyTrack>("tracks", ids, 100);
+export const getArtists = (ids: string[]) => fetchMany<SpotifyArtist>("artists", ids, 50);
+
 export const getTopArtists = cache(async (
   timeRange: TimeRange = "medium_term",
   limit: number = 50
@@ -84,19 +117,7 @@ export const getTopArtists = cache(async (
     `/me/top/artists?time_range=${timeRange}&limit=${limit}`
   );
 
-  return response.items.map((artist, index) => {
-    // Spotify orders images largest first. Keep the full-size source for
-    // artwork cards; next/image creates smaller versions for thumbnails.
-    const imageUrl = artist.images[0]?.url ?? null;
-    
-    return {
-      rank: index + 1,
-      id: artist.id,
-      name: artist.name,
-      imageUrl,
-      genres: artist.genres ?? [], // apps in Spotify's Personal tier get no genres
-    };
-  });
+  return response.items.map(rankedArtist);
 });
 
 export const getTopTracks = cache(async (
@@ -107,24 +128,7 @@ export const getTopTracks = cache(async (
     `/me/top/tracks?time_range=${timeRange}&limit=${limit}`
   );
 
-  return response.items.map((track, index) => {
-    // Prefer medium-sized images (index 1) for better performance
-    const imageUrl = track.album.images[1]?.url ?? track.album.images[0]?.url ?? null;
-    
-    return {
-      rank: index + 1,
-      id: track.id,
-      name: track.name,
-      imageUrl,
-      artistId: track.artists[0]?.id ?? "",
-      artistName: track.artists.map((artist) => artist.name).join(", "),
-      largeImageUrl: track.album.images[0]?.url ?? null,
-      albumId: track.album.id,
-      albumName: track.album.name,
-      durationMs: track.duration_ms,
-      explicit: track.explicit ?? false,
-    };
-  });
+  return response.items.map(rankedTrack);
 });
 
 export function extractAlbumsFromTracks(tracks: RankedTrack[]): RankedAlbum[] {

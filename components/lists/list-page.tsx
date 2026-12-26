@@ -13,7 +13,7 @@ import { dayThen } from "@/lib/stats/bands";
 import { fetchChangedList, fetchLastSaved, type ListItem } from "@/lib/stats/lists";
 import { statsDetailHref, type StatsItemType } from "@/lib/stats/navigation";
 import { beforeToday } from "@/lib/stats/history";
-import { dayWithYear, fetchNumberOnes, fetchSavedNames, reignsOf, showsAYear, stripOf, underNewestIds, withNewestNames } from "@/lib/stats/number-ones";
+import { dayWithYear, fetchNumberOnes, fetchSavedNames, reignsOf, showsAYear, stripOf, underNewestIds, withNewestNames, yearsOf } from "@/lib/stats/number-ones";
 import { alone } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 import { NumberOne } from "./number-one";
@@ -56,6 +56,15 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   // Whoever is on the list has its name there, and only the others are looked up
   const known = "answer" in live ? live.answer[0].items : last?.items ?? [], listed = new Set(known.map(({ id }) => id));
   const names = strip ? [...known, ...await fetchSavedNames(supabase, user.id, kind, [...new Set(parts.map(({ id }) => id))].filter((id) => !listed.has(id)))] : [];
+  const past = range === "long_term" ? yearsOf(firsts, now) : [];
+  const years = past.length > 1 && (
+    <section className="page-part" aria-labelledby="years-title">
+      <h2 id="years-title" className="page-subtitle">Number one of each year</h2>
+      <ol className="rank-rows years">
+        {past.map(({ year, id, name, by, imageUrl }) => <RankRow key={year} item={{ id, name, by, imageUrl: imageUrl ?? null, rank: year, previousRank: null, movement: null }} href={statsDetailHref(kind, id, range)} />)}
+      </ol>
+    </section>
+  );
   const again = `${path}?time_range=${range}`;
   const top = (
     <>
@@ -69,6 +78,7 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
     <div className="bleed list-page">
       {top}
       {last ? <Places items={last.items} href={href} /> : <Notice action={<a href={again} className="band-button band-button-start">Try again</a>}>{live.problem}</Notice>}
+      {years}
     </div>
   );
 
@@ -86,6 +96,7 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
         items={items} href={href} since={comparedWith ? dayThen(comparedWith) : undefined}
         imageUrl={tracks.find((track) => (kind === "album" ? track.albumId : track.id) === first.id)?.largeImageUrl}
       />
+      {years}
     </div>
   );
 }

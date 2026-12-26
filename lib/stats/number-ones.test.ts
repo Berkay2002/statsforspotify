@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { daysText, dayWithYear, fetchSavedNames, inkReigns, labelsOf, monthsText, namedInside, reignsOf, shortStays, showsAYear, stripOf, underNewestIds, withNewestNames } from "./number-ones";
+import { daysText, dayWithYear, fetchSavedNames, inkReigns, labelsOf, monthsText, namedInside, reignsOf, shortStays, showsAYear, stripOf, underNewestIds, withNewestNames, yearsOf } from "./number-ones";
 
 const now = new Date("2026-12-25T10:00:00Z");
 const lists = (...all: [string, string][]) => all.map(([name, date]) => ({ id: name, name, at: `${date}T06:00:00Z` }));
@@ -157,4 +157,9 @@ test("a stay says once what its first and last day have in common", () => {
   const now = new Date("2026-12-26T12:00:00Z"), days = (from: string, to: string) => daysText(`${from}T06:00:00Z`, `${to}T06:00:00Z`, now);
   assert.deepEqual([days("2025-12-25", "2025-12-31"), days("2025-11-03", "2025-12-02"), days("2025-12-25", "2026-01-02"), days("2026-03-03", "2026-03-09"), days("2026-03-03", "2026-03-03")],
     ["25 to 31 December 2025", "3 November to 2 December 2025", "25 December 2025 to 2 January", "3 to 9 March", "3 March"]);
+});
+
+test("every past year has the number one of its last December list, newest first, and a year without one is left out", () => {
+  const years = yearsOf(lists(["A", "2022-12-03"], ["B", "2022-12-31"], ["C", "2023-11-30"], ["D", "2024-12-14"], ["E", "2025-01-02"], ["F", "2026-12-20"]), now);
+  assert.deepEqual(years.map(({ year, id }) => [year, id]), [[2024, "D"], [2022, "B"]]);
 });

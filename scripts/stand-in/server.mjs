@@ -134,6 +134,11 @@ async function spotify(req, res, url, path, json) {
     return json(200, { items, total: items.length, limit: 50, offset: 0, href: url.href, next: null, previous: null });
   }
   if (one) { const item = byId[one[1]].get(one[2]); return item ? json(200, item) : fail(404, "Non existing id"); }
+  if (path === "/tracks" || path === "/artists") {
+    const ids = url.searchParams.get("ids")?.split(",") ?? [];
+    if (!ids.length || ids.length > (path === "/tracks" ? 100 : 50)) return fail(400, "Too many ids requested");
+    return json(200, { [path.slice(1)]: ids.map((id) => byId[path.slice(1, -1)].get(id) ?? null) });
+  }
   if (path === "/me/following" && req.method === "GET" && url.searchParams.get("type") === "artist") {
     const items = [...following(account)].map((uri) => byId.artist.get(uri.split(":").pop())).filter(Boolean);
     return json(200, { artists: { items, next: null, total: items.length, cursors: { after: null }, limit: 50 } });

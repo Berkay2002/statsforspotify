@@ -6,7 +6,7 @@ import type { StatsItemType } from "./navigation";
 import { everyPage, fetchPlaces, isRelease, type Known } from "./timeline";
 
 /** The artist, song or album at the top of one list, and which one when it is saved. */
-export interface FirstPlace extends Known { name: string; at: string; list?: string }
+export interface FirstPlace extends Known { name: string; at: string; list?: string; imageUrl?: string | null; by?: string | null }
 
 /** One of them at the top without a break: from the first list to the last one that says so. It lasted until the next one's first list, or until `to` when nobody knows what came after it. Null is still. */
 export interface Reign { id: string; name: string; from: string; to: string; until: string | null }
@@ -119,9 +119,16 @@ export function labelsOf(parts: Part[], width: (part: Part) => number, edge: num
   return labels;
 }
 
+/** Number one of every past year, newest first: the last list of its December about a year. A year without a list then is left out. */
+export function yearsOf(oldestFirst: FirstPlace[], now: Date): (FirstPlace & { year: number })[] {
+  const years = new Map(oldestFirst.filter(({ at }) => at.slice(5, 7) === "12").map((one) => [Number(one.at.slice(0, 4)), one]));
+  years.delete(now.getUTCFullYear());
+  return [...years].map(([year, one]) => ({ ...one, year })).toReversed();
+}
+
 /** Who was number one on every saved list, oldest first. */
 export async function fetchNumberOnes(supabase: SupabaseClient<Database>, userId: string, type: StatsItemType, timeRange: TimeRange): Promise<FirstPlace[]> {
-  return await everyPage((from, to) => supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, at:created_at, ${type === "artist" ? "" : "list:snapshot_id, artistId:artist_id, "}snapshots!inner()` as "*")
+  return await everyPage((from, to) => supabase.from(`${type}_rankings` as "artist_rankings").select(`id:${type}_id, name:${type}_name, at:created_at, imageUrl:${type}_image_url, ${type === "artist" ? "" : "list:snapshot_id, artistId:artist_id, by:artist_name, "}snapshots!inner()` as "*")
     .eq("user_id", userId).eq("rank", 1).eq("snapshots.time_range" as "id", timeRange).order("created_at").order("id").range(from, to)) as unknown as FirstPlace[];
 }
 
