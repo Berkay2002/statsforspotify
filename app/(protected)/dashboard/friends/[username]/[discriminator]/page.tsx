@@ -14,12 +14,12 @@ import { parseTimeRange, PERIODS } from "@/lib/spotify/time-range";
 import type { TimeRange } from "@/lib/spotify/types";
 import { fetchHistory, fetchSavedItem, knownOf } from "@/lib/stats/detail";
 import { latestLists, maySee, relationOf, type Kind, type Relation, type SavedItem } from "@/lib/stats/friends";
-import { dayIndex, fetchDays, fetchProven, firstText, newToYou, sameMonths, whoFirst } from "@/lib/stats/friends-time";
+import { fetchDays, fetchProven, firstText, newToYou, sameMonths, whoFirst } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 import { otherReleases } from "@/lib/stats/timeline";
 import { createClient } from "@/lib/supabase/server";
 
-type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string; day?: string; item?: string; with?: string }> };
+type Props = { params: Promise<{ username: string; discriminator: string }>; searchParams: Promise<{ type?: string; time_range?: string; item?: string; with?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${(await params).username}, ${APP_NAME}` }; // decoded already here, but not in the page below
@@ -131,7 +131,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
     <>
       {!friends && !quiet && <div className="friend-answer">{answer}</div>}
       <AnyDay
-        key={`${kind}${range}${rightId}`} data={days} start={dayIndex(days.days, search.day)} kind={kind} range={range} name={name} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})} proven={proven}
+        key={`${kind}${range}${rightId}`} data={days} kind={kind} range={range} name={name} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})} proven={proven}
         choice={open.length > 0 && [{ name: "You", href: url({ whose: null }) }, ...open.map((one) => ({ name: one.display_name, href: url({ whose: one.user_id }) }))]}
       />
       <NewToYou kind={kind} items={unknown} theirHref={theirHref} />

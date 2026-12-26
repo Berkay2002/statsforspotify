@@ -1023,6 +1023,8 @@ const flows = {
     const was = Number(await slider.inputValue()), { width: broad } = await page.locator(".day-grip").boundingBox();
     assert.equal(await gripped(broad / 2), was);
     assert.deepEqual([await gripped(5), await gripped(42), await gripped(-5), await gripped(-42), await gripped(-5)], [was - 1, was - 2, was - 1, was, was + 1], "the arrows");
+    await page.mouse.click(box.x + 20, middle, { button: "right" });
+    assert.equal(await gripped(broad / 2), was + 1, "another button does not repeat the arrow");
     // Dragged by an arrow, it follows the finger as anywhere else
     const { x, y } = await page.locator(".day-grip").boundingBox();
     await page.mouse.move(x + 10, y + 20); await page.mouse.down(); await page.mouse.move(x - 90, y + 20, { steps: 4 }); await page.mouse.up();
@@ -1031,8 +1033,13 @@ const flows = {
     await expect.poll(day).toBe(null);
     await slider.press("ArrowLeft");
     await expect.poll(day).not.toBe(null);
-    // Another list, period or person keeps the day
-    const kept = day();
+    // Another list, period or person keeps the day, and so does the way back from another page
+    const kept = day(), shown = await slider.inputValue();
+    await page.getByRole("link", { name: "Songs", exact: true }).last().click();
+    await page.waitForURL(`${base}/dashboard/tracks`);
+    await page.goBack();
+    await expect(slider).toHaveValue(shown);
+    assert.equal(day(), kept);
     await page.locator("#main").getByRole("link", { name: "Songs", exact: true }).click();
     await expect(page).toHaveURL(/type=track/);
     assert.equal(day(), kept);

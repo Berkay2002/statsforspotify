@@ -12,7 +12,7 @@ import type { TimeRange } from "@/lib/spotify/types";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
 import { shareInks, sharedOf, throughPath, type Kind } from "@/lib/stats/friends";
-import { closestDay, inCommon, type Days } from "@/lib/stats/friends-time";
+import { closestDay, dayIndex, inCommon, type Days } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 
 /** The two ends of a band on their way from where they are to where they belong. */
@@ -22,7 +22,7 @@ const NEAR = 2; // lanes. Further than that nobody follows it, and it would run 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 interface Props {
-  data: Days; start: number; kind: Kind; range: TimeRange;
+  data: Days; kind: Kind; range: TimeRange;
   /** Whose lists they are; `other` is null when the right one is the viewer's. */
   name: string; other: string | null;
   /** Whose artist pages the names lead to, when the viewer may open them. */
@@ -40,14 +40,15 @@ interface Props {
  * band, in ink; the rest stops on its own side. From day to day the shared bands glide to their places, whole and on top; everything else, and a
  * day on which one of them is far away, is there at once.
  */
-export function AnyDay({ data: { names, days, newest }, start, kind, range, name, other, leftId, rightId, here, proven, choice }: Props) {
+export function AnyDay({ data: { names, days, newest }, kind, range, name, other, leftId, rightId, here, proven, choice }: Props) {
   const depth = useMemo(() => Math.max(...days.map(({ left, right }) => Math.max(left.length, right.length))), [days]);
   const closest = useMemo(() => closestDay(days), [days]);
   const look = (index: number, inksBefore?: ReadonlyMap<string, number>) => {
     const { left, right } = days[index], shared = sharedOf(left.map(String), right.map(String));
     return { index, inks: shareInks(shared, inksBefore), on: [...new Set([...left, ...right])] };
   };
-  const [{ index, inks, on }, setLook] = useState(() => look(start));
+  const asked = useSearchParams().get("day"); // the browser's address: on the way back the page itself is still the one of the first day
+  const [{ index, inks, on }, setLook] = useState(() => look(dayIndex(days, asked)));
   const [moved, setMoved] = useState(false);
   const root = useRef<HTMLDivElement>(null), bands = useRef(new Map<number, Moving>()), frame = useRef(0), latest = useRef(index);
   const today = days.length - 1, { left, right } = days[index], alone = days.every((one) => !one.right.length);
@@ -237,7 +238,7 @@ function DayControl({ days, alone, now, index, closest, here, onDay }: { days: D
     setHeld(x);
     onDay(places.reduce((best, place, i) => (Math.abs(place - x) <= Math.abs(places[best] - x) ? i : best), 0));
   };
-  const letGo = () => setHeld(null);
+  const letGo = () => { press.current.step = 0; setHeld(null); };
   const link = (day: number, text: string) => (
     <a href={day === today ? here : `${here}&day=${days[day].day}`} className="friend-word" aria-current={index === day || undefined} onClick={(event) => { if (!event.metaKey && !event.ctrlKey) { event.preventDefault(); onDay(day); if (day === today) track.current!.querySelector("input")!.focus({ preventScroll: true }); } }}>{text}</a>
   );
