@@ -77,3 +77,11 @@ begin
   return false;
 end;
 $function$;
+
+-- 2026-12-26: a profile for whoever signs in for the first time. The old function wrote to a column that is not there, and nobody new could join.
+create or replace function public.create_user_profile_on_signup() returns trigger language plpgsql security definer set search_path to 'public', 'pg_temp' as $$
+declare v_name text := coalesce(nullif(btrim(new.raw_user_meta_data->>'name'), ''), nullif(btrim(new.raw_user_meta_data->>'full_name'), ''), 'User');
+begin
+  insert into public.user_profiles (user_id, display_name, discriminator) values (new.id, v_name, public.generate_discriminator(v_name));
+  return new;
+end $$;

@@ -89,6 +89,16 @@ const flows = {
     await page.goto(`${base}/dashboard`);
     assert.equal(new URL(page.url()).pathname, "/");
   },
+  async "somebody new joins"() {
+    // Their account and profile are made by the database, before our own code runs: a fault there refuses every new person and nobody else
+    const id = idOf("first"), before = sql(`select display_name from user_profiles where user_id='${id}'`);
+    sql(`delete from auth.users where id='${id}'; insert into auth.users(id, email, raw_user_meta_data) values ('${id}', 'first@example.test', '{"name":"${before}"}')`);
+    assert.match(sql(`select display_name || '#' || discriminator || ' ' || stats_visibility from user_profiles where user_id='${id}'`), new RegExp(`^${before}#\\d{4} followers$`));
+    const page = await signIn("first");
+    assert.equal(new URL(page.url()).pathname, "/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This is where your history starts", { timeout: 25_000 });
+    await expect.poll(() => lists("first"), { timeout: 25_000 }).toBe(3);
+  },
   async "refused sign-in"() {
     for (const [choice, code] of [["cancel", "denied"], ["not-invited", "not_invited"]]) {
       const page = await signIn(choice);

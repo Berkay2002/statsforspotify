@@ -52,4 +52,6 @@ analyze ranking_storage.${kind}_metadata;
 insert into ranking_storage.${kind}_observations(id,snapshot_id,user_id,created_at,metadata_key,${extra},rank,previous_rank)
 select l.id,l.snapshot_id,l.user_id,l.created_at,m.metadata_key,l.${extra},l.rank,l.previous_rank from load.${kind}_rankings l join ranking_storage.${kind}_metadata m on m.user_id=l.user_id and ${same};`);
 }
+// As live, whoever signs in for the first time gets a profile. The daily copy of the schema leaves triggers on auth.users out.
+print("create trigger on_auth_user_created after insert on auth.users for each row execute function public.create_user_profile_on_signup();");
 print("drop schema load cascade; commit; analyze;");

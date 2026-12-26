@@ -95,6 +95,7 @@
 /* One date only: it starts at the margin */
 .pan:has(> .col[data-first][data-last]) { --pitch: 100cqw; --flat: calc(100cqw - var(--gutter)); }
 .pan .col[data-first][data-last] :is(.lane, .col-date) { left: var(--gutter); }
+.col[data-first][data-last] .lane-name { background: none; } /* nothing passes behind it, and with an artist under it, it is higher than its lane */
 @container (width < 62.5rem) { .col[data-first][data-last] .lane-name { --most: calc(var(--lane) * 0.54); } .col[data-first][data-last] .lane-broad { --least: calc(var(--one) * 0.54); } }
 @container (37.5rem <= width < 62.5rem) { .col[data-first][data-last] .lane-broad { --most: 4rem; --big: min(calc((var(--lane) - var(--under)) * 1.1), 9rem); } .col[data-first][data-last] .lane-broad .lane-name { line-height: 1.2; } }
 .lane-was { position: absolute; right: 0; width: calc(var(--sliver) - var(--gutter)); }

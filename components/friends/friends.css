@@ -50,7 +50,6 @@
 .two-time:has(.two-alone .lane-by) { --least: 3.84rem; }
 .two-alone .bands { --h: inherit; --date-row: 0rem; }
 .two-alone .col-date { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } /* the heading above says it */
-.two-alone .lane-name { background: none; } /* with an artist under it, it is higher than its lane, and would show between two */
 
 /* The day: one solid strip of months with a broad grip that has the date on it. While the lists are on the screen it stays above the player and the
    floating bar, or at the foot of a computer's screen, and the lists go under it. On the first screen it covers whole lanes only: --out is how much
