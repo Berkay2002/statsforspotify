@@ -156,6 +156,8 @@ test("a band that another would hide on its way makes room for the next", () => 
   assert.deepEqual([...both.inks.keys()], ["2", "10"]);
   // One that goes the same way at a distance stays
   assert.equal(calm(list(5, 2, 3, 4, 1, 10, 7, 8, 9, 6), 10, "1").inks.size, 3);
+  // One place is no reason to take the ink of a move of eighteen
+  assert.deepEqual([...calm(list(8, 20, 3, 4, 6, 5, 7, 9, 10, 11), 10, "1").inks.keys()], ["1"]);
 });
 
 test("a week changes little and is drawn whole; a shake-up is drawn calmly", () => {

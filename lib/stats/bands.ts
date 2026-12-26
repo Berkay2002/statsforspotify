@@ -136,7 +136,7 @@ const SEEN = 0.45;
 /**
  * The calm picture of two dates: the ranks of today are whole lanes from edge to edge, and only three bands at the most come from their old rank and cross over them.
  * The followed one is always among them when it moved, then the largest moves. At most two come from below the ranks, on a row of their own there.
- * One that another would hide most of the way, going the same way, makes room for the next.
+ * One that another would hide most of the way, going the same way, makes room for the next, but not for one that hardly moved: that would have ink where a large move has a word.
  * Without an old rank there is nowhere to come from: whoever is followed is then printed on its own lane.
  */
 export function calm(items: Placed[], depth: number, followed?: string) {
@@ -150,6 +150,7 @@ export function calm(items: Placed[], depth: number, followed?: string) {
     const old = (item: Placed) => { const lane = all[then(item) > depth ? depth + below.indexOf(item) : then(item) - 1]; return then(item) > depth ? lane : { top: lane.top + (lane.height - height) / 2, height }; };
     return { below, all, way: (item: Placed): [Lane, Lane] => [old(item), all[now(item) - 1]] };
   };
+  let hidden = false;
   const sweeping: Placed[] = [], most = main && !still && !far(main) ? 2 : 3; // the followed one that is new is the third
   /** Whether one of these is hardly seen behind one that goes the same way: two that change places are seen on both sides of each other. The followed one lies on top, and of the others the one that is lower today. */
   const sliver = (some: Placed[]) => {
@@ -158,7 +159,8 @@ export function calm(items: Placed[], depth: number, followed?: string) {
   };
   for (const item of today.filter(far).sort((a, b) => Number(b === main) - Number(a === main) || far(b) - far(a) || now(a) - now(b))) {
     if (sweeping.length >= most || (then(item) > depth && sweeping.filter((one) => then(one) > depth).length >= 2)) continue;
-    if (!sliver([...sweeping, item])) sweeping.push(item);
+    if (hidden && item !== main && far(item) < 3) continue;
+    if (sliver([...sweeping, item])) hidden = true; else sweeping.push(item);
   }
   const { below, all, way } = drawn(sweeping);
   const others = sweeping.filter((item) => item !== main).sort((a, b) => far(b) - far(a));

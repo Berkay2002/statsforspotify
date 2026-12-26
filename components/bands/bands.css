@@ -79,7 +79,8 @@
 .lane-lower.lane-out:not(.lane-broad) .lane-rank { font-size: 1.0625rem; }
 .lane-by { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lane-picture { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 0.6875rem; /* half the height of the mark is free on each side of it */ height: 100%; }
-.cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; }
+.cover { display: block; flex: none; width: var(--side); height: var(--side); aspect-ratio: 1; border-radius: 4px; background: var(--surface); /* a plain square until the picture is here */ }
+[class*="ink-"] .cover:not(.cover-none) { background: none; }
 @media (width >= 62.5rem) { .cover { border-radius: 8px; } } /* Spotify's design guidelines: 4 px on small and medium screens, 8 px on large ones */
 .cover-none { display: grid; place-items: center; background: color-mix(in srgb, currentColor 22%, transparent); }
 .spotify-icon { flex: none; width: 21px; height: auto; color: light-dark(#000, #fff); }
