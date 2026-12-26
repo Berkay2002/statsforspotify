@@ -1448,10 +1448,12 @@ const flows = {
         await page.goBack();
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(/artists/i);
         await expect.poll(y).toBeGreaterThan(300);
-        for (const [path, top] of [["/dashboard", 900], ["/dashboard/tracks", 3151], ["/dashboard/artists", 3151]]) {
+        for (const [path, far] of [["/dashboard", 900], ["/dashboard/tracks", 9999], ["/dashboard/artists", 9999]]) { // the lists as far as they go
           await page.goto(base + path);
           await openRows(page);
-          await scrollTo(top);
+          await scrollTo(far);
+          const top = await y();
+          assert(top >= 900, `${path} is long enough to try`);
           for (let time = 0; time < 4; time++) await reload(page, path, top);
         }
         // A page from the menu starts at its top: from far down, and from so little that Next finds its top on the screen, where the bar would cover it
