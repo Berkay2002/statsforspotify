@@ -28,7 +28,7 @@
 .first-screen .lane-broad.lane-tens .lane-rank { font-size: min(2.25rem, calc(var(--lane) * 0.62), calc((var(--figure) - 8px) / 0.75)); }
 /* On a phone the followed name is as large as the others and its cover fills the band, as in the picture the owner chose; with more room it grows */
 .first-screen .lane-broad {
-  --free: calc(var(--flat) - var(--before) - var(--figure)); --gap: 0.5rem; --beside-full: calc(var(--free) - var(--full) - var(--gap)); --beside-small: calc(var(--free) - var(--small) - var(--gap));
+  --keep: 1; --free: calc(var(--flat) - var(--before) - var(--figure)); --gap: 0.5rem; --beside-full: calc(var(--free) - var(--full) - var(--gap)); --beside-small: calc(var(--free) - var(--small) - var(--gap));
   --least: min(1.4375rem, calc(var(--one) * 0.58)); --good: var(--least); --most: var(--least); --two: calc(var(--lane) * 0.3); --three: 0rem;
   --side: max(var(--small), min(var(--full), calc(var(--spare) + 9999 * max(0px, var(--spare) - var(--full) + 0.25rem)))); /* as in bands.css, whose layouts for a phone say otherwise */
 }

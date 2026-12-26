@@ -54,9 +54,9 @@ export function BandShapes({ inks, laneOf, dates, floor, widths, keep = KEEP, la
 }
 
 /** Who has which lane on each date, undefined where someone has none. One that has not moved has no ink to stand out with, and is broader still. */
-function lanesOf(items: BandItem[], inks: Inks, dates: number, depth: number) {
+function lanesOf(items: BandItem[], inks: Inks, dates: number, depth: number, stands = BROAD_STILL) {
   const { at, below } = rowsOf(items, dates, depth, inks.main?.id), still = !!inks.main && !inks.layers[2].length;
-  const lanesAt = below.map((count, date) => lanes(depth, inks.main && at.get(inks.main.id)![date], still ? BROAD_STILL : undefined, count));
+  const lanesAt = below.map((count, date) => lanes(depth, inks.main && at.get(inks.main.id)![date], still ? stands : undefined, count));
   return { still, below: Math.max(...below), lane: Math.min(...lanesAt.flatMap((all) => all.slice(0, depth).map(({ height }) => height))), laneOf: ({ id }: BandItem) => at.get(id)!.map((row, date) => (row === undefined ? undefined : lanesAt[date][row])), rowOf: ({ id }: BandItem) => at.get(id)! };
 }
 type Rows = ReturnType<typeof lanesOf>;
@@ -80,7 +80,7 @@ export function BandColumns({ dates, items, inks, rows, depth, calm, eager, onFo
           const cover = <Cover src={item.imageUrl} eager={eager} sizes={`(width < 600px) 85px, ${main ? 220 : 80}px`} />; // one size on a phone: another picture for the one that is followed would leave its place empty for a moment
           const text = (
             <>
-              <span className="lane-name" dir="auto" translate="no" data-signs={signsOf(item.name)}><span>{item.name}</span>{moved && <> <span className="lane-move" dir="ltr" translate="yes" aria-hidden>{moved}</span></>}</span>
+              <span className="lane-name" dir={moved ? undefined : "auto"} translate="no" data-signs={signsOf(item.name)}><span dir="auto">{item.name}</span>{moved && <> <span className="lane-move" dir="ltr" translate="yes" aria-hidden>{moved}</span></>}</span>
               {now && item.by && !lower && <span className="lane-note">{item.explicit && <Explicit />}<span className="lane-by" dir="auto">{item.by}</span></span>}
               {now && item.move && <span className={told && main && !item.by ? "lane-note" : "sr-only"}>{item.move.short}<span className="sr-only">{item.move.rest}</span></span>}
             </>
@@ -107,11 +107,11 @@ function Frame({ dates, still, below, high, depth, calm, children }: { dates: nu
   return <div className={calm ? "bands bands-calm" : "bands"} data-still={still || undefined} data-below={below || undefined} style={style}><div className="pan">{children}</div></div>;
 }
 
-/** Every band on both dates. Under the ten stand, lower and quieter, those who came from further down and those who fell out, so that no band is cut by the edge (`rowsOf`). `history` is what the inks go by when the picture only shows a part of it. */
-export function WholePicture({ followed, depth = 10, history, widths = [5.4, 10.4, 12.5], keep, ...columns }: PictureProps & { history?: Placed[]; widths?: Widths; keep?: Keep }) {
-  const { dates, items } = columns, inks = inkOf(items, chooseInks(history ?? items, followed), followed), rows = lanesOf(items, inks, dates.length, depth);
+/** Every band on both dates. Under the ten stand, lower and quieter, those who came from further down and those who fell out, so that no band is cut by the edge (`rowsOf`). `stands` is how broad a followed band is that has not moved. `history` is what the inks go by when the picture only shows a part of it. */
+export function WholePicture({ followed, depth = 10, history, widths = [5.4, 10.4, 12.5], keep, stands = BROAD_STILL, ...columns }: PictureProps & { history?: Placed[]; widths?: Widths; keep?: Keep; stands?: number }) {
+  const { dates, items } = columns, inks = inkOf(items, chooseInks(history ?? items, followed), followed), rows = lanesOf(items, inks, dates.length, depth, stands);
   return (
-    <Frame dates={dates.length} still={rows.still} below={rows.below * LOWER} high={inks.main ? (rows.still ? BROAD_STILL : BROAD) : 1} depth={depth}>
+    <Frame dates={dates.length} still={rows.still} below={rows.below * LOWER} high={inks.main ? (rows.still ? stands : BROAD) : 1} depth={depth}>
       <BandShapes inks={inks} dates={dates.length} laneOf={rows.laneOf} widths={widths} keep={keep} lane={rows.lane} />
       <BandColumns {...columns} inks={inks} rows={rows} depth={depth} />
     </Frame>

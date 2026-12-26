@@ -57,6 +57,7 @@
 :is(.lane-name, .lane-by, .lane-broad .lane-name, .rank-row-name, .rank-row-by > span:last-child, .lead-name, .detail-rows bdi, .genre-by, .one-name, .user-button > span:first-child, .player-name, .player-by) { --clear: min(0.2em, var(--gutter) / 2); padding-inline: var(--clear); margin-inline: calc(-1 * var(--clear)); }
 /* Signs that reach far above and below their line get smaller letters in a line just as high */
 [data-signs] { zoom: 0.8; line-height: 1.45 !important; }
+[data-signs] > :is(.lane-move, .rank-row-move) { font-size: 1.25em; line-height: 0; } /* these are our letters, and make no line higher */
 /* The name of the one that is followed, in every picture. It is never smaller than the other names (--least), never breaks a word, and gets its room before the cover:
    beside a cover that fills the band it is as large as it can be, up to --most; when that is less than --good the cover gives way, down to the size of the others.
    Each layout only says how wide name and cover are together (--free), and how large the words may be on one, two and three lines (--most, --two, --three). */
@@ -67,7 +68,7 @@
   --fit-small: max(calc(var(--beside-small) / var(--len) / 0.43), min(var(--two), calc(var(--beside-small) / var(--half) / 0.43)), min(var(--three), calc(var(--beside-small) / var(--len) / 0.16), calc(var(--beside-small) / var(--word) / 0.43)));
   --size: max(min(0.8125rem, 5.6vw), var(--least), min(var(--most), max(var(--fit-full), min(var(--good), var(--fit-small)))));
   /* It stands on one line when the cover then keeps most of its size, and otherwise takes the width of its longer half */
-  --long: calc(var(--len) * 0.43 * var(--size)); --wide: max(calc(var(--half) * 0.43 * var(--size)), calc(var(--long) - 999 * max(0px, var(--long) - (var(--free) - max(var(--small), 0.85 * var(--full)) - var(--gap)))));
+  --long: calc(var(--len) * 0.43 * var(--size)); --wide: max(calc(var(--half) * 0.43 * var(--size)), calc(var(--long) - 999 * max(0px, var(--long) - (var(--free) - max(var(--small), var(--keep, 0.85) * var(--full)) - var(--gap)))));
   --spare: calc(var(--free) - var(--wide) - var(--gap)); --side: max(var(--small), min(var(--full), calc(var(--spare) + 9999 * max(0px, var(--spare) - var(--full) + 0.25rem)))); /* less than 4 px too little is no reason for a line of ink above the cover */
 }
 .lane-broad .lane-name { font-size: var(--size); }
@@ -271,6 +272,7 @@
 /* The ten while they are being fetched, as high as .bands with number one followed */
 .loading-ten { display: grid; grid-template-rows: 2fr repeat(9, 1fr); gap: 0.25rem; height: 42rem; margin-top: 2.5rem; }
 .loading-ten > span { background: var(--surface); }
+.since > .spotify-credit a { padding-inline: 0.625rem; margin-inline: -0.625rem; outline-offset: -5px !important; } /* or the first band would cut its ring */
 .since > .spotify-credit { position: absolute; z-index: 1; top: 0; right: var(--gutter); height: 2.5rem; }
 
 @media (min-width: 768px) {

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { WholePicture, type Keep } from "./band-picture";
 import { exampleTimeline } from "@/lib/example";
-import { day, lifeOf } from "@/lib/stats/bands";
+import { BROAD, day, lifeOf } from "@/lib/stats/bands";
 
 const { dates, items } = exampleTimeline, last = dates.length - 1;
 // Nobody knows where they were outside these ten, so a band begins and ends with a cut
@@ -20,7 +20,7 @@ export function ExamplePicture() {
   const { name, ranks } = items.find(({ id }) => id === followed)!;
   return (
     <>
-      <WholePicture eager widths={[7.8, 15.5, 24]} keep={keep} dates={ends} items={bands} history={history} followed={followed} onFollow={setFollowed} />
+      <WholePicture eager stands={BROAD} widths={[7.8, 15.5, 24]} keep={keep} dates={ends} items={bands} history={history} followed={followed} onFollow={setFollowed} />
       <p className="sr-only" role="status">{lifeOf(name, dates.map((at, i) => ({ at, rank: ranks[i] })))}</p>
     </>
   );

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { BandPicture } from "@/components/bands/band-picture";
@@ -217,12 +217,13 @@ export function DayTabs({ tabs, label }: { tabs: TabLink[]; label: string }) {
 
 /** Whose list stands at the right: the words are the button. */
 function Beside({ choice, whose, children }: { choice: Choice[]; whose: string; children: ReactNode }) {
-  const withDay = useDay(), button = useRef<HTMLButtonElement>(null), [gap, setGap] = useState(0); // under the whole line, or it would cut the words on it
+  const withDay = useDay(), router = useRouter(), [waiting, start] = useTransition(), [next, setNext] = useState(whose), button = useRef<HTMLButtonElement>(null), [gap, setGap] = useState(0); // under the whole line, or it would cut the words on it
   return (
     <DropdownMenu onOpenChange={() => setGap(button.current!.closest(".two-heads")!.getBoundingClientRect().bottom - button.current!.getBoundingClientRect().bottom)}>
-      <DropdownMenuTrigger ref={button} className="two-choice" suppressHydrationWarning aria-label={`${whose}. Choose another list`}><span className="two-whose"><span data-signs={signsOf(whose)}>{whose}</span>{children}</span><ChevronDown aria-hidden /></DropdownMenuTrigger>
+      <DropdownMenuTrigger ref={button} className="two-choice" data-pending={waiting || undefined} suppressHydrationWarning aria-label={`${whose}. Choose another list`}><span className="two-whose"><span data-signs={signsOf(waiting ? next : whose)}>{waiting ? next : whose}</span>{!waiting && children}</span><ChevronDown aria-hidden /></DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={gap}>
-        {choice.map(({ name, href, current }) => <DropdownMenuItem key={href} asChild><Link href={withDay(href)} replace scroll={false} prefetch={false} aria-current={current || undefined}><span dir="auto" translate="no" data-signs={signsOf(name)}>{name}</span></Link></DropdownMenuItem>)}
+        {choice.map(({ name, href, current }) => <DropdownMenuItem key={href} asChild><Link href={withDay(href)} replace scroll={false} prefetch={false} aria-current={current || undefined}
+          onNavigate={(event) => { event.preventDefault(); setNext(name); start(() => router.replace(withDay(href), { scroll: false })); }} /* the menu is gone before the list is here, so the button waits */><span dir="auto" translate="no" data-signs={signsOf(name)}>{name}</span></Link></DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   );

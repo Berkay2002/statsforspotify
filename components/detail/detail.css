@@ -117,4 +117,4 @@
 .detail-loading .detail-actions { min-height: 7rem; }
 .detail-loading .detail-tabs { min-height: 3.5rem; }
 .detail-loading .detail-band > span { height: 6rem; }
-@media (min-width: 768px) { .detail-loading .detail-name > span { width: 80%; height: 9rem; } .detail-loading .detail-band > span { height: 9rem; } }
+@media (min-width: 768px) { .detail-loading .detail-name > span { width: 80%; height: 9rem; } .detail-loading .detail-band > span { height: 9rem; margin-top: 2.75rem; } }

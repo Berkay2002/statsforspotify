@@ -31,6 +31,7 @@
 .two-choice .two-whose, .two-shared + .two-whose { align-items: flex-end; }
 .two-heads > :last-child:not(:first-child) { flex: none; justify-self: end; max-width: 100%; }
 .two-heads > .two-shared { width: min-content; font-size: min(1.25rem, 5.2cqw); line-height: 1; text-align: center; white-space: normal; } /* a phone has two lines for it */
+.two-choice[data-pending] > * { opacity: 0.5; }
 .two-choice svg { flex: none; width: 0.8em; height: 0.8em; margin-left: 0.2em; }
 .two-lanes { position: relative; height: var(--h); overflow: clip; }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
@@ -163,8 +164,9 @@
 .all-heads a span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
 .all-heads small { font-size: min(1rem, 4.4vw, 22vw / var(--n)); line-height: 1.05; }
 .all ol { display: grid; gap: 0.375rem; }
-.all li { position: relative; background: var(--ink); color: var(--on-ink); }
-.all-name { grid-column: 1 / -1; display: flex; flex-direction: column; justify-content: center; min-height: var(--pic); padding: 0.5rem calc(var(--pic) + 0.75rem) 0.25rem var(--gutter); font: 400 min(1.75rem, 8.4vw)/1.02 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.all li { position: relative; background: var(--surface); color: var(--on-ink); }
+.all :is(.all-name, .all-rank[data-on]) { margin-right: -1px; background: var(--ink); } /* over the edge of the next, or the ground shows between two at 125 % */
+.all-name { grid-column: 1 / -1; box-shadow: 0 1px 0 var(--ink); display: flex; flex-direction: column; justify-content: center; min-height: var(--pic); padding: 0.5rem calc(var(--pic) + 0.75rem) 0.25rem var(--gutter); font: 400 min(1.75rem, 8.4vw)/1.02 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .all-name:focus-visible { outline-color: var(--on-ink); outline-offset: -5px; }
 .all-by { font-size: 1.125rem; line-height: 1.15; }
 .all-rank { display: grid; place-items: center; min-height: var(--cell); font: 400 2rem/1 var(--font-poster); font-variant-numeric: lining-nums; }
@@ -194,7 +196,7 @@
 .fresh [data-n="1"] .fresh-name { font-size: min(2.5rem, calc(var(--room) / var(--half) / 0.47)); }
 
 /* Waiting: unprinted, where the lists will stand */
-.two-waiting { display: grid; gap: 0.25rem; padding-top: 11rem; }
+.two-waiting { display: grid; gap: 0.25rem; padding-top: 11.3rem; }
 .two-waiting span { display: flex; justify-content: space-between; height: 2.5rem; }
 .two-waiting i { width: 38.75%; background: var(--surface); }
 
@@ -344,13 +346,13 @@
   .all-heads { padding-bottom: 0.75rem; font-size: min(2.25rem, 3.6vw); }
   .all-heads > :first-child { grid-column: 2; }
   .all-heads small { font-size: 1.25rem; }
-  .all-name { grid-column: 1; min-height: var(--pic); padding: 3px 1rem 3px var(--gutter); font-size: min(3rem, 4vw, (var(--pic) - 6px) / 2.04); }
+  .all-name { box-shadow: none; grid-column: 1; min-height: var(--pic); padding: 3px 1rem 3px var(--gutter); font-size: min(3rem, 4vw, (var(--pic) - 6px) / 2.04); }
   .all-name:has(.all-by) { font-size: min(3rem, 4vw, (var(--pic) - 6px - 1.6rem) / 2.04); } /* two lines are as high as the cover */
   .all-by { font-size: 1.375rem; }
   .all-rank { min-height: 0; font-size: min(4.5rem, 6vw); }
-  .all-rank:not([data-on]):has(+ .cover) { margin-right: calc(-1 * var(--pic)); } /* and behind the corners of the cover */
+  .all li:has(> [data-on] + .cover) { background: linear-gradient(to left, var(--ink) calc(var(--pic) + 1px), var(--surface) 0); } /* behind the corners of the cover */
   .all .cover { position: relative; align-self: center; }
-  .all-waiting { padding-top: 14.7rem; }
+  .all-waiting { padding-top: 13.4rem; }
   .all-waiting span { height: 6rem; }
 
   .friend-fill > :is(.friend-foot, .friend-end) { padding-bottom: 2rem; }

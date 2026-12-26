@@ -213,7 +213,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
                   <li key={song.id} value={song.rank} style={{ "--half": halfOf(lineOf(song)) } as CSSProperties}>
                     <Link href={href("track", song.id)}>
                       <b aria-hidden>{song.rank}</b>
-                      <bdi translate="no"><span>{song.name}</span>{move && <> <span className="rank-row-move" translate="yes" aria-hidden>{move}</span></>}</bdi>
+                      <bdi dir={move ? "ltr" : undefined} translate="no"><span dir="auto">{song.name}</span>{move && <> <span className="rank-row-move" translate="yes" aria-hidden>{move}</span></>}</bdi>
                       {song.movement && <span className="sr-only">{movementText(song.rank, song.previousRank, song.movement)}</span>}
                     </Link>
                     <Link href={href("track", song.id)} prefetch={false} tabIndex={-1} aria-hidden><Cover src={song.imageUrl} sizes={ROW_PICTURE} /></Link>
