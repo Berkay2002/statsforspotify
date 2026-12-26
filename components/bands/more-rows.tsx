@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { focusInPlace } from "@/lib/focus";
 
 const KEY = "rowsOpen"; // in the browser's own entry for this visit to the page
 
@@ -16,7 +17,8 @@ export function MoreRows({ label, children }: { label: string; children: ReactNo
   useEffect(keep); // another period is another entry, and there it stays open
   const onToggle = () => {
     keep();
-    if (pressed.current && more.current!.open) more.current!.querySelector<HTMLElement>("li a")?.focus();
+    const first = pressed.current && more.current!.open && more.current!.querySelector<HTMLElement>("li a");
+    if (first) focusInPlace(first);
     pressed.current = false;
   };
   return (

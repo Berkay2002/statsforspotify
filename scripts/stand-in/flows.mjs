@@ -581,6 +581,16 @@ const flows = {
       await page.keyboard.press("Enter"); await page.waitForURL(/\/dashboard\/artists\/./);
       await page.goto(`${base}/dashboard/tracks`, { waitUntil: "networkidle" }); await page.locator(".rank-row-picture:visible").nth(2).click(); await page.waitForURL(/\/dashboard\/tracks\/./);
       await page.goto(`${base}/dashboard/albums`, { waitUntil: "networkidle" }); await page.locator(".lead-picture:visible").click(); await page.waitForURL(/\/dashboard\/albums\/./);
+      // The rest of a list opens below the line, and the page stays where it is
+      for (const path of ["/dashboard", "/dashboard/artists"]) {
+        await page.goto(base + path, { waitUntil: "networkidle" });
+        const rest = page.locator(".more-rows summary"), y = () => page.evaluate(() => scrollY);
+        await page.mouse.move(viewport.width / 2, 300); await page.mouse.wheel(0, 9000); await page.waitForTimeout(500);
+        const before = await y(), { x, y: top, height } = await rest.boundingBox();
+        await page.mouse.click(x + 60, top + height / 2);
+        await expect(page.locator(".more-rows li a:focus")).toHaveCount(1); await page.waitForTimeout(200);
+        assert.ok(Math.abs(await y() - before) < 2, `${path} at ${viewport.width} went from ${before} to ${await y()}`);
+      }
       await page.context().close();
     }
   },

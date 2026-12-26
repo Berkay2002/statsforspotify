@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { focusInPlace } from "@/lib/focus";
 
 const FAILED = "That didn’t work, and nothing has changed. Try again in a moment.";
 
@@ -29,8 +30,7 @@ function useFriendAction(to: To, friendUserId: string, onError: (message: string
       const next = document.querySelector<HTMLElement>(`[data-person="${friendUserId}"]`) ?? document.querySelector<HTMLElement>("main h1");
       if (document.activeElement !== document.body || !next) return;
       if (next.tabIndex < 0) next.tabIndex = -1;
-      next.focus({ preventScroll: true });
-      if (next.matches(":focus-visible")) next.scrollIntoView({ block: "nearest" });
+      focusInPlace(next);
     });
   }, [friendUserId]);
   const act = () => { if (!busy) startTransition(async () => {
