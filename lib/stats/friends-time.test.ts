@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { closestDay, dayIndex, firstText, newNumberOne, sameMonths, sharedDays, span, whoFirst, type DayLists, type First, fetchProven, newToYou, oneIdEach } from "./friends-time";
+import { closestDay, commonOf, dayIndex, firstText, newNumberOne, sameMonths, sharedDays, span, whoFirst, type DayLists, type First, fetchProven, newToYou, oneIdEach } from "./friends-time";
 import type { Point } from "./history";
 
 const on = (day: string, ...ids: string[]) => ({ id: day, at: `${day}T05:00:00Z`, ids });
@@ -29,6 +29,10 @@ test("the closest day has the most names in common, the latest when there are se
   assert.equal(closestDay([...days, { day: "2026-01-21", left: [0, 1, 2], right: [2, 1, 0] }]), null);
   assert.equal(closestDay([{ day: "2026-01-01", left: [0], right: [1] }, { day: "2026-01-02", left: [0], right: [1] }]), null);
   assert.equal(closestDay([]), null);
+});
+
+test("what is in common is counted of the shorter list", () => {
+  assert.deepEqual(days.map(commonOf), ["2 of 3", "2 of 3", "0 of 1", "1 of 3"]);
 });
 
 test("an address finds its day, or the nearest there is, and nonsense is today", () => {

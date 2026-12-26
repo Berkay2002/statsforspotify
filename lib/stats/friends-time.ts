@@ -73,6 +73,8 @@ export function oneIdEach(more: Known[], left: SavedTen[], right: SavedTen[], be
 }
 
 export const inCommon = ({ left, right }: DayLists) => left.filter((name) => right.includes(name)).length;
+/** "2 of 10": of the shorter list, for more than that can't be shared. */
+export const commonOf = (day: DayLists) => `${inCommon(day)} of ${Math.min(day.left.length, day.right.length)}`;
 
 /** The day with the most names in both top tens, the latest of them when there are several. Null when that is today, or when there never was one. */
 export function closestDay(days: DayLists[]): { index: number; count: number } | null {

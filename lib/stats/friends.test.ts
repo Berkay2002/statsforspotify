@@ -35,24 +35,19 @@ test("shared places are best first, and the same number one always has ink", () 
   assert.equal(shareInks(shared).get("a"), 1);
 });
 
-test("no ink crosses or touches itself", () => {
+test("an ink stands for one only: the four best have one each, and the others none", () => {
   const names = [..."abcdefghij"];
   for (const yours of [names, names.toReversed(), [..."bacedgfihj"], [..."fghijabcde"], [..."jaibhcgdfe"]]) {
     const shared = sharedOf(names, yours), inks = shareInks(shared);
-    assert.ok(inks.size >= 4);
-    for (const a of shared) for (const b of shared) {
-      const [one, two] = [inks.get(a.id), inks.get(b.id)];
-      if (a === b || !one || !two) continue;
-      if (one === two) assert.ok((a.places[0] - b.places[0]) * (a.places[1] - b.places[1]) > 0 && a.places.every((place, side) => Math.abs(place - b.places[side]) > 1));
-    }
+    assert.deepEqual([...inks], shared.slice(0, 4).map(({ id }, i) => [id, i + 1]));
   }
 });
 
-test("a band keeps its ink from one day to the next while no other needs it", () => {
-  const before = new Map([["c", 1], ["gone", 2]]), inks = shareInks([{ id: "a", places: [1, 1] }, { id: "c", places: [2, 6] }], before);
-  assert.equal(inks.get("c"), 1);
-  assert.ok(inks.get("a") !== 1);
-  assert.equal(shareInks([{ id: "a", places: [1, 2] }, { id: "c", places: [2, 1] }], new Map([["a", 3], ["c", 3]])).get("a"), 3);
+test("whoever is still among the four keeps the ink from one day to the next", () => {
+  const four = (ids: string) => [...ids].map((id, i) => ({ id, places: [i + 1, i + 1] as [number, number] }));
+  const before = shareInks(four("abcde"));
+  assert.deepEqual([...shareInks(four("ecab"), before)], [["e", 4], ["c", 3], ["a", 1], ["b", 2]]);
+  assert.deepEqual([...shareInks(four("xc"), before)], [["x", 1], ["c", 3]]);
 });
 
 test("a steep band stays broad halfway, and what is not shared stops on its own side", () => {

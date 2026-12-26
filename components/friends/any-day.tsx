@@ -12,7 +12,7 @@ import type { TimeRange } from "@/lib/spotify/types";
 import { halfOf, widthOf } from "@/lib/stats/bands";
 import { isNow, when } from "@/lib/stats/facts";
 import { shareInks, sharedOf, throughPath, type Kind } from "@/lib/stats/friends";
-import { closestDay, dayIndex, inCommon, type Days } from "@/lib/stats/friends-time";
+import { closestDay, commonOf, dayIndex, type Days } from "@/lib/stats/friends-time";
 import { statsDetailHref } from "@/lib/stats/navigation";
 
 /** The two ends of a band on their way from where they are to where they belong. */
@@ -149,13 +149,12 @@ export function AnyDay({ data: { names, days, newest }, kind, range, name, other
     for (let part = time.previousElementSibling; part; part = part.previousElementSibling) observer.observe(part); // only what stands above: nothing here changes its size
     return () => observer.disconnect();
   }, []);
-  const shared = inCommon(days[index]);
   const date = (at: string | null) => index === today && at && !isNow(at) && <span className="two-date">{when(at)}</span>;
   const head = (whose: string, at: string | null) => <p className="two-whose"><span>{whose}</span>{date(at)}</p>;
   return (
     <div className="two-time" style={{ "--depth": depth } as CSSProperties}>
       <div ref={root} className={alone ? "two two-alone" : "two"}>
-        <div className="two-heads">{head(`${name}’s list`, newest[0])}{!alone && <p className="two-shared">{shared || "None"} in common</p>}{choice ? <Beside choice={choice} whose={alone ? "Compare" : other ? `${other}’s` : "Yours"}>{!alone && date(newest[1])}</Beside> : !alone && head("Yours", newest[1])}</div>
+        <div className="two-heads">{head(`${name}’s list`, newest[0])}{!alone && <p className="two-shared">{commonOf(days[index]).replaceAll(" ", "\u00a0")} {"in\u00a0common"}</p>}{choice ? <Beside choice={choice} whose={alone ? "Compare" : other ? `${other}’s` : "Yours"}>{!alone && date(newest[1])}</Beside> : !alone && head("Yours", newest[1])}</div>
         <div className="two-lanes">
           {alone ? one() : (
             <>
@@ -268,11 +267,11 @@ function DayControl({ days, alone, now, index, closest, here, onDay }: { days: D
             <span>{on}{year && <small>{year}</small>}</span>
             {index < today && <span className="day-step" data-step={1}><ChevronRight viewBox="6 4 12 16" /></span>}
           </span>
-          <input type="range" min={0} max={today} value={index} onChange={(event) => onDay(Number(event.target.value))} aria-label="Day" aria-valuetext={`${says(index)}${alone ? "" : `, ${inCommon(days[index])} in common`}`} />
+          <input type="range" min={0} max={today} value={index} onChange={(event) => onDay(Number(event.target.value))} aria-label="Day" aria-valuetext={`${says(index)}${alone ? "" : `, ${commonOf(days[index])} in common`}`} />
         </div>
       </div>
       <div className="day-jumps">
-        {closest && link(closest.index, `Most in common: ${says(closest.index)}`)}
+        {closest && link(closest.index, `Most in common, ${commonOf(days[closest.index])}: ${says(closest.index)}`)}
         {index < today && link(today, says(today))}
       </div>
       <noscript><div className="day-jumps day-plain">{fields.map(({ end, text }) => {

@@ -17,8 +17,7 @@ export function NewToYou({ kind, items, theirHref }: { kind: Kind; items: SavedI
           <li key={id}>
             <Link href={theirHref(id)} prefetch={false} tabIndex={-1} aria-hidden><Cover src={imageUrl} sizes={items.length > 2 ? "34vw" : "(min-width: 768px) 34vw, 50vw"} /></Link>
             <div>
-              <Link href={theirHref(id)} prefetch={false} className="fresh-name" style={{ "--len": widthOf(name), "--half": halfOf(name) } as CSSProperties}><span dir="auto" translate="no">{name}</span></Link>
-              {by && <p className="two-by" dir="auto">{by}</p>}
+              <Link href={theirHref(id)} prefetch={false} className="fresh-name" style={{ "--len": widthOf(name), "--half": halfOf(name) } as CSSProperties}><span dir="auto" translate="no">{name}</span>{by && <span className="two-by" dir="auto">{by}</span>}</Link>
               <p className="friend-play"><PlayButton what={`spotify:${kind}:${id}`} name={name} url={`https://open.spotify.com/${kind}/${id}`} /></p>
             </div>
           </li>

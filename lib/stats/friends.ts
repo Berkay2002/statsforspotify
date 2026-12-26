@@ -52,22 +52,10 @@ export function sharedOf(theirs: string[], yours: string[]): Shared[] {
     .sort((a, b) => a.places[0] + a.places[1] - b.places[0] - b.places[1]);
 }
 
-/**
- * Ink for what is shared, the best first. An ink comes back only on bands that don't cross or touch; a band without a free ink is unprinted.
- * Whoever had an ink before keeps it when that is still possible.
- */
+/** An ink each for the four best that are shared, so that no ink stands for two; the others are unprinted. Whoever had an ink before keeps it. */
 export function shareInks(shared: Shared[], before: ReadonlyMap<string, number> = new Map()): Map<string, number> {
-  const inks = new Map<string, number>();
-  for (const { id, places } of [...shared.filter((one) => before.has(one.id)), ...shared.filter((one) => !before.has(one.id))]) {
-    const others = shared.filter((other) => inks.has(other.id)).map((other) => ({
-      ink: inks.get(other.id)!, near: (places[0] - other.places[0]) * (places[1] - other.places[1]) < 0 || places.some((place, side) => Math.abs(place - other.places[side]) < 2),
-    }));
-    const used = (ink: number) => others.filter((other) => other.ink === ink);
-    const free = [1, 2, 3, 4].filter((ink) => !used(ink).some(({ near }) => near)).sort((a, b) => used(a).length - used(b).length);
-    const ink = free.find((ink) => ink === before.get(id)) ?? free[0];
-    if (ink) inks.set(id, ink);
-  }
-  return inks;
+  const four = shared.slice(0, 4).map(({ id }) => id), kept = four.map((id) => before.get(id)), free = [1, 2, 3, 4].filter((ink) => !kept.includes(ink));
+  return new Map(four.map((id, i) => [id, kept[i] ?? free.shift()!]));
 }
 
 /**

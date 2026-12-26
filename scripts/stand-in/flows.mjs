@@ -995,7 +995,7 @@ const flows = {
     const list = () => page.getByRole("list", { name: "Iris’s list" }).getByRole("listitem").allInnerTexts();
     const requests = [];
     await page.goto(iris);
-    await expect(slider).toHaveAttribute("aria-valuetext", /^(Today|Latest), \d+ in common$/);
+    await expect(slider).toHaveAttribute("aria-valuetext", /^(Today|Latest), \d+ of \d+ in common$/);
     const today = await list();
     page.on("request", (request) => { if (/friends|rest|rankings/.test(request.url()) && !request.headers()["next-router-prefetch"]) /* the rows further down fetch their pages ahead */ requests.push(request.url()); });
     const track = page.locator(".day-track");
@@ -1013,10 +1013,10 @@ const flows = {
     await page.reload();
     assert.equal(day(), there);
     await expect.poll(list, "the day survives a reload").toEqual(then);
-    await page.getByRole("link", { name: /^Most in common: / }).click();
+    await page.getByRole("link", { name: /^Most in common, / }).click();
     await expect.poll(day).not.toBe(there);
-    const said = await page.getByRole("link", { name: /^Most in common: / }).innerText(), most = await slider.getAttribute("aria-valuetext");
-    assert.equal(most.replace(/, \d+ in common$/, ""), said.replace("Most in common: ", ""));
+    const said = await page.getByRole("link", { name: /^Most in common, / }).innerText(), most = await slider.getAttribute("aria-valuetext");
+    assert.equal(most.replace(/^(.+), (\d+ of \d+) in common$/, "Most in common, $2: $1"), said);
     await expect(page.locator(".two-shared")).toHaveText(most.split(", ")[1]);
     // Taking the grip by its date and letting go again changes nothing. An arrow on it, 44 px broad, goes to the saved day before or after
     const gripped = async (at) => { const { x, y, width, height } = await page.locator(".day-grip").boundingBox(); await page.mouse.click(x + (at < 0 ? width + at : at), y + height / 2); await page.waitForTimeout(400); return Number(await slider.inputValue()); };
@@ -1310,7 +1310,7 @@ const flows = {
     const today = await lanes();
     const links = plain.locator(".day-jumps a");
     assert((await links.count()) > 5, "the closest day and the months");
-    await links.filter({ hasText: /^Most in common: / }).click();
+    await links.filter({ hasText: /^Most in common, / }).click();
     const another = async () => { const now = await lanes(); return full.test(now) && now !== today; };
     await expect.poll(another).toBe(true);
     await links.filter({ hasText: /^(Today|Latest)$/ }).click();
@@ -1372,6 +1372,31 @@ const flows = {
     await page.getByRole("button", { name: "Share your link" }).click();
     await expect(page.getByText("Link copied")).toBeVisible();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), `${base}/dashboard/friends/Majken%20Strand/2201`);
+    // A browser that won't copy: the address stands there, chosen, and nothing lies over it or the button
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("no")); });
+    for (const [width, height] of [[1440, 900], [320, 640]]) {
+      await page.setViewportSize({ width, height });
+      await page.getByRole("button", { name: "Share your link" }).click();
+      await expect.poll(() => page.evaluate(() => String(getSelection()))).toBe(`${base}/dashboard/friends/Majken%20Strand/2201`);
+      await page.waitForTimeout(300);
+      assert.deepEqual(await page.locator(".friend-me button, .friend-said span").evaluateAll((parts) => parts.map((part) => { const { left, top, width, height } = part.getBoundingClientRect(); return part.contains(document.elementFromPoint(left + width / 2, top + height / 2)); })), [true, true], `${width}`);
+    }
+  },
+  async "friends: an ink for one only, and New to you on its lines"() {
+    const page = await signIn("worst", { width: 1440, height: 900 });
+    for (const [width, height] of [[1440, 900], [390, 844]]) for (const kind of ["artist", "track"]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${base}/dashboard/friends/Maja%20Lindqvist/0417?type=${kind}`);
+      await page.locator(".two-lanes path").first().waitFor({ state: "attached" });
+      const at = `${kind}, ${width}`, inks = await page.locator('.two-lanes path[class*="ink-"]').evaluateAll((paths) => paths.map((path) => path.getAttribute("class")));
+      assert.equal(inks.length, Math.min(4, parseInt(await page.locator(".two-shared").innerText())), `${inks}, ${at}`);
+      assert.equal(new Set(inks).size, inks.length, `one ink for two: ${inks}, ${at}`);
+      const tops = (part) => page.locator(`.fresh ${part}`).evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
+      for (const part of [".fresh-name > :first-child", ".friend-play"]) {
+        const lines = await tops(part);
+        assert(lines.length > 1 && new Set(lines).size === 1, `${part} at ${lines}, ${at}`);
+      }
+    }
   },
   async "friends: going back finds the place and the opened rows"() {
     const phone = { width: 390, height: 844 };
