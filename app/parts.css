@@ -79,7 +79,7 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
 :is(.title-link, .brand):has([data-waiting]) { text-decoration: underline 0.16em var(--accent); }
 .rank-row:has(.rank-row-picture [data-waiting]) .rank-row-name > span:first-child { text-decoration: underline 0.16em var(--accent); text-underline-offset: 0.12em; }
 /* The letters keep inside their own line, so that a name that is cut shows nothing of the next one */
-.rank-row .rank-row-name { padding-block: 0; line-height: 1.12; }
+.rank-row .rank-row-name { padding-block: 0.1em 0; margin-top: -0.1em; line-height: 1.12; }
 /* The gaps between the words are alike: the room to press lies in the gaps, and after the last word in the margin */
 .tabs { --gap: min(1rem, 2.6vw); --half: calc(var(--gap) / 2); display: flex; margin: 0 -1rem 0 calc(-1 * var(--half)); }
 .tab { position: relative; display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0 var(--end, var(--half)) 0 var(--half); font: 400 min(1.375rem, 8vw)/1 var(--font-poster); white-space: nowrap; color: var(--muted-foreground); user-select: none; -webkit-user-select: none; }
@@ -88,10 +88,11 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
 .tab[aria-current] { color: var(--foreground); }
 /* The line answers at once, while the next list is on its way */
 .tab:is([aria-current], :has([data-pending]))::after { opacity: 1; }
-.tabs:has([data-pending]) .tab:not(:has([data-pending]))::after { opacity: 0; }
+.tabs:has([data-pending]) .tab:not(:has([data-pending])) { color: var(--muted-foreground); &::after { opacity: 0; } }
+.tab:has([data-pending]) { color: var(--foreground); }
 .tab-label { transition: opacity 160ms ease; }
 .tab[aria-disabled] .tab-label { opacity: 0.8; }
-.tab-label[data-pending] { opacity: 0.5; }
+.tab-label[data-pending] { opacity: 0.75; }
 .text-link { text-decoration: underline; text-underline-offset: 0.2em; }
 @media (max-width: 359px) { .tab { font-size: min(1.0625rem, 8vw); } }
 

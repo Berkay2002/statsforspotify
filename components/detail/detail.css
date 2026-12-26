@@ -31,7 +31,7 @@
 .detail-spotify svg { width: max(70px, min(5.75rem, 22vw)); height: auto; }
 .detail-problem { order: 1; flex-basis: 100%; max-width: 38rem; line-height: 1.4; }
 .detail-tabs { grid-area: tabs; align-self: end; margin-bottom: 0; padding: 0.75rem var(--gutter) 0; }
-.detail-tabs .tab-label { max-width: calc(40vw + 0.28em); padding-inline: 0.14em; margin-inline: -0.14em; overflow: hidden; text-overflow: ellipsis; }
+.detail-tabs .tab-label { max-width: calc(40vw + 0.28em); padding: 0.25em 0.14em; margin: -0.25em -0.14em; overflow: hidden; text-overflow: ellipsis; }
 
 .detail-band .history-month { font: 400 min(1.25rem, 5cqw)/1 var(--font-poster); }
 
@@ -45,7 +45,7 @@
 .detail-rows li > a:first-child { --room: calc(100cqi - var(--gutter) - 0.92 * var(--figure) - 3 * var(--gap) - var(--beside, var(--high))); --size: min(clamp(var(--least), max(calc(var(--room) / var(--all) * 2.1), min(var(--two), calc(var(--room) / var(--fit) * 2.1))), var(--most)), max(0.8125rem, calc(var(--room) / var(--half) * 2.1))); flex: 1; display: flex; align-items: center; column-gap: var(--gap); min-width: 0; padding: 0 var(--gap) 0 var(--gutter); }
 .detail-rows b { flex: none; width: 0.92em; /* the broadest two figures, so that every name begins in one line */ font: 400 var(--figure)/1 var(--font-poster); text-align: right; color: var(--ink); }
 .detail-rows li:only-child b { width: auto; }
-.detail-rows bdi { flex: 0 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-block: 0.08em; font: 400 var(--size)/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
+.detail-rows bdi { flex: 0 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-block: 0.12em 0.08em; margin-top: -0.04em; font: 400 var(--size)/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
 .detail-rows a:only-child:not(:has(.cover)) { --beside: 0px; } /* a friend without a picture */
 .detail-rows .rank-row-move { color: var(--muted-foreground); }
 .detail-rows .cover { --side: min(var(--high), 62cqi); align-self: center; }

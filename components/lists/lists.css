@@ -34,7 +34,7 @@
 .one[data-label]::after { content: ""; position: absolute; left: 50%; width: 2px; height: 0.375rem; background: var(--muted-foreground); }
 .one[data-label="above"]::after { bottom: 100%; }
 .one[data-label="below"]::after { top: 100%; }
-.one-name { max-width: calc(100% + 0.4em); overflow: hidden; text-overflow: ellipsis; font: 400 calc(5 * var(--unit))/1.1 var(--font-poster); }
+.one-name { max-width: calc(100% + 0.4em); overflow: hidden; text-overflow: ellipsis; padding-top: 0.1em; margin-top: -0.1em; font: 400 calc(5 * var(--unit))/1.1 var(--font-poster); }
 .one-months { font-size: calc(3.6 * var(--unit)); line-height: 1.25; }
 .ones-tight .one-months { white-space: normal; text-wrap: balance; }
 .ones ol { padding: 0.5rem var(--gutter) 0; }
@@ -69,7 +69,7 @@
 .lead-text { grid-area: 2 / 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; padding: 0.25rem 0.5rem 0.375rem var(--gutter); overflow-wrap: anywhere; }
 .lead-name {
   --room: calc(100cqw - var(--gutter) - var(--side) - 0.75rem);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-top: 0.05em; margin-top: -0.05em;
   font: 400 max(var(--least, 1.5rem), min(var(--most), max(calc(var(--room) / var(--len) / 0.465), min(var(--two), calc(var(--room) / var(--half) / 0.465)))))/1.1 var(--font-poster);
 }
 .lead-by { display: flex; align-items: baseline; gap: 0.35em; line-height: 1.25; }
