@@ -101,7 +101,7 @@
   .detail-rows[data-tall] a:only-child .cover { position: absolute; right: 0; margin: 0; }
 }
 
-/* Nothing below it, or one row under a band that lies level: the picture grows until it fills the screen, on a phone and an upright tablet over the whole width under the words */
+/* Nothing below it: the picture grows until it fills the screen, on a phone and an upright tablet over the whole width under the words */
 @media (max-width: 767.9px), (orientation: portrait) {
   .detail[data-bare] .detail-head { grid-template: none / minmax(0, 1fr); grid-template-areas: "name" "rank" "facts" "actions" "tabs" "picture"; }
   .detail[data-bare="level"] .detail-head { grid-template-areas: "name" "rank" "facts" "actions" "picture" "tabs"; } /* the periods stay with their band, which is only one lane high */
