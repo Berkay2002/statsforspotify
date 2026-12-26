@@ -132,7 +132,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
       {!friends && !quiet && <div className="friend-answer">{answer}</div>}
       <AnyDay
         key={`${kind}${range}${rightId}`} data={days} kind={kind} range={range} name={name} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})} proven={proven}
-        choice={open.length > 0 && [{ name: "You", href: url({ whose: null }) }, ...open.map((one) => ({ name: one.display_name, href: url({ whose: one.user_id }) }))]}
+        choice={open.length > 0 && [{ name: "You", href: url({ whose: null }), current: !beside }, ...open.map((one) => ({ name: one.display_name, href: url({ whose: one.user_id }), current: one.user_id === beside?.user_id }))]}
       />
       <NewToYou kind={kind} items={unknown} theirHref={theirHref} />
       <FurtherDown kind={kind} name={name} at={theirs.at} theirs={theirs.items} yours={yours} other={other} hrefOf={(id) => (proven.includes(id) ? url({ item: id }) : theirHref(id))} proven={proven} />
