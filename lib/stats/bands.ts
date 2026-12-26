@@ -118,30 +118,54 @@ export function restless(items: Placed[], depth: number, followed?: string): num
   return crossings + [...at.values()].filter(([then, now]) => inside(then) !== inside(now)).length;
 }
 
+/** How much of a band is seen on its way from one lane to another behind a band on top of it, on a phone, where they are steepest. */
+const seenBehind = (under: [Lane, Lane], over: [Lane, Lane], main: boolean) => {
+  const wayOf = ([from, to]: [Lane, Lane], keep: number) => {
+    const { apart, wide } = bendOf(from, to, { aspect: 1 / Math.min(from.height, to.height) / 5.4, keep, room: 0.07 }), middle = (lane: Lane) => lane.top + lane.height / 2, drop = middle(to) - middle(from);
+    // Its edges stand beside each other, and so it is higher where it is steep
+    return (p: number) => { const half = (from.height + (to.height - from.height) * p) / 2 + (4 * p * (1 - p) * Math.abs(drop) * apart) / wide, at = middle(from) + drop * p; return [at - half, at + half]; };
+  };
+  const [one, two] = [wayOf(under, 0.6), wayOf(over, main ? 0.8 : 0.6)];
+  let seen = 0;
+  for (let i = 1; i < 10; i++) { const [top, foot] = one(i / 10), [high, low] = two(i / 10); seen += (1 - Math.max(0, Math.min(foot, low) - Math.max(top, high)) / (foot - top)) / 9; }
+  return seen;
+};
+/** Less than this is a sliver. */
+const SEEN = 0.45;
+
 /**
  * The calm picture of two dates: the ranks of today are whole lanes from edge to edge, and only three bands at the most come from their old rank and cross over them.
  * The followed one is always among them when it moved, then the largest moves. At most two come from below the ranks, on a row of their own there.
- * One that would run beside a larger one all the way, and so be hidden behind it, makes room for the next.
+ * One that another would hide most of the way, going the same way, makes room for the next, and is among the `hidden`: its lane says in a word that it moved.
  * Without an old rank there is nowhere to come from: whoever is followed is then printed on its own lane.
  */
 export function calm(items: Placed[], depth: number, followed?: string) {
   const now = ({ places }: Placed) => places.at(-1) ?? Infinity, then = ({ places }: Placed) => places[0] ?? 0;
   const today = items.filter((item) => now(item) <= depth), main = today.find(({ id }) => id === followed), still = !!main && then(main) === now(main);
   const far = (item: Placed) => (then(item) ? Math.abs(then(item) - now(item)) : 0);
-  const start = (item: Placed) => Math.min(then(item), depth + 1), climb = (item: Placed) => start(item) - now(item);
-  const beside = (a: Placed, b: Placed) => climb(a) * climb(b) > 0 && Math.min(Math.abs(climb(a)), Math.abs(climb(b))) > 3 && Math.abs(start(a) - start(b)) < 3 && Math.abs(now(a) - now(b)) < 3;
-  const sweeping: Placed[] = [], most = main && !still && !far(main) ? 2 : 3; // the followed one that is new is the third
-  for (const item of today.filter(far).sort((a, b) => Number(b === main) - Number(a === main) || far(b) - far(a) || now(a) - now(b)))
-    if (sweeping.length < most && !sweeping.some((one) => beside(one, item)) && (then(item) <= depth || sweeping.filter((one) => then(one) > depth).length < 2)) sweeping.push(item);
-  sweeping.sort((a, b) => then(a) - then(b));
-  const below = sweeping.filter((item) => then(item) > depth), all = lanes(depth, main && now(main) - 1, still ? BROAD_STILL : BROAD, below.length);
-  const height = Math.min(...all.slice(0, depth).map((lane) => lane.height)); // the followed one is broad where it is now, and starts like the others
-  const old = (item: Placed) => { const lane = all[then(item) > depth ? depth + below.indexOf(item) : then(item) - 1]; return then(item) > depth ? lane : { top: lane.top + (lane.height - height) / 2, height }; };
+  /** The lanes when these come from their old rank, and the way of each. */
+  const drawn = (some: Placed[]) => {
+    const below = some.filter((item) => then(item) > depth).sort((a, b) => then(a) - then(b)), all = lanes(depth, main && now(main) - 1, still ? BROAD_STILL : BROAD, below.length);
+    const height = Math.min(...all.slice(0, depth).map((lane) => lane.height)); // the followed one is broad where it is now, and starts like the others
+    const old = (item: Placed) => { const lane = all[then(item) > depth ? depth + below.indexOf(item) : then(item) - 1]; return then(item) > depth ? lane : { top: lane.top + (lane.height - height) / 2, height }; };
+    return { below, all, way: (item: Placed): [Lane, Lane] => [old(item), all[now(item) - 1]] };
+  };
+  const sweeping: Placed[] = [], hidden: string[] = [], most = main && !still && !far(main) ? 2 : 3; // the followed one that is new is the third
+  /** Whether one of these is hardly seen behind one that goes the same way: two that change places are seen on both sides of each other. The followed one lies on top, and of the others the one that is lower today. */
+  const sliver = (some: Placed[]) => {
+    const { way } = drawn(some), layers = [...today.filter((item) => item !== main && some.includes(item)), ...(main && some.includes(main) ? [main] : [])];
+    return layers.some((item, i) => far(item) > 2 && layers.slice(i + 1).some((over) => (then(item) > now(item)) === (then(over) > now(over)) && seenBehind(way(item), way(over), over === main) < SEEN));
+  };
+  for (const item of today.filter(far).sort((a, b) => Number(b === main) - Number(a === main) || far(b) - far(a) || now(a) - now(b))) {
+    if (sweeping.length >= most || (then(item) > depth && sweeping.filter((one) => then(one) > depth).length >= 2)) continue;
+    if (sliver([...sweeping, item])) hidden.push(item.id); else sweeping.push(item);
+  }
+  const { below, all, way } = drawn(sweeping);
   const others = sweeping.filter((item) => item !== main).sort((a, b) => far(b) - far(a));
   return {
-    today, still, below: below.length, lanes: all.slice(0, depth),
+    today, still, hidden, below: below.length, lanes: all.slice(0, depth),
     inks: new Map([...(main && !still ? [main] : []), ...others].map(({ id }, i) => [id, main && !still ? i + 1 : i + 2])),
-    at: new Map(today.map((item) => [item.id, [sweeping.includes(item) ? old(item) : undefined, all[now(item) - 1]] as const])),
+    at: new Map(today.map((item) => [item.id, [sweeping.includes(item) ? way(item)[0] : undefined, all[now(item) - 1]] as const])),
   };
 }
 

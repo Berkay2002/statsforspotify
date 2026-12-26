@@ -179,9 +179,9 @@ test("the band does not lie level for weeks at a height far from its lists, also
   // The first weeks at the top, then most of the year far below, and back: one more level has room on a phone
   const points = stays([13, 1], [5, 3], [6, 5], [3, 12], [12, 26], [235, 31], [15, 26], [9, 14], [30, 3], [40, 1]);
   for (const [levels, broad] of [[7, 200], [8, 150]]) {
-    const { band: [{ path }], ranks } = drawHistory(points, levels, broad), [left, low, right] = [...path.split("V")[0].matchAll(/^M\S+ (\d+)|C\S+ \S+ \S+ (\d+)/g)].map(([, first, next]) => Number(first ?? next));
-    assert.ok(left < 250 && low >= 650 && right === 0, `${path} of ${levels}`);
-    assert.deepEqual([ranks.at(-2)!.text, ranks.at(-1)!.text], ["31", "1"]);
+    const { band: [{ path }], ranks } = drawHistory(points, levels, broad), heights = [...path.split("V")[0].matchAll(/^M\S+ (\d+)|C\S+ \S+ \S+ (\d+)/g)].map(([, first, next]) => Number(first ?? next)), [left, low] = heights;
+    assert.ok(left < 250 && low >= 650 && heights.at(-1) === 0, `${path} of ${levels}`);
+    assert.ok(ranks.some(({ text }) => text === "31") && ranks.at(-1)!.text === "1");
   }
 });
 

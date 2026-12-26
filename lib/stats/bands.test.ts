@@ -145,6 +145,18 @@ test("drawn calmly, today's ten are whole lanes and at most three bands come fro
   assert.equal(calm(year, 10, "n1").inks.has("n1"), false);
 });
 
+test("a band that another would hide on its way makes room for the next, and is said to have moved", () => {
+  const list = (...then: number[]): Placed[] => then.map((rank, i) => ({ id: `${i + 1}`, places: [rank, i + 1] }));
+  // 20 to 2 beside 8 to 1, which is followed; then 10 to 1 beside 9 to 2, and 2 to 9 beside 1 to 10, while those that cross stay
+  const beside = calm(list(8, 20, 2, 5, 4, 3, 1, 30, 6, 12), 10, "1");
+  assert.deepEqual([[...beside.inks.keys()], beside.hidden], [["1", "8", "7"], ["2"]]);
+  assert.equal(beside.at.get("2")![0], undefined);
+  const both = calm(list(10, 9, 3, 4, 5, 6, 7, 8, 2, 1), 10, "2");
+  assert.deepEqual([[...both.inks.keys()], both.hidden], [["2", "10"], ["1", "9"]]);
+  // One that goes the same way at a distance stays
+  assert.deepEqual(calm(list(5, 2, 3, 4, 1, 10, 7, 8, 9, 6), 10, "1").hidden, []);
+});
+
 test("a week changes little and is drawn whole; a shake-up is drawn calmly", () => {
   const list = (...then: (number | null)[]): Placed[] => then.map((rank, i) => ({ id: `${i}`, places: [rank, i + 1] }));
   assert.ok(restless(list(1, 3, 2, 4, 5, 6, 10, 7, 8, 9), 10, "6") <= RESTLESS);
