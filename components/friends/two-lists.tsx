@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Cover } from "@/components/bands/cover";
 import { MoreRows, RankRow } from "@/components/bands/rank-row";
 import { PageHeading } from "@/components/page-heading";
+import { EmptyBands } from "@/components/ui/empty-bands";
 import { isNow, when } from "@/lib/stats/facts";
 import type { Kind, SavedItem } from "@/lib/stats/friends";
 import "./friends.css";
@@ -19,13 +20,16 @@ export function FriendHead({ name, both, same, tabs }: { name: string; both: str
   );
 }
 
-/** Why there is no list to see, as a band of its own, and what can be done about it as the next. */
-export function Still({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  return <div className="friend-still"><p>{children}</p>{action && <div>{action}</div>}</div>;
+/** Nothing to see: what there is to say, large, the way on in the lane under it, and lanes to the foot of the screen. For a page in `friend-fill`. */
+export function Still({ children, note, action }: { children: ReactNode; note?: ReactNode; action: ReactNode }) {
+  return <><EmptyBands action={action}><span>{children}{note && <small className="friend-note">{note}</small>}</span></EmptyBands><Lanes /></>;
 }
 
+/** Whole lanes where the page leaves room for them, and nothing where it doesn't. */
+export const Lanes = () => <div className="friend-lanes" aria-hidden><i /></div>;
+
 /** Their list below the top ten, as your own list has it, with your place under the name when you have it too. */
-export function FurtherDown({ kind, name: owner, at, theirs, yours, other, hrefOf, proven }: { kind: Kind; name: string; at: string; theirs: SavedItem[]; yours: SavedItem[]; other: string | null; hrefOf: (id: string) => string; proven: string[] }) {
+export function FurtherDown({ kind, list, at, theirs, yours, other, hrefOf, proven }: { kind: Kind; list: string; at: string; theirs: SavedItem[]; yours: SavedItem[]; other: string | null; hrefOf: (id: string) => string; proven: string[] }) {
   const items = theirs.slice(DEPTH), mine = new Map(yours.map(({ id, rank }) => [id, rank]));
   const rows = (some: SavedItem[]) => (
     <ol className="rank-rows" start={some[0].rank}>
@@ -43,7 +47,7 @@ export function FurtherDown({ kind, name: owner, at, theirs, yours, other, hrefO
   if (!items.length) return null;
   return (
     <section className="page-part two-further" aria-labelledby="further">
-      <h2 id="further" className="friend-title">{items[0].rank}{items.length > 1 && ` to ${items.at(-1)!.rank}`}{isNow(at) ? " today" : `, ${when(at)}`}<span className="sr-only">, {owner}’s list</span></h2>
+      <h2 id="further" className="friend-title">{items[0].rank}{items.length > 1 && ` to ${items.at(-1)!.rank}`}{isNow(at) ? " today" : `, ${when(at)}`}<span className="sr-only">, {list}</span></h2>
       {rows(items.slice(0, 10))}
       {items.length > 10 && <MoreRows label={`Show 21 to ${items.at(-1)!.rank}`}>{rows(items.slice(10))}</MoreRows>}
     </section>
