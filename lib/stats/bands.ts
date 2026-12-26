@@ -194,7 +194,7 @@ export function shortName(name: string): string {
 export function headlineOf({ items, comparedWith }: Pick<ChangedList, "items" | "comparedWith">): { text: string; id?: string } {
   const first = items[0], top = items.filter((item) => item.rank <= 10);
   if (!comparedWith || !first) return { text: "" };
-  if (first.movement === "up") return { text: `${shortName(first.name)} is your new number\u00a01`, id: first.id };
+  if (first.movement === "up") return { text: `${shortName(first.name)} climbed to number\u00a01`, id: first.id };
   const arrival = top.find((item) => item.movement === "new" || item.movement === "back");
   if (arrival) return { text: `${shortName(arrival.name)} is ${arrival.movement} at number\u00a0${arrival.rank}`, id: arrival.id };
   const climbers = top.filter((item) => item.movement === "up").sort((a, b) => b.previousRank! - b.rank - (a.previousRank! - a.rank));

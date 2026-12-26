@@ -53,7 +53,7 @@
   font: 400 max(min(0.8125rem, 5.6vw), min(var(--most), max(calc(var(--room) / var(--len) / 0.43), min(var(--two), calc(var(--room) / var(--half) / 0.43)), min(var(--three), calc(var(--room) / var(--len) / 0.16)))))/1.16 var(--font-poster); margin-block: -0.06em; /* high enough for the tail of a y: in a padding the cut third line would show */
 }
 /* What a name is cut at stands clear of its first and last letter, whose tails may reach outside them */
-.lane-name[data-signs] { background: none; } /* its line is higher than the lane, and would paint over the gap above it */
+.lane-name:is([data-signs], :has(+ .lane-note)) { background: none; } /* its line, or the two of name and artist, are higher than the lane, and would paint over the gap above it */
 :is(.lane-name, .lane-by, .lane-broad .lane-name, .rank-row-name, .rank-row-by > span:last-child, .lead-name, .detail-rows bdi, .genre-by, .one-name, .user-button > span:first-child, .player-name, .player-by) { --clear: min(0.2em, var(--gutter) / 2); padding-inline: var(--clear); margin-inline: calc(-1 * var(--clear)); }
 /* Signs that reach far above and below their line get smaller letters in a line just as high */
 [data-signs] { zoom: 0.8; line-height: 1.45 !important; }

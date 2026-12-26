@@ -5,7 +5,7 @@ import { TabsRoom } from "@/components/lists/period-tabs";
 export function OverviewLoading() {
   return (
     <div role="status" aria-label="Loading" aria-busy="true" className="bleed">
-      <div className="invisible" aria-hidden><NewsHeading title={"Somebody is your new number\u00a01"} tabs={<><TabsRoom titles={["Artists", "Songs"]} /><TabsRoom /></>} /></div>
+      <div className="invisible" aria-hidden><NewsHeading title={"Somebody climbed to number\u00a01"} tabs={<><TabsRoom titles={["Artists", "Songs"]} /><TabsRoom /></>} /></div>
       <div className="loading-ten">{Array.from({ length: 10 }, (_, i) => <span key={i} />)}</div>
     </div>
   );

@@ -65,7 +65,7 @@ test("the example has the inks of the start page: Marta's first, then Ferro, Jun
 
 test("the headline says the most important change", () => {
   const say = (...items: ListItem[]) => headlineOf({ items, comparedWith: "2026-12-20" }).text.replaceAll("\u00a0", " ");
-  assert.equal(say(item(1, 3, "up"), item(2, 1, "down")), "N1 is your new number 1");
+  assert.equal(say(item(1, 3, "up"), item(2, 1, "down")), "N1 climbed to number 1");
   assert.equal(say(item(1, null, "new")), "N1 is new at number 1");
   assert.equal(say(item(1, 1, "same"), item(2, 3, "up"), item(3, 9, "up")), "N3 climbed 6");
   assert.equal(say(item(1, 1, "same"), item(2, null, "back")), "N2 is back at number 2");
