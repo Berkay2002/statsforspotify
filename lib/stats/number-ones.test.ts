@@ -117,7 +117,7 @@ test("the months under a piece, and the year only when it is needed", () => {
   assert.deepEqual([dayWithYear("2025-12-30T06:00:00Z", now), dayWithYear("2026-01-20T06:00:00Z", now)], ["30 December 2025", "20 January"]);
 });
 
-test("names on a phone never cover each other, and the one of today is always there", () => {
+test("names on a phone never cover each other", () => {
   const parts = stripOf(reignsOf(lists(...Array.from({ length: 12 }, (_, i): [string, string] => [`N${i}`, `2026-12-${String(i + 10)}`])), now), now), labels = labelsOf(parts, () => 30, 3);
   assert.ok(!labels.has(parts.at(-1)!)); // the margin would push it over the pieces before it
   for (const row of [true, false]) {

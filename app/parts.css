@@ -107,7 +107,7 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
 .band-button { justify-content: flex-start; min-height: 4rem; padding: 0 1.25rem; background: var(--accent); color: var(--accent-foreground); font-size: 1.625rem; }
 :is(.cut, .button, .band-button):not([aria-disabled="true"]):active { transform: scale(0.98); transform-origin: 0 50%; }
 :is(.cut, .button, .band-button):is(:disabled, [aria-disabled="true"]) { opacity: 0.5; cursor: default; }
-.bleed .band-button-start, .lost ~ .band-button-start { margin-left: var(--gutter); }
+.bleed .band-button-start { margin-left: var(--gutter); }
 @media (hover: hover) and (pointer: fine) {
   :is(.cut, .button):not(:disabled):hover::after { transform: scaleY(2); }
   .band-button:hover, .button:is(.button-main, .button-destructive):not(:disabled):hover { background-image: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)); }
@@ -168,12 +168,10 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
 .notice { padding-bottom: 1rem; }
 .notice > svg { display: block; width: 100%; height: 4.5rem; fill: var(--surface); }
 .notice-text { max-width: 38rem; padding: 1rem var(--gutter) 1.25rem; font-size: 1.125rem; line-height: 1.4; }
-.lost { display: grid; gap: 1.25rem; padding: 1.5rem 0 1.5rem; }
 /* An address that leads to nothing: what is said runs across the screen, and the way on stands under it */
 .nobody-band { margin: 1.5rem 0 1.25rem; background: var(--surface); }
 .nobody-band h1 { padding: 1.5rem var(--gutter); font: 400 min(4rem, 17vw)/1 var(--font-poster); text-wrap: balance; }
 .nobody-band + .band-button { margin-inline: var(--gutter); }
-.lost h1 { width: 58%; padding: 0.5rem var(--gutter); background: var(--surface); font: 400 7rem/1 var(--font-poster); }
 /* The lanes share what is left of the screen, so that a page with nothing on it isn't bare */
 .empty-bands { display: grid; gap: 0.25rem; min-height: calc(100svh - 17rem); }
 .empty-bands > * { display: flex; align-items: center; min-height: 4rem; background: var(--surface); }
@@ -213,7 +211,6 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
   .tabs { --gap: min(1.75rem, 4vw); }
   .tab { font-size: min(1.875rem, 6vw); }
   .notice > svg { height: 7rem; }
-  .lost h1 { font-size: 14rem; line-height: 0.9; }
   .empty-bands > p { font-size: 4rem; }
   .empty-bands .band-button { min-width: min(100%, 26rem); font-size: 2.25rem; }
 }
