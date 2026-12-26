@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicLayout } from "@/components/public-layout";
-import { PublicMessage } from "@/components/public-message";
 import { APP_NAME } from "@/lib/constants";
 
 export const metadata: Metadata = { title: `Not on any list, ${APP_NAME}` };
@@ -10,7 +9,8 @@ export const metadata: Metadata = { title: `Not on any list, ${APP_NAME}` };
 export default function NotFound() {
   return (
     <PublicLayout>
-      <PublicMessage title="This page is not on any list" action={<Link href="/" className="band-button">Back to {APP_NAME}</Link>}>It may have moved, or the address has a letter wrong.</PublicMessage>
+      <div className="nobody-band"><h1>This page is not on any list</h1></div>
+      <Link href="/" className="band-button band-button-start">Back to {APP_NAME}</Link>
     </PublicLayout>
   );
 }
