@@ -74,7 +74,8 @@
 .day-edge, .day-name, .day-grip { position: absolute; top: 0; bottom: 0; --at: calc(var(--grip) / 2 + var(--from) * (100% - var(--grip))); left: var(--at); pointer-events: none; }
 /* A month's name begins where the month does, and both are there when all the names fit, otherwise for every second, fourth or eighth (--every): --room is below zero where they don't. What the grip would cut is gone meanwhile: --far is how far its middle is away. */
 .day-edge, .day-name { --room: calc(var(--every) * (100% - var(--grip)) / var(--n) - 2.3em); font: 400 1.1875rem/1 var(--font-poster); }
-.day-edge { width: clamp(0px, 9999 * var(--room), 3px); background: var(--background); }
+/* No edge so near the grip that what is left of the month there would be a splinter without a name */
+.day-edge { --off: calc(var(--at) - var(--grip) / 2 - var(--x) * (100% - var(--grip))); --far: max(var(--off) - 0.8em, -1 * (var(--off)) - 2.25em); width: clamp(0px, min(9999 * var(--room), 9999 * (var(--far) - var(--grip) / 2)), 3px); background: var(--background); }
 .day-name {
   --start: calc(var(--at) + 3px + 0.3em); --middle: calc(var(--start) + 0.9em); --off: calc(var(--middle) - var(--grip) / 2 - var(--x) * (100% - var(--grip))); --far: max(var(--off), -1 * (var(--off)));
   left: var(--start); width: clamp(0px, min(9999 * var(--room), 9999 * (var(--far) - var(--grip) / 2 - 1em)), 2.6em); display: flex; align-items: center; overflow: hidden; white-space: nowrap;
@@ -185,7 +186,6 @@
 
 /* A page with little on it fills the screen, over the floating bar and to the foot of a computer's screen. What it has keeps its height, and lanes take the rest:
    whole ones, as many as there is room for. The lanes of EmptyBands itself are always three, too many for a low screen and too few for a high one. */
-.friend-fill { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar-height, var(--bar)) - 5.625rem - env(safe-area-inset-bottom, 0px)); margin-bottom: -0.875rem; }
 .friend-fill .empty-bands { min-height: 0; margin-bottom: 0.25rem; }
 .friend-fill .empty-bands > span { display: none; }
 .friend-fill .empty-bands > p { padding-block: 1rem; text-wrap: balance; }
@@ -214,7 +214,8 @@
 .friend-search:has([data-waiting]) input { opacity: 0.5; }
 .friend-opens { display: block; flex: 1 0 100%; margin: 0.25rem 0 0.75rem; font: 400 min(1.25rem, 5.4vw)/1.2 var(--font-poster); }
 .friend-sees { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; font: 400 1.5rem/1.2 var(--font-poster); }
-.friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; }
+.friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 1.25rem; }
+.friend-answer .friend-opens:first-child { margin-bottom: 0; font-size: min(1.625rem, 6.8vw); }
 :is(.friend-answer, .friend-asks) .button-main { min-width: min(8.5rem, 100%); font: 400 1.5rem/1 var(--font-poster); }
 .friend-end { display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 2.5rem var(--gutter) 0; }
 .friend-foot > .friend-end { padding: 0; }
@@ -337,7 +338,6 @@
   .all-waiting { padding-top: 14.7rem; }
   .all-waiting span { height: 6rem; }
 
-  .friend-fill { min-height: calc(100svh - var(--bar-height, var(--bar))); margin-bottom: calc(var(--foot-strip) - 4rem); } /* the page's own room below, but for what the player takes */
   .friend-fill > :is(.friend-foot, .friend-end) { padding-bottom: 2rem; }
   .friend-top ~ .empty-bands { margin-top: 2.5rem; }
   .friend-note { font-size: 1.75rem; }
@@ -355,6 +355,7 @@
   .friend-asks h2 { font-size: 2.75rem; }
   .friend-asks > p { grid-area: 1 / 2 / span 2; margin: 0; }
   .friend-opens { flex: none; margin: 0; font-size: 1.75rem; }
+  .friend-answer { gap: 0.25rem 2rem; padding-bottom: 2.25rem; & .friend-opens:first-child { font-size: 2.75rem; } }
   .friend-rows { margin-top: 4.5rem; }
   /* One friend or two fill the screen as well as many do. */
   .friend-rows { --side: min(11.25rem, 32vw); --name: 5.125rem; }

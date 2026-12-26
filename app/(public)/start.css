@@ -30,7 +30,7 @@
 .first-screen .lane-broad {
   --free: calc(var(--flat) - var(--before) - var(--figure)); --gap: 0.5rem; --beside-full: calc(var(--free) - var(--full) - var(--gap)); --beside-small: calc(var(--free) - var(--small) - var(--gap));
   --least: min(1.4375rem, calc(var(--one) * 0.58)); --good: var(--least); --most: var(--least); --two: calc(var(--lane) * 0.3); --three: 0rem;
-  --side: max(var(--small), min(var(--full), calc(var(--free) - var(--wide) - var(--gap))));
+  --side: max(var(--small), min(var(--full), calc(var(--spare) + 9999 * max(0px, var(--spare) - var(--full) + 0.25rem)))); /* as in bands.css, whose layouts for a phone say otherwise */
 }
 .first-screen .lane-broad.lane-tens { --figure: min(2.125rem, 10.5cqw); }
 .first-screen .lane-broad .lane-name { -webkit-line-clamp: 2; }

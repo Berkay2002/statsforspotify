@@ -144,7 +144,7 @@ export default async function FriendPage({ params, searchParams }: Props) {
   ]);
   return page((
     <>
-      {(relation === "none" || relation === "asks") && <div className="friend-answer">{opens}{answer("button button-main")}</div>}
+      {(relation === "none" || relation === "asks") && <div className="friend-answer">{relation === "asks" && <span className="friend-opens">Wants to be friends</span>}{opens}{answer("button button-main")}</div>}
       <AnyDay
         key={`${kind}${range}${rightId}`} data={days} kind={kind} range={range} name={name} list={list} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})} proven={proven}
         choice={open.length > 0 && [{ name: "You", href: url({ whose: null }), current: !beside }, ...open.map((one) => ({ name: one.display_name, href: url({ whose: one.user_id }), current: one.user_id === beside?.user_id }))]}

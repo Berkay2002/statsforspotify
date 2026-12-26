@@ -68,7 +68,7 @@
   --size: max(min(0.8125rem, 5.6vw), var(--least), min(var(--most), max(var(--fit-full), min(var(--good), var(--fit-small)))));
   /* It stands on one line when the cover then keeps most of its size, and otherwise takes the width of its longer half */
   --long: calc(var(--len) * 0.43 * var(--size)); --wide: max(calc(var(--half) * 0.43 * var(--size)), calc(var(--long) - 999 * max(0px, var(--long) - (var(--free) - max(var(--small), 0.85 * var(--full)) - var(--gap)))));
-  --side: max(var(--small), min(var(--full), calc(var(--free) - var(--wide) - var(--gap))));
+  --spare: calc(var(--free) - var(--wide) - var(--gap)); --side: max(var(--small), min(var(--full), calc(var(--spare) + 9999 * max(0px, var(--spare) - var(--full) + 0.25rem)))); /* less than 4 px too little is no reason for a line of ink above the cover */
 }
 .lane-broad .lane-name { font-size: var(--size); }
 .lane-note { display: flex; align-items: baseline; gap: 0.4em; min-width: 0; font: 400 min(1rem, 4.6cqw)/1.15 var(--font-poster); }
