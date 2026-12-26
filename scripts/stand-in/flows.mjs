@@ -742,6 +742,17 @@ const flows = {
     await expect(page.getByRole("heading", { name: "Spotify is not connected" })).toBeFocused();
     await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(0); // there is no key left to promise anything about
   },
+  async "a wrong address"() {
+    const page = await visitor(), wrong = ["/dashboard/nope", "/dashboard/artists/a/b"];
+    for (const path of wrong) { await page.goto(base + path); assert.equal(new URL(page.url()).pathname, "/", `${path} while signed out`); }
+    for (const [who, path, frame] of [[page, "/nope", 0], ...wrong.map((path) => [null, path, 1])]) {
+      const at = who ?? await signIn("maja"), answer = await at.goto(base + path);
+      assert.equal(answer.status(), 404, path);
+      await expect(at.getByRole("heading", { level: 1 })).toHaveText("This page is not on any list");
+      await expect(at.locator(".frame")).toHaveCount(frame); // the app's own bars, or the public one
+      await expect(at.getByRole("link", { name: "Your artists" })).toHaveCount(0); // a part of the start page, where it would not lead
+    }
+  },
   async "measuring visits"() {
     const page = await visitor(), vercel = [], measured = () => page.locator("script[src*='_vercel'], script[src*='vercel-scripts']").count();
     page.on("request", (request) => { if (/_vercel|vercel-(scripts|insights)/.test(request.url())) vercel.push(request.url()); });

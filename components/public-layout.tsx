@@ -8,26 +8,22 @@ import { APP_NAME } from "@/lib/constants";
 
 interface PublicLayoutProps {
   children: React.ReactNode;
-  showBackButton?: boolean;
+  /** The start page, where the bar leads to its parts. Every other page has the way home there. */
+  start?: boolean;
 }
 
 export const CONNECT = "/auth/callback?action=login";
 
-export function PublicLayout({ children, showBackButton = false }: PublicLayoutProps) {
+export function PublicLayout({ children, start = false }: PublicLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="cut skip">Skip to the content</a>
       <header className="top-bar sticky top-0 z-40">
         <Link href="/" className="brand"><Mark /><span>{APP_NAME}</span></Link>
         <div className="flex items-stretch">
-          {showBackButton && (
-            <Link href="/" className="nav-link gap-2">
-              <ArrowLeft className="size-5" aria-hidden /> Home
-            </Link>
-          )}
-          <PublicLinks />
+          {start ? <PublicLinks /> : <Link href="/" className="nav-link gap-2"><ArrowLeft className="size-5" aria-hidden /> Home</Link>}
           <ThemeSwitch />
-          <PublicMenu />
+          {start && <PublicMenu />}
         </div>
       </header>
       <main id="main" className="flex-1">{children}</main>

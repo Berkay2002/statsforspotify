@@ -52,6 +52,7 @@
   .one { --left: 0rem; --right: 0rem; container-type: inline-size; }
   .one:first-child { --left: var(--gutter); } /* the ink goes on to the edge of the screen, the words keep to the margin */
   .one:last-child { --right: var(--gutter); }
+  .one:last-child:not(:first-child) { --left: 0.5rem; }
   .one-label { display: contents; }
   .one-label > * { --shown: max(0px, calc((100cqi - var(--left) - var(--right) - var(--need) * 1rem) * 9999)); position: absolute; left: var(--left); right: var(--right); max-width: none; text-align: center; white-space: nowrap; }
   .one-name { inset-block: 0; font-size: min(1.375rem, var(--shown)); line-height: 2.875rem; color: var(--on-ink); }
@@ -75,6 +76,13 @@
 .lead-by { display: flex; align-items: baseline; gap: 0.35em; line-height: 1.25; }
 .lead-move { font: 400 1.75rem/1.2 var(--font-poster); }
 .lead-picture { position: relative; grid-area: 1 / 2 / 3 / 3; }
+/* On a phone the words fit beside the picture, so that the list stands still when it arrives: the move beside the figure, and two lines of the name */
+@container lead (17rem < width < 37rem) {
+  .lead { --most: min(3.25rem, 13cqw); --two: min(1.9rem, 7.6cqw); position: relative; }
+  .lead-text { padding-bottom: 0.25rem; }
+  .lead-rank { padding-top: 0.25rem; font-size: min(4.75rem, 19.5cqw); }
+  .lead-move { position: absolute; top: 0.25rem; left: calc(var(--gutter) + min(2.75rem, 11cqw)); font-size: min(1.75rem, 7.2cqw); }
+}
 @container lead (min-width: 37rem) {
   .lead-name { --room: calc(100cqw - var(--gutter) - var(--side) - 0.625rem); }
   .lead { --side: min(68cqw, 70dvh, 40rem); --most: 5rem; --two: 2.25rem; --least: 2rem; }

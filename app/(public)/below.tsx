@@ -21,7 +21,7 @@ function YourArtists() {
         <Cover src={first.imageUrl} sizes="50vw" />
         <h2 id="yours-title" className="below-title">Your artists</h2>
         <ol role="list">
-          <li className="yours-first"><span className="yours-rank">1</span><span dir="auto" translate="no">{first.name}</span></li>
+          <li className={`yours-first ${ink(first.id)}`}><span className="yours-rank">1</span><span dir="auto" translate="no">{first.name}</span></li>
           {rest.map(({ id, name, imageUrl, rank }) => (
             <li key={id} className={`yours-row ${ink(id)}`}><Cover src={imageUrl} sizes="100px" /><span className="yours-rank">{rank}</span><span dir="auto" translate="no">{name}</span></li>
           ))}

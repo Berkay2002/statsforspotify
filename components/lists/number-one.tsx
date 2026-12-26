@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { Explicit } from "@/components/bands/band-picture";
 import { Cover } from "@/components/bands/cover";
 import { LinkPending } from "@/components/link-pending";
-import { halfOf, widthOf } from "@/lib/stats/bands";
+import { halfOf, signsOf, widthOf } from "@/lib/stats/bands";
 import { moveWord } from "@/lib/stats/changes";
 import type { ListItem } from "@/lib/stats/lists";
 
@@ -16,7 +16,7 @@ export function NumberOne({ item, href, since, alone, imageUrl }: { item: ListIt
       <li className="lead unprinted" style={{ "--len": widthOf(name), "--half": halfOf(name) } as CSSProperties}>
         <span className="lead-rank" aria-hidden>1</span>
         <Link href={href} className="lead-text">
-          <span className="lead-name" dir="auto" translate="no">{name.replace(/\/(?=\S)/g, "/\u200b")}</span>
+          <span className="lead-name" dir="auto" translate="no" data-signs={signsOf(name)}>{name.replace(/\/(?=\S)/g, "/\u200b")}</span>
           {by && <span className="lead-by">{item.explicit && <Explicit />}<span><bdi>{by}</bdi></span></span>}
           {move && <span className="lead-move" aria-hidden>{move}</span>}
           {move && <span className="sr-only">{since ? `${move} since ${since}` : move}</span>}

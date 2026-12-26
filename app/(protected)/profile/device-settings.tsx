@@ -22,7 +22,7 @@ export function DeviceSettings() {
     <>
       <Setting id="playing" title="Show what’s playing">
         <Words
-          labelledBy="playing" value={playing} answers={[["show", "Yes"], ["hide", "No"]]}
+          labelledBy="playing" value={playing} answers={[["show", "On"], ["hide", "Off"]]}
           onChange={(value) => {
             remember(KEY, String(value === "show"));
             window.dispatchEvent(new CustomEvent(CHANGED, { detail: { visible: value === "show" } }));

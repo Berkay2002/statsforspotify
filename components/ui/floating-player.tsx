@@ -87,6 +87,7 @@ export function FloatingPlayer() {
     control("volume", { volume: percent }, { percent }, wait);
   };
   const Glyph = isPlaying ? Pause : Play;
+  const whyNotNext = why || (!allowed.next && "Spotify does not allow skipping this song");
   const whyNotToggle = why || (!(isPlaying ? allowed.pause : allowed.play) && "Spotify does not allow this right now");
 
   // Drawn twice: on the bare band, and on top of that on the ink, which is cut off at the time played. So every letter keeps its contrast.
@@ -119,6 +120,7 @@ export function FloatingPlayer() {
             {names}
             <div className="player-ink" aria-hidden>
               <span className="player-key player-play" aria-disabled={!!whyNotToggle || undefined}><Glyph fill="currentColor" /></span>
+              {!open && <><span className="player-key player-next" aria-disabled={!!whyNotNext || undefined}><SkipForward fill="currentColor" /></span><SpotifyIcon /></>}
               {names}
             </div>
             {!open && <>
@@ -128,7 +130,7 @@ export function FloatingPlayer() {
           </div>
           <div ref={keepKeyboard} className="player-keys">
             {open && <Key label="Previous" why={why || (!allowed.previous && "Spotify does not allow going back from this song")} onPress={press("previous", { position: 0 })}><SkipBack fill="currentColor" aria-hidden /></Key>}
-            <Key label="Next" why={why || (!allowed.next && "Spotify does not allow skipping this song")} onPress={press("next", { position: 0 })}><SkipForward fill="currentColor" aria-hidden /></Key>
+            <Key label="Next" why={whyNotNext} onPress={press("next", { position: 0 })}><SkipForward fill="currentColor" aria-hidden /></Key>
             {open && <>
               {allowed.volume && !why && (
                 <div ref={keepKeyboard} className="player-volume">

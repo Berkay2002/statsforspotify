@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exampleTimeline } from "@/lib/example";
-import { bandPath, bendOf, calm, chooseInks, CROSSING, halfOf, headlineOf, lanes, lifeOf, LOWER, RESTLESS, restless, rowsOf, shortName, widthOf, wordOf, type Place, type Placed } from "./bands";
+import { bandPath, bendOf, calm, chooseInks, CROSSING, halfOf, headlineOf, lanes, lifeOf, LOWER, RESTLESS, restless, rowsOf, shortName, signsOf, widthOf, wordOf, type Place, type Placed } from "./bands";
 import type { ListItem } from "./lists";
 
 const item = (rank: number, previousRank: number | null, movement: ListItem["movement"], name = `N${rank}`): ListItem =>
@@ -46,6 +46,7 @@ test("a name is split where its two lines are most alike", () => {
   assert.equal(halfOf("DJ Amber Alley"), widthOf("DJ Amber"));
   assert.equal(halfOf("Sixfold"), widthOf("Sixfold"));
   assert.equal(wordOf("The Understudies"), widthOf("Understudies"));
+  assert.deepEqual(["ليلة طويلة", "ที่รัก", "कृष्णा", "Ångström", "夜の自動販売機"].map(signsOf), [true, true, true, undefined, undefined]); // whose signs reach far above and below their line
 });
 
 test("ink is for the largest moves, four at the most, and the followed band has the first", () => {

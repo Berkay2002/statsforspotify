@@ -23,5 +23,5 @@ function answer(value: "accepted" | "declined") {
 }
 
 export function StatisticsChoice({ labelledBy }: { labelledBy: string }) {
-  return <Words labelledBy={labelledBy} value={useConsent()} onChange={answer} answers={[["declined", "Off"], ["accepted", "On"]]} />;
+  return <Words labelledBy={labelledBy} value={useConsent()} onChange={answer} answers={[["accepted", "On"], ["declined", "Off"]]} />;
 }

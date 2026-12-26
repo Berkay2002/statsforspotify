@@ -13,7 +13,7 @@ export const LegalPart = ({ children }: Part) => children;
 export function LegalPage({ title, updated, short, numbered, children }: { title: string; updated: string; short: string[]; numbered?: boolean; children: ReactElement<Part>[] }) {
   const parts = Children.map(children, ({ props }) => props);
   return (
-    <PublicLayout showBackButton>
+    <PublicLayout>
       <article className="legal">
         <PageHeading title={title} />
         <div className="legal-top">
