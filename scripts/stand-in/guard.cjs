@@ -12,7 +12,7 @@ globalThis.fetch = function (input, init) {
 };
 
 // Next.js asks for pictures with node:https and looks their host up itself.
-const http = require("node:http"), https = require("node:https"), dns = require("node:dns/promises"), realHttps = https.request, realLookup = dns.lookup;
+const [http, https, dns] = ["http", "https", "dns/promises"].map((name) => process.getBuiltinModule(`node:${name}`)), realHttps = https.request, realLookup = dns.lookup;
 dns.lookup = (host, ...rest) => (host === "i.scdn.co" ? Promise.resolve([{ address: "1.1.1.1", family: 4 }]) : realLookup(host, ...rest)); // any public address: nothing goes there
 https.request = function (input, options, done) {
   const { hostname, pathname } = typeof input === "string" || input instanceof URL ? new URL(input) : { hostname: input.hostname ?? input.host };
