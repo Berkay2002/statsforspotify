@@ -60,6 +60,7 @@ const DAY = 86_400_000;
 /** What one more level must save: so much nearer its dates, for as long as a level. */
 const WORTH = 60;
 /** How far a date may be from its level and still be near it. A level should have three quarters of its dates near: each one that is missing costs so much more. */
+const AGAINST = 180; // so much of the height, of 1000, one way in the lists and the other in the band
 const NEAR = 100, BAD = 1000;
 /** Ranks that are clearly better or worse than a level: more than a quarter of the band's breadth from it, and not `close`. With half a breadth 12 and 25 both hid in a flat 20. */
 const FAR = THICK / 4;
@@ -396,6 +397,20 @@ export function drawHistory(points: Point[], levels: number, broad: number, tigh
     const passes = bends.some((bend, n) => starts[n] < x && x < stops[n] && y >= Math.min(bend.from, bend.to) - NEAR && y <= Math.max(bend.from, bend.to) + NEAR);
     sum = sum < 0 ? 0 : sum + ((time[i] - time[of[n - 1]]) / DAY) * (passes ? (stands.at(-1)!.landing && x > starts.at(-1)! ? 0.25 : 0.5) : 1);
     picture.lies = Math.max(picture.lies, sum);
+  }
+  // Nor may it clearly climb where the lists of these four weeks fell, or fall where they climbed: the usual rank of a fortnight against the band
+  const month = 28 * DAY;
+  let left = 0, right = 0;
+  const usual = of.map((i) => {
+    while (time[i] - time[of[left]] > 7 * DAY) left++;
+    while (right < of.length && time[of[right]] - time[i] <= 7 * DAY) right++;
+    return right - left < 5 ? NaN : of.slice(left, right).map((k) => level[k]).sort((a, b) => a - b)[(right - left) >> 1];
+  });
+  const drawnAt = of.map((i) => (heightAt(above, at[i], stands[0].y) + heightAt(below, at[i], stands[0].y + THICK) - THICK) / 2);
+  for (let n = 0, m = 0; m < of.length; n++) {
+    while (m < of.length && time[of[m]] - time[of[n]] < month) m++;
+    const listed = usual[m] - usual[n], went = drawnAt[m] - drawnAt[n];
+    if (m < of.length && time[of[m]] - time[of[n]] < 1.25 * month && listed * went < 0 && Math.min(Math.abs(listed), Math.abs(went)) > AGAINST) picture.lies = Math.max(picture.lies, 14);
   }
   // Too long from its lists: as tight as it may bend it may be nearer
   if (picture.lies >= 14 && !tight) { const other = drawHistory(points, levels, broad, true); if (other.lies < 14) return other; }

@@ -193,6 +193,15 @@ test("where a whole year has no room for a fall that just ended, the picture cov
   assert.equal(historyOf(calm, SCREENS[0]).points.length, calm.length);
 });
 
+test("the band never falls where the lists climbed: a phone rather shows the last months only", () => {
+  const { points, pictures } = historyOf(stays([70, 23], [45, 13], [38, 7], [1, 13]), SCREENS[0]);
+  for (const { ranks, band } of pictures) {
+    assert.deepEqual(ranks.map(({ text }) => text), ["13", "7", "13"]);
+    // The seven stands where it was number seven
+    assert.equal(points[Math.round((ranks[1].x / 1000) * (points.length - 1))].rank, 7, JSON.stringify(band));
+  }
+});
+
 test("what left the lists keeps the time it was there, also when a phone has no room for the months since", () => {
   const points = daily([...Array(20).fill(45), ...Array(20).fill(31), ...Array(14).fill(46), ...Array(245).fill(null)]), ranked = (all: Point[]) => all.filter(({ rank }) => rank !== null).length;
   assert.ok(ranked(historyOf(points, SCREENS[0]).points) >= 0.75 * ranked(points));

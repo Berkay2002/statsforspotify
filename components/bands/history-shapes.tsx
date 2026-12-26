@@ -3,7 +3,7 @@ import { drawHistory, monthsOf, recent, type Point } from "@/lib/stats/history";
 
 /** A phone has room for a year and about seven figures, a computer for two years and twice as many, and for `fewer` months when so many can't be drawn as they were. bands.css chooses between them, and between the shapes of each. */
 export const SCREENS = [
-  { months: 12, fewer: [9, 6, 4], shapes: [{ levels: 7, broad: 200, gap: 160 }, { levels: 8, broad: 150, gap: 130 }] },
+  { months: 12, fewer: [9, 6, 4, 3], shapes: [{ levels: 7, broad: 200, gap: 160 }, { levels: 8, broad: 150, gap: 130 }] },
   { months: 24, fewer: [18, 12, 9], shapes: [{ levels: 14, broad: 110, gap: 80 }, { levels: 14, broad: 82, gap: 80 }] },
 ];
 

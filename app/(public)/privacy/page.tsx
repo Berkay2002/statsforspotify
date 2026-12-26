@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         <p>While the app is open, we ask Spotify what you are playing and on which device, and show it here. Play, pause, next and the other buttons are sent to your Spotify only when you press them. We save none of this.</p>
       </LegalPart>
       <LegalPart id="use" title="What we use it for">
-        <p>To show you your lists and how they have moved. To show them to the people you choose. To show what your Spotify plays, and steer it when you press. Nothing else. Our collection and use of your data follows this policy.</p>
+        <p>To show you your lists and how they have moved. To show them to the people you choose. To show what your Spotify plays, and steer it when you press. Nothing else. Our collection and use of your data follow this policy.</p>
       </LegalPart>
       <LegalPart id="permissions" title="What we ask Spotify for">
         <dl>{permissions.map(({ why, names }) => <div key={names}><dt>{why}</dt><dd translate="no">{names}</dd></div>)}</dl>
