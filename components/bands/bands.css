@@ -52,6 +52,9 @@
   /* One line when that is large enough, otherwise two */
   font: 400 max(min(0.8125rem, 5.6vw), min(var(--most), max(calc(var(--room) / var(--len) / 0.43), min(var(--two), calc(var(--room) / var(--half) / 0.43)), min(var(--three), calc(var(--room) / var(--len) / 0.16)))))/1.16 var(--font-poster); margin-block: -0.06em; /* high enough for the tail of a y: in a padding the cut third line would show */
 }
+/* What a name is cut at stands clear of its first and last letter, whose tails may reach outside them */
+.lane-name[data-signs] { background: none; } /* its line is higher than the lane, and would paint over the gap above it */
+:is(.lane-name, .lane-by, .lane-broad .lane-name, .rank-row-name, .rank-row-by > span:last-child, .lead-name, .detail-rows bdi, .genre-by, .one-name, .user-button > span:first-child, .player-name, .player-by) { --clear: min(0.2em, var(--gutter) / 2); padding-inline: var(--clear); margin-inline: calc(-1 * var(--clear)); }
 /* Signs that reach far above and below their line get smaller letters in a line just as high */
 [data-signs] { zoom: 0.8; line-height: 1.45 !important; }
 /* The name of the one that is followed, in every picture. It is never smaller than the other names (--least), never breaks a word, and gets its room before the cover:
@@ -68,7 +71,7 @@
   --side: max(var(--small), min(var(--full), calc(var(--free) - var(--wide) - var(--gap))));
 }
 .lane-broad .lane-name { font-size: var(--size); }
-.lane-note { display: flex; align-items: baseline; gap: 0.6em; min-width: 0; font: 400 min(1rem, 4.6cqw)/1.15 var(--font-poster); }
+.lane-note { display: flex; align-items: baseline; gap: 0.4em; min-width: 0; font: 400 min(1rem, 4.6cqw)/1.15 var(--font-poster); }
 /* Below the ten: only the figure, or that it is out, and the name */
 .lane-lower:not(.lane-broad) .lane-name { --most: 1.25rem; -webkit-line-clamp: 1; }
 .lane-lower:not(.lane-broad) .lane-rank { font-size: min(calc(var(--lane) * 0.5), 1.625rem); }
@@ -176,7 +179,6 @@
 .bands-calm .lane:not(.lane-broad) .lane-name { font-size: var(--same); line-height: 1.1; }
 .bands-calm .lane.lane-broad { --least: var(--same); }
 @container (37.5rem <= width < 62.5rem) { .bands-calm .lane { --same: min(1.75rem, 3.6cqw); } }
-@container (width < 62.5rem) { .bands-calm .lane:not(.lane-broad) .lane-note:has(.lane-by) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
 @container (width >= 62.5rem) {
   .bands-calm .pan { --pitch: 88cqw; }
   .bands-calm .lane { --same: min(2.3125rem, 2.8cqw); } /* three lines of it fill the followed lane */
@@ -215,9 +217,9 @@
 /* Picture, figure, name and what moved, from the edge of the screen. Two columns as soon as both are wide enough, read downwards */
 .rank-rows { container: rows / inline-size; columns: 2 28rem; column-gap: 3rem; padding-top: 0.75rem; }
 .rank-row {
-  --side: 3.875rem; --figure: 2.75rem; --most: max(1.25rem, min(1.5rem, 6.2cqi)); --least: 1.25rem; --gap: 0.625rem; --fit: var(--half);
-  /* All names in one size on a phone, long ones on two lines, and smaller only where that would take three. On a computer a little smaller when that keeps the name on one line beside its move (--fit) */
-  --size: max(var(--least), min(var(--most), calc((var(--column, 100cqi) - var(--side) - var(--figure) - 2 * var(--gap) - var(--gutter) - 0.25rem) / (var(--fit) + var(--move)) / 0.465)));
+  --side: 3.875rem; --figure: 2.75rem; --most: max(1.25rem, min(1.5rem, 6.2cqi)); --least: 1.25rem; --gap: 0.625rem;
+  /* All names in one size, long ones on two lines, and smaller only where that would take three */
+  --size: max(var(--least), min(var(--most), calc((var(--column, 100cqi) - var(--side) - var(--figure) - 2 * var(--gap) - var(--gutter) - 0.25rem) / (var(--half) + var(--move)) / 0.465)));
   display: grid; grid-template-columns: var(--side) minmax(0, 1fr); margin-bottom: 0.3125rem; background: var(--ink, transparent); break-inside: avoid;
 }
 .rank-row[class*="ink-"] { color: var(--on-ink); }
@@ -267,7 +269,7 @@
   .bands { --h: 46rem; }
   .loading-ten { height: 46rem; }
   .history { --tall: 24rem; --months: 3rem; }
-  .rank-row { --side: 4.125rem; --figure: 3.75rem; --most: 2.5rem; --least: 1.75rem; --gap: 1rem; --fit: var(--len); }
+  .rank-row { --side: 4.125rem; --figure: 3.75rem; --most: 2.5rem; --least: 1.75rem; --gap: 1rem; }
   .rank-row-rank { font-size: 3rem; }
   .rank-row:has(.rank-row-by) { --most: 2rem; }
   .rank-row-by { font-size: 1.0625rem; }

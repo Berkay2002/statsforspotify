@@ -9,10 +9,10 @@ const draw = (points: Point[]) => drawHistory(points, 7, 200);
 const figures = (points: Point[]) => draw(points).ranks.map(({ text }) => text);
 
 test("an absence is the same band, unprinted and at the height where it left, and one of a few weeks is no break", () => {
-  const { band, off, offAt } = draw(daily([...Array(90).fill(3), ...Array(300).fill(null), ...Array(90).fill(1)]));
+  const { band, off, words } = draw(daily([...Array(90).fill(3), ...Array(300).fill(null), ...Array(90).fill(1)]));
   assert.equal(band.length, 2);
   assert.deepEqual(off.map(({ from, to }) => [from, to]), [[band[0].to, band[1].from]]);
-  assert.ok(off[0].path.includes("C") && offAt!.x > off[0].from && offAt!.x < off[0].to && offAt!.y === Number(band[0].path.match(/^M\S+ (\d+)/)![1]) + THICK / 2);
+  assert.ok(off[0].path.includes("C") && words.length === 1 && words[0].x > off[0].from && words[0].x < off[0].to && words[0].y === Number(band[0].path.match(/^M\S+ (\d+)/)![1]) + THICK / 2);
   assert.equal(draw(daily([...Array(150).fill(3), ...Array(20).fill(null), ...Array(190).fill(3)])).band.length, 1);
   assert.equal(draw(daily(Array(90).fill(4))).band.length, 1);
   assert.deepEqual(draw(daily([null, null])).band, []);
@@ -56,11 +56,11 @@ test("the history ends with the list on the page, also while today's is being sa
 });
 
 test("after somebody's last list nobody knows, and the drawing does not say that it was off", () => {
-  assert.ok(draw(stays([100, 3], [250, null])).offAt);
-  const last = (more: object) => draw([...stays([100, 3]), { at: "2026-12-25T00:00:00.000Z", rank: null, ...more }]), { off, offAt, guessed } = last({ unknown: true });
-  assert.deepEqual([off.length, offAt, guessed.length], [0, undefined, 1]);
+  assert.equal(draw(stays([100, 3], [250, null])).words.length, 1);
+  const last = (more: object) => draw([...stays([100, 3]), { at: "2026-12-25T00:00:00.000Z", rank: null, ...more }]), { off, words, guessed } = last({ unknown: true });
+  assert.deepEqual([off.length, words, guessed.length], [0, [], 1]);
   // One list after eight months without any does not say it about those months
-  assert.equal(last({}).offAt, undefined);
+  assert.deepEqual(last({}).words, []);
 });
 
 test("a band that comes and goes for a few days at a time is one band, and every figure is a rank it really had", () => {
@@ -76,6 +76,7 @@ test("the months are evenly spaced with every January as its year, and a few day
     if (days >= 700) assert.ok(names.some(({ text }) => /^20\d\d$/.test(text)));
   }
   assert.deepEqual(monthsOf(daily([1, 1, 2]), 135).map(({ text }) => text), ["10 Jan", "12 Jan"]);
+  assert.deepEqual(monthsOf(daily([1]), 135), [{ x: 1000, text: "10 Jan" }]); // under its rank, at the end
   // One month alone says too little
   for (const gap of [80, 130, 160, 260]) for (let days = 1; days < 800; days++) assert.ok(monthsOf(daily([1], "2024-10-24").concat(daily([1], new Date(Date.UTC(2024, 9, 23 + days)).toISOString()).slice(days > 1 ? 0 : 1)), gap).length > (days > 1 ? 1 : 0), `${days} ${gap}`);
 });
@@ -114,16 +115,19 @@ test("a stay too short to be seen is only in the list for screen readers, but fo
   assert.equal(kept.filter(({ rank }) => rank === null).length, 5); // each time it left, and today
 });
 
-test("a stay that is broad enough to be seen is printed at its own dates, also without room for its figure, and the words never stand over a shorter stay", () => {
+test("a stay that is broad enough to be seen is printed at its own dates, also without room for its figure, and the words stand in the middle of the longest absences", () => {
   for (const [levels, broad] of [[7, 200], [8, 150], [14, 110], [14, 82]]) {
     const short = drawHistory(stays([60, 9], [130, null], [24, 50], [90, null], [50, 12]), levels, broad), [, piece] = short.band;
     assert.equal(short.band.length, 3);
     assert.ok(Math.abs(piece.from - (1000 * 190) / 353) < 1 && Math.abs(piece.to - (1000 * 213) / 353) < 1, `${piece.from} to ${piece.to} of ${levels}`);
     assert.ok(short.ranks.every(({ x }) => x < piece.from || x > piece.to));
-    // Eight days in the middle of the absence are left out: the words stand in the longer part of it
-    const { band, offAt } = drawHistory(stays([60, 9], [60, null], [8, 50], [230, null], [40, 12]), levels, broad);
+    // Eight days in the middle of the absence are left out, and do not move the words
+    const { band, off, words } = drawHistory(stays([60, 9], [60, null], [8, 50], [230, null], [40, 12]), levels, broad);
     assert.equal(band.length, 2);
-    assert.ok(offAt && offAt.x - 1000 / levels > (1000 * 127) / 397 && offAt.x + 1000 / levels < (1000 * 358) / 397, `${offAt?.x} of ${levels}`);
+    assert.deepEqual(words.map(({ x }) => Math.abs(x - (off[0].from + off[0].to) / 2) < 1000 / levels / 2), [true], `${JSON.stringify(words)} of ${levels}`);
+    // Two absences with room each say it
+    const both = drawHistory(stays([60, 5], [300, null], [90, 5], [300, null], [60, 5]), levels, broad);
+    assert.deepEqual(both.words.map(({ x }, n) => Math.round(x - (both.off[n].from + both.off[n].to) / 2)), [0, 0]);
   }
 });
 

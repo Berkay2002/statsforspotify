@@ -22,7 +22,8 @@
 .first-screen .col[data-first] .lane { padding-left: 0; }
 .first-screen .lane-text { justify-content: center; padding-right: 0; }
 .first-screen .lane-rank { font-size: min(1.625rem, calc(var(--lane) * 0.62), calc((var(--figure) - 8px) / 0.75)); line-height: 1; } /* two figures are 0.71 of their height wide, one 0.45 */
-.first-screen .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.75rem, 8.8cqw)); --most: min(1.4375rem, calc(var(--lane) * 0.58)); --two: 0rem; --three: 0rem; }
+.first-screen .lane-name { --room: calc(var(--flat) - var(--figure) - var(--side) - min(1.75rem, 8.8cqw)); --most: min(1.4375rem, calc(var(--lane) * 0.58)); --two: min(1.0625rem, calc(var(--lane) * 0.4)); --three: 0rem; }
+.first-screen .lane:not(.lane-broad) .lane-name { --len: var(--longest); --half: var(--longest-half); line-height: 1.12; } /* one size for all of them */
 .first-screen .lane-broad .lane-rank { font-size: min(2.25rem, calc(var(--lane) * 0.62), calc((var(--figure) - 8px) / 0.46)); }
 .first-screen .lane-broad.lane-tens .lane-rank { font-size: min(2.25rem, calc(var(--lane) * 0.62), calc((var(--figure) - 8px) / 0.75)); }
 /* On a phone the followed name is as large as the others and its cover fills the band, as in the picture the owner chose; with more room it grows */

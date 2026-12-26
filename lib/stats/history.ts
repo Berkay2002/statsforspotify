@@ -36,9 +36,9 @@ export interface Piece { from: number; to: number; path: string }
 export interface HistoryPicture {
   /** The stays broad enough to be seen, and always the last one and the best. A short absence is no break. */
   band: Piece[];
-  /** Between the pieces, and where there is room for words over lists that it really was off. */
+  /** Between the pieces, and where in them there is room to say that it was off the list. */
   off: Piece[];
-  offAt?: { x: number; y: number };
+  words: { x: number; y: number }[];
   /** Where no list was saved for a long time: the band is only guessed. */
   guessed: Piece[];
   /** The figures in the band: every piece with room for one has one. */
@@ -84,7 +84,7 @@ export function monthsOf(points: Point[], gap: number): { x: number; text: strin
     if (x > gap * (names.length || !(month % 12) ? 0.55 : 0.75)) names.push({ x, text: !(month % 12) ? String(year) : names.length ? name : `${name} ${year}` });
   }
   if (names.length > 1) return names;
-  return points.length < 2 ? [{ x: 500, text: day(points[0].at, "short") }] : [{ x: 0, text: day(points[0].at, "short") }, { x: 1000, text: day(points.at(-1)!.at, "short") }];
+  return points.length < 2 ? [{ x: 1000, text: day(points[0].at, "short") }] : [{ x: 0, text: day(points[0].at, "short") }, { x: 1000, text: day(points.at(-1)!.at, "short") }];
 }
 
 /** Ranks that say about the same: two apart, in the top ten one. */
@@ -161,7 +161,7 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
     run.to = Math.max(run.to, run.from + run.least);
   });
 
-  const picture: HistoryPicture = { band: [], off: [], guessed: [], ranks: [], top: 0, high: 1000, at, kept: [], lies: 0 };
+  const picture: HistoryPicture = { band: [], off: [], guessed: [], words: [], ranks: [], top: 0, high: 1000, at, kept: [], lies: 0 };
   if (!runs.length) return picture;
   const fine = (x: number) => round(x * 10) / 10;
   // A bend of `half` to both sides. Its two edges are the same curve, the steeper the further apart along the picture, so that at right angles the band never has less than 0.8 of its breadth
@@ -382,17 +382,15 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
   };
   runs.forEach((run, n) => { part(run.guessed ? picture.guessed : picture.off, runs[n - 1]?.to ?? 0, run.from); part(picture.band, run.from, run.to); });
   part(points[last].unknown ? picture.guessed : picture.off, newest.to, 1000);
-  // The words stand where it is level, in the longest time that it was off every list, also those of a stay too short to be drawn
-  let widest = wide * 2.3;
-  for (const piece of picture.off) stands.forEach(({ y }, n) => {
-    const from = Math.max(piece.from, stops[n - 1] ?? 0), to = Math.min(piece.to, starts[n] ?? 1000);
-    for (let i = 0, since = -1; i <= last; i++) {
-      if (points[i].rank !== null || points[i].unknown) { since = -1; continue; }
-      if (since < 0 || time[i] - time[i - 1] > long) since = i;
-      const start = Math.max(from, at[since]), stop = Math.min(to, at[i]);
-      if (stop - start > widest) { widest = stop - start; picture.offAt = { x: (start + stop) / 2, y: y + THICK / 2 }; }
-    }
-  });
+  // The words stand in the middle of every unprinted stretch with room for them, or as near to it as they fit in the band, and never over a long time without saved lists. A stay too short to be drawn does not move them: the list for screen readers has it
+  const topAt = (x: number) => heightAt(above, x, stands[0].y), footAt = (x: number) => heightAt(below, x, stands[0].y + THICK);
+  for (const { from, to } of picture.off) for (let i = 0, room = (to - from) / 2 - wide * 1.15; i * (wide / 16) <= room; i++) {
+    const spot = [i, -i].map((step) => (from + to) / 2 + step * (wide / 16)).find((x) => {
+      const y = (topAt(x) + footAt(x)) / 2;
+      return [-1, -0.5, 0.5, 1].every((side) => topAt(x + side * wide) < y - 55 && footAt(x + side * wide) > y + 55) && !time.some((t, i) => i && t - time[i - 1] > long && at[i] > x - wide && at[i - 1] < x + wide);
+    });
+    if (spot !== undefined) { picture.words.push({ x: spot, y: round((topAt(spot) + footAt(spot)) / 2) }); break; }
+  }
   picture.ranks = figures.map(({ x, y, text }) => ({ x, y, text }));
   const tops = stands.map(({ y }) => y);
   picture.top = Math.min(...tops); picture.high = Math.max(...tops) + THICK - picture.top;
