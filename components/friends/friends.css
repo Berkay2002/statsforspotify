@@ -2,10 +2,12 @@
 .friend-head { position: relative; }
 .friend-head .heading-tabs { justify-content: space-between; }
 .friend-head .heading-tabs .tabs { flex: none; }
-.friend-same { --side: min(4rem, 19vw); position: absolute; top: 0; right: 0; width: var(--side); }
-.friend-head:has(.friend-same) .page-heading { --beside: min(4rem, 19vw); & h1 { padding-right: var(--beside); } }
-.friend-same .cover { border-radius: 8px 0 0 8px; }
-.friend-same > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } /* a computer has room for it */
+/* Its room is kept whether you share a number one or not, so that the tabs stay under the finger from one period to the next */
+.friend-own .page-heading { --beside: min(4.5rem, 21vw); & h1 { padding-right: var(--beside); } }
+.friend-same { --side: 3.25rem; position: absolute; top: 0; right: 0; display: grid; justify-items: end; }
+.friend-same .cover { width: var(--side); border-radius: 8px 0 0 8px; }
+/* Whose picture it is: it would be taken for the friend's own */
+.friend-same > span { max-width: 7rem; margin-right: var(--gutter); overflow: hidden; font: 400 min(0.875rem, 5vw)/1.3 var(--font-poster); white-space: nowrap; text-overflow: ellipsis; }
 .friend-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; padding: 0.25rem var(--gutter) 0.75rem; }
 
 @property --less { syntax: "<length>"; inherits: true; initial-value: 0px; } /* worked out on the lane, and used inside another container */
@@ -291,12 +293,12 @@
 
 @media (min-width: 768px) {
   .friend-tabs { padding: 1rem var(--gutter); }
-  .friend-same { --side: 6.5rem; }
-  .friend-head:has(.friend-same) .page-heading { --beside: 0rem; padding-right: calc(6.5rem + 1.5rem); & h1 { padding: 0; } }
-  .friend-same > span { position: static; clip-path: none; display: block; width: auto; height: 1.75rem; overflow: hidden; padding-top: 0.25rem; font: 400 1.125rem/1.3 var(--font-poster); white-space: nowrap; text-overflow: ellipsis; }
+  .friend-own .page-heading { --beside: 15rem; row-gap: 0; padding-bottom: 0.5rem; & .heading-tabs { flex-basis: 100%; } }
+  .friend-same { --side: min(6rem, 11vw); grid-auto-flow: column; align-items: center; gap: 1rem; }
+  .friend-same > span { order: -1; max-width: 8rem; max-height: 2.4em; margin: 0; font-size: 1.5rem; line-height: 1.2; text-align: right; white-space: normal; }
   .friend-answer { padding-block: 0.5rem 0.75rem; }
 
-  .two-time { --least: 2.5625rem; --most: min(42rem, 12rem + var(--depth) * 6rem); --head: 13.4rem; --tall: 4.25rem; --base: 0.75rem; --play: 6.125rem; }
+  .two-time { --least: 2.5625rem; --most: min(42rem, 12rem + var(--depth) * 6rem); --head: 14.4rem; --tall: 4.25rem; --base: 0.75rem; --play: 6.125rem; }
   .two { --flat: 33cqw; --unit: 0.15cqw; --edge: 0.75rem; }
   .two-time:has(.two-alone), .two-time:has(.two-alone .lane-by) { --least: 4.48rem; }
   .two-lane { --gone: calc(var(--clear-wide) * var(--unit)); --floor: 1rem; --figure: min(var(--lane) * 0.7, 3.25rem); --most: min(2.75rem, var(--lane) * 0.575); --two: calc(var(--lane) * 0.36); --rank: min(var(--lane) * 0.575, 2.75rem); }
@@ -339,7 +341,7 @@
   .two-time:has(.two-yours) ~ .two-further { --name: 1.75rem; --rank: 1.875rem; }
   .two-time:has(.two-yours .two-by) ~ .two-further { --name: 1.375rem; }
   .friend-title { padding-bottom: 1.5rem; font-size: 3.25rem; }
-  .two-waiting { --above: 13.6rem; }
+  .two-waiting { --above: calc(8.75rem + 0.95 * min(7rem, 11vw)); } /* the heading, the tabs and whose lists they are */
   .two-waiting i { width: 34.7%; }
 
   .all { --pic: clamp(6rem, (100svh - 24rem) / var(--rows), 13rem); }
@@ -404,6 +406,8 @@
   .two-heads { min-height: 3rem; padding-block: 0.25rem 0; font-size: min(1.5rem, 5.7cqw); }
   .two-heads > .two-shared { font-size: min(1.25rem, 5.2cqw); }
   .friend-head .page-heading { flex-flow: row wrap; align-items: flex-end; gap: 0 2rem; padding-block: 0.25rem; & .heading-tabs { flex: 1 0 auto; max-width: 100%; } }
+  .friend-own .page-heading { --beside: 0px; }
+  .friend-same { display: none; } /* no height for a row of its own */
   .friend-fill .page-heading { padding-bottom: 0.75rem; } /* a lane begins right under the name */
 }
 

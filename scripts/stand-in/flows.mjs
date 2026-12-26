@@ -1250,6 +1250,15 @@ const flows = {
     for (const [width, height] of [[320, 844], [390, 844], [768, 1024], [844, 390], [1440, 900]]) {
       const at = `at ${width} x ${height}`;
       await page.setViewportSize({ width, height });
+      // The tabs stay under the finger, whether you two share a number one in that period or not
+      const tabs = [];
+      for (const [range, shared] of [["short", 0], ["medium", 1]]) {
+        await page.goto(`${iris}?time_range=${range}_term`);
+        await expect(page.locator(".two-lane").first()).toBeVisible();
+        await expect(page.locator(".friend-same")).toHaveCount(shared);
+        tabs.push(await page.locator(".friend-head .tabs a").evaluateAll((all) => all.map((one) => { const { left, top } = one.getBoundingClientRect(); return [Math.round(left), Math.round(top)]; })));
+      }
+      assert.deepEqual(tabs[0], tabs[1], `the tabs ${at}`);
       await page.goto(iris);
       await page.getByRole("button", { name: /Choose another list/ }).click();
       await page.getByRole("menuitem", { name: /Wolfeschlegel/ }).click();

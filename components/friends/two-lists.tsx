@@ -14,7 +14,7 @@ const DEPTH = 10;
 /** Whose page it is. When you two have the same number one, its picture stands at the edge of the screen. */
 export function FriendHead({ name, both, same, tabs }: { name: string; both: string; same?: SavedItem & { href: string }; tabs?: ReactNode }) {
   return (
-    <div className="friend-head">
+    <div className="friend-head friend-own">
       <div translate="no"><PageHeading title={name} tabs={tabs && <div className="contents" translate="yes">{tabs}</div>} /></div>
       {same && <Link href={same.href} className="friend-same"><Cover src={same.imageUrl} eager sizes="128px" /><span><span dir="auto" translate="no" data-signs={signsOf(same.name)}>{same.name}</span><span className="sr-only">, number one {both}</span></span></Link>}
     </div>
