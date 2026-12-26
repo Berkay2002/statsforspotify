@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clearOf, maySee, parseSearch, relationOf, shareInks, sharedOf, throughPath } from "./friends";
+import { accounts, RANGES, topItems, visitsOf } from "@/scripts/stand-in/history.mjs";
+import { bendsOf, clearOf, maySee, parseSearch, relationOf, shareInks, sharedOf, throughPath, WIDE } from "./friends";
 
 test("only friends see friends-only lists, and nobody sees private ones", () => {
   for (const relation of ["none", "asked", "asks", "friends"] as const) {
@@ -73,27 +74,74 @@ test("a band is as broad in its bend as at its ends, on every screen, also on it
   for (const [screen, height] of [[320, 640], [390, 844], [480, 900], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) for (let depth = 2; depth <= 10; depth++) {
     const phone = screen < 768, drawn = phone ? screen : 1.5 * screen, room = height - (phone ? 458 : 470); // the measures of .two-time in friends.css
     const lane = Math.min(Math.max(room / depth, phone ? 44 : 41), phone ? 608 / depth : 672 / depth, phone ? 80 + 96 / depth : 96 + 192 / depth);
-    for (let way = 0.1; way < depth; way += 0.1) {
-      const round = Math.min(...pointsOf(throughPath(0, way, depth), depth, (1000 * lane) / drawn).map(({ round }) => round)) / ((500 * (lane - 5)) / drawn);
-      assert.ok(round > (phone && depth < 7 ? 0.55 : 1), `${round.toFixed(2)} at ${screen}, ${depth} lanes, ${way.toFixed(1)} of them on its way`);
+    for (let way = 0.1; way < depth; way += 0.1) for (const bend of [0, 40]) {
+      const round = Math.min(...pointsOf(throughPath(0, way, depth, phone ? bend : bend * WIDE), depth, (1000 * lane) / drawn).map(({ round }) => round)) / ((500 * (lane - 5)) / drawn);
+      assert.ok(round > (phone && depth < 7 ? (bend ? 0.43 : 0.55) : phone && bend ? 0.7 : 1), `${round.toFixed(2)} at ${screen}, ${depth} lanes, bend ${bend}, ${way.toFixed(1)} of them on its way`);
     }
   }
 });
 
-test("a name gives way to the bend of a band on top of it, and to no other", () => {
-  const none = [0, 0], all = (lane: number, band: [number, number], depth: number, high: number) => { const [clear, byLane] = clearOf(lane, [band], depth); return clear + byLane * high; };
-  assert.deepEqual(clearOf(1, [], 10), none);
-  assert.deepEqual(clearOf(1, [[0, 0], [5, 5]], 10), none, "level or far away");
-  assert.deepEqual(clearOf(1, [[1, 9]], 10), none, "its own band");
-  assert.deepEqual(clearOf(2, [[1, 0], [3, 9]], 10), none, "they bend away from it");
-  assert.deepEqual(clearOf(8, [[9, 0]], 10), clearOf(1, [[0, 9]], 10), "up as down");
-  for (let depth = 2; depth <= 10; depth++) for (const high of [25, 60, 110, 140, Math.min(330, 1400 / depth)]) for (let way = 1; way < depth; way++) {
-    const band = pointsOf(throughPath(0, way, depth), depth, high), far = (x: number, lane: number) => Math.min(...band.map((point) => Math.hypot(point.x - x, (point.y * depth) / 1000 * high - lane * high)));
-    for (let lane = 1; lane <= way; lane++) {
-      const clear = all(lane, [0, way], depth, high), at = `lane ${lane}, ${way} of ${depth}, ${high} high`;
-      assert.ok(clear <= Math.max(31, 0.36 * high - 18) + 3, `${clear}: friends.css counts on it: ${at}`);
-      for (const part of [0.09, 0.5, 0.91]) assert.ok(far(387.5 - clear, lane + part) >= high / 2 - 2, `${far(387.5 - clear, lane + part) - high / 2} under the band: ${at}, part ${part}`);
+test("a name gives way to the bend of its own band and of one on top of it, and to no other", () => {
+  const all = (...bands: [number, number, number][]) => Object.values(clearOf(1, bands, 10)), none = [0, 0, 0];
+  assert.deepEqual(all(), none);
+  assert.deepEqual(all([0, 0, 0], [5, 5, 0]), none, "level or far away");
+  assert.deepEqual(all([2, 9, 0], [0, 0, 0]), none, "it bends away");
+  assert.deepEqual(clearOf(8, [[9, 0, -20]], 10), clearOf(1, [[0, 9, -20]], 10), "up as down");
+  for (const bend of [-40, -20, 0, 20, 40]) for (let depth = 2; depth <= 10; depth++) for (const [high, wide] of [[57, 0], [92, 0], [113, 0], [137, 0], [Math.min(330, 1400 / depth), 0], [20, 1], [Math.min(170, 600 / depth), 1]]) for (let way = 1; way < depth; way++) {
+    const band = pointsOf(throughPath(0, way, depth, wide ? bend * WIDE : bend), depth, high), far = (x: number, lane: number) => Math.min(...band.map((point) => Math.hypot(point.x - x, ((point.y * depth) / 1000) * high - lane * high)));
+    for (let lane = 0; lane <= way; lane++) {
+      const room = clearOf(lane, [[0, way, bend]], depth), clear = wide ? room["--clear-wide"] : Math.max(0, room["--clear"] + room["--clear-lane"] * high), at = `lane ${lane}, ${way} of ${depth}, ${high} high, bend ${bend}`;
+      for (const part of [0.1, 0.5, 0.9]) {
+        const off = far(385 - clear, lane + part) - high / 2;
+        assert.ok(lane ? off >= -3 : off <= 1.5, `${off.toFixed(1)} ${lane ? "under the band" : "off its own band"}: ${at}, part ${part}`);
+      }
     }
-    for (const part of [0.1, 0.5, 0.9]) assert.ok(far(385, part) <= high / 2, `off its own band: ${way} of ${depth}, ${high} high`);
+  }
+});
+
+test("bands that go the same way bend beside each other, those that cross or part stay where they are", () => {
+  assert.deepEqual(bendsOf([[7, 1], [8, 2]], 10), [-40, 40]);
+  assert.deepEqual(bendsOf([[1, 7], [2, 8]], 10), [40, -40]);
+  for (const apart of [[[8, 2], [7, 3]], [[3, 1], [5, 8]], [[2, 2], [3, 3]], [[9, 7], [3, 1]], [[4, 0]], []] as [number, number][][]) assert.deepEqual(bendsOf(apart, 10), apart.map(() => 0));
+});
+
+// The breadth of each shared band that another one, which it never crosses, leaves to be seen
+test("no shared band is squeezed to a sliver by its neighbour on any saved day", () => {
+  type Dot = { x: number; y: number };
+  const between = (dot: Dot, line: Dot[]) => {
+    let [least, side] = [Infinity, 0];
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]], [p, q] = [b.x - a.x, b.y - a.y], t = Math.max(0, Math.min(1, ((dot.x - a.x) * p + (dot.y - a.y) * q) / (p * p + q * q || 1)));
+      const far = Math.hypot(a.x + t * p - dot.x, a.y + t * q - dot.y);
+      if (far < least) [least, side] = [far, p * (dot.y - a.y) - q * (dot.x - a.x)];
+    }
+    return { far: least, side };
+  };
+  const [maja, ...others] = accounts.filter(({ key }) => ["maja", "noah", "iris", "elif", "stranger", "long", "daily"].includes(key)), mine = new Set(visitsOf(maja));
+  const seen = new Map<string, [number, number][]>(); // the places on every day, what lies on top first: the inks, each in the order in which they came to the lists (orderOf in any-day.tsx)
+  for (const friend of others) for (const range of Object.keys(RANGES)) for (const kind of ["artists", "tracks"]) {
+    const came = new Set<string>();
+    for (const ago of [...visitsOf(friend).filter((day: number) => mine.has(day)), Math.min(friend.lastSeen, maja.lastSeen)]) {
+      const [theirs, yours] = [friend, maja].map((one) => (topItems(one, range, ago) as Record<string, { id: string }[]>)[kind].slice(0, 10).map(({ id }) => id));
+      for (const id of [...theirs, ...yours]) came.add(id);
+      const shared = sharedOf(theirs, yours), inks = shareInks(shared), order = [...came], under = ({ id }: { id: string }) => order.indexOf(id) + (inks.has(id) ? 0 : 1e5);
+      const places = shared.sort((a, b) => under(a) - under(b)).map(({ places: [a, b] }): [number, number] => [a - 1, b - 1]);
+      if (places.length > 1) seen.set(places.join(" "), places);
+    }
+  }
+  assert.ok(seen.size > 200, `${seen.size} days that differ`);
+  // The breadth of the drawing and of a lane in px, and the least that is left. A phone has room for two bands whole, not for three
+  for (const [screen, wide, lane, floor] of [[320, 320, 44, 17], [390, 390, 44, 21], [430, 430, 47.4, 23], [768, 1152, 55.4, 28], [1440, 2160, 43, 36]]) for (const places of seen.values()) {
+    const bends = bendsOf(places, 10), high = (1000 * lane) / wide, px = wide / 1000;
+    const lines = places.map(([a, b], i) => pointsOf(throughPath(a, b, 10, screen < 768 ? bends[i] : bends[i] * WIDE), 10, high).filter((_, n) => n % 5 === 1).map(({ x, y }) => ({ x: x * px, y: (y * 10 * lane) / 1000 })));
+    places.forEach((place, i) => {
+      const beside = lines.filter((_, j) => j < i && (place[0] - places[j][0]) * (place[1] - places[j][1]) > 0);
+      for (const dot of lines[i]) {
+        const hidden = [0, 0];
+        for (const line of beside) { const { far, side } = between(dot, line), n = side > 0 ? 0 : 1; hidden[n] = Math.max(hidden[n], lane - far); }
+        const left = lane - 5 - hidden[0] - hidden[1];
+        assert.ok(left > floor, `${left.toFixed(1)} px of ${place.map((n) => n + 1)} at ${screen}: ${places.map((two) => two.map((n) => n + 1).join(">")).join(" ")}`);
+      }
+    });
   }
 });

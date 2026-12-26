@@ -1094,7 +1094,7 @@ const flows = {
         const depth = Number(document.querySelector(".two-time").style.getPropertyValue("--depth")), half = (document.querySelector(".two-lanes").clientHeight / depth - 5) / 2;
         for (const path of document.querySelectorAll(".two-lanes path")) {
           if (!/^M[^MZ]+$/.test(path.getAttribute("d"))) seen.wrong.add(`a band in pieces: ${path.getAttribute("d")}`);
-          if (path.matches(".gap") || !path.getAttribute("d").includes("C") || seen.shapes.has(path.getAttribute("d"))) continue;
+          if (path.matches(".gap") || !path.checkVisibility() || !path.getAttribute("d").includes("C") || seen.shapes.has(path.getAttribute("d"))) continue;
           seen.shapes.add(path.getAttribute("d"));
           // At right angles to its middle: there at 85 % of its breadth, gone at 115 %
           const screen = path.getScreenCTM(), long = path.getTotalLength(), at = (part) => path.getPointAtLength(long * part).matrixTransform(screen);
@@ -1436,7 +1436,7 @@ const flows = {
       await page.setViewportSize({ width, height });
       await page.goto(`${base}/dashboard/friends/Maja%20Lindqvist/0417?type=${kind}`);
       await page.locator(".two-lanes path").first().waitFor({ state: "attached" });
-      const at = `${kind}, ${width}`, inks = await page.locator('.two-lanes path[class*="ink-"]').evaluateAll((paths) => paths.map((path) => path.getAttribute("class")));
+      const at = `${kind}, ${width}`, inks = await page.locator('.two-lanes path[class*="ink-"]:visible').evaluateAll((paths) => paths.map((path) => path.getAttribute("class")));
       assert.equal(inks.length, Math.min(4, parseInt(await page.locator(".two-shared").innerText())), `${inks}, ${at}`);
       assert.equal(new Set(inks).size, inks.length, `one ink for two: ${inks}, ${at}`);
       const tops = (part) => page.locator(`.fresh ${part}`).evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
