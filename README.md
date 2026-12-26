@@ -113,7 +113,7 @@ Open <http://localhost:3000>.
 3. **Snapshot** — ranking positions are written to Postgres, once per day (UTC).
 4. **Compare** — the bands, the lists and the friends' pages show how the saved lists differ.
 
-Snapshots are triggered automatically when you open the dashboard. For a server-side schedule, the Supabase Edge Function in [`supabase/functions/collect-snapshots`](supabase/functions/collect-snapshots) can run on `pg_cron`, or any external cron can call `/api/snapshot`.
+Snapshots are triggered automatically when you open the dashboard. For a server-side schedule, the Supabase Edge Function in [`supabase/functions/collect-snapshots`](supabase/functions/collect-snapshots) can run on `pg_cron`. `/api/snapshot` only saves the lists of whoever is signed in, and answers 401 to anyone else.
 
 ## Tech stack
 

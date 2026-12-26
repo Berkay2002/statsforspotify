@@ -51,7 +51,3 @@ export type Database = Omit<GeneratedDatabase, "public"> & {
     Views: Omit<PublicSchema["Views"], RankingName> & RankingRelations;
   };
 };
-
-export type ArtistRanking = RankingRelations["artist_rankings"]["Row"];
-export type TrackRanking = RankingRelations["track_rankings"]["Row"];
-export type AlbumRanking = RankingRelations["album_rankings"]["Row"];

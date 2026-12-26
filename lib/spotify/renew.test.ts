@@ -22,7 +22,7 @@ function store(token: string | null) {
   const row = { token, revoked: false };
   const connection: ConnectionStore = {
     read: async () => (row.revoked ? null : row.token),
-    replace: async (used, next) => { if (row.token === used) { row.token = next; row.revoked = false; } },
+    replace: async (used, next) => { if (row.token === used) { row.token = next; row.revoked = false; } return true; },
     revoke: async (used) => { if (row.token === used) row.revoked = true; },
   };
   return { row, connection };
@@ -84,9 +84,19 @@ test("a replacement that is saved after the connection was marked as ended bring
   // The slow server got its answer from Spotify, and the other one gave up before that was saved.
   const { row, connection } = store("raced");
   spotify([200, { access_token: "E", expires_in: 3600, refresh_token: "survivor" }]);
-  await renewKey({ ...connection, replace: async (used, next) => { await connection.revoke(used); await connection.replace(used, next); } }, credentials);
+  await renewKey({ ...connection, replace: async (used, next) => { await connection.revoke(used); return connection.replace(used, next); } }, credentials);
   assert.deepEqual(row, { token: "survivor", revoked: false });
   assert.equal((await renewKey(connection, credentials)).value, "E");
+});
+
+test("a new refresh token that the database does not take is saved a moment later", async () => {
+  spotify([200, { access_token: "F", expires_in: 3600, refresh_token: "kept at last" }]);
+  const { row, connection } = store("unsaved");
+  let tries = 0;
+  const key = await renewKey({ ...connection, replace: async (used, next) => ++tries > 2 && connection.replace(used, next) }, credentials);
+  assert.equal(key.value, "F");
+  assert.equal(tries, 3, "and not again once it is saved");
+  assert.deepEqual(row, { token: "kept at last", revoked: false });
 });
 
 test("nobody waits for a token call that hangs, the next request asks again, and a late answer is still saved", async () => {

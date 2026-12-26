@@ -1119,6 +1119,7 @@ const flows = {
       }).length);
       await expect.poll(seen, `${at} at ${width} x ${height}`).toBeGreaterThanOrEqual(2);
       for (const top of [80, 120, 160, 200, 240]) {
+        await page.keyboard.press("Shift"); // an address opened again goes back to its place until a person does something
         await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
         await expect.poll(seen, `${at} at ${width} x ${height}, ${top} down`).toBeGreaterThanOrEqual(4);
       }
@@ -1169,7 +1170,7 @@ const flows = {
       const cut = [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane")].filter((lane) => { const { top, bottom } = lane.getBoundingClientRect(); return top < strip - 3 && bottom > strip + 3; }).length;
       return { clear, cut };
     });
-    const scrollBy = (page, top) => page.evaluate((top) => window.scrollBy({ top, behavior: "instant" }), top);
+    const scrollBy = async (page, top) => { await page.keyboard.press("Shift"); await page.evaluate((top) => window.scrollBy({ top, behavior: "instant" }), top); };
     const pages = await Promise.all(["Noah%20Berg/1930", "Majken%20Strand/2201"].map(async (person) => ({ person, page: await signIn("maja", { width: 390, height: 844 }) })));
     try {
       for (const plays of [null, 3]) {
@@ -1310,6 +1311,7 @@ const flows = {
           const more = page.locator(".more-rows"), opens = links.startsWith(".more-rows");
           if (opens) { await more.locator("summary").click(); await expect(more).toHaveAttribute("open", ""); }
           const link = page.locator(links).last();
+          await page.keyboard.press("Shift"); // the same address again keeps its place, as a reload does, until a person does something
           await link.evaluate((it) => it.scrollIntoView({ block: "center", behavior: "instant" }));
           await page.waitForTimeout(200);
           const from = await y(), left = page.url();
@@ -1319,20 +1321,107 @@ const flows = {
           await expect.poll(y, `a new page from ${path} starts at its top`).toBe(0);
           await page.waitForTimeout(500);
           await page.goBack();
-          await expect.poll(y, `${path}, ${links}`).toBe(from);
+          // At its foot a page moves a little while the floating bar hides its labels
+          await expect.poll(async () => Math.abs(await y() - from), `${path}, ${links}`).toBeLessThan(17);
           await page.waitForTimeout(500);
-          assert.equal(await y(), from, `${path} stays there`);
+          assert(Math.abs(await y() - from) < 17, `${path} stays there`);
           if (opens) await expect(more).toHaveAttribute("open", "");
         }
-        // Next leaves a page alone whose top is on the screen, and the bar would cover it
-        await page.goto(`${base}/dashboard/artists`);
-        await page.locator(".rank-row").first().waitFor();
-        await page.evaluate(() => scrollTo({ top: 40, behavior: "instant" }));
-        await page.getByRole("link", { name: "Songs" }).first().click();
-        await page.waitForURL(`${base}/dashboard/tracks`);
-        await expect.poll(y, "a page opened from a little way down starts at its top").toBe(0);
       }));
     } finally { await apple.close(); }
+  },
+  async "friends: a page keeps its place, and a new one starts at its top"() {
+    const openRows = async (page) => { await page.waitForLoadState("networkidle"); await page.locator(".more-rows summary").click(); }; // a list that has just come is there twice for a moment
+    const reload = async (page, path, top) => {
+      const y = () => page.evaluate(() => Math.round(scrollY));
+      await page.reload({ waitUntil: "commit" });
+      await expect.poll(y, { message: `${path} loaded again`, timeout: 10_000 }).toBe(top);
+      await page.waitForTimeout(700);
+      assert.equal(await y(), top, `${path} stays there after a reload`);
+    };
+    const apple = await webkit.launch();
+    try {
+      const slow = await Promise.all([browser, apple].map(async (engine) => {
+        const page = await signIn("maja", { width: 390, height: 844 }, engine), y = () => page.evaluate(() => Math.round(scrollY));
+        // Where the page was left counts, not where a link was pressed the last time
+        const scrollTo = async (top) => { await page.mouse.move(200, 400); await page.keyboard.press("Shift"); await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), top); await page.waitForTimeout(400); };
+        const artists = `${base}/dashboard/artists`;
+        await page.goto(artists);
+        await openRows(page);
+        await page.locator(".more-rows .rank-row-text").nth(12).click();
+        await page.waitForURL((url) => url.href !== artists);
+        await page.waitForTimeout(500);
+        for (const top of [300, 0]) {
+          await page.goBack();
+          await page.waitForURL(artists);
+          await page.waitForTimeout(500);
+          await scrollTo(top);
+          await page.goForward();
+          await page.waitForURL((url) => url.href !== artists);
+          await page.waitForTimeout(500);
+          await page.goBack();
+          await page.waitForURL(artists);
+          await page.waitForTimeout(700);
+          assert.equal(await y(), top, "back where it was left");
+          await page.goForward();
+          await page.waitForURL((url) => url.href !== artists);
+          await page.waitForTimeout(300);
+        }
+        // Also after the link that skips the bar, which makes an entry of its own
+        await page.goto(artists);
+        await page.locator(".skip").focus();
+        await page.keyboard.press("Enter");
+        await page.waitForURL(`${artists}#main`);
+        await scrollTo(500);
+        await page.locator(".rank-row-text").nth(8).click();
+        await page.waitForURL((url) => !url.href.startsWith(artists + "#"));
+        await page.waitForTimeout(500);
+        await page.goBack();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(/artists/i);
+        await expect.poll(y).toBeGreaterThan(300);
+        for (const [path, top] of [["/dashboard", 900], ["/dashboard/tracks", 3151], ["/dashboard/artists", 3151]]) {
+          await page.goto(base + path);
+          await openRows(page);
+          await scrollTo(top);
+          for (let time = 0; time < 4; time++) await reload(page, path, top);
+        }
+        // A page from the menu starts at its top: from far down, and from so little that Next finds its top on the screen, where the bar would cover it
+        for (const top of [1500, 40]) {
+          await page.goto(artists);
+          await page.locator(".rank-row").first().waitFor();
+          await scrollTo(top);
+          await page.getByRole("link", { name: "Songs" }).first().click();
+          await page.waitForURL(`${base}/dashboard/tracks`);
+          await page.waitForTimeout(700);
+          assert.equal(await y(), 0, `songs opened from ${top} down start at their top`);
+          await scrollTo(top);
+          await page.getByRole("link", { name: "Overview" }).first().click();
+          await page.waitForURL(`${base}/dashboard`);
+          await page.waitForTimeout(700);
+          assert.equal(await y(), 0, `the overview opened from ${top} down starts at its top`);
+        }
+        await page.goto(artists);
+        await openRows(page);
+        await scrollTo(1200);
+        return page;
+      }));
+      // The same when Spotify takes its time, and whoever has begun to scroll by then is left alone
+      await behave("maja", { api: { path: "/me/top", hang: 3000 } });
+      await Promise.all(slow.map(async (page) => {
+        await reload(page, "/dashboard/artists", 1200);
+        await page.reload({ waitUntil: "commit" });
+        await page.locator(".top-bar").waitFor();
+        await page.waitForTimeout(300);
+        const y = () => page.evaluate(() => Math.round(scrollY)), at = await y();
+        await page.keyboard.press(at > 500 ? "PageUp" : "PageDown"); // a browser may already have gone as far as the unfinished page reaches
+        await page.waitForTimeout(700);
+        const chosen = await y();
+        assert.notEqual(chosen, at, "a key moves the page while it loads");
+        await page.locator(".rank-row-text").first().waitFor();
+        await page.waitForTimeout(1000);
+        assert.equal(await y(), chosen, "nobody is pulled back");
+      }));
+    } finally { await behave("maja", { api: null }); await apple.close(); }
   },
   async "friends: our database does not answer"() {
     const page = await signIn("maja"), before = lists("maja"), said = page.locator("#main").getByText("Nothing is lost").or(page.locator("#main").getByText("Nothing you have saved is lost"));

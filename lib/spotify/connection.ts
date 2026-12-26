@@ -45,6 +45,7 @@ function connectionStore(supabase: SupabaseServerClient): ConnectionStore {
     async replace(used, next) {
       const { error } = await table().update({ refresh_token: next, status: "connected", last_error: null }).eq("refresh_token", used);
       if (error) console.error("[Spotify] Saving the new refresh token failed:", error.code);
+      return !error;
     },
     async revoke(used) {
       const { error } = await table().update({ status: "revoked", last_error: REFUSED }).eq("refresh_token", used);
