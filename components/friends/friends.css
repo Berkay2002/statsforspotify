@@ -233,6 +233,7 @@
 .friend-sees { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; font: 400 1.5rem/1.2 var(--font-poster); }
 .friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 1.25rem; }
 .friend-answer .friend-opens:first-child { margin-bottom: 0; font-size: min(1.625rem, 6.8vw); }
+.friend-answer .friend-asked { flex: none; margin-top: 0; }
 :is(.friend-answer, .friend-asks) .button-main { min-width: min(8.5rem, 100%); font: 400 1.5rem/1 var(--font-poster); }
 .friend-end { display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 2.5rem var(--gutter) 0; }
 .friend-foot > .friend-end { padding: 0; }
@@ -372,6 +373,7 @@
   .friend-asks h2 { font-size: 2.75rem; }
   .friend-asks > p { grid-area: 1 / 2 / span 2; margin: 0; }
   .friend-opens { flex: none; margin: 0; font-size: 1.75rem; }
+  .friend-answer:has(.friend-asked) { min-height: 7rem; } /* as with the button */
   .friend-answer { gap: 0.25rem 2rem; padding-bottom: 2.25rem; & .friend-opens:first-child { font-size: 2.75rem; } }
   .friend-rows { margin-top: 4.5rem; }
   /* One friend or two fill the screen as well as many do. */

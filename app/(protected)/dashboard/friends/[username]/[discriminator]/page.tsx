@@ -57,7 +57,6 @@ export default async function FriendPage({ params, searchParams }: Props) {
       <div className="friend-foot">
         <nav className="friend-end" aria-label={full}>
           <Link href="/dashboard/friends" className="friend-word">All friends</Link>
-          {relation === "asked" && answer()}
           {friends && !own && <Unfriend userId={friendId} name={name} />}
         </nav>
         <SpotifyCredit />
@@ -144,7 +143,8 @@ export default async function FriendPage({ params, searchParams }: Props) {
   ]);
   return page((
     <>
-      {(relation === "none" || relation === "asks") && <div className="friend-answer">{relation === "asks" && <span className="friend-opens">Wants to be friends</span>}{opens}{answer("button button-main")}</div>}
+      {/* What has been asked stands where the button was, so that a press is seen to have worked and nothing moves */}
+      {!own && !friends && <div className="friend-answer">{relation === "asks" && <span className="friend-opens">Wants to be friends</span>}{relation === "asked" && <span className="friend-opens friend-asked">Asked</span>}{opens}{answer("button button-main")}</div>}
       <AnyDay
         key={`${kind}${range}${rightId}`} data={days} kind={kind} range={range} name={name} list={list} other={other} leftId={friends && !own ? friendId : undefined} rightId={beside?.user_id} here={url({})} proven={proven}
         choice={open.length > 0 && [{ name: "You", href: url({ whose: null }), current: !beside }, ...open.map((one) => ({ name: one.display_name, href: url({ whose: one.user_id }), current: one.user_id === beside?.user_id }))]}

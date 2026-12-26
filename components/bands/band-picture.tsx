@@ -77,7 +77,7 @@ export function BandColumns({ dates, items, inks, rows, depth, calm, eager, onFo
           // It follows the last word of the name, except on the followed band, which has a line for it
           const moved = told && !main && item.move!.short, named = moved ? `${item.name} ${moved}` : item.name;
           const style = { "--top": lane.top, "--share": lane.height, "--len": widthOf(named), "--half": halfOf(named), "--word": wordOf(item.name) } as CSSProperties;
-          const cover = <Cover src={item.imageUrl} eager={eager} sizes={`(width < 600px) 85px, ${main ? 220 : 80}px`} />; // one size on a phone: another picture for the one that is followed would leave its place empty for a moment
+          const cover = <Cover src={item.imageUrl} eager={eager} sizes={`(width < 600px) ${main && !onFollow ? "38vw" : "85px"}, ${main ? 220 : 80}px`} />; // one size on a phone where bands can be followed: another picture for the one that is followed would leave its place empty for a moment
           const text = (
             <>
               <span className="lane-name" dir={moved ? undefined : "auto"} translate="no" data-signs={signsOf(item.name)}><span dir="auto">{item.name}</span>{moved && <> <span className="lane-move" dir="ltr" translate="yes" aria-hidden>{moved}</span></>}</span>

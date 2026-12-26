@@ -938,7 +938,7 @@ const flows = {
     await expect(button("Accept: Elif Demir")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Elif Demir" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Elif Demir" })).toBeFocused(); // the keyboard goes on from the new friend
-    await expect(said).toHaveText("You are friends now");
+    await expect(page.getByText("You are friends now")).toBeVisible();
     assert.equal(between("elif", "maja"), "accepted");
     // Five friends with open lists: everybody has a column
     await page.goto(`${base}/dashboard/friends/together`);
@@ -966,8 +966,11 @@ const flows = {
     // Asking is done in one place, on the person's page. The search leads there and says how things stand.
     await expect(button(/Majken Strand/)).toHaveCount(0);
     await page.getByRole("link", { name: "Majken Strand" }).click();
+    const list = page.locator(".two-lanes"), before = (await list.boundingBox()).y;
     await button("Ask to be friends: Majken Strand").press("Enter");
-    await expect(button("Take back your request: Majken Strand")).toBeVisible();
+    await expect(button("Take back your request: Majken Strand")).toBeInViewport();
+    await expect(page.locator(".friend-answer")).toContainText("Asked");
+    assert.ok(Math.abs((await list.boundingBox()).y - before) < 1, "the lists stay where they are");
     await expect.poll(focused).toBe("Majken Strand"); // the button is gone, and the keyboard goes on from the person
     await expect(said).toHaveText("Asked");
     assert.equal(between("maja", "stranger"), "pending");

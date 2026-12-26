@@ -38,7 +38,7 @@ function useFriendAction(to: To, friendUserId: string, onError: (message: string
     const answer = await fetch(`/api/friends/${to}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ friendUserId }) }).catch(() => null);
     const gone = answer?.status === 404; // the other one was faster, so the page is out of date
     if (!answer?.ok && !gone) return onError(answer?.status === 401 ? "You are signed out. Sign in again to go on." : FAILED);
-    if (gone && to === "accept") toast("This request has been taken back");
+    if (to === "accept") toast(gone ? "This request has been taken back" : DONE.accept); // its row is gone from the new page
     else document.getElementById("friend-said")!.textContent = DONE[to];
     startTransition(() => router.refresh());
   }); };
