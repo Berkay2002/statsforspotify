@@ -172,7 +172,7 @@ html:has(.frame) { --foot-strip: 0px; /* what stands at the bottom and has nothi
 /* An address that leads to nothing: what is said runs across the screen, and the way on stands under it */
 .nobody-band { margin: 1.5rem 0 1.25rem; background: var(--surface); }
 .nobody-band h1 { padding: 1.5rem var(--gutter); font: 400 min(4rem, 17vw)/1 var(--font-poster); text-wrap: balance; }
-.nobody-band + .band-button { margin-left: var(--gutter); }
+.nobody-band + .band-button { margin-inline: var(--gutter); }
 .lost h1 { width: 58%; padding: 0.5rem var(--gutter); background: var(--surface); font: 400 7rem/1 var(--font-poster); }
 /* The lanes share what is left of the screen, so that a page with nothing on it isn't bare */
 .empty-bands { display: grid; gap: 0.25rem; min-height: calc(100svh - 17rem); }

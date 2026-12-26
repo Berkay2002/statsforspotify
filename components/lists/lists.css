@@ -30,8 +30,6 @@
 .one + :is(.one, .one-short), .one-short + .one { border-left: 2px solid var(--background); }
 .one-label { position: absolute; left: calc(var(--off) * 1cqw); display: grid; justify-items: center; width: max-content; max-width: 62cqw; translate: -50%; white-space: nowrap; color: var(--foreground); }
 .ones-tight .one-label { max-width: 92cqw; text-align: center; }
-/* In very large text a name is much wider than its piece, so today's one ends where the page's words end, beside its piece at the edge */
-.ones-tight .one:last-child .one-label { left: auto; right: var(--gutter); max-width: calc(100cqw - 2 * var(--gutter)); justify-items: end; text-align: end; translate: none; }
 [data-label="above"] .one-label { bottom: calc(100% + 0.475rem); }
 [data-label="below"] .one-label { top: calc(100% + 0.475rem); }
 .one[data-label]::after { content: ""; position: absolute; left: 50%; width: 2px; height: 0.375rem; background: var(--muted-foreground); }

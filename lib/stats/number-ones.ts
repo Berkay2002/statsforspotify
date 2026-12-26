@@ -98,14 +98,14 @@ export function monthsText({ from, to, until }: Omit<Reign, "id" | "name">, now:
 }
 
 /**
- * Where the pieces have no room for them, the names stand above and below the strip in turn. Whoever is number one now comes first, then the longest,
- * and a name that would cover another one, or stand far from its own piece, is left out. `width` is how wide a label is and `edge` the margin of the page; everything is in per cent of the strip.
+ * Where the pieces have no room for them, the names stand above and below the strip in turn, the longest stay first. A name that would cover another one is left out,
+ * and so is one that the margin of the page keeps away from its own piece, today's too: its middle is over the piece and the piece's tick is under its words. `width` is how wide a label is and `edge` that margin; everything is in per cent of the strip.
  */
 export function labelsOf(parts: Part[], width: (part: Part) => number, edge: number): Map<Part, { at: number; below: boolean }> {
-  const labels = new Map<Part, { at: number; below: boolean }>(), last = parts.at(-1)!, far = 12;
-  for (const part of parts.toSorted((a, b) => Number(b === last) - Number(a === last) || Math.round(1e6 * (b.end - b.start - (a.end - a.start))))) {
-    const half = width(part) / 2, at = Math.min(100 - edge - half, Math.max(edge + half, (part.start + part.end) / 2)), odd = parts.indexOf(part) % 2 === 1;
-    if (part !== last && Math.abs(at - (part.start + part.end) / 2) > far) continue;
+  const labels = new Map<Part, { at: number; below: boolean }>();
+  for (const part of parts.toSorted((a, b) => Math.round(1e6 * (b.end - b.start - (a.end - a.start))))) {
+    const half = width(part) / 2, middle = (part.start + part.end) / 2, at = Math.min(100 - edge - half, Math.max(edge + half, middle)), odd = parts.indexOf(part) % 2 === 1;
+    if (at < part.start || at > part.end || Math.abs(at - middle) > half * 0.8) continue;
     const below = [odd, !odd].find((row) => [...labels].every(([other, label]) => label.below !== row || Math.abs(label.at - at) >= half + width(other) / 2 + 1.5));
     if (below !== undefined) labels.set(part, { at, below });
   }
