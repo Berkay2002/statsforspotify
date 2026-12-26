@@ -333,11 +333,12 @@
   .all-heads { padding-bottom: 0.75rem; font-size: min(2.25rem, 3.6vw); }
   .all-heads > :first-child { grid-column: 2; }
   .all-heads small { font-size: 1.25rem; }
-  .all-name { grid-column: 1; min-height: var(--pic); padding: 0.5rem 1rem 0.5rem var(--gutter); font-size: min(3rem, 4vw); }
+  .all-name { grid-column: 1; min-height: var(--pic); padding: 3px 1rem 3px var(--gutter); font-size: min(3rem, 4vw, (var(--pic) - 6px) / 2.04); }
+  .all-name:has(.all-by) { font-size: min(3rem, 4vw, (var(--pic) - 6px - 1.6rem) / 2.04); } /* two lines are as high as the cover */
   .all-by { font-size: 1.375rem; }
   .all-rank { min-height: 0; font-size: min(4.5rem, 6vw); }
   .all-rank:not([data-on]):has(+ .cover) { margin-right: calc(-1 * var(--pic)); } /* and behind the corners of the cover */
-  .all .cover { position: relative; align-self: stretch; height: 100%; }
+  .all .cover { position: relative; align-self: center; }
   .all-waiting { padding-top: 14.7rem; }
   .all-waiting span { height: 6rem; }
 

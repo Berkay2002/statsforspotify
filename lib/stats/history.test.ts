@@ -193,6 +193,11 @@ test("where a whole year has no room for a fall that just ended, the picture cov
   assert.equal(historyOf(calm, SCREENS[0]).points.length, calm.length);
 });
 
+test("what left the lists keeps the time it was there, also when a phone has no room for the months since", () => {
+  const points = daily([...Array(20).fill(45), ...Array(20).fill(31), ...Array(14).fill(46), ...Array(245).fill(null)]), ranked = (all: Point[]) => all.filter(({ rank }) => rank !== null).length;
+  assert.ok(ranked(historyOf(points, SCREENS[0]).points) >= 0.75 * ranked(points));
+});
+
 test("a figure is what the list under it says, also where none says the rank of the level", () => {
   const points = daily(Array.from({ length: 300 }, (_, i) => (i < 200 ? 30 + 2 * (i % 5) : 5)));
   for (const { x, text } of draw(points).ranks) assert.equal(String(points[Math.round((x * 299) / 1000)].rank), text);

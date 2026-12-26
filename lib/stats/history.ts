@@ -12,15 +12,15 @@ export function withToday(saved: Point[], rank: number | null, now = new Date().
 }
 
 /**
- * What there is room to draw, from its first list on: the last `months`, or the months it was on the lists when that was longer ago.
+ * What there is room to draw, from its first list on: the last `months`, or the months before it `left` the lists, also when that was longer ago.
  * The month after it left is there too, so that its end is seen to be one.
  */
-export function recent(points: Point[], months: number): Point[] {
+export function recent(points: Point[], months: number, left = false): Point[] {
   const seen = points.findLastIndex(({ rank }) => rank !== null);
   if (seen < 0) return points;
   const since = (iso: string) => { const date = new Date(iso); date.setUTCMonth(date.getUTCMonth() - months); return date.getTime(); };
   let end = points.length - 1, from = since(points[end].at);
-  if (Date.parse(points[seen].at) < from) {
+  if (left || Date.parse(points[seen].at) < from) {
     const month = Date.parse(points[seen].at) + 30 * DAY;
     end = Math.max(seen + 1, points.findLastIndex(({ at }) => Date.parse(at) <= month));
     from = since(points[seen].at);

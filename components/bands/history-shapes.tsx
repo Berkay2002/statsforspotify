@@ -12,23 +12,28 @@ const pictureOf = (points: Point[], { levels, broad, gap }: Screen["shapes"][num
 
 export const picturesOf = (points: Point[], shapes: Screen["shapes"]) => shapes.map((shape) => pictureOf(points, shape));
 
-/** The last months that this screen has room for: so many that the band is nowhere for two weeks or more far from what the lists say, or where that is never so, the least untrue. */
+/**
+ * The last months that this screen has room for: so many that the band is nowhere for two weeks or more far from what the lists say, or where that is never so, the least untrue.
+ * What is off the list today keeps the time it was there: where fewer months would show less than three quarters of it, the picture ends when it left, if that shows more.
+ */
 export function historyOf(all: Point[], { months, fewer, shapes }: Screen) {
-  let best: { points: Point[]; pictures: ReturnType<typeof picturesOf>; lies: number } | undefined;
-  for (const length of [months, ...fewer]) {
-    const points = recent(all, length);
-    if (points.length === best?.points.length) continue;
+  let best: { points: Point[]; pictures: ReturnType<typeof picturesOf>; lies: number; held: number } | undefined;
+  const on = all.at(-1)!.rank !== null, heldOf = (points: Point[]) => points.filter(({ rank }) => rank !== null).length, whole = heldOf(recent(all, months));
+  for (const left of on ? [false] : [false, true]) for (const length of [months, ...fewer]) {
+    const points = recent(all, length, left), held = heldOf(points);
+    if (points.length === best?.points.length || (best && best.lies < 14 && held <= best.held)) continue;
     const pictures: ReturnType<typeof picturesOf> = [];
     let lies = 0;
     for (const shape of shapes) if (lies < 14) { pictures.push(pictureOf(points, shape)); lies = pictures.at(-1)!.lies; }
-    if (!best || lies < best.lies) best = { points, pictures, lies };
-    if (lies < 14) break;
+    if (!best || lies < 14 || lies < best.lies) best = { points, pictures, lies, held };
+    if (lies < 14 && (on || held >= whole * 0.75)) return { points, pictures };
   }
   const { points, pictures } = best!;
   return { points, pictures: [...pictures, ...picturesOf(points, shapes.slice(pictures.length))] };
 }
 
-const css = (vars: Record<`--${string}`, number>) => vars as CSSProperties;
+/** Rounded, because the server and the browser may differ in the last decimal. */
+const css = (vars: Record<`--${string}`, number>) => Object.fromEntries(Object.entries(vars).map(([name, value]) => [name, Math.round(value * 100) / 100])) as CSSProperties;
 
 /** A band through time with its ranks and months, once for each shape of the screen. */
 export function HistoryShapes({ pictures }: { pictures: ReturnType<typeof picturesOf> }) {
