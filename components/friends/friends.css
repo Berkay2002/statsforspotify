@@ -30,7 +30,7 @@
 .two-lanes { position: relative; height: var(--h); overflow: clip; }
 .two-lanes > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .two-lanes path { fill: var(--ink); stroke: var(--background); stroke-width: 5px; /* the space between two lanes, and between two bands that cross */ vector-effect: non-scaling-stroke; }
-.two-lane { --figure: min(var(--lane) * 0.43, 2rem, 9cqw); --most: min(var(--lane) * 0.42, 1.5rem); --two: calc(var(--lane) * 0.31); position: absolute; left: 0; top: 0; width: var(--flat); height: var(--lane); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
+.two-lane { --figure: min(var(--lane) * 0.52, 2rem, 9cqw); --most: min(var(--lane) * 0.48, 1.5rem); --two: calc(var(--lane) * 0.31); position: absolute; left: 0; top: 0; width: var(--flat); height: var(--lane); display: flex; align-items: stretch; padding-left: var(--edge); color: var(--on-ink); }
 .two-lane[data-under] > * { opacity: 0; } /* a band on its way lies over it: any-day.tsx */
 .two-yours .two-lane { left: auto; right: 0; flex-direction: row-reverse; padding: 0 var(--edge) 0 0; text-align: right; }
 .two-rank { flex: none; align-self: center; width: var(--figure); font: 400 min(var(--most), 8.5cqw)/1 var(--font-poster); font-variant-numeric: lining-nums; }
@@ -45,14 +45,12 @@
 .two-lane:has(.two-by) .two-name { --two: calc(var(--lane) * 0.28); }
 .two-text:focus-visible { outline-offset: -3px; }
 
-/* Nobody to compare with: large lanes from edge to edge, each with its cover. A computer has two columns of them, read downwards. */
-.two-time:has(.two-alone) { --least: 4rem; }
-.one-side { --cols: 1; display: grid; grid-template-rows: repeat(var(--lanes), var(--lane)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 5px; }
-.one-lane { --side: calc(var(--lane) - 5px); --flat: calc(100cqw / var(--cols) - var(--side)); --edge: min(0.75rem, 3cqw); --figure: calc(var(--lane) * 0.5); --most: calc(var(--lane) * 0.42); --two: calc(var(--lane) * 0.31); display: flex; align-items: stretch; height: var(--side); margin-block: 2.5px; background: var(--surface); }
-.one-lane .cover { flex: none; width: var(--side); height: var(--side); margin-right: var(--edge); }
-.one-lane .two-rank { font-size: calc(var(--lane) * 0.5); }
-.one-lane:focus-visible { outline-offset: -3px; }
-@media (hover: hover) and (pointer: fine) { .one-lane:hover .two-name { text-decoration: underline 0.09em; text-underline-offset: 0.12em; } }
+/* Nobody to compare with: the picture of a first visit (bands.css), its lanes as high as there. Number one is as high as three and a half of them. */
+.two-time:has(.two-alone) { --lanes: calc(var(--depth) + 2.5); --few: 3.5; --least: 3.36rem; --most: calc(var(--lanes) * 6rem); }
+.two-time:has(.two-alone .lane-by) { --least: 3.84rem; }
+.two-alone .bands { --h: inherit; --date-row: 0rem; }
+.two-alone .col-date { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } /* the heading above says it */
+.two-alone .lane-name { background: none; } /* with an artist under it, it is higher than its lane, and would show between two */
 
 /* The day: one solid strip of months with a broad grip that has the date on it. While the lists are on the screen it stays above the player and the
    floating bar, or at the foot of a computer's screen, and the lists go under it. On the first screen it covers whole lanes only: --out is how much
@@ -60,7 +58,7 @@
 .day {
   --out: max(0px, var(--above, var(--head)) + var(--h) - var(--seen) + var(--player, 0px) - 2px);
   --under: calc(var(--base) + var(--play) + round(up, var(--out), var(--lane)) - var(--out));
-  --grip: 7rem; position: sticky; z-index: 2; bottom: calc(-9999 * max(0px, var(--out) - var(--h) + 1.5 * var(--lane))); margin-bottom: calc(0.375rem - var(--under)); padding: 0.375rem 0 var(--under); background: var(--background);
+  --grip: 7rem; position: sticky; z-index: 2; bottom: calc(-9999 * max(0px, var(--out) - var(--h) + var(--few, 1.5) * var(--lane))); margin-bottom: calc(0.375rem - var(--under)); padding: 0.375rem 0 var(--under); background: var(--background);
 }
 .day ~ *, .two-time ~ * { position: relative; z-index: 3; }
 /* What the keyboard reaches above the day never lies under it: this is what it is higher than the room app/parts.css keeps for the floating bar */
@@ -103,6 +101,13 @@
 
 /* Their list goes on, in the rows of components/bands/bands.css */
 .two-further { padding-top: 2.5rem; }
+/* Never larger than the names and figures between the two lists, which are smaller than those of one list alone (.page-part in bands.css) */
+.two-time:has(.two-yours) ~ .two-further {
+  --name: 1.3125rem; --rank: 1.3125rem;
+  .rank-row.rank-row { --most: min(var(--name), 5.5cqw); --least: min(var(--name), 5.5cqw); }
+  .rank-row-rank { font-size: var(--rank); }
+  .more-rows summary { font-size: var(--name); }
+}
 .friend-title { padding: 0 var(--gutter) 0.75rem; font: 400 2rem/1.1 var(--font-poster); }
 
 /* Who had it first: a band for each through the same months, theirs on top, with the name above it */
@@ -245,11 +250,9 @@
 
   .two-time { --least: 2.5625rem; --most: min(42rem, 12rem + var(--depth) * 6rem); --head: 13.4rem; --tall: 4.25rem; --base: 0.75rem; }
   .two { --flat: 33cqw; --edge: 0.75rem; }
-  .two-lane { --figure: min(var(--lane) * 0.6, 3.25rem); --most: calc(var(--lane) * 0.5); --two: calc(var(--lane) * 0.36); }
+  .two-time:has(.two-alone), .two-time:has(.two-alone .lane-by) { --least: 4.48rem; }
+  .two-lane { --figure: min(var(--lane) * 0.7, 3.25rem); --most: min(2.75rem, var(--lane) * 0.575); --two: calc(var(--lane) * 0.36); }
   .two-lanes > svg { left: -25%; width: 150%; }
-  .two-time:has(.two-alone) { --lanes: round(up, var(--depth) / 2, 1); --least: 5.25rem; --most: calc(var(--lanes) * 7.5rem); }
-  .one-side { --cols: 2; }
-  .one-lane { --edge: 1.25rem; }
   .two-heads { min-height: 4rem; padding-bottom: 0.5rem; font-size: min(2.5rem, 5.7cqw); }
   .two-heads > .two-shared { font-size: min(2rem, 4.6cqw); }
   .two-date { font-size: min(1.375rem, 3.4cqw); }
@@ -279,8 +282,9 @@
   .fresh [data-n="1"] .fresh-name { font-size: clamp(2.5rem, calc(var(--room) / var(--half) / 0.47), 6.5rem); }
   .fresh-name { --room: calc(100vw / var(--n) - 4rem); font-size: clamp(1.75rem, max(calc(var(--room) / var(--len) / 0.47), min(2.5rem, calc(var(--room) / var(--half) / 0.47))), 3.5rem); }
   .two-further { padding-top: 4rem; }
+  .two-time:has(.two-yours) ~ .two-further { --name: 1.75rem; --rank: 1.875rem; }
+  .two-time:has(.two-yours .two-by) ~ .two-further { --name: 1.375rem; }
   .friend-title { padding-bottom: 1.5rem; font-size: 3.25rem; }
-  .two-further .rank-row.rank-row { --most: 2rem; } /* as large with your place under it as without */
   .two-waiting { padding-top: 13.4rem; }
   .two-waiting span { height: 3.05rem; }
   .two-waiting i { width: 33%; }
@@ -333,7 +337,7 @@
 /* A low screen: a phone on its side. The name and what to choose share a line, and the day scrolls with the lists instead of covering them */
 @media (max-height: 480px) {
   .two-time { --h: min(29rem, 6rem + var(--depth) * 5rem); --tall: 3.5rem; }
-  .two-time:has(.two-alone) { --h: calc(var(--lanes) * 4rem); }
+  .two-time:has(.two-alone) { --h: calc(var(--lanes) * var(--least)); }
   .two-heads { min-height: 3rem; padding-block: 0.25rem 0; font-size: min(1.5rem, 5.7cqw); }
   .friend-head .page-heading { flex-flow: row wrap; align-items: flex-end; gap: 0 2rem; padding-block: 0.25rem; & .heading-tabs { flex: 1 0 auto; max-width: 100%; } }
   .day { --under: 0rem; position: relative; margin-bottom: 0; }

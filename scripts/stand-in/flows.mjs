@@ -1215,18 +1215,18 @@ const flows = {
     const look = (page) => page.evaluate(() => {
       const grip = document.querySelector(".day-grip").getBoundingClientRect(), strip = document.querySelector(".day").getBoundingClientRect().top;
       const clear = [grip.top + 1, grip.bottom - 1].every((y) => document.elementFromPoint(innerWidth - 20, y)?.closest(".day-track"));
-      const cut = [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane")].filter((lane) => { const { top, bottom } = lane.getBoundingClientRect(); return top < strip - 3 && bottom > strip + 3; }).length;
+      const cut = [...document.querySelectorAll(".two-side:not(.two-yours) .two-lane, .two-alone .lane")].filter((lane) => { const { top, bottom } = lane.getBoundingClientRect(); return top < strip - 3 && bottom > strip + 3; }).length;
       return { clear, cut };
     });
     const scrollBy = (page, top) => page.evaluate((top) => window.scrollBy({ top, behavior: "instant" }), top);
-    const pages = await Promise.all(["Noah%20Berg/1930", "Majken%20Strand/2201"].map(async (person) => ({ person, page: await signIn("maja", { width: 390, height: 844 }) })));
+    const pages = await Promise.all(["Noah%20Berg/1930", "Majken%20Strand/2201", "Maja%20Lindqvist/0417"].map(async (person) => ({ person, page: await signIn("maja", { width: 390, height: 844 }) })));
     try {
       for (const plays of [null, 3]) {
         await behave("maja", { open: ["kitchen"], plays });
         await Promise.all(pages.map(async ({ person, page }) => {
           await page.setViewportSize({ width: 390, height: 844 });
           await page.goto(`${base}/dashboard/friends/${person}`);
-          await page.locator(".two-lane").first().waitFor();
+          await page.locator(".two-lanes li").first().waitFor();
           for (const state of plays === null ? ["absent", "absent, with a notice"] : ["closed", "closed, with a notice", "opened"]) {
             if (plays !== null) await page.locator(".player").waitFor();
             if (state.endsWith("a notice")) {
@@ -1248,13 +1248,15 @@ const flows = {
                 });
                 assert(room === "0px" && gap >= 0 && gap < 24 && rows === 10, `${room} for the player, ${gap} px under the days, ${rows} rows`);
               }
-              if (height > 640) assert(clear, `the days are covered: ${at}`); // on the lowest phone they come after the lists instead
+              // On the lowest phone they come after the lists instead, and so they do after a list alone, whose number one is high, while the player is open on a phone
+              const seen = height > 640 && !(person.startsWith("Maja") && state === "opened" && width < 700);
+              if (seen) assert(clear, `the days are covered: ${at}`);
               assert.equal(cut, 0, `a lane is cut: ${at}`);
               // On the way down, while the bar hides its words, and after it
               for (const wait of [30, 700]) {
                 await scrollBy(page, 60);
                 await page.waitForTimeout(wait);
-                if (height > 640) assert((await look(page)).clear, `the days are covered while the page scrolls: ${at}`);
+                if (seen) assert((await look(page)).clear, `the days are covered while the page scrolls: ${at}`);
               }
             }
           }

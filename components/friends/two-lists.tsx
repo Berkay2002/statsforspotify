@@ -42,7 +42,7 @@ export function FurtherDown({ kind, name: owner, at, theirs, yours, other, hrefO
   );
   if (!items.length) return null;
   return (
-    <section className="two-further" aria-labelledby="further">
+    <section className="page-part two-further" aria-labelledby="further">
       <h2 id="further" className="friend-title">{items[0].rank}{items.length > 1 && ` to ${items.at(-1)!.rank}`}{isNow(at) ? " today" : `, ${when(at)}`}<span className="sr-only">, {owner}’s list</span></h2>
       {rows(items.slice(0, 10))}
       {items.length > 10 && <MoreRows label={`Show 21 to ${items.at(-1)!.rank}`}>{rows(items.slice(10))}</MoreRows>}

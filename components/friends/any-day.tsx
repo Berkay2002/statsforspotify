@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { Cover } from "@/components/bands/cover";
+import { BandPicture } from "@/components/bands/band-picture";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TabLinks, type TabLink } from "@/components/page-heading";
 import type { TimeRange } from "@/lib/spotify/types";
@@ -134,17 +134,12 @@ export function AnyDay({ data: { names, days, newest }, start, kind, range, name
       })}
     </ol>
   );
-  /** Nobody to compare with: larger, and with the covers. */
+  /** Nobody to compare with: drawn as the overview of a first visit, number one large and every cover at the edge. */
   const one = () => (
-    <ol className="one-side" aria-label={`${name}’s list`}>
-      {left.map((item, lane) => (
-        <li key={item} value={lane + 1} style={lengths(item) as CSSProperties}>
-          <Link className="one-lane" prefetch={false} href={statsDetailHref(kind, names[item].id, range, leftId)}>
-            <Cover src={names[item].imageUrl ?? null} eager sizes="128px" /><span className="two-rank" aria-hidden>{lane + 1}</span><span className="two-text">{words(item)}</span>
-          </Link>
-        </li>
-      ))}
-    </ol>
+    <BandPicture
+      eager dates={[{ key: "alone", label: `${name}’s list` }]} followed={left.length ? names[left[0]].id : undefined} depth={left.length}
+      items={left.map((item, lane) => ({ ...names[item], imageUrl: names[item].imageUrl ?? null, href: statsDetailHref(kind, names[item].id, range, leftId), places: [lane + 1] }))}
+    />
   );
   // How far below the top of the page's content the lanes begin, for the strip that covers whole lanes only
   useBeforePaint(() => {
