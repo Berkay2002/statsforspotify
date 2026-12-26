@@ -68,6 +68,7 @@ export interface SpotifyProblemBody {
 /** In the browser: the sentence to show for a failed answer from our own API. Sends the person to the start page when Spotify must be connected again. */
 export async function readProblem(response: Response): Promise<string> {
   const body: Partial<SpotifyProblemBody> | null = await response.json().catch(() => null);
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full page load, so that nothing of the lists stays in memory
   if (body?.problem === "reconnect") window.location.assign("/?error=session_ended");
   return body?.error ?? SPOTIFY_MESSAGES.other;
 }

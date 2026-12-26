@@ -74,6 +74,7 @@ export function DeleteDialog({ opener, title, children, action, address, done, s
               <AlertDialogDescription role="status">{signsOut}</AlertDialogDescription>
             </AlertDialogHeader>
             {/* A full page load, so that nothing of the person's lists stays in memory. */}
+            {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
             <AlertDialogFooter><Button autoFocus onClick={() => window.location.assign("/")}>To the start page</Button></AlertDialogFooter>
           </>
         ) : (
