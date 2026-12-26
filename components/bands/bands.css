@@ -237,8 +237,8 @@
 .rank-row-name { grid-column: 2; grid-row: 1; justify-self: start; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-block: 0.08em; text-wrap: balance; font: 400 var(--size)/1 var(--font-poster); }
 .rank-row-move, .lane-move { white-space: nowrap; }
 /* The space before what moved is a wide one, and gone where it begins a line */
-:is(.rank-row-name, .lane-name):has(> :nth-child(2)) { word-spacing: 0.3em; text-wrap: wrap; }
-:is(.rank-row-name, .lane-name) > span { word-spacing: normal; }
+:is(.rank-row-name, .lane-name, .detail-rows bdi):has(> :nth-child(2)) { word-spacing: 0.3em; text-wrap: wrap; }
+:is(.rank-row-name, .lane-name, .detail-rows bdi) > span { word-spacing: normal; }
 .lane:not([class*="ink-"]) .lane-move { color: var(--muted-foreground); }
 .rank-row-text > .rank-row-move { grid-column: 2; font: 400 var(--size)/1.12 var(--font-poster); }
 .rank-row:not([class*="ink-"]) .rank-row-move { color: var(--muted-foreground); }

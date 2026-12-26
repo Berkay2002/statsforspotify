@@ -46,15 +46,12 @@
 .detail-rows b { flex: none; width: 0.92em; /* the broadest two figures, so that every name begins in one line */ font: 400 var(--figure)/1 var(--font-poster); text-align: right; color: var(--ink); }
 .detail-rows li:only-child b { width: auto; }
 .detail-rows bdi { flex: 0 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-block: 0.08em; font: 400 var(--size)/1 var(--font-poster); overflow-wrap: anywhere; text-wrap: balance; }
-/* The move follows the name, or stands under it when one line cannot hold both */
-.detail-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--gap); min-width: 0; }
-.detail-title bdi:not(:only-child) { -webkit-line-clamp: 2; }
 .detail-rows a:only-child:not(:has(.cover)) { --beside: 0px; } /* a friend without a picture */
-.detail-rows i { flex: none; font: 400 var(--size)/1 var(--font-poster); color: var(--muted-foreground); }
+.detail-rows .rank-row-move { color: var(--muted-foreground); }
 .detail-rows .cover { --side: min(var(--high), 62cqi); align-self: center; }
 .detail-rows a:first-child .cover { margin: 0 calc(-1 * var(--gap)) 0 auto; }
 .detail-rows li > a:last-child:not(:first-child) { display: flex; }
-@media (hover: hover) and (pointer: fine) { .detail-rows li > a:first-child:hover bdi { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; } }
+@media (hover: hover) and (pointer: fine) { .detail-rows li > a:first-child:hover :is(bdi > span:first-child, bdi:not(:has(span))) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; } }
 
 /* Text twice as large on a phone: no room beside the picture */
 @container detail (max-width: 16rem) {

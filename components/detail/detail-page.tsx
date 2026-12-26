@@ -210,10 +210,10 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
               {more.map((song) => {
                 const move = moveWord(song.rank, song.previousRank, song.movement);
                 return (
-                  <li key={song.id} value={song.rank} style={{ "--half": halfOf(song.name) } as CSSProperties}>
+                  <li key={song.id} value={song.rank} style={{ "--half": halfOf(lineOf(song)) } as CSSProperties}>
                     <Link href={href("track", song.id)}>
                       <b aria-hidden>{song.rank}</b>
-                      <span className="detail-title"><bdi translate="no">{song.name}</bdi>{move && <i aria-hidden>{move}</i>}</span>
+                      <bdi translate="no"><span>{song.name}</span>{move && <> <span className="rank-row-move" translate="yes" aria-hidden>{move}</span></>}</bdi>
                       {song.movement && <span className="sr-only">{movementText(song.rank, song.previousRank, song.movement)}</span>}
                     </Link>
                     <Link href={href("track", song.id)} prefetch={false} tabIndex={-1} aria-hidden><Cover src={song.imageUrl} sizes={ROW_PICTURE} /></Link>
