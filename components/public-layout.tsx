@@ -10,18 +10,20 @@ interface PublicLayoutProps {
   children: React.ReactNode;
   /** The start page, where the bar leads to its parts. Every other page has the way home there. */
   start?: boolean;
+  /** A page that itself has the way home needs no second one in the bar. */
+  home?: boolean;
 }
 
 export const CONNECT = "/auth/callback?action=login";
 
-export function PublicLayout({ children, start = false }: PublicLayoutProps) {
+export function PublicLayout({ children, start = false, home = true }: PublicLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="cut skip">Skip to the content</a>
       <header className="top-bar sticky top-0 z-40">
         <Link href="/" className="brand"><Mark /><span>{APP_NAME}</span></Link>
         <div className="flex items-stretch">
-          {start ? <PublicLinks /> : <Link href="/" className="nav-link gap-2"><ArrowLeft className="size-5" aria-hidden /> Home</Link>}
+          {start ? <PublicLinks /> : home && <Link href="/" className="nav-link gap-2"><ArrowLeft className="size-5" aria-hidden /> Home</Link>}
           <ThemeSwitch />
           {start && <PublicMenu />}
         </div>

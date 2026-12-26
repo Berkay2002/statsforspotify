@@ -69,7 +69,7 @@ const missing = (points: Point[], band: { path: string }[]) => { const heightOf 
 
 /** Everything that would make the band say something that is not so, or look like something other than one broad band. `count` collects how many dates and long levels lie near the ranks. */
 function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)[number], count: { dates: number; near: number; levels: number; steep: number }): string[] {
-  const { band, off, offAt, guessed, at, ranks } = drawHistory(points, levels, broad), wrong: string[] = [], px = wide / 1000, thick = (THICK * tall) / 1000;
+  const { band, off, words, guessed, at, ranks } = drawHistory(points, levels, broad), wrong: string[] = [], px = wide / 1000, thick = (THICK * tall) / 1000;
   const last = points.length - 1, today = points[last].rank, size = levels < 14 ? Math.min(48, 0.11 * wide) : Math.min(64, 0.056 * wide);
   const heightOf = heightsOf(points), highest = highestOf(points, band), better = missing(points, band);
   if (better) wrong.push(`better than ${highest} for four weeks from ${better}, and that is not drawn`);
@@ -95,12 +95,9 @@ function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)
   const ribbon = parts.map(({ path }) => edgesOf(path, 1000, 1000));
   parts.slice(1).forEach(({ from }, n) => { for (const side of [0, 1]) if (Math.abs(heightsAt(ribbon[n][side], from)[0] - heightsAt(ribbon[n + 1][side], from)[0]) > 12) wrong.push(`the band jumps at ${from}`); });
   parts.forEach(({ from, to }, n) => { for (const edge of ribbon[n]) if (edge.some(([x, y], i) => i && x > from && x < to && x - edge[i - 1][0] < 0.5 && Math.abs(y - edge[i - 1][1]) > 60)) wrong.push(`an edge stands on end between ${from} and ${to}`); });
-  if (offAt) {
-    if (!off.some(({ from, to }) => from < offAt.x - 1000 / levels && to > offAt.x + 1000 / levels)) wrong.push("no room for the words");
-    // It was off every list under the words and beside them, and off the one before and the one after
-    const under = points.flatMap(({ rank }, i) => (rank !== null && Math.abs(at[i] - offAt.x) <= 1000 / levels ? [`${rank} on ${points[i].at.slice(0, 10)}`] : []));
-    if (under.length || points[at.findLastIndex((x) => x <= offAt.x)].rank !== null || points[at.findIndex((x) => x >= offAt.x)].rank !== null) wrong.push(`the words stand where it was ${under}`);
-  }
+  for (const { x } of words) if (!off.some(({ from, to }) => from < x - 1000 / levels && to > x + 1000 / levels)) wrong.push(`no room for the words at ${x}`);
+  // An absence much longer than the words says that it is one, unless there is a long time without lists in it
+  for (const { from, to } of off) if (to - from > 3500 / levels && !words.some(({ x }) => x > from && x < to) && !at.some((x, i) => i && x > from && at[i - 1] < to && day(i) - day(i - 1) > 20)) wrong.push(`nothing says that ${from} to ${to} is an absence`);
   // Three weeks on the list are always seen as printed band, for half of their time at the least
   for (const stay of stays) if (day(stay.at(-1)!) - day(stay[0]) >= 21) {
     const from = at[stay[0]], to = at[stay.at(-1)!], printed = band.reduce((sum, one) => sum + Math.max(0, Math.min(to, one.to) - Math.max(from, one.from)), 0);

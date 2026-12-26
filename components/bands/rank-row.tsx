@@ -20,7 +20,7 @@ export interface RankRowItem {
 export function RankRow({ item, href, since, large, note }: { item: RankRowItem; href: string; since?: string; large?: boolean; note?: ReactNode }) {
   const { rank, previousRank, movement, name, by } = item, move = moveWord(rank, previousRank, movement);
   return (
-    <li className="rank-row" value={rank} style={{ "--len": widthOf(name), "--half": halfOf(name), "--move": move ? widthOf(move) : 0 } as CSSProperties}>
+    <li className="rank-row" value={rank} style={{ "--half": halfOf(name), "--move": move ? widthOf(move) : 0 } as CSSProperties}>
       <Link className="rank-row-picture" href={href} prefetch={false} tabIndex={-1} aria-hidden><Cover src={item.imageUrl} eager={rank < 10} sizes={large ? "300px" : "72px"} /><LinkPending /></Link>
       <Link href={href} className="rank-row-text">
         <span className="rank-row-rank" aria-hidden>{rank}</span>

@@ -39,7 +39,7 @@ export function HistoryShapes({ pictures }: { pictures: ReturnType<typeof pictur
           <svg key={from} className={n < picture.guessed.length + picture.off.length ? "history-unprinted" : undefined} x={from} width={Math.max(0, to - from)} height={1000} viewBox={`${from} 0 ${Math.max(0.1, to - from)} 1000`} preserveAspectRatio="none"><path d={path} /></svg>
         ))}
       </svg>
-      {picture.offAt && <span className="history-off" style={css({ "--x": picture.offAt.x, "--y": picture.offAt.y - picture.top })}>Not on the list</span>}
+      {picture.words.map(({ x, y }) => <span key={x} className="history-off" style={css({ "--x": x, "--y": y - picture.top })}>Not on the list</span>)}
       {picture.ranks.map(({ x, y, text }) => <span key={`${x} ${y}`} className="history-rank" style={css({ "--x": x, "--y": y - picture.top })}>{text}</span>)}
       {picture.months.map(({ x, text }) => <span key={x} className="history-month" data-edge={x === 0 ? "start" : x === 1000 ? "end" : undefined} style={css({ "--x": x })}>{text}</span>)}
     </div>

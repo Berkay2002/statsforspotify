@@ -160,9 +160,12 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
 
   // Side by side on a computer the shorter group grows as tall as the longer one, unless that would be more than four times
   const both = more.length > 0 && friends.length > 0, longer = Math.max(more.length, friends.length), beside = both && longer <= 4 * Math.min(more.length, friends.length);
-  const group = (own: number) => {
+  /** One size for a whole group: --all is its longest line, the name and its move, and --fit one that about two names of three keep to. A name that takes more than two lines then is smaller by itself (--half). */
+  const lineOf = ({ name, rank, previousRank, movement }: (typeof more)[number]) => [name, moveWord(rank, previousRank, movement)].filter(Boolean).join(" ");
+  const group = (lines: string[]) => {
+    const own = lines.length, widths = lines.map(widthOf).sort((a, b) => a - b);
     const rows = beside ? longer : both ? own : Math.max(3, own);
-    return { className: "detail-rows", style: { "--own": own, "--rows": rows } as CSSProperties, "data-tall": rows >= 3 * own || undefined, "data-pairs": (!beside && own > 3) || undefined };
+    return { className: "detail-rows", style: { "--own": own, "--rows": rows, "--all": widths[own - 1], "--fit": widths[Math.max(0, Math.floor((own * 2) / 3) - 1)] } as CSSProperties, "data-tall": rows >= 3 * own || undefined, "data-pairs": (!beside && own > 3) || undefined };
   };
 
   return (
@@ -201,11 +204,11 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
               {others.length ? <Link href={artistHref!} className="text-link" dir="auto" translate="no">{item.artist!.name}</Link>
                 : item.album ? <Link href={albumHref!} className="text-link" dir="auto" translate="no">{item.album.name}</Link> : `${more.length} ${more.length === 1 ? "song" : "songs"} in ${whose} top 50`}
             </h2>
-            <ol {...group(more.length)}>
+            <ol {...group(more.map(lineOf))}>
               {more.map((song) => {
                 const move = moveWord(song.rank, song.previousRank, song.movement);
                 return (
-                  <li key={song.id} value={song.rank} style={{ "--name": widthOf(song.name), "--len": widthOf(move ? `${song.name} ${move}` : song.name) } as CSSProperties}>
+                  <li key={song.id} value={song.rank} style={{ "--half": halfOf(song.name) } as CSSProperties}>
                     <Link href={href("track", song.id)}>
                       <b aria-hidden>{song.rank}</b>
                       <span className="detail-title"><bdi translate="no">{song.name}</bdi>{move && <i aria-hidden>{move}</i>}</span>
@@ -221,9 +224,9 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
         {friends.length > 0 && (
           <section className="detail-friends" aria-labelledby="friends-title">
             <h2 id="friends-title">On your friends’ lists</h2>
-            <ul {...group(friends.length)}>
+            <ul {...group(friends.map(({ displayName }) => displayName))}>
               {friends.map((one) => (
-                <li key={one.userId} style={{ "--name": widthOf(one.displayName), "--len": widthOf(one.displayName) } as CSSProperties}>
+                <li key={one.userId} style={{ "--half": halfOf(one.displayName.replaceAll("-", "- ")) } as CSSProperties}>
                   <Link href={statsDetailHref(type, id, range, one.userId)}><b>{one.rank}</b><bdi translate="no">{one.displayName}</bdi>{one.imageUrl && <Cover src={one.imageUrl} sizes={ROW_PICTURE} />}</Link>
                 </li>
               ))}
