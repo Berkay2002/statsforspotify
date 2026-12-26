@@ -9,8 +9,8 @@ export interface AccessKey {
 /** The refresh token as the database keeps it for one person. */
 export interface ConnectionStore {
   read(): Promise<string | null>;
-  /** Saves `next` and marks the connection as working, but only where `used` is still the stored one. */
-  replace(used: string, next: string): Promise<void>;
+  /** Saves `next` and marks the connection as working, but only where `used` is still the stored one. Answers false when the database did not take it. */
+  replace(used: string, next: string): Promise<boolean>;
   /** Marks the connection as ended, but only where `used` is still the stored one. The token stays, so that a late `replace` still finds it. */
   revoke(used: string): Promise<void>;
 }
@@ -79,7 +79,13 @@ async function askSpotify(token: string, store: ConnectionStore, credentials: Cl
     const key = { value: data.access_token, expiresAt: Date.now() + ((Number(data.expires_in) || 3600) - MARGIN_SECONDS) * 1000 };
     if (typeof data.refresh_token === "string" && data.refresh_token !== token) {
       keys.set(data.refresh_token, Promise.resolve(key));
-      await store.replace(token, data.refresh_token);
+      // Spotify no longer takes the old one: if this is not saved, the person must connect again.
+      let saved = await store.replace(token, data.refresh_token);
+      for (const wait of SAVE_WAITS_MS) {
+        if (saved) break;
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        saved = await store.replace(token, data.refresh_token);
+      }
     }
     return key;
   }

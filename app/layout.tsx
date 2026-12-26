@@ -46,6 +46,9 @@ export const viewport: Viewport = {
 /** Whoever has chosen another theme than the device's has the right colour round the page from the first paint. BarColor in ThemeProvider takes over from there. */
 const CHOSEN_BAR = `try{const c=${JSON.stringify(BACKGROUND)}[localStorage.getItem("theme")];if(c)document.querySelectorAll("meta[name=theme-color]").forEach(m=>{m.content=c})}catch{}`;
 
+/** Whoever scrolls before our own code is there has decided where the page stands: KeepPlace then leaves it alone. */
+const MOVED = `for(const n of ["wheel","touchstart","pointerdown","keydown"])addEventListener(n,()=>{window.moved=true},{once:true,passive:true})`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -61,7 +64,7 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body className="font-sans antialiased">
-          <script dangerouslySetInnerHTML={{ __html: CHOSEN_BAR }} />
+          <script dangerouslySetInnerHTML={{ __html: `${CHOSEN_BAR};${MOVED}` }} />
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
