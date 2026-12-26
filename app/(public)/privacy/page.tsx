@@ -18,7 +18,7 @@ const permissions = [
 export default function PrivacyPage() {
   return (
     <LegalPage
-      title="Privacy policy" updated="25 December 2026"
+      title="Privacy policy" updated="26 December 2026"
       short={[
         `${APP_NAME} reads your top artists and songs from Spotify, and saves a copy so you can see how they change.`,
         "You decide who sees your lists: everyone, only friends, or nobody.",
@@ -34,6 +34,7 @@ export default function PrivacyPage() {
           <li>A key from Spotify that lets the app do what you allowed.</li>
           <li>What you do here: your friends in this app and who may see your lists.</li>
         </ul>
+        <p>If you choose the file with your listening history that Spotify can send you, your browser counts your earlier top lists from it. Only those lists and their dates are sent to us and saved. The file itself, with every time you played something and where, never leaves your device.</p>
         <p>While the app is open, we ask Spotify what you are playing and on which device, and show it here. Play, pause, next and the other buttons are sent to your Spotify only when you press them. We save none of this.</p>
       </LegalPart>
       <LegalPart id="use" title="What we use it for">
@@ -71,6 +72,7 @@ export default function PrivacyPage() {
         <p>Your saved lists stay for as long as you use the app, because the history is the point. You end it yourself <a href="/profile">in your settings</a>:</p>
         <dl>
           <div><dt>Deleting your saved lists</dt><dd>All lists go. Spotify stays connected, so new ones are saved.</dd></div>
+          <div><dt>Taking out the lists from your file</dt><dd>Only the lists from Spotify’s file go.</dd></div>
           <div><dt>Disconnecting Spotify</dt><dd>Our key and all lists go. Your profile and your friends here stay.</dd></div>
           <div><dt>Deleting your account</dt><dd>Everything goes.</dd></div>
         </dl>

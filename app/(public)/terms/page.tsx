@@ -21,7 +21,7 @@ export default function TermsPage() {
         <p>By connecting your Spotify account to {APP_NAME} you agree to these terms and to the <a href="/privacy">privacy policy</a>. If you don’t agree, don’t connect.</p>
       </LegalPart>
       <LegalPart id="does" title="What the app does">
-        <p>{APP_NAME} shows your top artists and songs as Spotify ranks them, and your top albums, counted from those songs. It saves copies of the lists and shows how they change. You choose who can see yours: everyone who is signed in, only friends, or nobody. Play starts the song in your own Spotify, or opens it there.</p>
+        <p>{APP_NAME} shows your top artists and songs as Spotify ranks them, and your top albums, counted from those songs. It saves copies of the lists and shows how they change. Lists from before you came are counted by the app from the file you choose, so they can differ from what Spotify showed then. You choose who can see yours: everyone who is signed in, only friends, or nobody. Play starts the song in your own Spotify, or opens it there.</p>
       </LegalPart>
       <LegalPart id="account" title="Your Spotify account">
         <p>You need one, and Spotify’s own terms apply to it. Spotify can limit which accounts may use the app.</p>

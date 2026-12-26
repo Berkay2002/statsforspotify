@@ -90,3 +90,23 @@ export const byId = {
   album: new Map(albums.map((a) => [a.id, spotifyAlbum(a)])),
   track: new Map(tracks.map((t) => [t.id, spotifyTrack(t)])),
 };
+
+/** Rows as in Spotify's "Extended streaming history", 30 songs a day from one day up to another: each artist has a few good times, so that the lists move. */
+export function streamingHistory(from, to) {
+  const next = random(11), days = Math.round((to - from) / DAY), rows = [];
+  const liked = tracks.map((track) => ({ track, by: track.artist.index, own: 0.3 + next() })), love = artists.map(() => bumps(next, days, 1 + days / 300, 8));
+  for (let day = 0; day < days; day++) {
+    const today = love.map((of) => 0.15 + of(day)), weights = liked.map(({ by, own }) => today[by] * own), all = weights.reduce((sum, one) => sum + one, 0);
+    for (let n = 0; n < 30; n++) {
+      let at = next() * all, i = 0;
+      while (i < weights.length - 1 && (at -= weights[i]) > 0) i++;
+      const { track } = liked[i];
+      rows.push({
+        ts: new Date(Number(from) + day * DAY + (8 * 60 + n * 25) * 60_000).toISOString().replace(".000", ""), platform: "ios", ms_played: track.duration_ms, conn_country: "SE", ip_addr: "192.0.2.1",
+        master_metadata_track_name: track.name, master_metadata_album_artist_name: track.artist.name, master_metadata_album_album_name: track.album.name, spotify_track_uri: `spotify:track:${track.id}`,
+        episode_name: null, episode_show_name: null, spotify_episode_uri: null, reason_start: "trackdone", reason_end: "trackdone", shuffle: false, skipped: false, offline: false, offline_timestamp: null, incognito_mode: false,
+      });
+    }
+  }
+  return rows;
+}

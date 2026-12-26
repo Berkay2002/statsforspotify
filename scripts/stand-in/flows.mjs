@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium, expect, webkit } from "@playwright/test";
-import { accounts } from "./history.mjs";
+import { accounts, streamingHistory } from "./history.mjs";
 import { SIGN_IN_MESSAGES } from "../../lib/auth/messages.ts";
 import { SPOTIFY_MESSAGES } from "../../lib/spotify/errors.ts";
 
@@ -753,6 +753,62 @@ const flows = {
     await expect(page.getByRole("heading", { name: "Spotify is not connected" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Spotify is not connected" })).toBeFocused();
     await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(0); // there is no key left to promise anything about
+  },
+  async "earlier lists from Spotify's file"() {
+    // Two Decembers with a year behind them, long before this account's own lists
+    const year = new Date().getUTCFullYear(), rows = streamingHistory(Date.UTC(year - 4, 10, 10), Date.UTC(year - 1, 0, 8)), user = `user_id='${idOf("stranger")}'`;
+    const page = await signIn("stranger"), file = page.getByLabel("Spotify’s file"), fault = page.locator(".settings-fault");
+    const choose = (content, name = "Streaming_History_Audio.json") => file.setInputFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from(content) });
+    await page.waitForLoadState();
+    await page.goto(`${base}/profile`);
+    await expect(page.getByRole("heading", { name: "Your years before this" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Take them out" })).toHaveCount(0);
+    const before = lists("stranger"), ranks = () => sql(["artist", "track", "album"].map((kind) => `(select count(*) from ${kind}_rankings where ${user})`).join(" || ' ' || ").replace(/^/, "select ")), ranksBefore = ranks();
+
+    await choose("%PDF", "My receipt.pdf");
+    await expect(fault).toContainText("can’t be read");
+    await choose(JSON.stringify([{ endTime: "2024-01-01 12:00", artistName: "A", trackName: "B", msPlayed: 200_000 }]));
+    await expect(fault).toContainText("Extended streaming history");
+
+    // The database refuses the last kind of ranks: no list is left without them, and the same file goes on afterwards
+    sql("revoke insert on album_rankings from authenticated");
+    try {
+      await choose(JSON.stringify(rows));
+      await expect(fault).toContainText("It stopped before everything was saved", { timeout: 30_000 });
+    } finally { sql("grant insert on album_rankings to authenticated"); }
+    assert.equal(lists("stranger"), before);
+    assert.equal(ranks(), ranksBefore);
+    await choose(JSON.stringify(rows));
+    await expect(page.getByText("Your earlier lists are here")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("heading", { name: `Your lists begin in December ${year - 4}` })).toBeVisible();
+    await expect(fault).toHaveCount(0);
+    const after = lists("stranger");
+    assert(after > before + 100, `${after - before} lists`);
+    assert.equal(sql(`select count(*) from snapshots s where ${user} and not exists (select from artist_rankings where snapshot_id=s.id and rank=1)`), "0", "a list without a number one");
+    await choose(JSON.stringify(rows));
+    await expect(page.getByText("These lists were here already")).toBeVisible({ timeout: 30_000 });
+    assert.equal(lists("stranger"), after);
+
+    // Lists of somebody else's making are refused
+    const send = (lists) => page.evaluate(async (lists) => (await fetch("/api/user/past", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lists }) })).status, lists);
+    const fine = { range: "short_term", day: "2019-01-03", tracks: [track(1).split("/").pop()], artists: [] };
+    for (const wrong of [null, [], [{ ...fine, day: `${year + 1}-01-03` }], [{ ...fine, range: "ever" }], [{ ...fine, tracks: ["../me"] }], Array(41).fill(fine)]) assert.equal(await send(wrong), 400, JSON.stringify(wrong)?.slice(0, 90));
+
+    await page.goto(`${base}/dashboard/artists?time_range=long_term`);
+    const years = page.getByRole("region", { name: "Number one of each year" });
+    assert.deepEqual(await years.locator(".rank-row-rank").allInnerTexts(), [String(year - 2), String(year - 3)]);
+    await shot(page, "years");
+    await page.goto(`${base}/dashboard/artists?time_range=short_term`);
+    await expect(years).toHaveCount(0);
+
+    await page.goto(`${base}/profile`);
+    await page.getByRole("button", { name: "Take them out" }).click();
+    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Take them out" }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Your years before this" })).toBeFocused(); // the button is gone
+    assert.equal(lists("stranger"), before);
+    assert.equal(ranks(), ranksBefore);
   },
   async "a wrong address"() {
     const page = await visitor(), wrong = ["/dashboard/nope", "/dashboard/artists/a/b"];

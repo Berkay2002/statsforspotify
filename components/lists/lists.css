@@ -197,5 +197,7 @@
 .list-loading .cover { background: var(--surface); }
 .list-loading .lead-picture .cover { background: none; }
 
-/* A year where others have their rank: four figures wide */
-.years .rank-row { --figure: 4.25rem; }
+/* A year where others have their rank, and as large as the list above it */
+.page-part .years .rank-row { --figure: 4rem; --most: 1.5rem; --least: 1.25rem; }
+@container rows (max-width: 16rem) { .page-part .years .rank-row { --figure: 2.75rem; } .page-part .years .rank-row-rank { font-size: 1.625rem; } }
+@media (min-width: 768px) { .page-part .years .rank-row { --side: 5rem; --figure: 5.5rem; --most: 2.25rem; --least: 1.75rem; } .page-part .years .rank-row-rank { font-size: 2.75rem; } }
