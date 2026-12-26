@@ -109,7 +109,7 @@ declare
   viewer_id uuid := auth.uid();
   visibility text;
 begin
-  if p_target_user_id is null then
+  if p_target_user_id is null or viewer_id is null then
     return false;
   end if;
 
@@ -175,13 +175,11 @@ CREATE OR REPLACE FUNCTION "public"."create_user_profile_on_signup"() RETURNS "t
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
+DECLARE
+  v_name text := COALESCE(NULLIF(btrim(NEW.raw_user_meta_data->>'name'), ''), NULLIF(btrim(NEW.raw_user_meta_data->>'full_name'), ''), 'User');
 BEGIN
-  INSERT INTO public.user_profiles (id, username, discriminator)
-  VALUES (
-    NEW.id,
-    COALESCE(NEW.raw_user_meta_data->>'display_name', 'User'),
-    generate_discriminator()
-  );
+  INSERT INTO public.user_profiles (user_id, display_name, discriminator)
+  VALUES (NEW.id, v_name, public.generate_discriminator(v_name));
   RETURN NEW;
 END;
 $$;
@@ -2978,6 +2976,20 @@ CREATE POLICY "Respect stats visibility when reading snapshots" ON "public"."sna
 
 
 
+CREATE POLICY "Signed-in users can view lists shared with everyone" ON "public"."snapshots" FOR SELECT TO "authenticated" USING (("user_id" IN ( SELECT "p"."user_id"
+   FROM "public"."user_profiles" "p"
+  WHERE ("p"."stats_visibility" = 'public'::"text"))));
+
+
+
+CREATE POLICY "Users can delete own artist listening stats" ON "public"."artist_listening_stats" FOR DELETE TO "authenticated" USING (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+
+
+CREATE POLICY "Users can delete own spotify connection" ON "public"."spotify_connections" FOR DELETE TO "authenticated" USING (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+
+
 CREATE POLICY "Users can delete their own snapshots" ON "public"."snapshots" FOR DELETE USING ((( SELECT "auth"."uid"() AS "uid") = "user_id"));
 
 
@@ -3006,11 +3018,11 @@ CREATE POLICY "Users can remove friendships" ON "public"."friendships" FOR DELET
 
 
 
-CREATE POLICY "Users can send friend requests" ON "public"."friendships" FOR INSERT WITH CHECK (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
+CREATE POLICY "Users can send friend requests" ON "public"."friendships" FOR INSERT WITH CHECK ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("status" = 'pending'::"text")));
 
 
 
-CREATE POLICY "Users can update friendship status" ON "public"."friendships" FOR UPDATE USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("friend_id" = ( SELECT "auth"."uid"() AS "uid")))) WITH CHECK ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("friend_id" = ( SELECT "auth"."uid"() AS "uid"))));
+CREATE POLICY "Users can update friendship status" ON "public"."friendships" FOR UPDATE USING (("friend_id" = ( SELECT "auth"."uid"() AS "uid"))) WITH CHECK (("friend_id" = ( SELECT "auth"."uid"() AS "uid")));
 
 
 
@@ -3022,11 +3034,11 @@ CREATE POLICY "Users can update their own artist stats" ON "public"."artist_list
 
 
 
-CREATE POLICY "Users can update their own profile" ON "public"."user_profiles" FOR UPDATE USING (("id" = ( SELECT "auth"."uid"() AS "uid"))) WITH CHECK (("id" = ( SELECT "auth"."uid"() AS "uid")));
+CREATE POLICY "Users can update their own profile" ON "public"."user_profiles" FOR UPDATE USING (("user_id" = ( SELECT "auth"."uid"() AS "uid"))) WITH CHECK (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
 
 
 
-CREATE POLICY "Users can view all public profiles" ON "public"."user_profiles" FOR SELECT USING (true);
+CREATE POLICY "Users can view all public profiles" ON "public"."user_profiles" FOR SELECT TO "authenticated" USING (true);
 
 
 
@@ -3084,6 +3096,42 @@ CREATE POLICY "Respect stats visibility when reading track rankings" ON "ranking
 
 
 CREATE POLICY "Respect stats visibility when reading track rankings" ON "ranking_storage"."track_observations" AS RESTRICTIVE FOR SELECT USING ("public"."can_view_user_stats"("user_id"));
+
+
+
+CREATE POLICY "Signed-in users can view lists shared with everyone" ON "ranking_storage"."album_metadata" FOR SELECT TO "authenticated" USING (("user_id" IN ( SELECT "p"."user_id"
+   FROM "public"."user_profiles" "p"
+  WHERE ("p"."stats_visibility" = 'public'::"text"))));
+
+
+
+CREATE POLICY "Signed-in users can view lists shared with everyone" ON "ranking_storage"."album_observations" FOR SELECT TO "authenticated" USING (("user_id" IN ( SELECT "p"."user_id"
+   FROM "public"."user_profiles" "p"
+  WHERE ("p"."stats_visibility" = 'public'::"text"))));
+
+
+
+CREATE POLICY "Signed-in users can view lists shared with everyone" ON "ranking_storage"."artist_metadata" FOR SELECT TO "authenticated" USING (("user_id" IN ( SELECT "p"."user_id"
+   FROM "public"."user_profiles" "p"
+  WHERE ("p"."stats_visibility" = 'public'::"text"))));
+
+
+
+CREATE POLICY "Signed-in users can view lists shared with everyone" ON "ranking_storage"."artist_observations" FOR SELECT TO "authenticated" USING (("user_id" IN ( SELECT "p"."user_id"
+   FROM "public"."user_profiles" "p"
+  WHERE ("p"."stats_visibility" = 'public'::"text"))));
+
+
+
+CREATE POLICY "Signed-in users can view lists shared with everyone" ON "ranking_storage"."track_metadata" FOR SELECT TO "authenticated" USING (("user_id" IN ( SELECT "p"."user_id"
+   FROM "public"."user_profiles" "p"
+  WHERE ("p"."stats_visibility" = 'public'::"text"))));
+
+
+
+CREATE POLICY "Signed-in users can view lists shared with everyone" ON "ranking_storage"."track_observations" FOR SELECT TO "authenticated" USING (("user_id" IN ( SELECT "p"."user_id"
+   FROM "public"."user_profiles" "p"
+  WHERE ("p"."stats_visibility" = 'public'::"text"))));
 
 
 
@@ -3543,19 +3591,19 @@ GRANT ALL ON FUNCTION "public"."create_user_profile_on_signup"() TO "service_rol
 
 
 
-GRANT ALL ON FUNCTION "public"."delete_user_account"("target_user_id" "uuid") TO "anon";
+REVOKE ALL ON FUNCTION "public"."delete_user_account"("target_user_id" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."delete_user_account"("target_user_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."delete_user_account"("target_user_id" "uuid") TO "service_role";
 
 
 
-GRANT ALL ON FUNCTION "public"."delete_user_data"("target_user_id" "uuid") TO "anon";
+REVOKE ALL ON FUNCTION "public"."delete_user_data"("target_user_id" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."delete_user_data"("target_user_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."delete_user_data"("target_user_id" "uuid") TO "service_role";
 
 
 
-GRANT ALL ON FUNCTION "public"."export_user_data"("target_user_id" "uuid") TO "anon";
+REVOKE ALL ON FUNCTION "public"."export_user_data"("target_user_id" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."export_user_data"("target_user_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."export_user_data"("target_user_id" "uuid") TO "service_role";
 
@@ -3764,9 +3812,13 @@ GRANT ALL ON TABLE "public"."artist_rankings" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."friendships" TO "anon";
-GRANT ALL ON TABLE "public"."friendships" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."friendships" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."friendships" TO "authenticated";
 GRANT ALL ON TABLE "public"."friendships" TO "service_role";
+
+
+
+GRANT UPDATE("status") ON TABLE "public"."friendships" TO "authenticated";
 
 
 
