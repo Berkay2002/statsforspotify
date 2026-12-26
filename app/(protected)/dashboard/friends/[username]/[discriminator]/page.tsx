@@ -156,8 +156,9 @@ export default async function FriendPage({ params, searchParams }: Props) {
 }
 
 function Answer({ relation, main, ...person }: { relation: Relation; main?: string; userId: string; name: string }) {
-  if (relation === "none") return <FriendAction to="follow" main={main} {...person}>Ask to be friends</FriendAction>;
-  if (relation === "asked") return <FriendAction to="unfollow" {...person}>Take back your request</FriendAction>;
+  // Another key, so that holding Enter does not take the request back at once: the focus goes to the person
+  if (relation === "none") return <FriendAction key="ask" to="follow" main={main} {...person}>Ask to be friends</FriendAction>;
+  if (relation === "asked") return <FriendAction key="asked" to="unfollow" {...person}>Take back your request</FriendAction>;
   if (relation === "asks") return <><FriendAction to="accept" main={main} {...person}>Accept</FriendAction><FriendAction to="reject" {...person}>Decline</FriendAction></>;
   return null;
 }
