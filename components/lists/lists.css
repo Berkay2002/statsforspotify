@@ -5,6 +5,7 @@
 /* Your number ones ---------------------------------------------------------------------------------------------------- */
 .ones { position: relative; container: ones / inline-size; padding-bottom: 1.5rem; }
 .ones summary { list-style: none; cursor: pointer; }
+[data-new] .list-loading .ones { display: none; }
 .ones summary::-webkit-details-marker { display: none; }
 .ones summary:focus-visible { outline-offset: -3px; }
 .ones-title { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 var(--gutter); font: 400 min(1.5rem, 7cqw)/1 var(--font-poster); }

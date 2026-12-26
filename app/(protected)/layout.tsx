@@ -31,7 +31,12 @@ export default async function ProtectedLayout({
     return null;
   });
 
-  const { data: connection } = await supabase.from("spotify_connections").select("connected_at").eq("user_id", user.id).maybeSingle();
+  const [{ data: connection }, { data: firstList }] = await Promise.all([
+    supabase.from("spotify_connections").select("connected_at").eq("user_id", user.id).maybeSingle(),
+    supabase.from("snapshots").select("created_at").eq("user_id", user.id).order("created_at").limit(1),
+  ]);
+  // In the first week the same one is nearly always on top, so a loading list promises no "Your number ones" (lists.css)
+  const isNew = firstList && !(Date.parse(firstList[0]?.created_at ?? "") < new Date().getTime() - 7 * 86_400_000);
   const connectedAt = connection?.connected_at;
   const connectionEnds = connectedAt ? reconnectBefore(connectedAt) : null;
 
@@ -49,7 +54,7 @@ export default async function ProtectedLayout({
       <TopNavigation user={userInfo} />
       <main id="main" tabIndex={-1}>
         {/* Room for the floating tab bar on phones */}
-        <div className="page">
+        <div className="page" data-new={isNew || undefined}>
           <noscript><p className="needs-script">{APP_NAME} needs JavaScript here. Turn it on and reload the page.</p></noscript>
           {children}
         </div>

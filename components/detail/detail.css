@@ -25,7 +25,7 @@
 .detail-actions .button-icon { width: auto; min-width: min(9rem, 29vw); min-height: 3rem; padding-inline: 0.75rem; font-size: 1.25rem; }
 .detail-actions .button-icon:is([aria-label^="Play"], [aria-label^="Starting"])::after { content: "Play" / ""; transform: none; }
 .detail-actions .button-icon[aria-label^="Pause"]::after { content: "Pause" / ""; transform: none; }
-.detail-follow { padding-inline: 0.5rem; font-size: 1.125rem; }
+.detail-follow { padding-inline: 0.5rem; font-size: 1.125rem; line-height: 1.2; }
 .detail-actions .button.button-ghost.detail-follow:hover { background: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .detail-spotify { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 0.375rem; color: light-dark(#000, #fff); }
 .detail-spotify svg { width: max(70px, min(5.75rem, 22vw)); height: auto; }
