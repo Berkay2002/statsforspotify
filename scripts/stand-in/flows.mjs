@@ -1411,8 +1411,7 @@ const flows = {
       await page.setViewportSize({ width, height });
       await page.getByRole("button", { name: "Share your link" }).click();
       await expect.poll(() => page.evaluate(() => String(getSelection()))).toBe(`${base}/dashboard/friends/Majken%20Strand/2201`);
-      await page.waitForTimeout(300);
-      assert.deepEqual(await page.locator(".friend-me button, .friend-said span").evaluateAll((parts) => parts.map((part) => { const { left, top, width, height } = part.getBoundingClientRect(); return part.contains(document.elementFromPoint(left + width / 2, top + height / 2)); })), [true, true], `${width}`);
+      await expect.poll(() => page.locator(".friend-me button, .friend-said span").evaluateAll((parts) => parts.map((part) => { const { left, top, width, height } = part.getBoundingClientRect(); return part.contains(document.elementFromPoint(left + width / 2, top + height / 2)); })), { message: `${width}` }).toEqual([true, true]);
     }
   },
   async "friends: an ink for one only, and New to you on its lines"() {
