@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <LegalPage
-      title="Terms" updated="25 December 2026" numbered
+      title="Terms" updated="26 December 2026" numbered
       short={[
         `${APP_NAME} reads your Spotify lists and remembers them for you.`,
         "It is an independent project, not Spotify’s. It may be wrong, or be down.",
@@ -21,7 +21,7 @@ export default function TermsPage() {
         <p>By connecting your Spotify account to {APP_NAME} you agree to these terms and to the <a href="/privacy">privacy policy</a>. If you don’t agree, don’t connect.</p>
       </LegalPart>
       <LegalPart id="does" title="What the app does">
-        <p>{APP_NAME} shows your top artists, songs and albums as Spotify ranks them, saves copies of the lists, and shows how they change. You choose who can see yours: everyone who is signed in, only friends, or nobody. Play starts the song in your own Spotify, or opens it there.</p>
+        <p>{APP_NAME} shows your top artists and songs as Spotify ranks them, and your top albums, counted from those songs. It saves copies of the lists and shows how they change. You choose who can see yours: everyone who is signed in, only friends, or nobody. Play starts the song in your own Spotify, or opens it there.</p>
       </LegalPart>
       <LegalPart id="account" title="Your Spotify account">
         <p>You need one, and Spotify’s own terms apply to it. Spotify can limit which accounts may use the app.</p>

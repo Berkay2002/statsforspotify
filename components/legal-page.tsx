@@ -22,7 +22,7 @@ export function LegalPage({ title, updated, short, numbered, children }: { title
         </div>
         {parts.map((part, i) => (
           <section key={part.id} id={part.id} className="legal-part" aria-labelledby={`${part.id}-title`}>
-            <h2 id={`${part.id}-title`}>{numbered && `${i + 1} `}{part.title}</h2>
+            <h2 id={`${part.id}-title`}>{numbered && <span>{i + 1} </span>}{part.title}</h2>
             <div>{part.children}</div>
           </section>
         ))}
