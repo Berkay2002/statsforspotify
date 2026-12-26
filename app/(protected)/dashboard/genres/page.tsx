@@ -39,7 +39,7 @@ export default async function GenresPage({ searchParams }: { searchParams: ListP
   if (!first) return (
     <div className="bleed list-page">
       <PageHeading title="Your genres" />
-      <p className="page-line">Spotify does not send genres to this app. <Link href="/dashboard/artists" className="text-link">See your artists</Link></p>
+      <EmptyBands action={<Link href="/dashboard/artists" className="band-button">See your artists</Link>}>Spotify does not send genres to this app.</EmptyBands>
     </div>
   );
   // Few genres are broad rows that fill the screen: the name beside its pictures, or above them where the pictures would be small

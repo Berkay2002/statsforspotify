@@ -119,16 +119,18 @@ test("the months under a piece, and the year only when it is needed", () => {
 
 test("names on a phone never cover each other, and the one of today is always there", () => {
   const parts = stripOf(reignsOf(lists(...Array.from({ length: 12 }, (_, i): [string, string] => [`N${i}`, `2026-12-${String(i + 10)}`])), now), now), labels = labelsOf(parts, () => 30, 3);
-  assert.ok(labels.has(parts.at(-1)!));
+  assert.ok(!labels.has(parts.at(-1)!)); // the margin would push it over the pieces before it
   for (const row of [true, false]) {
     const at = [...labels.values()].filter(({ below }) => below === row).map((label) => label.at).sort((a, b) => a - b);
     assert.ok(at.length > 1 && at.every((x, i) => x >= 15 && x <= 85 && (i === 0 || x - at[i - 1] >= 30)));
   }
 });
 
-test("a name that would stand far from its piece is left out, but never the one of today", () => {
+test("a name that would not stand over its own piece is left out, also the one of today", () => {
   const parts = stripOf(reignsOf(lists(["A", "2026-12-06"], ["B", "2026-12-08"], ["C", "2026-12-24"], ["C", "2026-12-25"]), now), now);
-  assert.deepEqual([...labelsOf(parts, () => 62, 3).keys()].map(({ id }) => id), ["C", "B"]);
+  assert.deepEqual([...labelsOf(parts, () => 62, 3).keys()].map(({ id }) => id), ["B"]);
+  const last = (start: number) => [...labelsOf([{ ...parts[0], start: 0, end: start }, { ...parts[1], start, end: 100 }], () => 24, 4).keys()].some(({ end }) => end === 100);
+  assert.deepEqual([last(96), last(86), last(80), last(60)], [false, false, true, true]);
 });
 
 test("a number one who was there all along needs no strip, and short stays lose their ink only when there are many", () => {

@@ -170,10 +170,20 @@ test("a rank that lasts until today is written once, today", () => {
   assert.ok(ranks[1].x > 850);
 });
 
+test("the band does not lie level for weeks at a height far from its lists, also at the left end", () => {
+  // The first weeks at the top, then most of the year far below, and back: one more level has room on a phone
+  const points = stays([13, 1], [5, 3], [6, 5], [3, 12], [12, 26], [235, 31], [15, 26], [9, 14], [30, 3], [40, 1]);
+  for (const [levels, broad] of [[7, 200], [8, 150]]) {
+    const { band: [{ path }], ranks } = drawHistory(points, levels, broad), [left, low, right] = [...path.split("V")[0].matchAll(/^M\S+ (\d+)|C\S+ \S+ \S+ (\d+)/g)].map(([, first, next]) => Number(first ?? next));
+    assert.ok(left < 250 && low >= 650 && right === 0, `${path} of ${levels}`);
+    assert.deepEqual([ranks.at(-2)!.text, ranks.at(-1)!.text], ["31", "1"]);
+  }
+});
+
 test("a stay without room for bends is level at the rank typical of it", () => {
   const shown = (points: Point[]) => [draw(points).band.map(({ path }) => path.includes("C")), figures(points)];
   assert.deepEqual(shown(stays([12, 47], [4, 3], [40, 40], [250, null])), [[false], ["40"]]);
-  assert.deepEqual(shown(stays([300, null], [60, 40], [5, 3])), [[false], ["3"]]); // today's height, also there
+  assert.deepEqual(shown(stays([300, null], [60, 40], [5, 3])), [[true], ["3"]]); // two months at 40 are not level at today's height
   assert.deepEqual(shown(stays([300, null], [12, 3])), [[false], ["3"]]);
 });
 

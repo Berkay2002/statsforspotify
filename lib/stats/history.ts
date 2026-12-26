@@ -59,6 +59,10 @@ const DAY = 86_400_000;
 const WORTH = 60;
 /** How far a date may be from its level and still be near it. A level should have three quarters of its dates near: each one that is missing costs so much more. */
 const NEAR = 100, BAD = 1000;
+/** What it costs, for as long as it lasts, to lie level for two weeks or more at half a breadth or more from what the lists say all that time. */
+const LIE = 10000;
+/** What a step costs between two ranks that say about the same. */
+const SAME = 200;
 /** The least that the scale holds, so that a history of a few ranks is not blown up: from 1 to 4, or from 40 to 67. */
 const FLAT = 0.5;
 const round = Math.round;
@@ -195,10 +199,35 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
   const wanted = (step: number) => Math.max(broad * 0.1, wide * (0.45 + (0.5 * Math.abs(step)) / THICK));
   /** How long before it is back the band bends in an absence so wide: with room for the words where there is any. */
   const roomIn = (gap: number, step: number) => { const half = wanted(step), words = (gap - wide * 2.5) / 2; return Math.min(half + apart(half, step) / 2, words >= reachOf(step) ? words : gap / 2.5); };
+  /** The times of two weeks or more when all lists in a row lie more than half a breadth above or below these heights. */
+  const weeks = (14 * DAY * 1000) / length, level = points.map(({ rank }) => (rank === null ? 0 : top(rank)));
+  const farOf = new Map<number, [from: number, to: number][]>();
+  const farFrom = (high: number, low: number) => {
+    const known = farOf.get(high * 1001 + low);
+    if (known) return known;
+    const times: [number, number][] = [];
+    for (const { of } of runs) for (let n = 0, since = -1; n <= of.length; n++) {
+      const y = n < of.length ? level[of[n]] : high;
+      if (y < high - THICK / 2 || y > low + THICK / 2) { if (since < 0) since = n; continue; }
+      if (since >= 0 && at[of[n - 1]] - at[of[since]] >= weeks) times.push([at[of[since]], at[of[n - 1]]]);
+      since = -1;
+    }
+    farOf.set(high * 1001 + low, times);
+    return times;
+  };
+  /** How much of those times lies here. */
+  const liesIn = (high: number, low: number, from: number, to: number) => { let sum = 0; for (const [a, b] of farFrom(high, low)) if (a < to && b > from) sum += Math.min(b, to) - Math.max(a, from); return sum; };
   interface Stand { from: number; to: number; rank: number; y: number; /** Of the best stay: the room for its figure. */ least: number }
   const of = runs.flatMap((run) => run.of), newest = runs.at(-1)!, today = newest.of.at(-1) === last ? rankAt(last) : 0, home = runs.find((run) => run.of === peak?.of);
-  /** The levels of one ribbon through the whole picture that lie nearest the ranks: of all ways to part it, the one with the least distance from its dates, where one more level must be worth it and every bend has room. Off the list it may be at any height, so that is where it bends. */
-  const standsOf = (squeeze = 0): Stand[] => {
+  /** The same for a level from the bend before it to the one after it, and for that bend: they come from and go to levels that are so much lower. */
+  const liesOf = ({ y, from, to }: Stand, before: number, after: number) => {
+    const next = after && reachOf(after);
+    if (!liesIn(y, y, from, to + next)) return 0; // what is far from both is far from this one
+    return liesIn(y, y, from + (before && reachOf(before)), to - next) + (after && liesIn(Math.min(y, y + after), Math.max(y, y + after), to - next, to + next));
+  };
+  const lies = (stands: Stand[]) => stands.reduce((sum, stand, n) => sum + liesOf(stand, n && stand.y - stands[n - 1].y, n < stands.length - 1 ? stands[n + 1].y - stand.y : 0), 0);
+  /** The levels of one ribbon through the whole picture that lie nearest the ranks: of all ways to part it, the one with the least distance from its dates, where one more level must be worth it and every bend has room. Off the list it may be at any height, so that is where it bends. `plain` keeps the bends as long as they are and the best stay's figure over the middle of it. */
+  const standsOf = (squeeze = 0, plain = false): Stand[] => {
     // Its cells are the same days whatever was saved last, or every new list would part it a little differently
     const step = Math.max(1, round((wide * length) / 8000 / DAY)) * DAY, size = (1000 * step) / length, x = [0];
     for (let t = Math.floor(time[0] / step + 1.5) * step; (1000 * (t - time[0])) / length < 1000 - size / 2; t += step) x.push((1000 * (t - time[0])) / length);
@@ -209,7 +238,9 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
     const apiece = !!home && falls(home), held = peak && (!today || home !== newest || apiece || of.some((i) => at[i] > peak!.to && rankAt(i) > peak!.rank && !same(rankAt(i), peak!.rank))) && squeeze < 3 ? peak : undefined;
     const half = held ? figureOf(held.rank) / 2 + air : 0, middle = held && Math.max(home!.from + half, Math.min(home!.to - half, (held.from + held.to) / 2));
     const over = held && Math.max(home!.from + half, Math.min(middle!, today && !same(held.rank, today) ? 1000 - lastOf(top(held.rank) - top(today)) - half : 1000)), hold = over === undefined ? -1 : cellOf(over);
-    if (held && squeeze < 2 && over! < Math.min(held.from, middle!)) return standsOf(squeeze + 1);
+    // Its figure may stand anywhere in those weeks
+    const early = held && Math.min(over!, plain ? over! : Math.max(half, held.from)), later = held && Math.max(over!, plain ? over! : Math.min(1000 - half, held.to));
+    if (held && squeeze < 2 && over! < Math.min(held.from, middle!)) return standsOf(squeeze + 1, plain);
     // How many of its dates before each cell had a rank better than each
     const counts = Array.from({ length: cells + 1 }, () => new Uint32Array(seen.length + 1));
     for (const i of of) counts[cellOf(at[i]) + 1][seen.indexOf(rankAt(i)) + 1]++;
@@ -220,17 +251,18 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
     const each = runs.reduce((sum, run) => sum + run.to - run.from, 0) / of.length, first = heights.map((y) => heights.findIndex((one) => one >= y - NEAR)), after = heights.map((y) => heights.findLastIndex((one) => one <= y + NEAR) + 1);
     // Off the list it stays where it was, and bends just before it is back
     const late = (at: number, step: number) => { const gap = gapAt(at); return gap ? 5 * Math.abs(gap.to - at - roomIn(gap.to - gap.from, step)) : 0; };
-    interface Part extends Stand { cost: number; step: number; room: number; before?: Part }
+    interface Part extends Stand { cost: number; /** What it lies, whatever comes after it: that is in the cost already. */ lies: number; step: number; room: number; before?: Part }
     const ends: Part[][] = Array.from({ length: cells + 1 }, () => []), better = new Uint32Array(seen.length + 1); // of a level's own dates, those with a rank better than each
     // It never bends so long before it is back
     const idle = x.map((one, i) => { const gap = i < cells && gapAt(one); return !!gap && gap.to - one > wide * 3; });
     let known = -1, median = 0, about = 0;
+    const most = reachOf(1000 - THICK);
     for (let end = 1; end <= cells; known = -1, ends[end++].sort((a, b) => a.cost - b.cost)) for (let start = 0; start < end; start++) {
       const room = x[end] - x[start], upTo = counts[end], less = counts[start], all = upTo[seen.length] - less[seen.length];
       if (idle[end] || !all || (start && !ends[start].length) || (room < wide * 0.4 && (start || end < cells))) continue;
       // The one over the best stay is at its rank, and its figure stands in its own ink
       const best = held && start <= hold && hold < end ? held : undefined, ending = end === cells && today;
-      if (best && ((ending && !same(best.rank, today)) || x[start] > over! - half + size || x[end] < over! + half - size)) continue;
+      if (best && ((ending && !same(best.rank, today)) || x[start] > later! - half + size || x[end] < early! + half - size)) continue;
       const nearTo = (m: number) => better[after[m]] - better[first[m]];
       if (known !== all) { // through an absence these stay as they are
         known = all;
@@ -255,53 +287,68 @@ export function drawHistory(points: Point[], levels: number, broad: number): His
       const above = sums[end][n] - sums[start][n], every = sums[end][seen.length] - sums[start][seen.length];
       own = (own + y * (2 * better[n] - all) - 2 * above + every) * each;
       const fits = (step: number) => !ending ? end < cells || room >= Math.max(least, need(-step, 0, squeeze)) : room >= lastOf(step) && (!landing || (1000 - Math.max(x[start], newest.from) - size < lastOf(step) && (room - size < lastOf(step) || x[start] >= (runs.at(-2)?.to ?? 1000) - size)));
-      // They stand with the cheapest first
-      const found = ends[start].find((one) => {
+      // They stand with the cheapest first, but for the times that a level lies far from its lists: these are known when the next bend is
+      let found: Part | undefined, lowest = Infinity;
+      for (const one of ends[start]) {
+        if (one.cost >= lowest) break;
         const step = y - one.y;
-        return !same(one.rank, seen[n]) && fits(step) && one.room >= Math.max(one.least, need(-one.step, step, squeeze)) + (landing && !one.least && one.step * step < 0 ? wide * 0.3 : 0)
-          && (!best || x[start] + clear(step) <= over! - half + size) && (!one.least || x[start] - clear(step) >= over! + half - size);
-      });
+        if (step && fits(step) && one.room >= Math.max(one.least, need(-one.step, step, squeeze)) + (landing && !one.least && one.step * step < 0 ? wide * 0.3 : 0)
+          && (!best || x[start] + clear(step) <= later! - half + size) && (!one.least || x[start] - clear(step) >= early! + half - size)) {
+          const cost = one.cost + LIE * (liesOf(one, one.step, step) - one.lies) + (same(one.rank, seen[n]) ? SAME * wide : 0);
+          if (cost < lowest) { found = one; lowest = cost; }
+        }
+      }
       // A landing over a whole stay only where there is no room for anything else
       if (start && !found) continue;
       const step = found ? y - found.y : 0;
-      const cost = found ? found.cost + own + WORTH * wide + late(x[start], step) : landing ? 1e12 : own;
-      ends[end].push({ from: found?.to ?? 0, to: x[end], rank: seen[n], y, cost, step, room, least, before: found });
+      const lies = landing ? 0 : liesIn(y, y, x[start] + (step && reachOf(step)), x[end] - (end < cells ? most : 0)), cost = (found ? lowest + own + WORTH * wide + late(x[start], step) : landing ? 1e12 : own) + LIE * lies;
+      ends[end].push({ from: found?.to ?? 0, to: x[end], rank: seen[n], y, cost, lies, step, room, least, before: found });
     }
-    if (!ends[cells].length) return standsOf(squeeze + 1);
+    if (!ends[cells].length) return standsOf(squeeze + 1, plain);
     const stands: Stand[] = [];
     for (let part: Part | undefined = ends[cells][0]; part; part = part.before) stands.unshift({ from: part.from, to: part.to, rank: part.rank, y: part.y, least: part.least });
+    // Where it still lies level far from its lists, shorter bends may make room for one more level
+    const mine = squeeze < 2 && !plain && lies(stands), other = mine && standsOf(squeeze + 1);
+    if (other && lies(other) < mine - (7 * DAY * 1000) / length) return other;
     return stands;
   };
 
-  const stands = standsOf(), bends = stands.slice(1).map((next, n): Bend => ({ x: next.from, from: stands[n].y, to: next.y, half: broad * 0.1 }));
-  // The figures come first, clear of the shortest bends: those that the lists under them bear out. Only the best stay has one in any case, as near to its lists as there is room
-  const least = [edge(bends, 0), edge(bends, THICK)], figures = runs.flatMap((run) => {
-    const all = stands.flatMap((stand, n) => {
-      const { rank, y } = stand, from = Math.max(run.from, stand.from), to = Math.min(run.to, stand.to), half = figureOf(rank) / 2, ends = !!today && run === newest && n === stands.length - 1, middle = (from + to) / 2;
-      const first = from + half + air, room = to - half - air - first, steps = Math.ceil(room / (wide / 16)) || 1;
-      let place = ends ? 1000 - half - air : undefined, away = ends ? 0 : Infinity;
-      if (!ends) for (let i = 0; room >= -0.01 && i <= steps; i++) {
-        const x = first + (room * i) / steps;
-        if (Math.abs(x - middle) >= away) continue;
-        // Wholly in the band, and over lists that say the same
-        if (![x - half - air, x + half + air].every((x) => heightAt(least[0], x, y) <= y + THICK / 2 - 95 && heightAt(least[1], x, y + THICK) >= y + THICK / 2 + 95)) continue;
-        let read = 0, near = 0, all = 0, told = false;
-        at.forEach((one, i) => {
-          if (Math.abs(one - x) < Math.abs(at[read] - x)) read = i;
-          if (Math.abs(one - x) > half) return;
-          all++;
-          if (points[i].rank !== null && close(rankAt(i), rank)) near++;
-          if (points[i].rank !== null && Math.abs(rankAt(i) - rank) <= (rank > 10 ? 1 : 0)) told = true;
-        });
-        const so = told && points[read].rank !== null && close(rankAt(read), rank) && near * 2 >= all;
-        const far = so ? Math.abs(x - middle) : 1000 + Math.min(...run.of.map((i) => (close(rankAt(i), rank) ? Math.abs(at[i] - x) : 1000)));
-        if (far < away && far < 1000 + wide) { place = x; away = far; }
-      }
-      return place === undefined ? [] : [{ n, x: place, half, y: y + THICK / 2, text: String(rank), sure: away < 1000 || (stand.least > 0 && run === home), room: to - from }];
+  const drawn = (stands: Stand[]) => {
+    const bends = stands.slice(1).map((next, n): Bend => ({ x: next.from, from: stands[n].y, to: next.y, half: broad * 0.1 }));
+    // The figures come first, clear of the shortest bends: those that the lists under them bear out. Only the best stay has one in any case, as near to its lists as there is room
+    const least = [edge(bends, 0), edge(bends, THICK)], figures = runs.flatMap((run) => {
+      const all = stands.flatMap((stand, n) => {
+        const { rank, y } = stand, from = Math.max(run.from, stand.from), to = Math.min(run.to, stand.to), half = figureOf(rank) / 2, ends = !!today && run === newest && n === stands.length - 1, middle = (from + to) / 2;
+        const first = from + half + air, room = to - half - air - first, steps = Math.ceil(room / (wide / 16)) || 1;
+        let place = ends ? 1000 - half - air : undefined, away = ends ? 0 : Infinity;
+        if (!ends) for (let i = 0; room >= -0.01 && i <= steps; i++) {
+          const x = first + (room * i) / steps;
+          if (Math.abs(x - middle) >= away) continue;
+          // Wholly in the band, and over lists that say the same
+          if (![x - half - air, x + half + air].every((x) => heightAt(least[0], x, y) <= y + THICK / 2 - 95 && heightAt(least[1], x, y + THICK) >= y + THICK / 2 + 95)) continue;
+          let read = 0, near = 0, all = 0, told = false;
+          at.forEach((one, i) => {
+            if (Math.abs(one - x) < Math.abs(at[read] - x)) read = i;
+            if (Math.abs(one - x) > half) return;
+            all++;
+            if (points[i].rank !== null && close(rankAt(i), rank)) near++;
+            if (points[i].rank !== null && Math.abs(rankAt(i) - rank) <= (rank > 10 ? 1 : 0)) told = true;
+          });
+          const so = told && points[read].rank !== null && close(rankAt(read), rank) && near * 2 >= all;
+          const far = so ? Math.abs(x - middle) : 1000 + Math.min(...run.of.map((i) => (close(rankAt(i), rank) ? Math.abs(at[i] - x) : 1000)));
+          if (far < away && far < 1000 + wide) { place = x; away = far; }
+        }
+        return place === undefined ? [] : [{ n, x: place, half, y: y + THICK / 2, text: String(rank), sure: away < 1000 || (stand.least > 0 && run === home), room: to - from }];
+      });
+      const sure = all.filter((one) => one.sure);
+      return sure.length || run !== home ? sure : all.sort((a, b) => b.room - a.room).slice(0, 1);
     });
-    const sure = all.filter((one) => one.sure);
-    return sure.length || run !== home ? sure : all.sort((a, b) => b.room - a.room).slice(0, 1);
-  });
+    return { stands, bends, figures };
+  };
+  // Without any figure the longer bends are better after all
+  let shown = drawn(standsOf());
+  if (!shown.figures.length) shown = drawn(standsOf(0, true));
+  const { stands, bends, figures } = shown;
   // Then each bend is as long as it can be, clear of the figures and the next bend, and in an absence with room for the words. A large jump gets a longer one
   bends.forEach((bend, n) => {
     const step = bend.from - bend.to, gap = gapAt(bend.x);
