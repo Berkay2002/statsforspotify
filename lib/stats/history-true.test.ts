@@ -67,11 +67,44 @@ const bestOf = (points: Point[], stays: number[][]) => Math.min(...stays.flatMap
 /** Four weeks that were better than everything drawn: the band leaves out the best there was. */
 const missing = (points: Point[], band: { path: string }[]) => { const heightOf = heightsOf(points), highest = highestOf(points, band); return weeks(points, (rank) => rank < highest - 2 && heightOf(rank) < heightOf(highest) - NEAR); };
 
+/**
+ * What the levels say against the lists: a climb where the ranks got worse or a fall where they got better, from all dates of one level to all of the next, and four weeks that were clearly better or worse than the level they are drawn in.
+ * The bend to today's rank is left out, which may be that of one list, and so are four weeks in a picture that says itself that it has no room for them (`lies`): `historyOf` takes fewer months then.
+ */
+function untold(points: Point[], { band, off, guessed, at, lies }: ReturnType<typeof drawHistory>): string[] {
+  const wrong: string[] = [], bends = new Map<string, { from: number; to: number; y: number }>(), parts = [...band, ...off, ...guessed].sort((a, b) => a.from - b.from);
+  for (const { path } of parts) {
+    const all = [...path.matchAll(/H([-.\d]+)C\S+ \S+ \S+ (\S+) (\S+) (\d+)/g)].map(([, x0, , x1, y]) => ({ x0: Number(x0), x1: Number(x1), y: Number(y) })), upper = all.slice(0, all.length / 2);
+    upper.forEach(({ x0, x1, y }, i) => { const other = all[all.length - 1 - i], from = Math.min(x0, other.x1), to = Math.max(x1, other.x0); bends.set(`${from} ${y}`, { from, to, y }); });
+  }
+  const heightOf = heightsOf(points), turns = [...bends.values()].sort((a, b) => a.from - b.from), middle = turns.map(({ from, to }) => (from + to) / 2), day = (i: number) => Date.parse(points[i].at) / DAY;
+  const levels = [Number(parts[0].path.match(/^M\S+ (\d+)/)![1]), ...turns.map(({ y }) => y)].map((y, n) => ({ y, own: points.flatMap(({ rank }, i) => (rank !== null && at[i] >= (middle[n - 1] ?? 0) && at[i] < (middle[n] ?? 1001) ? [i] : [])) }));
+  const usual = (own: number[]) => own.map((i) => points[i].rank!).sort((a, b) => a - b)[(own.length - 1) >> 1], alike = (a: number, b: number) => Math.abs(a - b) <= (Math.min(a, b) > 10 ? 2 : 1);
+  levels.slice(1, points.at(-1)!.rank === null ? undefined : -1).forEach(({ y, own }, n) => {
+    const before = levels[n];
+    if (own.length < 3 || before.own.length < 3) return;
+    const [then, now] = [usual(before.own), usual(own)];
+    if (!alike(then, now) && now < then !== y < before.y) wrong.push(`${y < before.y ? "climbs" : "falls"} at ${middle[n].toFixed(0)}, where it went from ${then} to ${now}`);
+  });
+  if (lies < 14) levels.forEach(({ y, own }, n) => {
+    const said = points.reduce((a, { rank }) => (rank !== null && Math.abs(heightOf(rank) - y) < Math.abs(heightOf(a) - y) ? rank : a), usual(own.length ? own : [points.findIndex(({ rank }) => rank !== null)])), clear = (i: number) => { const rank = points[i].rank!; return Math.abs(heightOf(rank) - y) > NEAR && !alike(rank, said); };
+    let since: number | undefined, last: number | undefined;
+    for (const i of own) if (at[i] > (turns[n - 1]?.to ?? -1) && at[i] < (turns[n]?.from ?? 1001)) {
+      if (!clear(i) || (last !== undefined && day(i) - day(last) > 14)) since = undefined; // an absence is another matter
+      if (clear(i)) since ??= i;
+      last = i;
+      if (since !== undefined && day(i) - day(since) >= 28) { wrong.push(`${points[since].rank} to ${points[i].rank} for four weeks from ${points[since].at.slice(0, 10)} in a level at ${said}`); return; }
+    }
+  });
+  return wrong;
+}
+
 /** Everything that would make the band say something that is not so, or look like something other than one broad band. `count` collects how many dates and long levels lie near the ranks. */
 function faults(points: Point[], { wide, tall, levels, broad }: (typeof SCREENS)[number], count: { dates: number; near: number; levels: number; steep: number }): string[] {
-  const { band, off, words, guessed, at, ranks } = drawHistory(points, levels, broad), wrong: string[] = [], px = wide / 1000, thick = (THICK * tall) / 1000;
+  const picture = drawHistory(points, levels, broad), { band, off, words, guessed, at, ranks } = picture, wrong: string[] = [], px = wide / 1000, thick = (THICK * tall) / 1000;
   const last = points.length - 1, today = points[last].rank, size = levels < 14 ? Math.min(48, 0.11 * wide) : Math.min(64, 0.056 * wide);
   const heightOf = heightsOf(points), highest = highestOf(points, band), better = missing(points, band);
+  wrong.push(...untold(points, picture));
   if (better) wrong.push(`better than ${highest} for four weeks from ${better}, and that is not drawn`);
   const day = (i: number) => Date.parse(points[i].at) / DAY;
 

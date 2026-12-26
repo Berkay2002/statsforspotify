@@ -158,6 +158,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   const more = mates.length ? mates : others;
   const artistHref = item.artist && href("artist", item.artist.id, { range: on.artist ? range : null }), albumHref = item.album && href("album", item.album.id, { range: on.album ? range : null });
   const whose = own ? "your" : `${friend.displayName}’s`, spotifyUrl = `https://open.spotify.com/${type}/${id}`;
+  const below = more.length + friends.length; // with one row or none the picture grows, or the page would end above the fold
   const moved = points.some((point) => point.rank !== points[0].rank);
 
   // Side by side on a computer the shorter group grows as tall as the longer one, unless that would be more than four times
@@ -171,7 +172,7 @@ export async function DetailPage({ type, params, searchParams }: DetailProps & {
   };
 
   return (
-    <article className="bleed detail" data-bare={more.length || friends.length ? undefined : !drawn ? "all" : historyOf(points, SCREENS[0]).pictures[0].high === THICK ? "level" : undefined}>
+    <article className="bleed detail" data-bare={below > 1 ? undefined : !drawn ? (below ? "level" : "all") : historyOf(points, SCREENS[0]).pictures[0].high === THICK ? "level" : undefined}>
       <header className="detail-head">
         <div className="detail-name" data-long={halfOf(item.name) > 10.5 || undefined} style={{ "--len": widthOf(item.name), "--half": halfOf(item.name), "--word": wordOf(item.name) } as CSSProperties}>
           <h1 dir="auto" translate="no">{item.name}</h1>

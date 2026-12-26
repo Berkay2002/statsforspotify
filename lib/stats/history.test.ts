@@ -235,3 +235,14 @@ test("the drawing holds the last months, or those when it was on the list", () =
   assert.deepEqual(recent(daily([null, null]), 12).length, 2);
   assert.match(monthsOf(year, 160)[0].text, /^[A-Z][a-z]+ 2027$/);
 });
+
+test("a rise in the summer and a fall in the autumn are both seen, on a phone as on a computer", () => {
+  // From one number to the next, so many days each: 21 in spring, 12 in July, 25 in September, and then to the top
+  const course = [[3, 40], [4, 14], [18, 28], [21, 60], [20, 32], [15, 16], [12, 26], [16, 21], [21, 22], [25, 16], [20, 22], [10, 9], [3, 26], [1, 30]].flatMap(([rank, days]) => Array<number>(days).fill(rank));
+  for (const screen of SCREENS) for (const { band } of historyOf(daily(course), screen).pictures) {
+    const heights = [Number(band[0].path.match(/^M\S+ (\d+)/)![1]), ...[...band[0].path.split("V")[0].matchAll(/C\S+ \S+ \S+ (\S+) /g)].map(([, y]) => Number(y))];
+    // The top is at 0: down to spring, up in July, down in September, up to today, each in one step or more
+    const ways = heights.slice(1).map((y, i) => Math.sign(y - heights[i])).filter((way, i, all) => way !== all[i - 1]);
+    assert.deepEqual(ways.slice(-4), [1, -1, 1, -1], `${heights}`);
+  }
+});
