@@ -721,8 +721,9 @@ const flows = {
         await page.getByRole("button", { name, exact: true }).dblclick();
         // Begins the sheet's short wait anew, because this look may come later than a second click
         const closed = await sheet.evaluate((el) => {
-          for (const part of el.children) { part.style.animation = "none"; part.getBoundingClientRect(); part.style.animation = ""; }
-          return [...el.querySelectorAll("button")].every((button) => getComputedStyle(button).pointerEvents === "none");
+          for (const wait of el.getAnimations({ subtree: true })) wait.cancel();
+          el.style.display = "none"; el.getBoundingClientRect(); el.style.display = "";
+          return [...el.querySelectorAll("button")].every((button) => { const { left, top, width, height } = button.getBoundingClientRect(); return !button.contains(document.elementFromPoint(left + width / 2, top + height / 2)); });
         });
         assert(closed, "a button in a sheet that has just come can be pressed by a second click");
         await expect(sheet.locator("button[type=submit]")).toBeDisabled();

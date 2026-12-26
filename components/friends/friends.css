@@ -68,7 +68,7 @@
 .two-yours .two-text { align-items: flex-end; margin-right: 0.25rem; }
 .two-text > * { max-width: 100%; }
 .two-text > .two-name { max-width: calc(100% + 0.65em); }
-.two-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding: 0.15em 0.65em 0.05em 0; margin: -0.15em -0.65em -0.05em 0; /* room for the ring of an Å, the tail of a y and the dots of a name that is cut, which hang outside a line that ends on the right, but not for the top of a third line */ }
+.two-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding: 0.15em 0.65em 0 0; margin: -0.15em -0.65em 0 0; /* room for the ring of an Å, the tail of a y and the dots of a name that is cut, which hang outside a line that ends on the right, but not for the top of a third line */ }
 .two-by { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 max(0.75rem, 0.8em)/1.1 var(--font-poster); padding-block: 0.2em; margin-block: -0.2em; } /* in the face of its song, or it would look larger */
 .two-name:has(+ .two-by) { display: block; white-space: nowrap; text-overflow: ellipsis; } /* there is room for one line and the artist */
 @container (min-height: 3.4375rem) { .two-name:has(+ .two-by) { display: -webkit-box; max-width: calc(100% + 0.65em - var(--less)); white-space: normal; } }
@@ -232,7 +232,7 @@
 .friend-search input { transition: opacity 160ms ease; }
 .friend-search:has([data-waiting]) input { opacity: 0.5; }
 .friend-opens { display: block; flex: 1 0 100%; margin: 0.25rem 0 0.75rem; font: 400 min(1.25rem, 5.4vw)/1.2 var(--font-poster); }
-.friend-sees { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; font: 400 1.5rem/1.2 var(--font-poster); }
+.friend-sees { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.25rem; padding: 0 var(--gutter) 0.75rem; font: 400 1.5rem/1.2 var(--font-poster); }
 .friend-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; padding: 0 var(--gutter) 1.25rem; }
 .friend-answer .friend-opens:first-child { margin-bottom: 0; font-size: min(1.625rem, 6.8vw); }
 .friend-answer .friend-asked { flex: none; margin-top: 0; }
