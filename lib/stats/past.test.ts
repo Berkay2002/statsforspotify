@@ -49,6 +49,12 @@ test("counts the lists as Spotify does: by how often, over the time before them"
   assert.deepEqual(of("short_term")[0].artists[0].length, 2);
 });
 
+test("makes no list of weeks in which nearly every song was heard once", async () => {
+  const songs = Array.from({ length: 30 }, (_, n) => row(n, n + 1)), again = songs.slice(0, 12).map((_, n) => row(21, n + 1));
+  assert.deepEqual(pastLists(await readPlays([json(songs)])), []);
+  assert.equal(pastLists(await readPlays([json([...songs, ...again])])).length > 0, true);
+});
+
 test("a song on two releases is one song, under the id that was heard the most", async () => {
   const rows = Array.from({ length: 40 }, (_, day) => [...Array.from({ length: 11 }, (_, n) => row(day, n + 1)), row(day, 50, { master_metadata_track_name: "Song 3", master_metadata_album_artist_name: "Artist 3" }), row(day, 51, { master_metadata_track_name: "Song 3", master_metadata_album_artist_name: "Artist 3", ...(day % 2 && { ms_played: 1 }) })]).flat();
   const [list] = pastLists(await readPlays([json(rows)]));

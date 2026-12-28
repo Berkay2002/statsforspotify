@@ -8,12 +8,13 @@ export interface PastList { range: TimeRange; day: string; tracks: string[]; art
 export const DAY = 86_400_000;
 /** So near a saved list no other one is added. */
 export const APART = 7 * DAY;
-/** How many days a list looks back, and how many lie between two. The slow ones need fewer. */
-const RANGES: Record<TimeRange, { back: number; step: number }> = { short_term: { back: 28, step: 7 }, medium_term: { back: 182, step: 14 }, long_term: { back: 365, step: 14 } };
+/** How many days a list looks back, how many of them the file must hold, and how many lie between two lists. The slow ones need fewer.
+ * Spotify says "about a year", but against a year of its own lists two years fit far better (the same number one artist in all weeks instead of 18 %). */
+const RANGES: Record<TimeRange, { back: number; least: number; step: number }> = { short_term: { back: 28, least: 28, step: 7 }, medium_term: { back: 182, least: 182, step: 14 }, long_term: { back: 730, least: 365, step: 14 } };
 /** So many lists go to the server at once. */
 export const PER_REQUEST = 40;
 const HEARD = 30_000; // Spotify counts a song from here
-const TOP = 50, FEW = 10;
+const TOP = 50, FEW = 10, ONCE = 1e9; // what one time counts, so that how long it was only decides between equals
 
 export class PastFileError extends Error {}
 
@@ -59,7 +60,7 @@ export async function readPlays(files: Blob[]): Promise<Play[]> {
   return [...plays.values()].sort((a, b) => a.at - b.at);
 }
 
-/** The top lists of every week or two, counted as Spotify's are: by how often something was heard in the weeks, months or year before. Newest first. Only days with the whole time before them in the file have one. */
+/** The top lists of every week or two, counted as Spotify's are: by how often something was heard in the weeks, months or year before. Newest first. No list where hardly anything was heard twice: its order would say nothing. */
 export function pastLists(plays: Play[]): PastList[] {
   const lists: PastList[] = [], first = plays[0].at, last = plays.at(-1)!.at;
   // One song on two releases is one song, under the id that was heard the most
@@ -70,22 +71,22 @@ export function pastLists(plays: Play[]): PastList[] {
   }
   const idOf = new Map([...times].map(([key, ids]) => [key, [...ids].reduce((a, b) => (b[1] > a[1] ? b : a))[0]]));
 
-  for (const [range, { back, step }] of Object.entries(RANGES) as [TimeRange, { back: number; step: number }][]) {
+  for (const [range, { back, least, step }] of Object.entries(RANGES) as [TimeRange, (typeof RANGES)[TimeRange]][]) {
     const songs = new Map<string, number>(), artists = new Map<string, number>();
     let from = 0, to = 0;
     const count = (play: Play, sign: 1 | -1) => {
       for (const [sums, key] of [[songs, songOf(play)], [artists, play.artist]] as const) {
-        const sum = (sums.get(key) ?? 0) + sign * (1e9 + play.ms); // as often, then as long
+        const sum = (sums.get(key) ?? 0) + sign * (ONCE + play.ms);
         if (sum) sums.set(key, sum); else sums.delete(key);
       }
     };
     const top = (sums: Map<string, number>) => [...sums].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, TOP).map(([key]) => key);
     // On the same days whichever file it is, so that a later file goes on where an earlier one stopped
-    for (let day = Math.ceil((first + back * DAY) / (step * DAY)) * step * DAY; day <= last + DAY; day += step * DAY) {
+    for (let day = Math.ceil((first + least * DAY) / (step * DAY)) * step * DAY; day <= last + DAY; day += step * DAY) {
       while (to < plays.length && plays[to].at < day) count(plays[to++], 1);
       while (from < to && plays[from].at < day - back * DAY) count(plays[from++], -1);
       const best = top(songs);
-      if (best.length >= FEW) lists.push({ range, day: new Date(day).toISOString().slice(0, 10), tracks: [...new Set(best.map((key) => idOf.get(key)!))], artists: top(artists).map((name) => [name, idOf.get(name)!]) });
+      if (best.length >= FEW && songs.get(best[FEW - 1])! >= 2 * ONCE) lists.push({ range, day: new Date(day).toISOString().slice(0, 10), tracks: [...new Set(best.map((key) => idOf.get(key)!))], artists: top(artists).map((name) => [name, idOf.get(name)!]) });
     }
   }
   return lists.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));

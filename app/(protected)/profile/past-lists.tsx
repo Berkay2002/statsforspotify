@@ -36,7 +36,7 @@ export function PastLists({ children }: { children: ReactNode }) {
     let saved = 0;
     try {
       const lists = pastLists(await readPlays(files));
-      if (!lists.length) throw new PastFileError("The file holds less than four weeks, too little for a list.");
+      if (!lists.length) throw new PastFileError("The file holds too little for a list.");
       for (let at = 0; at < lists.length; at += PER_REQUEST) {
         setState(`Adding ${lists[at].day.slice(0, 4)}`);
         saved += await send(lists.slice(at, at + PER_REQUEST));

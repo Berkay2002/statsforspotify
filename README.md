@@ -34,7 +34,7 @@ Sign-in is by invitation for now, because Spotify lets a personal app have five 
 - **What moved** over those weeks, months or that year, drawn as bands from then to now. Press a band to see that artist through time, and once more to open its page.
 - **One artist, song or album through time**, over every list that was saved
 - **The years before you came**: ask Spotify for your extended streaming history and choose the file in the settings. The browser counts the old top lists from it, and the file never leaves your device.
-- **Number one of each year**
+- **Number one each December**
 
 ### Friends
 - **Ask and accept** to become friends and see each other's lists

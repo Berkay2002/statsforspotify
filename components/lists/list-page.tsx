@@ -59,7 +59,7 @@ export async function ListPage({ kind, searchParams }: { kind: StatsItemType; se
   const past = range === "long_term" ? yearsOf(firsts, now) : [];
   const years = past.length > 1 && (
     <section className="page-part" aria-labelledby="years-title">
-      <h2 id="years-title" className="page-subtitle">Number one of each year</h2>
+      <h2 id="years-title" className="page-subtitle">Number one each December</h2>
       <ol className="rank-rows years">
         {past.map(({ year, id, name, by, imageUrl }) => <RankRow key={year} item={{ id, name, by, imageUrl: imageUrl ?? null, rank: year, previousRank: null, movement: null }} href={statsDetailHref(kind, id, range)} />)}
       </ol>

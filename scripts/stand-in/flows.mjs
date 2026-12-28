@@ -795,8 +795,8 @@ const flows = {
     for (const wrong of [null, [], [{ ...fine, day: `${year + 1}-01-03` }], [{ ...fine, range: "ever" }], [{ ...fine, tracks: ["../me"] }], Array(41).fill(fine)]) assert.equal(await send(wrong), 400, JSON.stringify(wrong)?.slice(0, 90));
 
     await page.goto(`${base}/dashboard/artists?time_range=long_term`);
-    const years = page.getByRole("region", { name: "Number one of each year" });
-    assert.deepEqual(await years.locator(".rank-row-rank").allInnerTexts(), [String(year - 2), String(year - 3)]);
+    const years = page.getByRole("region", { name: "Number one each December" });
+    await expect(years.locator(".rank-row-rank")).toHaveText([String(year - 2), String(year - 3)]);
     await shot(page, "years");
     await page.goto(`${base}/dashboard/artists?time_range=short_term`);
     await expect(years).toHaveCount(0);
