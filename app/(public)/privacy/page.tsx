@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RunBy } from "@/components/footer";
 import { LegalPage, LegalPart } from "@/components/legal-page";
 import { StatisticsChoice } from "@/components/ui/cookies";
 import { APP_NAME } from "@/lib/constants";
@@ -18,7 +19,7 @@ const permissions = [
 export default function PrivacyPage() {
   return (
     <LegalPage
-      title="Privacy policy" updated="26 December 2026"
+      title="Privacy policy" updated="28 December 2026"
       short={[
         `${APP_NAME} reads your top artists and songs from Spotify, and saves a copy so you can see how they change.`,
         "You decide who sees your lists: everyone, only friends, or nobody.",
@@ -86,7 +87,7 @@ export default function PrivacyPage() {
         <p>2. To remove the app on Spotify’s side too, open <a href="https://www.spotify.com/account/apps/">spotify.com/account/apps</a> and press “Remove access”.</p>
       </LegalPart>
       <LegalPart id="contact" title="Contact">
-        <p>Questions about your data: <a href="https://github.com/Berkay2002/statsforspotify/issues">open an issue on GitHub</a>. Don’t write private details there; it is public.</p>
+        <p><RunBy /></p>
       </LegalPart>
     </LegalPage>
   );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RunBy } from "@/components/footer";
 import { LegalPage, LegalPart } from "@/components/legal-page";
 import { APP_NAME } from "@/lib/constants";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <LegalPage
-      title="Terms" updated="26 December 2026" numbered
+      title="Terms" updated="28 December 2026" numbered
       short={[
         `${APP_NAME} reads your Spotify lists and remembers them for you.`,
         "It is an independent project, not Spotify’s. It may be wrong, or be down.",
@@ -56,7 +57,7 @@ export default function TermsPage() {
         <p>If we change the terms, the new date is shown here. For important changes, we tell you in the app first.</p>
       </LegalPart>
       <LegalPart id="contact" title="Contact">
-        <p><a href="https://github.com/Berkay2002/statsforspotify/issues">Open an issue on GitHub</a>. Don’t write private details there; it is public.</p>
+        <p><RunBy /></p>
       </LegalPart>
     </LegalPage>
   );
