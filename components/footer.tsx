@@ -2,7 +2,7 @@ import Link from "next/link";
 import { APP_NAME } from "@/lib/constants";
 
 /** Who is behind the app and how to write to them: in the footer, the privacy policy and the terms. */
-export const RunBy = () => <>{APP_NAME} is run by Berkay Orhan, sole trader in Norrköping, Sweden. <a href="mailto:orhan@berkay.se" className="underline underline-offset-4">orhan@berkay.se</a></>;
+export const RunBy = () => <>{APP_NAME} is run by Berkay Orhan, sole trader. Luntgatan 16, 602 19 Norrköping, Sweden. <a href="mailto:orhan@berkay.se" className="underline underline-offset-4">orhan@berkay.se</a></>;
 
 export function Footer() {
   return (
